@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.settings.SettingsPackets;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
 import com.miophas.singularity_iteration.common.menu.tool.DiagnosisPacket;
 import com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket;
+import com.miophas.singularity_iteration.common.armory.ArmoryConsoleSyncPacket;
 import com.miophas.singularity_iteration.common.energy.GridRulesPacket;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -118,6 +119,7 @@ public class Singularity_Iteration_Client {
         mio_icif_screens.register(modEventBus);
         // what the server told classes both sides have
         ClientState.onSessionEnd(GridRulesPacket::forget);
+        ClientState.onSessionEnd(ArmoryConsoleSyncPacket::forget);      // 0.1.11.466: the suits of the last world are not those of this one
         ClientState.onSessionEnd(SuitSensorData::clear);
         ClientState.onLevelEnd(DiagnosisPacket::forget);
         ClientState.onLevelEnd(SettingsPackets::forget);

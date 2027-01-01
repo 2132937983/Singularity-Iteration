@@ -49,6 +49,19 @@ The Armory repairs and charges the stored pieces with EU. Botania gear uses mana
 - The Armory accepts equipment from every mod: the armour positions take armour for that body slot, and the hands take any item that is not body armour. A modpack can keep items out with the item tag `mio_icif:armory_blacklist` (empty by default).
 - Each summon costs EU. The cost increases with the distance and with a change of dimension.
 
+## Call a suit
+
+1. Hold **X** and scroll to the page Armory. This page opens first when you wear no suit and have no squad.
+2. Choose a suit. The text in the middle shows its use, its pieces and the cost.
+3. Hold Shift when you choose to send the other suits also. Each suit that can fly follows as a Wingman.
+4. Choose "Send home" to send back what you wear.
+
+- Each piece goes back to the suit that it came from.
+- An item in your hand that is not from the Armory stays in your inventory.
+- The chestplate starts with the scheme that you used with it last.
+- The parts of a suit fly to you and close in order. Each new piece protects you from the moment of contact.
+- You can move, fly and fight during this time. The option "Suit-up style" sets the speed.
+
 ## Upgrades and charging
 
 The 3 upgrade slots are on the Opts page of the screen, with the input, the buffer and the repair speed beside them. Each transformer upgrade raises the input one tier (HV 512 → EV 2,048 → IV 8,192 → LuV 32,768 EU/t), each energy storage upgrade adds 1,000,000 EU of buffer, and each overclocker upgrade doubles the repair (1, 2, 4, 8 points a piece per tick).

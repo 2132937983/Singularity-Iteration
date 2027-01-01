@@ -293,9 +293,13 @@ public final class WingmanService {
 
     /** Why suit {@code set} cannot fly for {@code player} now, or null when it can. */
     @org.jetbrains.annotations.Nullable
-    static Component refused(ServerPlayer player, mio_icif_armory armory, int set) {
+    static Component refused(ServerPlayer player, mio_icif_armory armory, int set) { return refused(player, armory, set, false); }
+
+    /** {@code later}: it is to fly when the Armory is free again. */
+    @org.jetbrains.annotations.Nullable
+    static Component refused(ServerPlayer player, mio_icif_armory armory, int set, boolean later) {
         if (!armory.isOwner(player)) return Component.translatable("message.mio_icif.armory.not_owner");
-        if (armory.isBusy()) return Component.translatable("message.mio_icif.armory.busy");
+        if (!later && armory.isBusy()) return Component.translatable("message.mio_icif.armory.busy");
         // 0.1.11.307 (audit U12): each refusal says what is wrong ("Summon failed" said nothing)
         if (set < 0 || set >= mio_icif_armory.SETS) return Component.translatable("message.mio_icif.wingman.failed");
         if (!player.isAlive() || player.isSpectator()) return Component.translatable("message.mio_icif.wingman.not_alive");
@@ -460,7 +464,7 @@ public final class WingmanService {
         if (!(armory.getLevel() instanceof ServerLevel home)) return Component.translatable("message.mio_icif.wingman.failed");
         int limit = WingmanConfig.maxPerPlayer();
         if (count(player) >= limit) return Component.translatable("message.mio_icif.wingman.limit", limit);
-        int set = armory.firstFreeSet();
+        int set = armory.freeSet(ArmoryRemoteService.wornSet(player, armory));      // 0.1.11.466: back to where it was called from
         if (set < 0) return Component.translatable("message.mio_icif.wingman.eject.no_set");
         ItemStack[] items = new ItemStack[ArmoryPiece.VALUES.length];
         Arrays.fill(items, ItemStack.EMPTY);
@@ -495,7 +499,14 @@ public final class WingmanService {
             return Component.translatable("message.mio_icif.wingman.spawn_blocked");
         }
         // the pieces come off now and fly to the new Wingman, which holds them until they arrive (see the suit swap)
-        for (ArmoryPiece p : ArmoryPiece.VALUES) if (!items[p.ordinal()].isEmpty()) ArmoryPieceEntity.equipSilently(player, p.slot, ItemStack.EMPTY);
+        ArmoryOrigin origin = player.getData(ArmoryRegistry.ORIGIN);
+        for (ArmoryPiece p : ArmoryPiece.VALUES) {
+            if (items[p.ordinal()].isEmpty()) continue;
+            ArmoryPieceEntity.equipSilently(player, p.slot, ItemStack.EMPTY);
+            origin = origin.gone(p, items[p.ordinal()]);
+        }
+        player.setData(ArmoryRegistry.ORIGIN, origin);
+        ArmoryPieceEntity.shut(player);
         player.inventoryMenu.broadcastChanges();
         w.swap.receiveSuit(player, items);
         armory.markDeployed(set, w.sortie());

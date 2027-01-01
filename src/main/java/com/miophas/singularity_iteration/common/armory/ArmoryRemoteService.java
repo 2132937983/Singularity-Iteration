@@ -51,6 +51,8 @@ public final class ArmoryRemoteService {
     public static final int PIECE_CALL = 9;
     /** 0.1.11.311 (audit P5): the reinforcement switch of suit {@code index}. */
     public static final int REINFORCE = 10;
+    /** 0.1.11.466: added to the index of {@link #SUMMON}: the suits that can fly follow it as Wingmen. */
+    public static final int SQUAD = 0x100;
     /**
      * Default ranges: showcases this close to the player, or to the paired Armory, belong to the
      * network. The live values come from {@code SiTuningValues.ARMORY_*_RANGE}
@@ -161,7 +163,7 @@ public final class ArmoryRemoteService {
         Component message = Component.empty();
         switch (action) {
             case SUMMON -> message = armory == null ? Component.translatable("message.mio_icif.armory.missing")
-                : armory.summon(player, index).message();
+                : summon(player, armory, index & 0xFF, (index & SQUAD) != 0);
             case SHOWCASE -> {
                 List<ArmorShowcaseBlockEntity> list = showcases(player, armory);
                 message = index >= 0 && index < list.size() ? summonShowcase(player, armory, list.get(index))
@@ -186,13 +188,20 @@ public final class ArmoryRemoteService {
         push(player, target, armory, message);
     }
 
+    /** Calls suit {@code set}; with {@code squad} the rest of the Armory that can fly takes off after it. */
+    static Component summon(ServerPlayer player, mio_icif_armory armory, int set, boolean squad) {
+        var result = armory.summon(player, set);
+        int more = result.ok() && squad ? WingmanDispatch.follow(player, armory, set) : 0;
+        return more == 0 ? result.message() : Component.translatable("message.mio_icif.armory.summoned_squad", armory.setName(set), result.cost(), more);
+    }
+
     static void push(ServerPlayer player, @Nullable GlobalPos target, @Nullable mio_icif_armory armory, Component message) {
         ArmorySnapshot snapshot;
         if (target == null) snapshot = null;
         else if (armory == null) snapshot = ArmorySnapshot.of(target, ArmorySnapshot.MISSING);
         else if (armory.owner() == null) snapshot = ArmorySnapshot.of(target, ArmorySnapshot.UNBOUND);
         else if (!armory.isOwner(player)) snapshot = ArmorySnapshot.of(target, ArmorySnapshot.NOT_OWNER);
-        else snapshot = ArmorySnapshot.of(target, armory, ArmorySnapshot.OK);
+        else snapshot = ArmorySnapshot.of(target, armory, ArmorySnapshot.OK, wornSet(player, armory));
         List<ShowcaseView> views = new ArrayList<>();
         if (target != null) {
             for (ArmorShowcaseBlockEntity showcase : showcases(player, armory)) {
@@ -262,6 +271,8 @@ public final class ArmoryRemoteService {
     /** 0.1.11.445: as {@link #returnSuit(ServerPlayer, mio_icif_armory)}, into suit {@code bay} when the player chose it at its bay (-1: any). */
     static Component returnSuit(ServerPlayer player, mio_icif_armory armory, int bay) {
         if (!armory.isOwner(player)) return Component.translatable("message.mio_icif.armory.not_owner");
+        // what is on its way takes the place of what is worn: sent home now, it would leave nobody protected until the other is there
+        if (armory.isBusy()) return Component.translatable("message.mio_icif.armory.busy");
         if (!(armory.getLevel() instanceof ServerLevel world)) return Component.translatable("message.mio_icif.armory.failed");
         List<ArmoryPiece> worn = returnable(player);
         if (worn.isEmpty()) return Component.translatable("message.mio_icif.armory.nothing_worn");
@@ -270,7 +281,14 @@ public final class ArmoryRemoteService {
         ArmorShowcaseBlockEntity projector = bay >= 0 ? null : originProjector(player);
         int set = bay >= 0 ? bay : armory.firstFreeSet();   // 0.1.11.39 (G-1): never a suit that flies as a Wingman
         if (projector == null && set < 0) projector = freeDockedProjector(player, armory);
-        if (projector != null) return returnToProjector(player, armory, projector, worn);
+        ArmoryOrigin origin = player.getData(ArmoryRegistry.ORIGIN);
+        GlobalPos place = GlobalPos.of(world.dimension(), armory.getBlockPos());
+        int own = bay >= 0 ? -1 : ownPlace(origin, place, player, worn);
+        if (own >= 0) {      // 0.1.11.466: the suit goes back to where it was called from; what is in the hand and not from there stays
+            set = own;
+            worn.removeIf(p -> !p.isArmor() && origin.home(place, p, player.getItemBySlot(p.slot)) < 0);
+        }
+        else if (projector != null) return returnToProjector(player, armory, projector, worn);
         if (set < 0) set = 0;
         boolean sameDimension = player.level() == world;
         double straight = sameDimension ? player.position().distanceTo(armory.launchTop()) : -1;
@@ -279,9 +297,30 @@ public final class ArmoryRemoteService {
         if (payment == null) return Component.translatable("message.mio_icif.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
         payment.commit();
         int target = set;
-        int n = ArmoryPieceEntity.burstPurge(player, worn, GlobalPos.of(world.dimension(), armory.getBlockPos()), target,
-            (p, stack) -> armory.store(target, p, stack));
+        int n = ArmoryPieceEntity.burstPurge(player, worn, place, (p, stack) -> {
+            player.setData(ArmoryRegistry.ORIGIN, player.getData(ArmoryRegistry.ORIGIN).gone(p, stack));
+            return armory.keep(bay >= 0 ? bay : origin.home(place, p, stack), target, p, stack);
+        });
         return Component.translatable("message.mio_icif.armory.returned", n, armory.setName(set));
+    }
+
+    /** 0.1.11.466: the suit of the Armory at {@code place} from which most of what is worn came, or -1. */
+    private static int ownPlace(ArmoryOrigin origin, GlobalPos place, Player player, List<ArmoryPiece> worn) {
+        int[] n = new int[mio_icif_armory.SETS];
+        int best = -1;
+        for (ArmoryPiece p : worn) {
+            int set = origin.home(place, p, player.getItemBySlot(p.slot));
+            if (set < 0 || set >= n.length) continue;
+            n[set] += p.isArmor() ? 2 : 1;
+            if (best < 0 || n[set] > n[best]) best = set;
+        }
+        return best;
+    }
+
+    /** 0.1.11.466: the suit of {@code armory} that {@code player} wears, or -1 (also when only its tool is in the hand). */
+    static int wornSet(ServerPlayer player, mio_icif_armory armory) {
+        if (armory.getLevel() == null) return -1;
+        return ownPlace(player.getData(ArmoryRegistry.ORIGIN), GlobalPos.of(armory.getLevel().dimension(), armory.getBlockPos()), player, returnable(player));
     }
 
     /** The pieces on {@code player} that {@link #returnSuit} takes (both sides: the window says beforehand what it would cost). */

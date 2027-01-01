@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.suit.SuitSchemes;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -103,6 +104,8 @@ public class ArmoryPieceEntity extends Entity {
     /** 0.1.11.463: a piece for the main hand: the place of the pack it was called into, and what lay there then. */
     private int hand = -1;
     private Item held = Items.AIR;
+    /** 0.1.11.466: it came with a whole suit: the chestplate brings the scheme with it in which the suit was worn last. */
+    private boolean whole;
     /** Where the wearer stood in the last tick (a teleport takes the piece along). */
     @Nullable private Vec3 stood;
     /** 0.1.11.445: its chunk went to sleep with it; it is on its way home in the next tick. */
@@ -443,6 +446,21 @@ public class ArmoryPieceEntity extends Entity {
         return Custody.grasp(hand, hand >= 0 && hand < 9 && inv.items.get(hand).getItem() == held, inv.selected, inv.getSelected().isEmpty(), inv.getFreeSlot());
     }
 
+    /** What was in the hand is not from the Armory, and there is room for it in the pack. */
+    private static final int STAYS = -2;
+
+    /**
+     * 0.1.11.466: notes that {@code incoming} is worn and where it belongs, and says where {@code old} goes: to the suit it came from, -1
+     * when it came from elsewhere, or {@link #STAYS}.
+     */
+    private int noted(ServerPlayer player, ArmoryPiece piece, ItemStack old, ItemStack incoming) {
+        ArmoryOrigin origin = player.getData(ArmoryRegistry.ORIGIN);
+        if (box() == null || origin.armory().isEmpty() || !origin.armory().get().equals(armory)) return suit;
+        int back = old.isEmpty() ? -1 : origin.home(armory, piece, old);
+        player.setData(ArmoryRegistry.ORIGIN, origin.gone(piece, old).came(piece, suit, incoming));
+        return back < 0 && !piece.isArmor() && spare(player) >= 0 ? STAYS : back;
+    }
+
     /**
      * 0.1.11.463: the contact. In one step the worn piece comes off and the new one is worn: nobody stands there without protection
      * because of a picture, and no item is in two places. What is drawn after this changes nothing any more.
@@ -455,7 +473,7 @@ public class ArmoryPieceEntity extends Entity {
             giveBack(player);
             return;
         }
-        ItemStack old = (place >= 0 ? ((ServerPlayer) wearer).getInventory().items.get(place) : wearer.getItemBySlot(piece.slot)).copy();
+        ItemStack old = place >= 0 ? ((ServerPlayer) wearer).getInventory().items.get(place) : wearer.getItemBySlot(piece.slot);
         if (bound(wearer, old)) {      // 0.1.11.445: put on during the flight, and it does not come off: the piece turns back
             giveBack(player);
             return;
@@ -468,23 +486,50 @@ public class ArmoryPieceEntity extends Entity {
         else wearer.setItemSlot(piece.slot, incoming);
         entityData.set(DATA_ITEM, incoming.copy());      // a picture from now on
         entityData.set(DATA_MODE, MODE_SEATED);
-        if (player != null) {
-            // 0.1.8.0 public API
-            NeoForge.EVENT_BUS.post(new ArmoryEvent.PieceDocked(player, wearer, piece.slot, incoming));
-        }
+        if (wearer instanceof ServerPlayer sp) shut(sp);
+        putAway(wearer, player, piece, old, incoming);
+        // last, when every item is where it belongs: these call the code of others
+        if (whole && player != null && wearer == player && piece == ArmoryPiece.CHEST) SuitSchemes.arrived(player, incoming);      // it goes on in the scheme in which it was worn last
+        if (player != null) NeoForge.EVENT_BUS.post(new ArmoryEvent.PieceDocked(player, wearer, piece.slot, incoming));      // 0.1.8.0 public API
+    }
+
+    /**
+     * A window that belongs to an item in the hand (a scanner, a backpack of another mod) writes into that item when it shuts. It shuts
+     * now, before the item goes anywhere: later it would write into a stack that nobody has any more.
+     */
+    static void shut(ServerPlayer player) {
+        if (player.containerMenu != player.inventoryMenu && !player.containerMenu.stillValid(player)) player.closeContainer();
+    }
+
+    /** What was worn goes: into the pack, home into the Armory, or at the worst to the feet of the wearer. */
+    private void putAway(LivingEntity wearer, @Nullable ServerPlayer player, ArmoryPiece piece, ItemStack old, ItemStack incoming) {
+        int back = player != null && wearer == player ? noted(player, piece, old, incoming) : suit;
         // the remote stays with its owner: it moves to a free inventory slot instead of flying home
         if (old.getItem() instanceof ArmoryRemoteItem && wearer instanceof ServerPlayer sp) {
             stash(sp, old);
             return;
         }
         if (old.isEmpty()) return;
-        ItemStack rest = ArmoryRules.isSummonable(old) ? storeHome(old.copy(), piece) : old;
+        if (back == STAYS) {
+            stash(player, old);
+            return;
+        }
+        ItemStack rest = old;
+        mio_icif_armory box = box();
+        if (ArmoryRules.isSummonable(old)) {
+            if (box == null) rest = storeHome(old.copy(), piece);
+            else {
+                var kept = box.keep(back, suit, piece, old.copy());
+                back = kept.set();
+                rest = kept.rest();
+            }
+        }
         if (!rest.isEmpty()) {
             ArmoryDispatch.hand(rest, player, wearer);
             return;
         }
         ServerLevel level = (ServerLevel) level();
-        ArmoryPieceEntity away = echoHome(level, wearer, old, piece, ArmoryFlight.dockPoint(wearer, 1.0F, piece), armory, suit);
+        ArmoryPieceEntity away = echoHome(level, wearer, old, piece, ArmoryFlight.dockPoint(wearer, 1.0F, piece), armory, back);
         level.addFreshEntity(away.as(new Plan(away.plan().route(), away.plan().formation(), plan.tempo(), away.plan().seed(), plan.tempo().settle)));
     }
 
@@ -506,13 +551,16 @@ public class ArmoryPieceEntity extends Entity {
 
     /** Puts a stack into a free main-inventory slot other than the selected one, else drops it. */
     static void stash(ServerPlayer player, ItemStack stack) {
+        int to = spare(player);
+        if (to >= 0) player.getInventory().items.set(to, stack);
+        else player.drop(stack, false);
+    }
+
+    /** A free slot of the pack other than the one in the hand, or -1. */
+    private static int spare(ServerPlayer player) {
         var inv = player.getInventory();
-        for (int i = 0; i < inv.items.size(); i++) {
-            if (i == inv.selected || !inv.items.get(i).isEmpty()) continue;
-            inv.items.set(i, stack);
-            return;
-        }
-        player.drop(stack, false);
+        for (int i = 0; i < inv.items.size(); i++) if (i != inv.selected && inv.items.get(i).isEmpty()) return i;
+        return -1;
     }
 
     /**
@@ -556,6 +604,14 @@ public class ArmoryPieceEntity extends Entity {
      */
     public static int burstPurge(ServerPlayer player, List<ArmoryPiece> pieces, GlobalPos home, int set,
                                  BiFunction<ArmoryPiece, ItemStack, ItemStack> store) {
+        return burstPurge(player, pieces, home, (piece, stack) -> new mio_icif_armory.Kept(set, store.apply(piece, stack)));
+    }
+
+    /** Puts a piece away and says into which suit it went. */
+    interface Store { mio_icif_armory.Kept put(ArmoryPiece piece, ItemStack stack); }
+
+    /** 0.1.11.466: the same, when each piece has a place of its own. */
+    static int burstPurge(ServerPlayer player, List<ArmoryPiece> pieces, GlobalPos home, Store store) {
         ServerLevel level = (ServerLevel) player.level();
         int purged = 0;
         boolean eclipse = SuitCall.eclipse(player.getItemBySlot(EquipmentSlot.CHEST));
@@ -564,15 +620,17 @@ public class ArmoryPieceEntity extends Entity {
             if (old.isEmpty() || !ArmoryRules.isSummonable(old)) continue;
             if (old.getItem() instanceof ArmoryRemoteItem) continue;      // the remote never flies away from its owner
             if (bound(player, old)) continue;
-            ItemStack copy = old.copy();
             player.setItemSlot(piece.slot, ItemStack.EMPTY);
-            ItemStack rest = store.apply(piece, copy.copy());
+            shut(player);
+            ItemStack copy = old.copy();
+            var kept = store.put(piece, copy.copy());
+            ItemStack rest = kept.rest();
             if (!rest.isEmpty()) {
                 ArmoryDispatch.hand(rest, player, player);
                 continue;
             }
             Vec3 at = ArmoryFlight.dockPoint(player, 1.0F, piece);
-            ArmoryPieceEntity echo = echoHome(level, player, copy, piece, at, home, set);
+            ArmoryPieceEntity echo = echoHome(level, player, copy, piece, at, home, kept.set());
             echo.armory = home;
             level.addFreshEntity(echo.as(SuitCall.leave(player, SuitCall.route(copy, eclipse))));
             purged++;
@@ -585,6 +643,20 @@ public class ArmoryPieceEntity extends Entity {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 14, 0.3, 0.5, 0.3, 0.25);
         }
         return purged;
+    }
+
+    /** 0.1.11.466: a piece of a suit that was called as a whole. */
+    ArmoryPieceEntity whole(boolean whole) {
+        this.whole = whole;
+        return this;
+    }
+
+    /** The Armory it came from, as long as it is its owner's. */
+    @Nullable
+    private mio_icif_armory box() {
+        if (armory == null || owner == null || !(level() instanceof ServerLevel here)) return null;
+        ServerLevel home = here.getServer().getLevel(armory.dimension());
+        return home != null && home.getBlockEntity(armory.pos()) instanceof mio_icif_armory box && owner.equals(box.owner()) ? box : null;
     }
 
     /** Puts an item into the Armory this piece came from; returns what did not fit. 0.1.11.445: not into one that another player owns by now. */
@@ -708,6 +780,7 @@ public class ArmoryPieceEntity extends Entity {
         tag.putInt("Duration", duration());
         tag.putInt("Suit", suit);
         tag.putLong("Plan", plan.pack());
+        if (whole) tag.putBoolean("Whole", true);
         if (hand >= 0) {
             tag.putInt("Hand", hand);
             tag.putString("Held", BuiltInRegistries.ITEM.getKey(held).toString());
@@ -727,6 +800,7 @@ public class ArmoryPieceEntity extends Entity {
         entityData.set(DATA_LAUNCH, tag.getLong("Launch"));
         entityData.set(DATA_DURATION, Math.max(1, tag.getInt("Duration")));
         suit = tag.getInt("Suit");
+        whole = tag.getBoolean("Whole");
         if (tag.contains("Plan")) entityData.set(DATA_PLAN, tag.getLong("Plan"));      // not there in a save from before 0.1.11.463: the plain way
         hand = tag.contains("Hand") ? tag.getInt("Hand") : -1;
         ResourceLocation was = ResourceLocation.tryParse(tag.getString("Held"));

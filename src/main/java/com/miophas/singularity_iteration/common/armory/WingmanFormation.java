@@ -105,12 +105,15 @@ public final class WingmanFormation {
      * 0.1.11.450: what the owner does, for the one formation of the squad ({@link Wing}): each Wingman reckoned it by itself before. A
      * walk, a jump and a step off a ledge are followed on the level; a flight, a glide and a fall as they go.
      */
+    /** 0.1.11.466: how much farther off the places are while pieces of a suit fly in between. */
+    private static final double ROOM = 1.45;
+
     Wing.Moves moves(ServerPlayer player) {
         boolean special = ownerAirborne && ManeuverMode.isArmed(player), brakes = special && ManeuverMode.airBraking(player);
         Vec3 at = ownerAirborne || Double.isNaN(ownerFloor) ? player.position() : new Vec3(player.getX(), ownerFloor, player.getZ());
         Vec3 v = ownerAirborne && airborneFor > 6 ? ownerVelocity : new Vec3(ownerVelocity.x, 0, ownerVelocity.z);
         return new Wing.Moves(WingmanGround.v3(at), WingmanGround.v3(v), WingmanGround.v3(Vec3.directionFromRotation(0, player.getYRot())), special ? ManeuverMode.bankRollOf(player) : 0,
-            ownerStill >= FORMATION_HOLD_STILL, brakes, special && !brakes && ManeuverMode.inPhaseWake(player), player.getHealth() < player.getMaxHealth() * 0.4F ? 0.6 : 1);
+            ownerStill >= FORMATION_HOLD_STILL, brakes, special && !brakes && ManeuverMode.inPhaseWake(player), player.getHealth() < player.getMaxHealth() * 0.4F ? 0.6 : SuitCall.dressing(player) ? ROOM : 1);
     }
 
     private int airborneFor;

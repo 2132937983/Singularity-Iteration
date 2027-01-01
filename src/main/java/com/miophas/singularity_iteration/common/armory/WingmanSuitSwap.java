@@ -188,13 +188,18 @@ public final class WingmanSuitSwap {
         for (ArmoryPiece p : ArmoryPiece.VALUES) {
             int i = p.ordinal();
             if (!swapTake[i]) continue;
-            ItemStack theirs = player.getItemBySlot(p.slot).copy();
+            ItemStack theirs = player.getItemBySlot(p.slot);
             if (bound(theirs, player)) {   // bound since the start: this slot stays as it is, the piece goes back to the suit
                 swapIn[i] = swapOut[i];
                 swapOut[i] = ItemStack.EMPTY;
                 continue;
             }
             ArmoryPieceEntity.equipSilently(player, p.slot, swapOut[i]);
+            ArmoryPieceEntity.shut(player);
+            // 0.1.11.466: the two suits change their places too: the Wingman brings this one home to where it set out from
+            ArmoryOrigin origin = player.getData(ArmoryRegistry.ORIGIN);
+            int place = origin.home(origin.armory().orElse(null), p, theirs);
+            if (place >= 0) player.setData(ArmoryRegistry.ORIGIN, origin.gone(p, theirs).came(p, place, swapOut[i]));
             swapOut[i] = ItemStack.EMPTY;
             if (theirs.isEmpty()) continue;
             if (givesToWingman(theirs, p)) {

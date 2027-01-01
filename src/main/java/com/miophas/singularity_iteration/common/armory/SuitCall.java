@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.advent.Director;
 import com.miophas.singularity_iteration.common.advent.Plan;
 import com.miophas.singularity_iteration.common.advent.Route;
 import com.miophas.singularity_iteration.common.advent.Situation;
+import com.miophas.singularity_iteration.common.advent.Tempo;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.core.FrameCore;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
@@ -33,6 +34,9 @@ public final class SuitCall {
         final Director.Past past = new Director.Past();
         Director.Wish wish = Director.Wish.ADAPTIVE;
         long last = Long.MIN_VALUE / 2;
+        /** 0.1.11.466: server ticks until the last piece of a suit that came in peace is on. */
+        long until;
+        boolean calm;
     }
 
     private static final Map<UUID, Memory> MEMORY = ServerState.byPlayer();
@@ -50,7 +54,21 @@ public final class SuitCall {
         long now = owner.server.getTickCount();
         Situation s = look(wearer, distance, (int) Math.min(1_000_000, now - m.last));
         m.last = now;
-        return Director.plan(s, m.wish, route, m.past, wearer.getRandom().nextInt());
+        Plan plan = Director.plan(s, m.wish, route, m.past, wearer.getRandom().nextInt());
+        m.calm = owner == wearer && plan.tempo() != Tempo.COMBAT && plan.tempo() != Tempo.EMERGENCY;
+        return plan;
+    }
+
+    /** 0.1.11.466: the suit that {@link #plan} was made for is on its way; the last piece closes in {@code ticks}. */
+    static void sent(ServerPlayer owner, long ticks) {
+        Memory m = MEMORY.get(owner.getUUID());
+        if (m != null && m.calm) m.until = owner.server.getTickCount() + Math.min(400, ticks);
+    }
+
+    /** Pieces are coming to {@code player} and there is no fight: the Wingmen stand a little farther off and let them through. */
+    static boolean dressing(ServerPlayer player) {
+        Memory m = MEMORY.get(player.getUUID());
+        return m != null && player.server.getTickCount() < m.until;
     }
 
     /** The plan of a suit that goes: the same technology, the quiet way. */

@@ -25,9 +25,17 @@ public final class ArmoryPieceCall {
     /** Farthest a Wingman may be to hand a piece over, blocks. */
     static final double WINGMAN_RANGE = 64;
 
+    /** 0.1.11.466: the index of a call: the piece, and the suit it is to come from (-1: whichever has it). */
+    public static int index(ArmoryPiece piece, int set) { return piece.ordinal() + (set + 1) * ArmoryPiece.VALUES.length; }
+
+    static ArmoryPiece piece(int index) { return ArmoryPiece.VALUES[index % ArmoryPiece.VALUES.length]; }
+
+    static int set(int index) { return index / ArmoryPiece.VALUES.length - 1; }
+
     public static Component call(ServerPlayer player, @Nullable mio_icif_armory armory, int index) {
-        if (index < 0 || index >= ArmoryPiece.VALUES.length) return Component.translatable("message.mio_icif.armory.failed");
-        ArmoryPiece piece = ArmoryPiece.VALUES[index];
+        if (index < 0 || index >= ArmoryPiece.VALUES.length * (mio_icif_armory.SETS + 1)) return Component.translatable("message.mio_icif.armory.failed");
+        ArmoryPiece piece = piece(index);
+        int from = set(index);
         Component name = Component.translatable("gui.mio_icif.armory.piece." + piece.name().toLowerCase(Locale.ROOT));
         ItemStack worn = player.getItemBySlot(piece.slot);
         if (!worn.isEmpty() && !player.isCreative() && EnchantmentHelper.has(worn,
@@ -35,7 +43,7 @@ public final class ArmoryPieceCall {
             return Component.translatable("message.mio_icif.armory.piece_bound", name);
         if (armory != null && armory.isOwner(player)) {
             for (int set = 0; set < mio_icif_armory.SETS; set++) {
-                if (armory.deployed(set) || armory.piece(set, piece).isEmpty()) continue;
+                if (from >= 0 && set != from || armory.deployed(set) || armory.piece(set, piece).isEmpty()) continue;
                 var result = armory.summon(player, set, piece);
                 return result.ok() ? Component.translatable("message.mio_icif.armory.piece_called", name, armory.setName(set)) : result.message();
             }

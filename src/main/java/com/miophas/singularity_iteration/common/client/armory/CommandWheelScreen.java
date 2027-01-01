@@ -86,7 +86,7 @@ public final class CommandWheelScreen extends Screen {
         // 0.1.11.354 (bow modes): holding the Nano Bow, the wheel opens on its mode page
         show(ring ? Page.ACTIONS : WheelAction.holdingBow() ? Page.BOW
             : SquadClient.commander() && !SquadClient.orderable().isEmpty() ? Page.SQUAD
-            : SuitWheel.wearsSuit() ? Page.SCHEME : Page.SUIT);
+            : SuitWheel.wearsSuit() ? Page.SCHEME : ArmsWheel.linked() ? Page.ARMS : Page.SUIT);
     }
 
     private void show(Page to) {
@@ -384,10 +384,10 @@ public final class CommandWheelScreen extends Screen {
             String tgt = target.entityId() >= 0 && target.entityName() != null
                 ? String.format(Locale.ROOT, "%s  %.0f m", target.entityName().getString(), target.distance())
                 : target.sky() ? tr("gui.mio_icif.command.sky") : String.format(Locale.ROOT, "%.0f m", target.distance());
-            line = page == Page.ACTIONS ? Component.translatable("gui.mio_icif.command.ring_hint")
+            line = page == Page.ARMS ? Component.translatable("gui.mio_icif.command.arms.hint") : page == Page.ACTIONS ? Component.translatable("gui.mio_icif.command.ring_hint")
                 : page == Page.SCHEME && SchemeClient.profile() != null ? Component.translatable("gui.mio_icif.command.scheme_now", Component.translatable(SchemeClient.profile().scheme.nameKey()))
                 : Component.translatable("gui.mio_icif.command.aim", tgt);
-            ink = page != Page.ACTIONS && page != Page.SCHEME && target.entityId() >= 0 && !target.friend() ? 0xFF8A7A : 0x9FDFFF;
+            ink = page != Page.ACTIONS && page != Page.SCHEME && page != Page.ARMS && target.entityId() >= 0 && !target.friend() ? 0xFF8A7A : 0x9FDFFF;
             int cd = SquadClient.recallCooldown();
             if (cd > 0 && page == Page.SUIT) line = Component.translatable("gui.mio_icif.command.recall_cd", (cd + 19) / 20);
         }

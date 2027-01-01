@@ -140,6 +140,26 @@ public final class WingmanDispatch extends SavedData {
         return Component.translatable("message.mio_icif.wingman.coming", armory.setName(set), (travel + 19) / 20);
     }
 
+    /**
+     * 0.1.11.466: a suit has just left for {@code player}; whatever else can fly comes after it, one by one, as soon as the Armory is free
+     * again. How many that are. {@code called}: that suit; what it left behind (bound to another helmet, say) does not fly alone.
+     */
+    static int follow(ServerPlayer player, mio_icif_armory armory, int called) {
+        WingmanDispatch d = get(player.server);
+        if (d == null || armory.getLevel() == null) return 0;
+        long now = player.server.overworld().getGameTime(), free = now + armory.busyLeft() + 1;
+        GlobalPos at = GlobalPos.of(armory.getLevel().dimension(), armory.getBlockPos());
+        int room = WingmanConfig.maxPerPlayer() - WingmanService.count(player), sent = 0;
+        for (int set : rows(armory)) {
+            if (sent >= room) break;
+            if (set == called || !WingmanCommands.hasArmor(armory, set) || WingmanService.refused(player, armory, set, true) != null) continue;
+            long due = Math.max(free, now + (WingmanService.near(player, armory, set) ? 0 : travel(player, armory, set))) + sent * 12L;
+            d.add(new Order(player.getUUID(), at, set, false, due, due + LONGEST, false));
+            sent++;
+        }
+        return sent;
+    }
+
     /** One of {@code owner} is lost: whichever suit may take its place does, in a moment or as soon as it can. */
     static void fill(MinecraftServer server, UUID owner, GlobalPos armory) {
         WingmanDispatch d = get(server);

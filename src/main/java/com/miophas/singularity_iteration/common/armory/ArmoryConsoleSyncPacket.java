@@ -123,6 +123,12 @@ public record ArmoryConsoleSyncPacket(boolean hasRemote, @Nullable ArmorySnapsho
     /** Client: receive counter. It increments by 1 on each receive. */
     public static int version() { return version; }
 
+    /** Client: the world was left; what its Armory held says nothing about the next one (0.1.11.466). */
+    public static void forget() {
+        latest = null;
+        receivedAt = 0;
+    }
+
     /**
      * Client handler. It runs on the client main thread (default handler thread).
      * {@code enqueueWork} runs the task at once on that thread. A dedicated server ignores the

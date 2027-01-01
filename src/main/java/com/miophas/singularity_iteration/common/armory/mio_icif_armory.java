@@ -361,8 +361,14 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     }
 
     /** 0.1.11.39: the first suit with no piece that is not out on a sortie, or -1. */
-    public int firstFreeSet() {
-        for (int s = 0; s < SETS; s++) if (pieceCount(s) == 0 && !deployed(s)) return s;
+    public int firstFreeSet() { return freeSet(-1); }
+
+    private boolean free(int set) { return pieceCount(set) == 0 && !deployed(set); }
+
+    /** 0.1.11.466: suit {@code own} when nothing lies there and no Wingman flies from it, else the first such suit, or -1. */
+    int freeSet(int own) {
+        if (own >= 0 && own < SETS && free(own)) return own;
+        for (int s = 0; s < SETS; s++) if (free(s)) return s;
         return -1;
     }
 
@@ -517,8 +523,8 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             SoundSource.BLOCKS, 1.0F, 1.0F);
         playerLevel.playSound(null, player.blockPosition(), mio_icif_sounds.POWER_WARM.get(), SoundSource.PLAYERS, 0.7F, 1.1F);
 
-        // 0.1.8.0: this suit came from the Armory, so "return" sends it here (not to a projector)
-        player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.NONE);
+        // 0.1.8.0: this suit came from the Armory, so "return" sends it here (not to a projector); 0.1.11.466: each piece notes its place as it is put on
+        player.setData(ArmoryRegistry.ORIGIN, player.getData(ArmoryRegistry.ORIGIN).called(GlobalPos.of(world.dimension(), worldPosition)));
         log.addFirst(new ArmoryLogEntry(System.currentTimeMillis(), world.getGameTime(), ownerOrName(player),
             setName(set), cost, sameDimension ? straight : -1, sent.flight(), sent.pieces(),
             player.level().dimension().location().toString()));
@@ -636,6 +642,26 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             }
         }
         return stack;
+    }
+
+    /** 0.1.11.466: where a stack went ({@code set}: the suit, or -1 when it did not fit anywhere) and what is left of it. */
+    record Kept(int set, ItemStack rest) { }
+
+    /**
+     * 0.1.11.466: puts {@code stack} back into its own place, suit {@code home} (-1: it has none here); when something else lies there, or it
+     * has none, into the place of suit {@code exchange} that was left for it, else where there is room ({@link #store}).
+     */
+    Kept keep(int home, int exchange, ArmoryPiece piece, ItemStack stack) {
+        if (home >= 0 && home < SETS && !deployed(home) && getItemHandler().getStackInSlot(slotOf(home, piece)).isEmpty() && ArmoryRules.fits(stack, piece)) {
+            ItemStack rest = getItemHandler().insertItem(slotOf(home, piece), stack, false);
+            if (rest.isEmpty()) {
+                setChanged();
+                return new Kept(home, rest);
+            }
+            stack = rest;
+        }
+        ItemStack rest = store(exchange, piece, stack);
+        return new Kept(rest.isEmpty() ? exchange : -1, rest);
     }
 
     private void sync() {

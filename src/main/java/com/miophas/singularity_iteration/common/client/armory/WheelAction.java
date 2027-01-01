@@ -71,6 +71,8 @@ public enum WheelAction implements WheelSlot {
         SQUAD(HERE, CLOSE, FINISHER, DEPLOY_ONE, RETURN),
         SUIT(SUIT_UP, EJECT, PILOT, QUANTUM_RECALL, PIECE_CALL, CLEAN_SLATE),
         GEAR(MAP, HOLO, JETPACK, DATALINK, HUD, HUD_LAYOUT, PANEL),
+        /** 0.1.11.466: the six suits of the paired Armory. */
+        ARMS(ArmsWheel::slots),
         /** 0.1.11.354: the Nano Bow's modes, first of the turned pages while the bow is held. */
         BOW(BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE),
         /** 0.1.11.447: the running schemes of the suit. */
@@ -99,7 +101,8 @@ public enum WheelAction implements WheelSlot {
          */
         public static Page[] turn(boolean ring) {
             if (ring) return RING;
-            List<Page> out = new ArrayList<>(5);
+            List<Page> out = new ArrayList<>(6);
+            if (ArmsWheel.linked()) out.add(ARMS);      // one turn back from the page that opens: the pages after it stay as they were
             if (holdingBow()) out.add(BOW);
             out.add(SQUAD);
             out.add(SUIT);

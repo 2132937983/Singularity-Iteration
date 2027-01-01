@@ -28,6 +28,41 @@ KEYS = {
             '範囲モードのドリル、伐採モードのチェーンソー、電動クワは、次の一回で処理する全ブロックを細い線で囲みます。',
             'Бур по площади, пила в режиме валки и электромотыга обводят тонкой линией всё, что заберёт следующий удар.'),
     },
+    'gui.mio_icif.command.page.actions': {
+        'gui.mio_icif.command.page.arms': ('Armory', '武装', '武装', 'Арсенал'),
+        'gui.mio_icif.command.arms.hint': (
+            'The six suits of your Armory. Shift: Wingmen follow', '武装库里的六套装备，位置不变。Shift：僚机随行',
+            '武装庫の六つの装備一式。Shift：ウィングマンも出撃', 'Шесть комплектов арсенала. Shift: ведомые следом'),
+        'gui.mio_icif.command.arms.asking': ('Asking the Armory…', '正在询问武装库…', '武装庫に問い合わせ中…', 'Запрос арсенала…'),
+        # %1$s what it is for, %2$s pieces, %3$s EU
+        'gui.mio_icif.command.arms.suit': ('%1$s · %2$s pieces · about %3$s EU', '%1$s · %2$s 件 · 约 %3$s EU', '%1$s · %2$s 点 · 約 %3$s EU', '%1$s · частей: %2$s · около %3$s EU'),
+        'gui.mio_icif.command.arms.with_squad': ('%s · Shift: Wingmen follow', '%s · Shift：僚机随行', '%s · Shift：ウィングマンも出撃', '%s · Shift: ведомые следом'),
+        'gui.mio_icif.command.arms.worn': ('You wear this suit', '这一套就在你身上', 'この一式は装着中です', 'Этот комплект на вас'),
+        'gui.mio_icif.command.arms.empty': ('This place is empty', '这个架位是空的', 'この場所は空です', 'Это место пусто'),
+        'gui.mio_icif.command.arms.out': ('This suit flies as a Wingman', '这一套正作为僚机在外', 'この一式はウィングマンとして出撃中です', 'Этот комплект летает ведомым'),
+        'gui.mio_icif.command.arms.no_remote': ('No paired Armory Remote with you', '身上没有配对好的武装库遥控器', 'ペアリング済みの武装庫リモコンがありません', 'Нет привязанного пульта арсенала'),
+        'gui.mio_icif.command.arms.home': ('Send home', '送回', '返送', 'Вернуть'),
+        'gui.mio_icif.command.arms.home_desc': ('What you wear flies back to the Armory', '身上的装备飞回武装库', '身に着けた装備が武装庫へ戻ります', 'Снаряжение летит обратно в арсенал'),
+        'gui.mio_icif.command.arms.home_to': ('What you wear flies back to its place: %s', '身上的装备飞回原来的架位：%s', '身に着けた装備が元の場所へ戻ります：%s', 'Снаряжение летит на своё место: %s'),
+        'gui.mio_icif.command.mission.none': ('Empty', '空', '空', 'Пусто'),
+        'gui.mio_icif.command.mission.tools': ('Tools', '工具', '工具', 'Инструменты'),
+        'gui.mio_icif.command.mission.mining': ('Mining', '采矿', '採掘', 'Добыча'),
+        'gui.mio_icif.command.mission.building': ('Construction', '工业建设', '工業建設', 'Строительство'),
+        'gui.mio_icif.command.mission.exploring': ('Exploration', '探索', '探索', 'Разведка'),
+        'gui.mio_icif.command.mission.mobility': ('High mobility', '高速机动', '高速機動', 'Манёвр'),
+        'gui.mio_icif.command.mission.sky': ('Air combat', '空中作战', '空中戦闘', 'Воздушный бой'),
+        'gui.mio_icif.command.mission.guard': ('Heavy protection', '重型防护', '重防護', 'Тяжёлая защита'),
+        'gui.mio_icif.command.mission.hazard': ('Hazard protection', '特殊环境', '特殊環境', 'Опасная среда'),
+        'gui.mio_icif.command.mission.combat': ('Combat', '作战', '戦闘', 'Бой'),
+        'gui.mio_icif.command.mission.all_round': ('All-round', '综合武装', '総合武装', 'Универсальный'),
+    },
+    'gui.mio_icif.piece_call.call': {
+        'gui.mio_icif.piece_call.from': ('%1$s from %2$s', '%1$s，来自 %2$s', '%1$s（%2$s から）', '%1$s из «%2$s»'),
+        'gui.mio_icif.piece_call.more': ('%1$s · scroll: %2$s stored', '%1$s · 滚轮换一件（共 %2$s 件）', '%1$s · ホイールで切替（%2$s 点）', '%1$s · колесо: всего %2$s'),
+    },
+    'message.mio_icif.armory.piece_called': {
+        'message.mio_icif.armory.summoned_squad': ('%1$s launched, %2$s EU. %3$s Wingmen follow', '%1$s 已升空，耗 %2$s EU，%3$s 架僚机随后到', '%1$s 発進、%2$s EU。ウィングマン %3$s 機が続きます', '%1$s в пути, %2$s EU. Следом ведомых: %3$s'),
+    },
 }
 ORDER = ('en_us', 'zh_cn', 'ja_jp', 'ru_ru')
 

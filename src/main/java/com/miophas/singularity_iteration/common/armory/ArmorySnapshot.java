@@ -11,14 +11,15 @@ import java.util.List;
 public record ArmorySnapshot(GlobalPos armory, int status, String owner, long energy, long capacity, boolean busy,
                              List<String> names, List<List<ItemStack>> suits, List<ArmoryLogEntry> log,
                              int mana, int maintenanceState, int etaTicks, int pendingPieces, int deployedMask, int[] repairs,
-                             int reinforceMask, int[] career) {
+                             int reinforceMask, int[] career, int worn) {
     public static final int OK = 0, MISSING = 1, NOT_OWNER = 2, UNBOUND = 3;
 
     public static ArmorySnapshot of(GlobalPos pos, int status) {
-        return new ArmorySnapshot(pos, status, "", 0, mio_icif_armory.CAPACITY, false, List.of(), List.of(), List.of(), 0, 0, 0, 0, 0, new int[0], 0, new int[0]);
+        return new ArmorySnapshot(pos, status, "", 0, mio_icif_armory.CAPACITY, false, List.of(), List.of(), List.of(), 0, 0, 0, 0, 0, new int[0], 0, new int[0], -1);
     }
 
-    public static ArmorySnapshot of(GlobalPos pos, mio_icif_armory armory, int status) {
+    /** {@code worn}: the suit that its owner wears now, or -1 (0.1.11.466). */
+    public static ArmorySnapshot of(GlobalPos pos, mio_icif_armory armory, int status, int worn) {
         List<String> names = new ArrayList<>();
         List<List<ItemStack>> suits = new ArrayList<>();
         for (int s = 0; s < mio_icif_armory.SETS; s++) {
@@ -30,7 +31,7 @@ public record ArmorySnapshot(GlobalPos armory, int status, String owner, long en
         return new ArmorySnapshot(pos, status, armory.ownerName(), armory.getEnergyStorage().getAmount(),
             armory.getEnergyStorage().getCapacity(), armory.isBusy(), names, suits, armory.log(), armory.mana(),
             armory.maintenance().state(), armory.maintenance().etaTicks(), armory.maintenance().pendingPieces(), armory.deployedMask(), repairs(armory), armory.reinforceMask(),
-            armory.careerArray());
+            armory.careerArray(), worn);
     }
 
     private static int[] repairs(mio_icif_armory armory) {
@@ -56,6 +57,7 @@ public record ArmorySnapshot(GlobalPos armory, int status, String owner, long en
         buf.writeVarInt(reinforceMask);   // 0.1.11.311 (audit P5)
         buf.writeVarInt(career.length);   // 0.1.11.312 (audit P12)
         for (int c : career) buf.writeVarInt(Math.max(0, c));
+        buf.writeVarInt(worn + 1);   // 0.1.11.466
     }
 
     public static ArmorySnapshot read(RegistryFriendlyByteBuf buf) {
@@ -80,7 +82,8 @@ public record ArmorySnapshot(GlobalPos armory, int status, String owner, long en
         int reinforce = buf.readVarInt() & ((1 << mio_icif_armory.SETS) - 1);
         int[] career = new int[Math.min(mio_icif_armory.SETS * WingmanRank.COLUMNS, buf.readVarInt())];
         for (int i = 0; i < career.length; i++) career[i] = buf.readVarInt();
-        return new ArmorySnapshot(pos, status, owner, energy, capacity, busy, names, suits, log, mana, state, eta, pending, deployed, repairs, reinforce, career);
+        int worn = Math.min(mio_icif_armory.SETS, buf.readVarInt()) - 1;
+        return new ArmorySnapshot(pos, status, owner, energy, capacity, busy, names, suits, log, mana, state, eta, pending, deployed, repairs, reinforce, career, worn);
     }
 
     /** 0.1.11.39: true while suit {@code set} flies as a Wingman. */

@@ -139,13 +139,13 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-(facing.toYRot() + 180F)));
         pose.translate(-0.5, 0, -0.5);
-        arms(pose, buffers, armory, st[2], time, above, tier);
+        float open = hatch(armory, partial, time);
+        arms(pose, buffers, armory, st[2], open, time, above, tier);
         keys(pose, buffers, armory, stored, maint == ArmoryMaintenance.WORKING, st, dt, above);
         if (lit && !IrisCompat.isShadowPass()) slot(pose, buffers, maint, time);
         pose.popPose();
 
         if (!FcsClientConfig.armoryFx()) return;
-        float open = hatch(armory, partial, time);
         iris(pose, buffers, open, time, above, tier);
         double camDistSqr = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(center);
         if (shown >= 0 && open < 0.3F && camDistSqr < ArmoryFxRules.ICON_RANGE * ArmoryFxRules.ICON_RANGE) {
@@ -330,9 +330,10 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
 
     // ------------------------------------------------------------------ arms
 
-    private void arms(PoseStack pose, MultiBufferSource buffers, mio_icif_armory armory, float w, float time, int light, int tier) {
+    private void arms(PoseStack pose, MultiBufferSource buffers, mio_icif_armory armory, float w, float open, float time, int light, int tier) {
         for (int side = -1; side <= 1; side += 2) {
             ArmoryTableRules.armPose(w, time, side, arm);
+            ArmoryTableRules.release(open, side, arm);
             pose.pushPose();
             pose.translate(side < 0 ? 2F * PX : 14F * PX, SHOULDER_Y, SHOULDER_Z);
             pose.mulPose(Axis.YP.rotation(arm[0]));
@@ -347,7 +348,7 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
             pose.translate(0, FORE, 0);
             part(ARM_TOOL, pose, solid, light);
             pose.translate(0, TOOL - 0.055F, 0);   // the glow and sparks at the tip of the tool
-            if (w > 0.6F && !IrisCompat.isShadowPass()) {
+            if (w > 0.6F && open < 0.1F && !IrisCompat.isShadowPass()) {
                 VertexConsumer glow = SiFxBuffers.glow(buffers);
                 float a = (w - 0.6F) / 0.4F * (0.6F + 0.4F * (float) Math.sin(time * 1.3F + side));
                 disc(glow, pose.last().pose(), 0F, 0.055F, 0F, 0.045F, 0.55F, 0.95F, 1F, a);

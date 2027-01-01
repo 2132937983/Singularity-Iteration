@@ -154,6 +154,14 @@ public final class SuitSchemes {
         return true;
     }
 
+    /** 0.1.11.466: a whole suit was called and its chestplate is on: it goes on as it was worn last. One that was never worn has nothing to say. */
+    public static void arrived(ServerPlayer player, ItemStack chest) {
+        if (!SuitModules.isSuitPiece(chest) || !chest.has(mio_icif_data_components.SUIT_SCHEMES.get())) return;
+        // the pause between two changes of one suit is not for another suit: refused here, the chestplate would take over what the last one ran and forget its own
+        SuitProfile.of(player).readyAt = 0;
+        select(player, book(chest).scheme(), false);
+    }
+
     /** Ticks in which a unit of the piece unfolds. */
     private static int unfold(ItemStack piece) { return SuitModules.isNanoPiece(piece) ? DEPLOY_NANO : DEPLOY_QUANTUM; }
 

@@ -83,6 +83,17 @@ public final class ArmoryTableRules {
         return age >= 0 && age < INSTALL_WORK;
     }
 
+    /**
+     * 0.1.11.466: the arms let go: with the hatch open by {@code r} (0..1) they swing out to the sides and up, and the way over the table is
+     * free for what leaves it or comes back.
+     */
+    public static void release(float r, int side, float[] out) {
+        float e = r * r * (3 - 2 * r);
+        out[0] += (-side * 0.85F - out[0]) * e;
+        out[1] += (0.12F - out[1]) * e;
+        out[2] += (-0.95F - out[2]) * e;
+    }
+
     /** One step of the arm blend towards {@code target} (0 folded, 1 working). */
     public static float approach(float now, float target, float ticks) {
         float step = ARM_RATE * Math.max(0F, ticks);

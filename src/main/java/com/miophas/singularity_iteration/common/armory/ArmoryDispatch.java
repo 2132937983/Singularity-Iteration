@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.advent.Body;
 import com.miophas.singularity_iteration.common.advent.Course;
 import com.miophas.singularity_iteration.common.advent.Plan;
@@ -111,8 +112,16 @@ final class ArmoryDispatch {
             double length = way != null ? ArmoryFlight.leaveLength(way, meeting, forward, p) : start.distanceTo(meeting) * 1.15;
             int delay = lead + turn * tempo.stagger, duration = tempo.flight(length);
             ArmoryPieceEntity e = (wearer == owner ? ArmoryPieceEntity.deliver(to, owner, item, p, start, from.home, from.set, delay, duration)
-                : ArmoryPieceEntity.deliverTo(to, owner, wearer, item, p, start, from.home, from.set, delay, duration)).by(way).as(own);
-            if (!to.addFreshEntity(e)) {
+                : ArmoryPieceEntity.deliverTo(to, owner, wearer, item, p, start, from.home, from.set, delay, duration)).by(way).as(own).whole(pieces.size() > 1);
+            boolean flies;
+            try {
+                flies = to.addFreshEntity(e);
+            } catch (RuntimeException x) {      // a listener of another mod: the item is not lost with it
+                Singularity_Iteration.LOGGER.error("[Armory] {} of suit {} cannot fly", p, from.set, x);
+                flies = false;
+                e.discard();
+            }
+            if (!flies) {
                 hand(from.back.apply(p, e.takeBack()), owner, owner);
                 continue;
             }
@@ -120,6 +129,7 @@ final class ArmoryDispatch {
             flight = Math.max(flight, length);
             latest = Math.max(latest, delay + duration + settle);
         }
+        if (!went.isEmpty()) SuitCall.sent(owner, latest);
         return new Sent(latest, flight, went);
     }
 }

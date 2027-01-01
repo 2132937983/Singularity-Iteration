@@ -39,7 +39,14 @@ public record Issue(String item, String file, String hold) {
         of("roll", "item_painter", "painter");
         of("pistol", "item_electric_lighter", "lighter");
         of("frame", "item_obscurator", "obscurator");
-        of("case", "item_toolbox", "toolbox", "item_toolbox_x", "toolbox_x", "item_contain_ment_box", "containment");
+        of("case", "item_toolbox", "toolbox", "item_toolbox_x", "toolbox_x", "item_contain_ment_box", "containment", "item_reactor_blackbox", "blackbox");
+        // what measures, calls, feeds or remembers
+        of("scanner", "item_tool_area_scanner", "area_scanner", "item_tool_od_scanner", "od_scanner");
+        of("gauge", "item_tool_meter", "meter", "item_tool_windmeter", "windmeter", "item_geomagnetic_detector", "compass", "item_crop_analyzer", "crop_analyzer", "item_electric_wireless_manager", "wireless", "item_tesu_connector", "tesu_link",
+            "item_electric_nutrition_supply", "feeder", "item_electric_first_aid_life_support", "medic", "item_electric_force_field_generator", "field_unit", "item_freq", "freq", "item_armory_remote", "armory_remote");
+        of("plunger", "item_remote", "plunger");
+        of("frame", "item_portable_futures_trader", "trader", "item_intelligence", "core");
+        of("card", "item_settings_card", "settings_card", "item_reactor_config_card", "reactor_card", "item_id_card", "id_card", "item_modify", "pollen_loop");
     }
 
     public static Map<String, Issue> all() { return java.util.Collections.unmodifiableMap(ALL); }

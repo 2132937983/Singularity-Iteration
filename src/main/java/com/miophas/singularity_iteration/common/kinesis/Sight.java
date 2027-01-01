@@ -39,6 +39,9 @@ public final class Sight {
         SEATS.put("bear", new Seat(way(-9, -10.5F, 15.5F, -16, 26, 0), way(-8.5F, -9.5F, 16, -12, 24, 0), way(-8.5F, -9.5F, 16, -12, 24, 0), 1, RIGHT, null));
         SEATS.put("roll", new Seat(way(-9, -12, 16, -14, 24, 0), way(-8.5F, -10.5F, 17, -14, 22, 0), way(-8.5F, -10.5F, 17, -14, 22, 0), 1, RIGHT, null));
         SEATS.put("pistol", new Seat(way(-8.5F, -11, 16.5F, 2, 18, 0), way(-7.5F, -9, 18, -2, 13, 0), way(-7.5F, -9, 18, -2, 13, 0), 1, RIGHT, null));
+        SEATS.put("gauge", new Seat(way(-9, -11.5F, 16, -14, 22, 0), way(-8, -9.6F, 16.5F, -38, 18, 0), way(-8, -9.6F, 16.5F, -38, 18, 0), 1, RIGHT, null));
+        SEATS.put("card", new Seat(way(-9, -11, 16, -20, 22, 0), way(-8, -9.2F, 17, -34, 18, 0), way(-8, -9.2F, 17, -34, 18, 0), 1, RIGHT, null));
+        SEATS.put("plunger", new Seat(way(-9.5F, -19, 15, 10, 6, 0), way(-8.5F, -15.5F, 16, 16, 4, 0), way(-8.5F, -15.5F, 16, 16, 4, 0), 1, RIGHT, new Vector3f(8, -23, 6)));
         SEATS.put("frame", new Seat(way(-9, -13, 15, 12, 14, 0), way(-5.5F, -8, 17.5F, -6, 0, 0), way(-5.5F, -7.5F, 17.5F, -6, 0, 0), 1, RIGHT, LEFT));
         SEATS.put("case", new Seat(way(-9.5F, -7, 17, 12, 30, 0), way(-8, -6, 18, 22, 24, 0), way(-8, -6, 18, 22, 24, 0), 1, RIGHT, null));
         SEATS.put("rifle", new Seat(way(-14.5F, -14, 17, 4, 22, 0), way(-14.5F, -13, 18, -3, 11, 0), way(-14.3F, -12.8F, 19, -3, 10, 0), 1.15F, RIGHT, new Vector3f(7, -26, 8)));

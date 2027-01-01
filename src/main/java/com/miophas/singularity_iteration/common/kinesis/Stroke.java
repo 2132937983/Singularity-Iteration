@@ -78,6 +78,15 @@ record Stroke(float seconds, float meets, float over, float[] keys, float[] when
         // a finger on the trigger; the arm gives way by a hair
         put("pistol", new Stroke(.30F, .12F, .60F, f(0, -4.5F, 8.5F, 8.5F, 0, 5, 0, -14, 0, 0, .16F, -4.5F, 9.2F, 7.6F, -13, 5, 0, -16, -2, 0, .50F, -4.5F, 8.7F, 8.3F, -3, 5, 0, -14, 0, 0, 1, -4.5F, 8.5F, 8.5F, 0, 5, 0, -14, 0, 0),
             f(0, .10F, .16F, .24F, .40F, .60F, 1), new Place[]{null, way(-7.5F, -8.6F, 17.4F, -9, 13, 0), way(-7.5F, -8.5F, 17.2F, -11, 13, 0), way(-7.5F, -8.6F, 17.4F, -9, 13, 0), way(-7.5F, -8.9F, 17.8F, -4, 13, 0), way(-7.5F, -9, 18, -2, 13, 0), null}));
+        // held against what is asked, and back to where it can be read
+        put("gauge", new Stroke(.46F, .30F, .75F, f(0, -4.5F, 5.5F, 6.5F, -34, 14, 0, -4, 0, 0, .28F, -4, 6.5F, 9.5F, -14, 8, 0, 2, 2, .4F, .50F, -4, 6.5F, 9.5F, -14, 8, 0, 2, 2, .4F, 1, -4.5F, 5.5F, 6.5F, -34, 14, 0, -4, 0, 0),
+            f(0, .16F, .28F, .40F, .52F, .76F, 1), new Place[]{null, way(-7.8F, -9, 18, -24, 16, 0), way(-7.5F, -8.5F, 19.5F, -16, 14, 0), way(-7.5F, -8.5F, 19.5F, -16, 14, 0), way(-7.5F, -8.6F, 19, -20, 15, 0), way(-8, -9.3F, 17, -34, 18, 0), null}));
+        // laid to it, flat
+        put("card", new Stroke(.40F, .34F, .75F, f(0, -4.5F, 5.5F, 6.5F, -30, 12, 0, -4, 0, 0, .32F, -3.5F, 6.5F, 10.5F, 2, 4, 0, 4, 3, .6F, .48F, -3.5F, 6.5F, 10.5F, 2, 4, 0, 4, 3, .6F, 1, -4.5F, 5.5F, 6.5F, -30, 12, 0, -4, 0, 0),
+            f(0, .18F, .32F, .42F, .52F, .76F, 1), new Place[]{null, way(-7.5F, -8.6F, 18.5F, -16, 14, 0), way(-7, -8, 21, -4, 10, 0), way(-7, -8, 21, -4, 10, 0), way(-7.2F, -8.2F, 20, -10, 12, 0), way(-7.8F, -9, 17.5F, -28, 16, 0), null}));
+        // the other hand goes down with the bar, and the weight of the chest behind it
+        put("plunger", new Stroke(.45F, .35F, .80F, f(0, -6, -.5F, 7, 0, 0, 0, 0, 0, 0, .30F, -6, -.9F, 7, 0, 0, 0, 2, 11, .4F, .60F, -6, -.9F, 7, 0, 0, 0, 2, 11, .4F, 1, -6, -.5F, 7, 0, 0, 0, 0, 0, 0),
+            f(0, .14F, .30F, .42F, .58F, .78F, 1), new Place[]{null, way(-8.5F, -15.6F, 16, 16, 4, 0), way(-8.5F, -16.1F, 16, 18, 4, 0), way(-8.5F, -16.1F, 16, 18, 4, 0), way(-8.5F, -15.9F, 16, 17, 4, 0), way(-8.5F, -15.6F, 16, 16, 4, 0), null}));
         // back over the shoulder; the whip of the rod does the rest
         put("rod", new Stroke(.62F, .52F, .85F, f(0, -5, 6, 5, -24, 6, 0, -10, 0, 0, .34F, -6.5F, 13, 0, -124, -6, 0, -28, -8, -.8F, .52F, -4, 9.5F, 8, -18, 2, 0, 0, 8, 1.2F, .70F, -4.5F, 7, 8, -4, 4, 0, -2, 8, 1, 1, -5, 6, 5, -24, 6, 0, -10, 0, 0),
             f(0, .30F, .38F, .52F, .60F, .74F, 1), new Place[]{null, blade(-10.5F, -6, 15, -.05F, .96F, -.28F, 0, 0, 1), blade(-10.5F, -5.5F, 14.5F, -.05F, .90F, -.42F, 0, 0, 1), blade(-8, -8, 18, .10F, .42F, .90F, 0, -1, 0), blade(-8, -9.5F, 18, .12F, .22F, .97F, 0, -1, 0), blade(-8, -9.5F, 17, .12F, .28F, .95F, 0, -1, 0), null}));

@@ -39,6 +39,9 @@ public record Hold(String name, float[] carry, float[] ready, float[] work, bool
         put(new Hold("bear", f(-7, 2, 2.5F, 30, -4, 0), f(-5, 5.5F, 5, -8, 12, 0), f(-5, 5.5F, 5, -8, 12, 0), false, -4, .2F, .35F, Act.STROKE, low));
         put(new Hold("roll", f(-7, 2, 2.5F, 48, -4, 0), f(-5, 5, 5, -12, 8, 0), f(-5, 5, 5, -12, 8, 0), false, -8, .5F, .25F, Act.STROKE, low));
         put(new Hold("pistol", f(-7, 2, 2, 56, -4, 0), f(-4.5F, 8.5F, 8.5F, 0, 5, 0), f(-4.5F, 8.5F, 8.5F, 0, 5, 0), false, -14, .6F, .25F, Act.STROKE, low));
+        put(new Hold("gauge", f(-7, 2, 2.5F, 36, -4, 0), f(-4.5F, 5.5F, 6.5F, -34, 14, 0), f(-4.5F, 5.5F, 6.5F, -34, 14, 0), false, -4, .2F, .2F, Act.STROKE, low));
+        put(new Hold("card", f(-7, 2, 2.5F, 40, -4, 0), f(-4.5F, 5.5F, 6.5F, -30, 12, 0), f(-4.5F, 5.5F, 6.5F, -30, 12, 0), false, -4, .2F, .1F, Act.STROKE, low));
+        put(new Hold("plunger", f(-7.6F, 1, 3, 0, 0, 0), f(-6, -.5F, 7, 0, 0, 0), f(-6, -.5F, 7, 0, 0, 0), true, 0, .5F, .6F, Act.STROKE, out));
         put(new Hold("frame", f(-6, 3, 3, 24, 12, 0), f(-3.5F, 9, 6.5F, 0, 0, 0), f(-3.5F, 9.5F, 6.5F, 0, 0, 0), true, 0, .5F, .4F, Act.STROKE, out));
         put(new Hold("case", f(-7.8F, .6F, 1, 0, -4, 0), f(-6.5F, 3.5F, 5, 6, 20, 0), f(-6.5F, 3.5F, 5, 6, 20, 0), false, -4, .2F, .7F, Act.STROKE, low));
         put(new Hold("rod", f(-7, 2.5F, 3, -44, -4, 0), f(-5, 6, 5, -24, 6, 0), f(-5, 6, 5, -24, 6, 0), false, -10, .5F, .3F, Act.STROKE, low));

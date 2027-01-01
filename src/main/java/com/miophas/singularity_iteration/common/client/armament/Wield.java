@@ -144,6 +144,8 @@ final class Wield {
                 open = go(open, i.open || now.hold().equals("throw") && a.body.striking() > .1F ? 1 : 0, dt / .3F);      // a fuse is lit on its way out of the hand
                 g[Gear.OPEN.ordinal()] = open;
                 if (clicked || i.uses || i.open) busy = clock;
+                float idle = now.name().equals("field_unit") ? .12F : now.name().equals("core") ? .4F : 0;
+                if (idle > 0) g[Gear.SPEED.ordinal()] = power ? idle / 2.6F : 0;      // it works as long as it has energy, held or used
                 stroke(a, clicked);
                 if (struck) struck = met(a, now.strikes());
                 ready = clock - busy < (now.strikes() ? 5 : 2.4) ? 1 : 0;

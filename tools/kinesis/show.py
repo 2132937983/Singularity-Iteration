@@ -19,13 +19,14 @@ MORE = {
                ('disruptor', '先进速子裂解枪', 1.6), ('air_cannon', '等离子空气炮', 1.72), ('launcher', '电力火箭筒', 1.6), ('rocket', '火箭弹', 1.8)),
     'site': (('dynamite', '炸药', 1.28), ('sticky_dynamite', '粘性炸药', 1.28), ('sprayer', 'CF喷枪', 2.4), ('painter', '滚筒刷', 1.25), ('lighter', '电力光源产生器', 1.1), ('obscurator', '遮蔽器', 1.24), ('power_unit', '驱动把手', 1.8),
              ('power_unit_small', '小型驱动把手', 1.8), ('toolbox', '工具箱', 2.4), ('toolbox_x', '高级工具箱', 2.4), ('containment', '防辐射容纳盒', 2.4)),
+    'instruments': (('area_scanner', '范围扫描仪', 2), ('od_scanner', 'OD扫描器', 2), ('meter', '多功能仪表', 1.18), ('windmeter', '风力计', 1.18), ('compass', '地磁探测器', 1.18), ('crop_analyzer', '次世代作物扫描仪', 1.18), ('wireless', '无线管理器', 1.18), ('tesu_link', 'TESU 无线连接器', 1.18), ('feeder', '电力营养供应器', 1.18), ('medic', '电力生命维护仪', 1.18), ('field_unit', '电力伤害吸收仪', 1.8), ('freq', '遥控器', 1.18), ('armory_remote', '武装库遥控器', 1.18), ('plunger', '炸药引爆器', 1.16), ('trader', '便携期货交易终端', 1.8), ('core', '智能核心', 1.8), ('settings_card', '机器设置卡', 1.18), ('reactor_card', '反应堆配置卡', 1.18), ('id_card', 'ID 卡', 1.18), ('pollen_loop', '修改器', 1.18), ('blackbox', '反应堆黑匣子', 1.8)),
 }
 
 
 def stills():
     P = {}
     for k, v in MORE.items():
-        P['before_after_' + k] = ('Sheet', 400, 300, 4, [x for n in v for x in ('old_%s;yaw=-52;pitch=14;label=%s 旧' % n[:2], '%s;yaw=%d;pitch=14;label=%s 新' % (n[0], -100 if n[0] == 'bronze_sword' else -52, n[1]))])
+        P['before_after_' + k] = ('Sheet', 400, 300, 4, [x for n in v for x in ('old_%s;yaw=-52;pitch=14;label=%s 旧' % n[:2], '%s;yaw=%d;pitch=14;label=%s 新' % (n[0], {'bronze_sword': -100, 'trader': 150}.get(n[0], -52), n[1]))])
         P['held_' + k] = ('Reel', 400, 320, 4, [x for n in v for sc in (n[3] if len(n) > 3 else n[0],) for x in ('%s;t=%s;yaw=52;pitch=10;size=%d;at=0,17,5;floor=stone;label=%s' % (sc, n[2], 42 if n[0] == 'rod' else 29, n[1]), '%s;t=%s;first=1;floor=stone;label=第一人称' % (sc, n[2]))])
     f = 'FOLD=1'
     P['family'] = ('Reel', 480, 640, 4, ['stand;suit=%s;t=.9;yaw=%d;pitch=%d;size=21;at=0,18,0;floor=stone;label=%s' % (s, y, p, l) for y, p in ((28, 6), (208, 8)) for s, l in (('none', '玩家'), ('suit_nano', '墨脉'), ('suit_quantum', '白弧'), ('suit_eclipse', '日蚀'))])

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.advent;
 
+import com.miophas.singularity_iteration.common.kinesis.Bone;
+import com.miophas.singularity_iteration.common.kinesis.Frame;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -12,6 +14,9 @@ import org.joml.Vector3f;
 public final class Body {
     /** Model space (pixels / 16, y down) to blocks round the feet, for {@link Assembly#JOINTS}. */
     public final Matrix4f[] joint = new Matrix4f[6];
+    /** 0.1.12: the same for every {@link Bone}, when {@link #bends}: a part that lies on a forearm goes with the forearm. Pixels / 16 from the pivot of the joint, as in {@link #joint}. */
+    public final Matrix4f[] bone = new Matrix4f[Bone.ALL.length];
+    public boolean bends;
     /** The trunk: x to the left, y up along the spine, z where the chest looks. */
     public final Quaternionf stage = new Quaternionf();
     /** The middle of the trunk. */
@@ -29,6 +34,19 @@ public final class Body {
 
     public Body() {
         for (int i = 0; i < 6; i++) joint[i] = new Matrix4f();
+        for (int i = 0; i < bone.length; i++) bone[i] = new Matrix4f();
+    }
+
+    /** What carries {@code p}. */
+    public Matrix4f of(Assembly.Part p) { return bends && p.bone >= 0 ? bone[p.bone] : joint[p.joint]; }
+
+    /** Takes the bones from a body that bends; {@code model}: from the space of the game's model to blocks round the feet. */
+    public static void bones(Frame f, Matrix4f model, Matrix4f[] out) {
+        Matrix4f at = new Matrix4f();
+        for (Bone b : Bone.ALL) {
+            Vector3f rest = Frame.joint(b).rest;
+            model.mul(f.game(b, at), out[b.ordinal()]).translate(rest.x / 16, (24 - rest.y) / 16, -rest.z / 16);
+        }
     }
 
     /** The ground under the feet (0 for who stands on it), or far below. */

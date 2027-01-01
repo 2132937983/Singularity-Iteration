@@ -96,7 +96,7 @@ public final class FittingRenderer {
         for (int i = 0; i < n; i++) {
             if (back) f.way.leaving(i, age, ticks, b, f.places[i]);
             else f.way.at(i, since, b, f.places[i]);
-            if (worn && f.places[i].home) f.places[i].there = false;      // the armour layer has it
+            if (worn && f.places[i].home && (f.baked != null || f.worn != null)) f.places[i].there = false;      // the armour layer has it
         }
         boolean own = f.hidden = wearer == mc.player && mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() == wearer;
         if (own) {      // what passes right before the eye would only be a wall
@@ -334,7 +334,7 @@ public final class FittingRenderer {
                 beam(vc, m, cam, at.pos, V, 0.04F, len * 0.5F, wide * 0.25F, 0.004F, 1, 1, 1, 0.65F, 0);
             } else if (route == Route.QUANTUM && t > s.swing[i]) {      // the constraint: a hairline to where it belongs, tighter as it closes
                 float q = Curve.span(t, s.swing[i], s.lock[i]);
-                b.joint[p.joint].transformPosition(p.middle[0] / 16, p.middle[1] / 16, p.middle[2] / 16, DOCK);
+                b.of(p).transformPosition(p.middle[0] / 16, p.middle[1] / 16, p.middle[2] / 16, DOCK);
                 float d = DOCK.distance(at.pos);
                 if (d < 0.12F) continue;
                 V.set(DOCK).sub(at.pos).div(d);
@@ -359,14 +359,14 @@ public final class FittingRenderer {
             at[u] += (i == 0 || i == 3 ? -1 : 1) * (p.reach[u] + 0.1F);
             at[v] += (i < 2 ? -1 : 1) * (p.reach[v] + 0.1F);
             at[n] += face;
-            ring[i] = b.joint[p.joint].transformPosition(at[0] / 16, at[1] / 16, at[2] / 16, new Vector3f());
+            ring[i] = b.of(p).transformPosition(at[0] / 16, at[1] / 16, at[2] / 16, new Vector3f());
         }
         for (int i = 0; i < 4; i++) {
             Vector3f x = ring[i], y = ring[(i + 1) & 3];
             PieceFx.ribbon(vc, m, x.x, x.y, x.z, y.x, y.y, y.z, cam, wide, wide, r, g, c, 0.8F * k, 0.8F * k);
         }
         if (route != Route.CARRIER || p.weight < 2) return;
-        b.joint[p.joint].transformPosition(p.middle[0] / 16, p.middle[1] / 16, p.middle[2] / 16, DOCK);
+        b.of(p).transformPosition(p.middle[0] / 16, p.middle[1] / 16, p.middle[2] / 16, DOCK);
         for (int i = 0; i < 2 * p.weight; i++) {
             V.set(f.way.plan.pick(900 + p.index * 16 + i * 3) - 0.5F, f.way.plan.pick(901 + p.index * 16 + i * 3) - 0.35F, f.way.plan.pick(902 + p.index * 16 + i * 3) - 0.5F).normalize(0.07F + 0.03F * (i & 1));
             float x = DOCK.x + V.x * (after * 1.6F + 2), y = DOCK.y + V.y * (after * 1.6F + 2) - 0.012F * after * after, z = DOCK.z + V.z * (after * 1.6F + 2);

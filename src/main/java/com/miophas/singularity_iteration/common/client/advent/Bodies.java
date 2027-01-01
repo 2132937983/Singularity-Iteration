@@ -4,8 +4,10 @@ package com.miophas.singularity_iteration.common.client.advent;
 import com.miophas.singularity_iteration.common.advent.Body;
 import com.miophas.singularity_iteration.common.advent.Curve;
 import com.miophas.singularity_iteration.common.advent.Follow;
+import com.miophas.singularity_iteration.common.client.armament.Stage;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
+import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -30,13 +32,17 @@ public final class Bodies {
 
     private static final class Worn {
         final Body body = new Body();
-        final Matrix4f[] joint = new Matrix4f[6];
+        final Matrix4f[] joint = new Matrix4f[6], bone = new Matrix4f[Bone.ALL.length];
+        boolean bends;
         final Follow follow = new Follow();
         long frame = -10;
         int tick = -1;
         double ground = Double.NEGATIVE_INFINITY;
 
-        Worn() { for (int i = 0; i < 6; i++) joint[i] = new Matrix4f(); }
+        Worn() {
+            for (int i = 0; i < 6; i++) joint[i] = new Matrix4f();
+            for (int i = 0; i < bone.length; i++) bone[i] = new Matrix4f();
+        }
     }
 
     private static final EntityState<Worn> WORN = EntityState.perLife();
@@ -58,6 +64,7 @@ public final class Bodies {
             M.mul(PARTS.last().pose(), w.joint[i]);
             PARTS.popPose();
         }
+        w.bends = Stage.bones(e, model, M, w.bone);                              // 0.1.12: what lies on a forearm goes with the forearm
         w.frame = Fittings.frame();
     }
 
@@ -76,8 +83,10 @@ public final class Bodies {
     public static Body of(Entity e, float partial) {
         Worn w = worn(e);
         Body b = w.body;
+        b.bends = Fittings.frame() - w.frame <= 2 && w.bends;
         if (Fittings.frame() - w.frame <= 2) for (int i = 0; i < 6; i++) b.joint[i].set(w.joint[i]);
         else guess(e, partial, b);
+        if (b.bends) for (int i = 0; i < b.bone.length; i++) b.bone[i].set(w.bone[i]);
         b.settle();
         b.floor = (float) (w.ground - Mth.lerp(partial, e.yOld, e.getY()));
         w.follow.trail(partial, b.trail);

@@ -15,6 +15,7 @@ import com.miophas.singularity_iteration.common.suit.core.LegacyArmor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.HumanoidModel;
@@ -54,7 +55,7 @@ public final class Worn {
     public static boolean draw(HumanoidModel<?> parent, PoseStack pose, MultiBufferSource buffers, LivingEntity wearer, EquipmentSlot slot, int light, float partial) {
         Arms.Suit suit = suit(wearer, slot);
         if (suit == null) return wears(parent, pose, buffers, wearer, slot, light, partial);
-        if (Fittings.closing(wearer, slot, partial)) { Shells.home(suit, slot, parent, pose, buffers, wearer, light, partial); return true; }
+        IntPredicate whole = Fittings.whole(wearer, slot, partial);                  // it still closes: only what is home
         Stage now = Stage.of(wearer);
         boolean here = now != null && now.model == parent;
         Frame body = here ? now.frame : Stage.read(parent, new Frame());
@@ -66,13 +67,13 @@ public final class Worn {
             gear[Gear.FOLD.ordinal()] = 1 - gear[Gear.POWER.ordinal()];
         }
         boolean hands = FcsClientConfig.handArmorThirdPerson();
-        Predicate<ArmsModel.Part> what = p -> Arms.slot(p) == slot && (hands || !p.bone.startsWith("hand"));
+        Predicate<ArmsModel.Part> what = p -> Arms.slot(p) == slot && (hands || !p.bone.startsWith("hand")) && (whole == null || whole.test(p.index));
         ItemStack stack = worn(wearer, slot);
         pose.pushPose();
         small(parent, pose, slot);
         SuitGlowLayer.Lamp lamp = SuitGlowLayer.lamp(wearer, slot, partial);
         Shells.draw(suit, what, body, gear, stack, lamp, pose.last(), Frame.TO_GAME, buffers, light);
-        Sockets.draw(suit, slot, body, gear, wearer, stack, lamp, pose.last(), buffers, light, partial);
+        if (whole == null) Sockets.draw(suit, slot, body, gear, wearer, stack, lamp, pose.last(), buffers, light, partial);
         pose.popPose();
         return true;
     }
@@ -93,10 +94,11 @@ public final class Worn {
         if (wear == null || Fittings.hides(wearer, slot, partial)) return false;
         Stage now = Stage.of(wearer);
         boolean here = now != null && now.model == parent;
+        IntPredicate whole = Fittings.whole(wearer, slot, partial);
         ItemStack stack = wearer.getItemBySlot(slot);
         pose.pushPose();
         small(parent, pose, slot);
-        Shells.draw(wear, p -> Arms.slot(p) == slot, here ? now.frame : Stage.read(parent, new Frame()), here ? now.gear : Shells.still(), SuitGlowLayer.charge(stack), stack.hasFoil(), pose.last(), buffers, light);
+        Shells.draw(wear, p -> Arms.slot(p) == slot && (whole == null || whole.test(p.index)), here ? now.frame : Stage.read(parent, new Frame()), here ? now.gear : Shells.still(), SuitGlowLayer.charge(stack), stack.hasFoil(), pose.last(), buffers, light);
         pose.popPose();
         return true;
     }

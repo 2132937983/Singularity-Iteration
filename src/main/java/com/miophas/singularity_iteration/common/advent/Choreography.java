@@ -153,7 +153,7 @@ public final class Choreography {
     private Place place(int i, float t, Body b, Place out, boolean leaving) {
         Assembly.Part p = assembly.parts.get(i);
         Schedule s = schedule;
-        Matrix4f joint = b.joint[p.joint];
+        Matrix4f joint = b.of(p);
         joint.transformPosition(p.middle[0] / 16, p.middle[1] / 16, p.middle[2] / 16, dock);
         Body.turn(joint, seat);
         float side = p.left() ? 1 : p.id.endsWith("_r") ? -1 : plan.pick(800 + i) < 0.5F ? 1 : -1;
@@ -268,7 +268,8 @@ public final class Choreography {
     private void stock(Place out, float t, Assembly.Part p) {
         if (plan.route() != Route.NANO || !p.slides()) return;
         float u = Curve.span(t, firstLock(), schedule.last);
-        out.stock = 0.9F * (1 - u);
+        float deep = Math.abs(p.axis[0]) * p.reach[0] + Math.abs(p.axis[1]) * p.reach[1] + Math.abs(p.axis[2]) * p.reach[2];
+        out.stock = Math.min(0.9F, 1.1F / Math.max(0.1F, deep)) * (1 - u);      // 0.1.12: two pixels at most, however deep it is
     }
 
     /** The station of a part: angle round the trunk, way from the spine, height, into {@link #station}. */

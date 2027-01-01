@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.client.armament;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armament.Actor;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
+import com.miophas.singularity_iteration.common.armament.Hull;
 import com.miophas.singularity_iteration.common.armament.Gear;
 import com.miophas.singularity_iteration.common.armament.Issue;
 import com.miophas.singularity_iteration.common.armament.Wear;
@@ -135,9 +136,7 @@ public final class Arms {
 
     /** Which piece of a suit a component comes with. */
     static EquipmentSlot slot(ArmsModel.Part p) {
-        if (p.bone.startsWith("shin")) return p.name.startsWith("knee") || p.name.startsWith("lining") ? EquipmentSlot.LEGS : EquipmentSlot.FEET;
-        if (p.bone.startsWith("thigh") || p.bone.startsWith("hip") || p.bone.equals("pelvis")) return EquipmentSlot.LEGS;
-        return p.bone.startsWith("foot") ? EquipmentSlot.FEET : p.bone.equals("head") ? EquipmentSlot.HEAD : EquipmentSlot.CHEST;
+        return switch (Hull.piece(p)) { case 0 -> EquipmentSlot.HEAD; case 1 -> EquipmentSlot.CHEST; case 2 -> EquipmentSlot.LEGS; default -> EquipmentSlot.FEET; };
     }
 
     // ---------------------------------------------------------------- lamps in another colour

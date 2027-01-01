@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.client.advent;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.advent.Route;
+import com.miophas.singularity_iteration.common.advent.Welcome;
 import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
@@ -12,6 +13,7 @@ import com.miophas.singularity_iteration.common.network.SuitWishPacket;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.Map;
+import java.util.function.IntPredicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -131,7 +133,33 @@ public final class Fittings {
     /** {@code all} without what is still on its way. */
     public static Map<String, float[][]> worn(LivingEntity e, EquipmentSlot slot, Map<String, float[][]> all, float partial) {
         Fitting f = at(e, slot);
-        return f == null || f.baked == null || !f.closing(e) ? all : f.home(all, f.piece.since(partial));
+        return f == null || f.baked == null && f.worn == null || !f.closing(e) ? all : f.home(all, f.piece.since(partial));
+    }
+
+    /** 0.1.12: which components of the model in {@code slot} are home; null: all of them. */
+    @Nullable
+    public static IntPredicate whole(LivingEntity e, EquipmentSlot slot, float partial) {
+        Fitting f = at(e, slot);
+        if (f == null || !f.closing(e) || f.left(partial) <= 0) return null;
+        float t = f.piece.since(partial);
+        return source -> f.home(source, t);
+    }
+
+    /**
+     * 0.1.12: how much {@code e} goes to meet what comes ({@link Welcome#ask}), and the blows that it has felt since the last time. False: nothing of ours is on its way to it.
+     */
+    public static boolean welcome(LivingEntity e, float partial, float[] meet, @Nullable Welcome.Blow blow) {
+        Fitting[] row = OPEN.isEmpty() ? null : OPEN.get(e.getId());
+        if (row == null) return false;
+        boolean ours = false;
+        for (Fitting f : row) {
+            if (f == null || f.piece.isRemoved() || f.welcome == null || !f.forged()) continue;
+            ours = true;
+            float t = f.piece.since(partial);
+            f.welcome.ask(t, meet);
+            if (blow != null) f.land(t, blow);
+        }
+        return ours;
     }
 
     /** Whether the quantum piece in {@code slot} shows the second shell. {@code chest}: what the worn chestplate says; a piece that still closes keeps the one it came in. */
@@ -143,7 +171,7 @@ public final class Fittings {
     /** Armour without parts of its own is drawn by its fitting until it is whole. */
     public static boolean hides(LivingEntity e, EquipmentSlot slot, float partial) {
         Fitting f = at(e, slot);
-        return f != null && f.way != null && f.baked == null && f.closing(e) && f.left(partial) > 0;
+        return f != null && f.way != null && f.baked == null && f.worn == null && f.closing(e) && f.left(partial) > 0;
     }
 
     private static final EntityState<Long> CAUGHT = EntityState.perLife();

@@ -4,8 +4,8 @@ package com.miophas.singularity_iteration.common.client.armament;
 import com.miophas.singularity_iteration.common.advent.Assembly;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.armament.Gear;
+import com.miophas.singularity_iteration.common.armament.Hull;
 import com.miophas.singularity_iteration.common.armament.Wear;
-import com.miophas.singularity_iteration.common.client.advent.Fittings;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
@@ -14,7 +14,6 @@ import com.miophas.singularity_iteration.common.suit.SuitPalette;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.common.kinesis.Frame;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -26,9 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -36,7 +33,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -48,17 +44,9 @@ import org.joml.Vector3f;
 public final class Shells {
     private Shells() {}
 
-    /** Numbers of a face: four corners (x y z u v) and its normal. One that already stands where its bone is has one more, so that nobody bends it again. */
-    static final int FACE = 23;
+    static final int FACE = Hull.FACE;
 
-    private static final String[] JOINTS = {"head", "body", "right_arm", "left_arm", "right_leg", "left_leg"};
-
-    /** Nothing swept, nothing open. */
-    static float[] still() {
-        float[] g = new float[Gear.COUNT];
-        g[Gear.FOLD.ordinal()] = 1;
-        return g;
-    }
+    static float[] still() { return Hull.still(); }
 
     /** One piece of a suit, from the space of the game's model on. {@code stack}: whose colours, whose glint; {@code lamp}: null when it is out. */
     static void draw(Arms.Suit suit, Predicate<ArmsModel.Part> what, Frame body, float[] gear, ItemStack stack, @Nullable SuitGlowLayer.Lamp lamp, PoseStack.Pose pose, Matrix4f into,
@@ -114,7 +102,8 @@ public final class Shells {
     public static Assembly assembly(String file, EquipmentSlot slot) {
         return BUILT.computeIfAbsent(new Key(file, slot), k -> {
             var faces = rest(file, slot);
-            Assembly a = Assembly.plain(faces);
+            ArmsModel m = Arms.model(file);
+            Assembly a = m == null ? Assembly.plain(faces, Map.of()) : Assembly.of(m, p -> Arms.slot(p) == slot, faces);
             BakedArmorModel.own(a, faces);
             return a;
         });
@@ -141,38 +130,7 @@ public final class Shells {
 
     /** in: how far it is moved within the space of its bone. */
     static Map<String, float[][]> faces(ArmsModel m, Predicate<ArmsModel.Part> what, Vector3f in, Frame body, float[] gear, boolean moved) {
-        Matrix4f[] local = new Matrix4f[m.parts.size()], back = new Matrix4f[6];
-        m.pose(gear, local);
-        for (Frame.Joint j : Frame.Joint.ALL) {
-            // from the game's model into the part: blocks; the faces are kept in pixels
-            Matrix4f part = moved ? body.part(j, new Matrix4f()) : new Matrix4f().translation(j.rest.x / 16, (24 - j.rest.y) / 16, -j.rest.z / 16);
-            back[j.ordinal()] = new Matrix4f().scaling(16).mul(part.invertAffine()).mul(Frame.TO_GAME);
-        }
-        Map<Frame.Joint, List<float[]>> all = new EnumMap<>(Frame.Joint.class);
-        Matrix4f at = new Matrix4f();
-        Matrix3f turn = new Matrix3f();
-        Vector3f v = new Vector3f();
-        for (ArmsModel.Part p : m.parts) {
-            if (!what.test(p)) continue;
-            Bone b = Bone.of(p.bone);
-            Frame.Joint j = Frame.joint(b);
-            at.set(back[j.ordinal()]).mul(body.matrix(b, new Matrix4f())).translate(in).mul(local[p.index]);
-            at.normal(turn);
-            for (int k = 0; k < p.faces.length; k++) {
-                float[] f = p.faces[k], q = Arrays.copyOf(f, moved ? FACE + 1 : FACE);
-                for (int i = 0; i < 20; i += 5) {
-                    at.transformPosition(v.set(f[i], f[i + 1], f[i + 2]));
-                    q[i] = v.x; q[i + 1] = v.y; q[i + 2] = v.z;
-                }
-                turn.transform(v.set(f[20], f[21], f[22])).normalize();
-                q[20] = v.x; q[21] = v.y; q[22] = v.z;
-                if (!moved && (p.flags[k] & ArmsModel.GLOW) != 0) LAMPS.add(q);
-                all.computeIfAbsent(j, n -> new ArrayList<>()).add(q);
-            }
-        }
-        Map<String, float[][]> out = new HashMap<>();
-        all.forEach((j, l) -> out.put(JOINTS[j.ordinal()], l.toArray(new float[0][])));
-        return out;
+        return Hull.faces(m, what, in, body, gear, moved, q -> { if (!moved) LAMPS.add(q); });
     }
 
     // ---------------------------------------------------------------- what is not whole yet
@@ -200,28 +158,6 @@ public final class Shells {
     public static ResourceLocation skin(String file) { return Arms.skin(file); }
 
     public static RenderType light(Arms.Suit suit) { return SiRenderTypes.WORN_LIGHT.apply(Arms.grey(suit.file)); }
-
-    /** A piece that still closes round its wearer: what of it is home. */
-    static void home(Arms.Suit suit, EquipmentSlot slot, HumanoidModel<?> body, PoseStack pose, MultiBufferSource buffers, LivingEntity wearer, int light, float partial) {
-        ItemStack stack = wearer.getItemBySlot(slot);
-        Map<String, float[][]> all = Fittings.worn(wearer, slot, rest(suit, slot), partial);
-        SuitPalette dye = SuitPalette.of(stack);
-        ModelPart[] parts = {body.head, body.body, body.rightArm, body.leftArm, body.rightLeg, body.leftLeg};
-        boolean[] seen = new boolean[6];
-        for (int i = 0; i < 6; i++) { seen[i] = parts[i].visible; parts[i].visible = true; }
-        VertexConsumer vc = SiRenderTypes.suitFoil(buffers, RenderType.armorCutoutNoCull(skin(suit)), stack.hasFoil());
-        for (int i = 0; i < 6; i++) BakedArmorModel.draw(pose, vc, parts[i], all.get(JOINTS[i]), light, OverlayTexture.NO_OVERLAY, dye == null ? -1 : 0xFF000000 | dye.primary());
-        SuitGlowLayer.Lamp lamp = SuitGlowLayer.lamp(wearer, slot, partial);
-        if (lamp != null) {
-            int colour = Brush.scale(lamp.own() ? suit.colour : lamp.colour(), Math.min(1, Brush.LIGHT * lamp.strength()));
-            vc = buffers.getBuffer(light(suit));
-            for (int i = 0; i < 6; i++) {
-                float[][] faces = all.get(JOINTS[i]);
-                if (faces != null) BakedArmorModel.draw(pose, vc, parts[i], Arrays.stream(faces).filter(LAMPS::contains).toArray(float[][]::new), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, colour);
-            }
-        }
-        for (int i = 0; i < 6; i++) parts[i].visible = seen[i];
-    }
 
     /** What of a suit is on the arm that its wearer sees: the plates of the shoulder are not in the picture. */
     static boolean onArm(ArmsModel.Part p, boolean right) { return p.bone.equals(right ? "upperarm_r" : "upperarm_l") || p.bone.equals(right ? "forearm_r" : "forearm_l") || p.bone.equals(right ? "hand_r" : "hand_l"); }

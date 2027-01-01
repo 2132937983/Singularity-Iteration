@@ -7,9 +7,11 @@ import com.miophas.singularity_iteration.common.advent.Body;
 import com.miophas.singularity_iteration.common.advent.Choreography;
 import com.miophas.singularity_iteration.common.advent.Plan;
 import com.miophas.singularity_iteration.common.advent.Route;
+import com.miophas.singularity_iteration.common.advent.Welcome;
 import com.miophas.singularity_iteration.common.armament.Wear;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.client.armament.Arms;
+import com.miophas.singularity_iteration.common.client.armament.Bend;
 import com.miophas.singularity_iteration.common.client.armament.Shells;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -30,6 +32,10 @@ public final class Fitting {
     final ArmoryPieceEntity piece;
     /** Null: a model that cannot be taken apart. */
     @Nullable Choreography way;
+    /** What its wearer does about it. */
+    @Nullable Welcome welcome;
+    /** Up to when its blows have been felt, in ticks from the contact. */
+    private float felt = Float.NaN;
     /** Null: armour without parts of its own; then {@link #shell} has its faces. */
     @Nullable BakedArmorModel baked;
     Map<String, float[][]> shell = Map.of();
@@ -82,13 +88,23 @@ public final class Fitting {
             if (a == null) {
                 baked = null;
                 shell = joints(shell);
-                a = Assembly.plain(shell);
+                Map<String, Integer> upper = new HashMap<>();
+                if (Arms.wanted()) shell.replaceAll((joint, faces) -> {                // 0.1.12: it has elbows and knees like the body under it
+                    if (!joint.endsWith("_arm") && !joint.endsWith("_leg")) return faces;
+                    float[][][] half = Bend.halves(faces, joint.endsWith("_arm"));
+                    upper.put(joint, half[0].length);
+                    float[][] both = java.util.Arrays.copyOf(half[0], half[0].length + half[1].length);
+                    System.arraycopy(half[1], 0, both, half[0].length, half[1].length);
+                    return both;
+                });
+                a = Assembly.plain(shell, upper);
                 BakedArmorModel.own(a, shell);
             }
         }
         if (a == null || a.parts.isEmpty()) return false;
         failed = false;
         way = new Choreography(a, plan, wanted);
+        welcome = new Welcome(way);
         places = new Choreography.Place[a.parts.size()];
         for (int i = 0; i < places.length; i++) places[i] = new Choreography.Place();
         return true;
@@ -175,6 +191,22 @@ public final class Fitting {
         int n = way.assembly.parts.size(), in = 0;
         for (int i = 0; i < n; i++) if (way.home(i, t)) in++;
         return in / (float) Math.max(1, n);
+    }
+
+    /** 0.1.12: one of the three suits, or something else that is drawn on the bones of its wearer. */
+    boolean forged() { return worn != null || baked != null && baked.forged(eclipse()) != null; }
+
+    /** Whether the component {@code source} of its model is home. */
+    boolean home(int source, float t) {
+        if (way == null) return true;
+        int i = way.assembly.taken(source);
+        return i < 0 || way.home(i, t);
+    }
+
+    /** What went home since this was asked last. Nothing of what was over when it was asked first. */
+    void land(float t, Welcome.Blow blow) {
+        if (welcome != null && felt == felt) welcome.land(felt, t, blow);
+        felt = t;
     }
 
     private Map<String, float[][]> from, kept;

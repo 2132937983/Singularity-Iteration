@@ -2,6 +2,8 @@
 package com.miophas.singularity_iteration.common.client.armament;
 
 import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient;
+import com.miophas.singularity_iteration.common.advent.Assembly;
+import com.miophas.singularity_iteration.common.advent.Welcome;
 import com.miophas.singularity_iteration.common.armament.Wear;
 import com.miophas.singularity_iteration.common.armament.Actor;
 import com.miophas.singularity_iteration.common.armament.Gear;
@@ -14,11 +16,13 @@ import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
 import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.item.tools.WrenchRules;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_wrench_elc;
+import com.miophas.singularity_iteration.common.kinesis.Body;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.common.kinesis.Frame;
 import com.miophas.singularity_iteration.common.kinesis.Intent;
 import com.miophas.singularity_iteration.common.kinesis.Way;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
+import java.util.Arrays;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -171,10 +175,12 @@ final class Puppet {
     }
 
     private void step(HumanoidModel<?> m, Player p, float partial, float headYaw, float headPitch, boolean busy, boolean world, boolean suited, @Nullable Arms.Thing main, @Nullable Arms.Thing off) {
-        boolean ours = (suited || main != null || off != null) && !leaves(p), keyed = busy || Fittings.dressing(p), wanted = ours && !keyed;
+        Arrays.fill(meet, 0);
+        met = world && Arms.wanted() && Fittings.welcome(p, partial, meet, this::struck);
+        boolean ours = (suited || met || main != null || off != null) && !leaves(p), wanted = ours && !busy;
         float dt = advance(world ? (p.tickCount + partial) / 20.0 : Util.getMillis() / 1000.0, wanted), yaw = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
         Stage.read(m, game);
-        loose = loose < 0 ? ours && keyed ? 1 : 0 : Mth.clamp(loose + (ours && keyed ? dt : -dt) / OVER, 0, 1);
+        loose = loose < 0 ? ours && busy ? 1 : 0 : Mth.clamp(loose + (ours && busy ? dt : -dt) / OVER, 0, 1);
         if (loose > 0) game.mix(new Frame().set(game).limber(p.onGround() ? 0 : 26), soft(loose));
 
         lead(p, main, off);
@@ -186,6 +192,7 @@ final class Puppet {
         in.sneak = p.isCrouching();
         goes(way, p, partial, yaw);
         holds(p, partial, main, off, dt);
+        meets(p);
         if (world && thingIsWrench()) reach(p, p.getPosition(partial), new Vector3f(), yaw, 16 / .9375F / p.getScale()); else actor.held = null;
         if (wanted || mine > 0) runs(dt);
         swept(p, partial, dt);
@@ -200,6 +207,30 @@ final class Puppet {
         if (over < 1) shown.set(new Frame().set(kept).mix(shown, soft(over)));
         if (w > 0) { Stage.write(shown, m); Stage.touch(m); }
         Stage.set(p, m, shown, gear, this, w, loose);
+    }
+
+    /** How much head, chest, arms and legs go to meet what comes ({@link Welcome}), left and right as the game has them; whether anything comes. */
+    private final float[] meet = new float[6];
+    private boolean met;
+
+    /** The body goes to meet its armour, with what it has to spare: hands that hold or do something go on with that, legs that carry it go on walking ({@link Body} sees to that). */
+    private void meets(Player p) {
+        Intent in = actor.in;
+        boolean still = in.way == Way.NONE;
+        float hands = !still || p.swinging || p.isUsingItem() || !p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty() ? 0 : 1;
+        in.meetHead = still ? meet[Welcome.HEAD] : 0;
+        in.meetChest = meet[Welcome.CHEST] * hands;
+        in.meetArmL = meet[mirrored ? Welcome.ARM_R : Welcome.ARM_L] * hands;
+        in.meetArmR = meet[mirrored ? Welcome.ARM_L : Welcome.ARM_R] * hands;
+        in.meetLegL = still ? meet[mirrored ? Welcome.LEG_R : Welcome.LEG_L] : 0;
+        in.meetLegR = still ? meet[mirrored ? Welcome.LEG_L : Welcome.LEG_R] : 0;
+    }
+
+    /** A part has gone home: the body gives way a little. */
+    private void struck(Assembly.Part part, float power, boolean ahead) {
+        Bone b = part.bone >= 0 ? Bone.ALL[part.bone] : Frame.of(Frame.Joint.ALL[part.joint])[0];
+        if (mirrored && b.ordinal() >= Bone.SHOULDER_L.ordinal()) b = Bone.ALL[(b.ordinal() - Bone.SHOULDER_L.ordinal() ^ 1) + Bone.SHOULDER_L.ordinal()];
+        actor.body.knock(b, power, ahead ? 1 : -1);
     }
 
     Frame own() { return own; }
@@ -343,9 +374,9 @@ final class Puppet {
             return;
         }
         push = 0;
-        float to = in.way == Way.GLIDE || in.way == Way.SPIN ? 1 : in.way == Way.SWIM ? .5F : Flyers.inManeuver(p) ? Math.max(.35F, Math.min(1, Flyers.throttleOf(p, partial))) : in.flying && !in.ground ? Math.max(.35F, Math.min(1, total / 260)) : 0;
+        float to = met ? 0 : in.way == Way.GLIDE || in.way == Way.SPIN ? 1 : in.way == Way.SWIM ? .5F : Flyers.inManeuver(p) ? Math.max(.35F, Math.min(1, Flyers.throttleOf(p, partial))) : in.flying && !in.ground ? Math.max(.35F, Math.min(1, total / 260)) : 0;
         flight += (to - flight) * (1 - (float) Math.exp(-dt * 6));
-        power += (Math.max(mine > 0 ? in.work : 0, flight > .7F ? 1 : 0) - power) * (1 - (float) Math.exp(-dt * 5));
+        power += ((met ? 0 : Math.max(mine > 0 ? in.work : 0, flight > .7F ? 1 : 0)) - power) * (1 - (float) Math.exp(-dt * 5));
         gear[Gear.FLIGHT.ordinal()] = flight;
         gear[Gear.POWER.ordinal()] = power;
         gear[Gear.FOLD.ordinal()] = 1 - power;

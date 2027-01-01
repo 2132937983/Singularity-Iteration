@@ -89,15 +89,20 @@ public final class Bend {
         Frame.Joint j = Math.abs(rest.x) > 4 ? left ? Frame.Joint.LEFT_ARM : Frame.Joint.RIGHT_ARM : Math.abs(rest.x) > 1 && rest.y > 6 ? left ? Frame.Joint.LEFT_LEG : Frame.Joint.RIGHT_LEG : null;
         if (j == null || straight(now.frame, Frame.of(j))) return false;
         Bone[] b = Frame.of(j);
-        float[] at = j.ordinal() < 4 ? ARM : LEG;
+        float[][][] h = halves(quads, j.ordinal() < 4);
+        faces(now.frame, j, b[0], h[0], pose, vc, light, overlay, color, 1, 1, 1);
+        faces(now.frame, j, b[1], h[1], pose, vc, light, overlay, color, SLIM, 1, SLIM);
+        return true;
+    }
+
+    /** The faces of a limb (pixels from the pivot of its part) as they bend: the upper half, the lower half. {@code arm}: else a leg. */
+    public static float[][][] halves(float[][] quads, boolean arm) {
         List<float[]> up = new ArrayList<>(quads.length), low = new ArrayList<>();
         for (float[] q : quads) {
-            cut(q, at[0], true, up, null);
-            cut(q, at[1], false, low, null);
+            cut(q, (arm ? ARM : LEG)[0], true, up, null);
+            cut(q, (arm ? ARM : LEG)[1], false, low, null);
         }
-        faces(now.frame, j, b[0], up.toArray(new float[0][]), pose, vc, light, overlay, color, 1, 1, 1);
-        faces(now.frame, j, b[1], low.toArray(new float[0][]), pose, vc, light, overlay, color, SLIM, 1, SLIM);
-        return true;
+        return new float[][][]{up.toArray(new float[0][]), low.toArray(new float[0][])};
     }
 
     private static void faces(Frame f, Frame.Joint j, Bone b, float[][] quads, PoseStack pose, VertexConsumer vc, int light, int overlay, int color, float sx, float sy, float sz) {

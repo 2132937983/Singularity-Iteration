@@ -33,6 +33,7 @@ def stills():
     for k, v in MORE.items():
         P['before_after_' + k] = ('Sheet', 400, 300, 4, [x for n in v for x in ('old_%s;yaw=-52;pitch=14;label=%s 旧' % n[:2], '%s;yaw=%d;pitch=14;label=%s 新' % (n[0], {'bronze_sword': -100, 'trader': 150}.get(n[0], -52), n[1]))])
         P['held_' + k] = ('Reel', 400, 320, 4, [x for n in v for sc in (n[3] if len(n) > 3 else n[0],) for x in ('%s;t=%s;yaw=52;pitch=10;size=%d;at=0,17,5;floor=stone;label=%s' % (sc, n[2], 42 if n[0] == 'rod' else 29, n[1]), '%s;t=%s;first=1;floor=stone;label=第一人称' % (sc, n[2]))])
+    P['dress'] = ('Dress', 300, 360, 7, ['%s;formation=%s;tempo=STANDARD;seed=4;t=%d;yaw=%d;label=%s' % (s, f, t, 205 if 'pack' in s else 32, l if k == 0 else '%.1f 秒' % ((t + 26) / 20)) for s, f, l in COMES for k, t in enumerate((-10, 4, 10, 16, 22, 30, 40))])
     f = 'FOLD=1'
     P['family'] = ('Reel', 480, 640, 4, ['stand;suit=%s;t=.9;yaw=%d;pitch=%d;size=21;at=0,18,0;floor=stone;label=%s' % (s, y, p, l) for y, p in ((28, 6), (208, 8)) for s, l in (('none', '玩家'), ('suit_nano', '墨脉'), ('suit_quantum', '白弧'), ('suit_eclipse', '日蚀'))])
     P['suits_before_after'] = ('Sheet', 400, 480, 6, [x for s, l in SUITS for y in (0, 35, 205) for x in ('player+old_suit_%s;yaw=%d;pitch=6;size=21;at=0,18,0;%s;label=%s 旧' % (s, y, f, l), 'player+suit_%s;yaw=%d;pitch=6;size=21;at=0,18,0;%s;label=%s 新' % (s, y, f, l))])
@@ -105,15 +106,22 @@ def film(name, size, shots):
     shutil.rmtree(d, ignore_errors=True)
     at = 0
     for s in shots:
-        r = subprocess.run(java('Reel') + [d, str(size[0]), str(size[1]), '30', s, str(at)], cwd=ROOT, check=True, capture_output=True, text=True)
+        c, s = ('Dress', s[6:]) if s.startswith('Dress:') else ('Reel', s)
+        r = subprocess.run(java(c) + [d, str(size[0]), str(size[1]), '30', s, str(at)], cwd=ROOT, check=True, capture_output=True, text=True)
         at += int(r.stdout.split()[-1])
     subprocess.run(['swift', 'tools/advent/film.swift', os.path.join(OUT, name + '.mp4'), '30', d], cwd=ROOT, check=True, capture_output=True)
     shutil.rmtree(d)
     return at
 
 
+# 0.1.12, as it is in the game: the ways of ADVENT, the components of FORGE, the body of KINESIS
+COMES = (('suit_quantum', 'ORBIT', '白弧：环绕编队'), ('suit_nano', 'GROW', '墨脉：骨架落位，其余从骨架长出来'), ('suit_eclipse', 'UNFOLD', '日蚀：全部从一个点展开'), ('suit_bronze+gear_goggles', 'FLIGHT', '青铜甲'), ('pack_jet_x+suit_hazmat', 'FLIGHT', '喷气背包和防化服'))
+
+
 def films():
     F = {}
+    F['dress'] = ['Dress:%s;formation=%s;seed=4;from=-26;to=44;yaw=%s;pitch=8;size=28>24;label=%s' % (s, f, '150>215' if 'pack' in s else '20>50', l) for s, f, l in COMES] \
+        + ['Dress:suit_quantum;formation=ORBIT;seed=4;from=10;to=37;slow=.35;yaw=-28>-48;pitch=8;size=14;at=-4,18,0;label=手臂：抬起来去接，接稳再放下', 'Dress:suit_bronze;formation=FLIGHT;seed=4;from=-4;to=26;slow=.4;yaw=40>60;pitch=10;size=15;at=0,8,0;label=两只脚轮流抬']
     for s, l in SUITS:
         F['wear_' + s] = ['wear;suit=suit_%s;yaw=20>70;pitch=6>10;size=27>23;at=0,18,0;floor=stone;label=%s：完整着装' % (s, l), 'stand;suit=suit_%s;from=1;to=3.5;yaw=70>395;pitch=8;size=22;at=0,18,0;floor=stone;label=%s' % (s, l)]
     F['wear_close'] = ['wear;suit=suit_nano;from=.9;to=2.5;slow=.45;yaw=-30>-50;pitch=8;size=13;at=-4,18,0;floor=stone;label=手臂：抬手去接', 'wear;suit=suit_nano;from=.2;to=1.9;slow=.5;yaw=190>215;pitch=10;size=15;at=0,19,0;floor=stone;label=背部先合上', 'wear;suit=suit_quantum;from=2.9;to=4.6;slow=.5;yaw=18;pitch=4;size=9;at=0,28,0;floor=stone;label=头盔最后扣上，然后点亮']
@@ -143,7 +151,8 @@ def films():
 
 def java(c):
     j = [x for x in glob.glob(os.path.expanduser('~/.gradle/caches/modules-2/files-2.1/org.joml/joml/*/*/joml-1.*.jar')) if 'sources' not in x][0]
-    return ['java', '-Djava.awt.headless=true', '-Xmx1500m', '-Darms=build/kinesis/assets', '-cp', 'build/kinesis/classes:' + j, c]
+    g = [x for x in glob.glob(os.path.expanduser('~/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/*/*/gson-2*.jar')) if 'sources' not in x][0]
+    return ['java', '-Djava.awt.headless=true', '-Xmx1500m', '-Darms=build/kinesis/assets', '-cp', 'build/kinesis/classes:' + j + ':' + g, c]
 
 
 def main(kind, names):

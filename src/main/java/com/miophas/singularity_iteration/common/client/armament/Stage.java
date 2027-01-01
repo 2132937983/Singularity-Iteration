@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.armament;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.advent.Body;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.common.kinesis.Frame;
 import java.util.Collections;
@@ -17,6 +18,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import org.joml.Matrix4f;
 
 /**
  * 0.1.12 (KINESIS): the player that is being drawn, from the moment its model is posed until it is done. Whatever draws a part of it in between (skin, armour of any mod,
@@ -78,6 +80,13 @@ public final class Stage {
     /** Who is drawn with {@code m} now; null: nobody that we know of. */
     @Nullable
     static LivingEntity wearer(HumanoidModel<?> m) { return now != null && now.model == m ? now.who : null; }
+
+    /** From the bones of {@code who}, as it is drawn now with {@code m}, into {@code out} ({@link Body#bone}); {@code model}: from the space of the game's model. False: it has only the six parts of the game. */
+    public static boolean bones(LivingEntity who, HumanoidModel<?> m, Matrix4f model, Matrix4f[] out) {
+        if (now == null || now.who != who || now.model != m || !now.bent) return false;
+        Body.bones(now.frame, model, out);
+        return true;
+    }
 
     /** The bones that carry what is drawn now with the six parts of the game; null: those parts are all there is. */
     @Nullable

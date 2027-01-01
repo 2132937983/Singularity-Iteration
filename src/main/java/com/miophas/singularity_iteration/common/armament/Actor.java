@@ -33,10 +33,12 @@ public final class Actor {
     public boolean first;
     /** Another place in the picture than its own: x y z, pitch, yaw, roll. For the workshop. */
     public float[] seat;
-    private static final int TRAIL = 14;
-    /** Where the edge of a blade was in the last moments of a blow: tip and root. */
-    private final java.util.ArrayDeque<Vector3f[]> edge = new java.util.ArrayDeque<>();
-    private float flight, power, spin, sinceEdge, pull;
+    private final Edge edge = new Edge();
+    public final Swarm swarm = new Swarm();
+    /** What a tool holds from afar: the corners that its field goes to, those on the left first; null: nothing. How firmly, 0..1. */
+    public Vector3f[] held;
+    public float bond;
+    private float flight, power, spin, pull;
     private final Vector3f root = new Vector3f();
     /** The suit that this one takes the place of, until the last piece of it is gone. */
     private ArmsModel old;
@@ -65,6 +67,8 @@ public final class Actor {
         in.hold = Hold.of(item == null ? "empty" : hold);
         in.scale = scale;
         for (int i = 0; i < itemGear.length; i++) itemGear[i] = 0;
+        swarm.clear();
+        edge.clear();
         in.mount.identity();
         if (item != null && item.sockets.containsKey("tip") && item.sockets.containsKey("grip_r")) {      // a blade is built standing; it is held pointing
             Vector3f d = new Vector3f(item.sockets.get("tip").at()).sub(item.sockets.get("grip_r").at());
@@ -174,14 +178,34 @@ public final class Actor {
         suitGear[Gear.FOLD.ordinal()] = 1 - power;
         spin += dt * switch (in.hold.act()) { case BORE -> .15F + in.work * 2.6F; case SAW -> .4F + in.work * 13; case TWIST -> in.work * 1.6F; default -> 0; };
         itemGear[Gear.SPIN.ordinal()] = spin % 1;
-        sinceEdge += dt;
-        if (in.hold.act() == Hold.Act.SLASH && item != null && sinceEdge > .006F) {
-            sinceEdge = 0;
-            float t = body.striking();
-            Vector3f tip = tip();
-            if (t > .28F && t < .74F && tip != null) edge.addLast(new Vector3f[]{tip, new Vector3f(body.palm).lerp(tip, .45F)}); else if (!edge.isEmpty()) edge.removeFirst();
-            while (edge.size() > TRAIL) edge.removeFirst();
+        itemGear[Gear.TIME.ordinal()] = (itemGear[Gear.TIME.ordinal()] + dt * 7.3F) % 1;
+        itemGear[Gear.READY.ordinal()] = in.ready;
+        itemGear[Gear.WORK.ordinal()] += (in.work - itemGear[Gear.WORK.ordinal()]) * (1 - (float) Math.exp(-dt * 16));
+        if (in.hold.act() == Hold.Act.SLASH && item != null) {
+            float t = body.striking(), reach = t < 0 ? 0 : soft(.06F, .32F, t) * (1 - soft(.70F, .96F, t));
+            itemGear[Gear.SWING.ordinal()] = body.blow() < 2 ? reach : 0;         // what the blade makes of itself for this blow: long, or heavy
+            itemGear[Gear.WIDE.ordinal()] = body.blow() == 2 ? reach : 0;
+            edge.step(dt, t, tip(), body.palm, itemGear[Gear.MODE.ordinal()] > .9F);
         }
+        swarm.step(dt, in);
+    }
+
+    /** The blade meets something: the blow stops for a moment, and what the blade is made of gives. where: of the body. */
+    public void hit(Vector3f where, boolean heavy) {
+        body.stick(heavy ? .10F : .05F);
+        if (item == null) return;
+        Matrix4f[] at = new Matrix4f[item.parts.size()];
+        item.pose(itemGear, at);
+        swarm.burst(item, body.item, at, where, new Vector3f(body.blow() == 1 ? -.8F : body.blow() == 0 ? .8F : 0, heavy ? -.3F : 0, .5F), heavy ? 9 : 5);
+    }
+
+    /** The charge is gone, in the middle of whatever it was. */
+    public void fail() {
+        if (item == null) return;
+        Matrix4f[] at = new Matrix4f[item.parts.size()];
+        item.pose(itemGear, at);
+        swarm.fall(item, body.item, at);
+        itemGear[Gear.ENERGY.ordinal()] = 0;
     }
 
     /** The tip of the thing in the hands, or null. */
@@ -200,7 +224,7 @@ public final class Actor {
     private Matrix4f lifted() {
         float[] v = seat != null ? seat : switch (in.hold.name()) {
             case "drill" -> new float[]{-13, .5F, 14, -10, 29, 0}; case "saw" -> new float[]{-14, -1, 15, -6, 42, 0}; case "rifle" -> new float[]{-13, -5, 16, -8, 20, 0}; case "bow" -> new float[]{-9, -1, 24, 0, 6, 14};
-            case "saber" -> new float[]{-6, -2, 17, 0, 6, 0}; case "wrench" -> new float[]{-4, 1, 14, 0, 6, 0}; case "scanner" -> new float[]{-7, 1, 17, 0, 12, 0}; case "shield" -> new float[]{-4, -12, 16, 6, 0, 0}; default -> new float[]{0, 3, 12, -48, 0, 0};
+            case "saber" -> new float[]{-6, -2, 17, 0, 6, 0}; case "wrench" -> new float[]{-4, -4, 14, 0, 6, 0}; case "scanner" -> new float[]{-7, 1, 17, 0, 12, 0}; case "shield" -> new float[]{-4, -12, 16, 6, 0, 0}; default -> new float[]{0, 3, 12, -48, 0, 0};
         };
         if (seat == null && in.hold.act() == Hold.Act.SLASH) {                   // the blade is drawn back under the middle of the picture, not across it
             float blow = (float) Math.sin(Math.PI * Math.max(0, Math.min(1, body.striking())));
@@ -248,8 +272,21 @@ public final class Actor {
         if (item != null && in.hold != Hold.of("empty")) {
             Matrix4f[] at = new Matrix4f[item.parts.size()];
             item.pose(itemGear, at);
-            sweep(to, item.name.startsWith("quantum") ? 0x45CDF2 : 0x62EE74);
-            for (ArmsModel.Part p : item.parts) to.part(item, p, new Matrix4f(body.item).mul(at[p.index]), itemGear[Gear.ENERGY.ordinal()], 1, 0);
+            float mode = itemGear[Gear.MODE.ordinal()];
+            if (in.hold.act() == Hold.Act.SLASH) edge.draw(to, item.name.startsWith("quantum") ? 0x45CDF2 : 0x62EE74, mode);
+            for (ArmsModel.Part p : item.parts) {
+                Matrix4f now = swarm.place(p, new Matrix4f(body.item).mul(at[p.index]));
+                if (Math.abs(now.determinant3x3()) > 1e-5F) to.part(item, p, now, itemGear[Gear.ENERGY.ordinal()] * swarm.light(p), 1, 0);      // what is not there yet has no size
+            }
+            if (item.sockets.containsKey("root")) Edge.gather(to, body.item, item.sockets.get("root").at(), item.sockets.get("tip").at(), (mode - .2F) / .62F);
+            Matrix4f l = item.socket("pole_l", at, new Matrix4f()), r = item.socket("pole_r", at, new Matrix4f());
+            if (held != null && bond > .01F && l != null && r != null) for (int k = 0; k < 2; k++) {
+                Vector3f pole = new Matrix4f(body.item).mul(k == 0 ? l : r).getTranslation(new Vector3f());
+                Vector3f[] ends = java.util.Arrays.copyOfRange(held, k * held.length / 2, (k + 1) * held.length / 2);
+                Vector3f out = new Vector3f(ends[0]).add(ends[ends.length - 1]).mul(.5F).sub(pole);
+                out.set(Math.signum(ends[0].x - body.item.transformPosition(new Vector3f()).x), .25F, 0).normalize();
+                Edge.field(to, pole, out, ends, body.time, bond);
+            }
         }
     }
 
@@ -293,27 +330,6 @@ public final class Actor {
         if (c.part.middle.y <= 12) way.set(Math.signum(c.part.middle.x) * 12 * k, 2 * k, -6 * k);
         at.translateLocal(way);
     }
-
-    private static final float[] NEAR = {0, .05F, .13F, .25F, .42F}, FAINT = {.75F, .42F, .24F, .13F, .06F};
-
-    /** The way of the edge, as thin as the edge, and round: a blow turns more in one picture than a straight line can show. */
-    private void sweep(Painter to, int colour) {
-        Vector3f[][] e = edge.toArray(new Vector3f[0][]);
-        for (int i = 0; i + 1 < e.length; i++) {
-            Vector3f[] o = e[Math.max(0, i - 1)], a = e[i], b = e[i + 1], c = e[Math.min(e.length - 1, i + 2)];
-            for (int row = 0; row < NEAR.length; row++) {
-                Vector3f p0 = new Vector3f(o[0]).lerp(o[1], NEAR[row]), p1 = new Vector3f(a[0]).lerp(a[1], NEAR[row]), p2 = new Vector3f(b[0]).lerp(b[1], NEAR[row]), p3 = new Vector3f(c[0]).lerp(c[1], NEAR[row]), last = p1;
-                for (int j = 1; j <= 4; j++) {
-                    float t = j / 4F, k = (i + t) / e.length;
-                    Vector3f now = new Vector3f(round(p0.x, p1.x, p2.x, p3.x, t), round(p0.y, p1.y, p2.y, p3.y, t), round(p0.z, p1.z, p2.z, p3.z, t));
-                    to.ray(last, now, 1.3F * k, colour, FAINT[row] * k * k);
-                    last = now;
-                }
-            }
-        }
-    }
-
-    private static float round(float a, float b, float c, float d, float t) { return .5F * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); }
 
     private boolean lined(Donning donning, ArmsModel.Part p) {
         for (Donning.Piece c : donning.pieces) if (near(c.bone, Bone.of(p.bone)) && c.at(worn) > Donning.SEAT - .1F) return true;

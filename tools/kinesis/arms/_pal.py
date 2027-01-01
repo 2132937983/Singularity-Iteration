@@ -11,8 +11,9 @@ NEW = {
     'ice':     '1d6f95 35a8cf 74d4ef b4eefb e0fbff ffffff',      # glow: superconducting coil
     'ruby':    '7a0d12 b31a1c ea3327 ff6a4a ffab8c ffe4d6',      # glow: pumped crystal
     'amber':   '7a3a04 bd6a0c f09a1e ffc14d ffe08f fff6d2',      # glow: readout
+    'night':   '000000 000000 010102 010102 030306 06060c',      # no light comes back from it, whatever shines on it
 }
-GLOWS = {'ice', 'ruby', 'amber'}
+GLOWS = {'ice', 'ruby', 'amber', 'night'}
 block.PAL.update({k: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in v.split()], np.uint8) for k, v in NEW.items()})
 block.GLOW.update(GLOWS)
 block.MATS.update({k: block.Look(k in GLOWS) for k in NEW})

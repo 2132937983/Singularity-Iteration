@@ -57,9 +57,24 @@ final class Act {
         bore("drill", "采矿钻头：端起、开矿、收回", "drill"); bore("iridium", "铱钻头：开爪、开矿、收回", "iridium_drill");
         add("drillwalk", "端着钻头走和跑", 5, "drill", "drill", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ahead = (69 + 21 * soft(2.2F, 2.8F, t)) * over(t, .4F, 4.5F, .3F, .2F); });
         add("saw", "链锯", 5, "chainsaw", "saw", 1, "ref_log", (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 4.6F, .3F, .4F); in.work = over(t, 1.2F, 4, .25F, .4F); });
-        add("wrench", "电动扳手", 5, "wrench", "wrench", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 4.6F, .3F, .4F); in.work = over(t, 1.2F, 4, .25F, .4F); });
+        add("wrench", "电动扳手：转机器、拆机器", 8.5, "wrench", "wrench", 1, (a, t, dt) -> a.wrench(t, dt));
         add("scan", "扫描仪", 6, "scanner", "scanner", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.6F, .3F, .4F); in.work = over(t, 1.2F, 4.9F, .35F, .4F); a.actor.itemGear[Gear.OPEN.ordinal()] = Ease.of(3, over(t, 1, 5, .45F, .4F), true); });
-        blade("nano", "纳米剑三连", "nano_saber"); blade("quantum", "量子剑三连", "quantum_saber");
+        add("nano", "纳米剑：成形、横扫、重击、断电", 8, "nano_saber", "saber", 1, (a, t, dt) -> {
+            Intent in = a.actor.in; in.ready = over(t, .4F, 7.4F, .3F, .5F);
+            a.actor.itemGear[Gear.OPEN.ordinal()] = t < 5.6F ? soft(.8F, 1.45F, t) : 1 - soft(6.15F, 6.7F, t);
+            a.blow(0, 2.2F, 0, t, false); a.blow(1, 2.85F, 1, t, false); a.blow(2, 3.7F, 2, t, false);
+            if (a.once(6, 5.6F)) a.actor.fail();
+            a.sway(dt);
+        });
+        add("quantum", "量子剑：亮起、连击、超载、断电", 9.5, "quantum_saber", "saber", 1, (a, t, dt) -> {
+            Intent in = a.actor.in; in.ready = over(t, .4F, 8.9F, .3F, .5F);
+            float[] g = a.actor.itemGear;
+            g[Gear.OPEN.ordinal()] = t < 8 ? soft(.7F, 1.3F, t) : 1 - Ease.of(5, (t - 8) / .45F, false);
+            g[Gear.ENERGY.ordinal()] = t < 8 ? 1 : 1 - soft(8, 8.15F, t);
+            g[Gear.MODE.ordinal()] = t < 8 ? Math.max(0, Math.min(1, (t - 3.9F) / .9F)) : g[Gear.MODE.ordinal()];
+            a.blow(0, 2, 0, t, false); a.blow(1, 2.65F, 1, t, false); a.blow(2, 5.6F, 1, t, true);
+            a.sway(dt);
+        });
         add("laser", "采矿镭射：架起、射击", 6, "laser", "rifle", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.5F, .3F, .5F); a.actor.itemGear[Gear.OPEN.ordinal()] = over(t, .8F, 5.1F, .4F, .4F); for (int i = 0; i < 3; i++) if (a.once(i, 2 + i * .9F)) { a.actor.body.kick(46); a.shot = 1; a.fire(900, 0xFF5A3C); } a.recoil(dt); });
         add("bow", "复合弓", 6, "bow", "bow", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.6F, .35F, .5F); in.draw = t < 3.1F ? soft(1.5F, 2.5F, t) : t < 3.15F ? 1 - (t - 3.1F) * 20 : 0; a.actor.itemGear[Gear.DRAW.ordinal()] = in.draw; a.actor.itemGear[Gear.OPEN.ordinal()] = over(t, .6F, 5.3F, .35F, .4F); if (a.once(0, 3.1F)) { a.actor.body.kick(24); a.fire(900, 0x62EE74); } });
         add("shield", "防爆盾：举起、受击", 6, "shield", "shield", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.5F, .25F, .5F); in.work = over(t, 1, 5, .2F, .4F); a.actor.itemGear[Gear.OPEN.ordinal()] = Ease.of(2, over(t, .9F, 5.1F, .35F, .4F), true); for (int i = 0; i < 3; i++) if (a.once(i, 2 + i * .8F)) { a.actor.body.kick(38 + i * 16); a.actor.body.knock(Bone.CHEST, .5F + i * .25F, 1); Vector3f p = a.actor.tip(); a.line(new Vector3f(p).add(40 - i * 50, 30, 500), p, 0xFFB45A); a.chip("steel", new Vector3f(p).add(0, 0, 1), 8 + i * 5, -70, 60, 60); } });
@@ -126,6 +141,8 @@ final class Act {
 
     void draw(Actor.Painter p) {
         if (!actor.first) actor.draw(p);
+        if (scene.id.equals("nano") || scene.id.equals("quantum")) dummy(p);
+        if (scene.id.equals("wrench")) machine(p);
         if (scene.work != null) {
             ArmsModel m = models.get(scene.work);
             boolean rock = scene.work.equals("ref_rock");
@@ -165,12 +182,73 @@ final class Act {
 
     private float stepAt;
 
-    private static void blade(String id, String title, String item) {
-        add(id, title, 5, item, "saber", 1, (a, t, dt) -> {
-            Intent in = a.actor.in; in.ready = over(t, .5F, 4.6F, .25F, .4F);
-            a.actor.itemGear[Gear.OPEN.ordinal()] = t < 4 ? Ease.of(3, (t - .6F) / .3F, true) : 1 - soft(4.1F, 4.5F, t);
-            if (a.once(0, 1.5F)) a.actor.body.strike(0); if (a.once(1, 2)) a.actor.body.strike(1); if (a.once(2, 2.5F)) a.actor.body.strike(2);
-        });
+    /** A dummy, or a machine on a stand: how far in front of the body. */
+    private static final float DUMMY = 31, MACHINE = 47;
+    /** How the dummy leans, sideways and back, and how fast; its upper half, once it is cut: how far it has slid, when. */
+    private final float[] lean = new float[4];
+    private float cutAt = -1;
+
+    /** Blow number n of the scene: when it starts, which of the three. It lands when the edge is at the dummy. */
+    private void blow(int n, float at, int kind, float t, boolean cuts) {
+        if (once(n * 2, at)) actor.body.strike(kind);
+        float s = actor.body.striking();
+        if (done != n * 2 + 1 || s < (kind == 2 ? .545F : kind == 1 ? .475F : .50F)) return;
+        done++;
+        Vector3f where = new Vector3f(0, kind == 2 ? 28 : 21, DUMMY - 3);
+        actor.hit(where, kind == 2 || cuts);
+        if (cuts) { cutAt = t; return; }                                         // it is through before the wood knows
+        lean[1] += kind == 0 ? 260 : kind == 1 ? -260 : 0;
+        lean[3] += kind == 2 ? 420 : 90;
+        chip("wood", where, kind == 2 ? 26 : 9, kind == 2 ? 50 : 25, kind == 2 ? 46 : 30, 70);
+    }
+
+    private void sway(float dt) { for (int i = 0; i < 4; i += 2) { lean[i + 1] += (-190 * lean[i] - 7 * lean[i + 1]) * dt; lean[i] += lean[i + 1] * dt; } }
+
+    private void dummy(Actor.Painter p) {
+        ArmsModel m = models.get("ref_dummy");
+        Matrix4f at = new Matrix4f().translation(-travelX, -height, DUMMY - travelZ), bent = new Matrix4f(at).translate(0, 3, 0).rotateZ(-Pose.rad(lean[0])).rotateX(Pose.rad(lean[2])).translate(0, -3, 0);
+        float u = cutAt < 0 ? 0 : Math.max(0, t - cutAt - .38F), slide = Math.min(5.5F, 19 * u * u), fall = Math.min(1, Math.max(0, u - .54F) / .255F);      // at last it lies on its head and one arm
+        for (ArmsModel.Part q : m.parts) {
+            Matrix4f k = q.name.equals("foot") ? at : bent;
+            if (q.name.equals("upper") && u > 0) k = new Matrix4f(bent).translate(-slide - 3 * fall, -13.7F * fall * fall, 0).translate(-4, 20, 0).rotateZ(Pose.rad(10 * Math.min(.54F, u) + 112.6F * fall * fall)).translate(4, -20, 0);
+            p.part(m, q, k, 1, 1, 0);
+        }
+    }
+
+    /** The machine: how far it is turned; how far it is out of its place, 0..1; where it lies then. */
+    private float turned = 90, out;
+
+    private void wrench(float t, float dt) {
+        Intent in = actor.in;
+        float[] g = actor.itemGear;
+        in.ready = over(t, .5F, 7.9F, .35F, .45F);
+        // turn it: the field takes hold, ring and machine go round as one, a stop, and the ring springs back
+        float go = Math.max(0, Math.min(1, (t - 2.3F) / .34F)), round = go * go * (2.2F - 1.2F * go), back = 1 - Ease.of(3, (t - 3.05F) / .28F, true);
+        g[Gear.CROSS.ordinal()] = round * back;
+        turned = 90 * (1 - round);
+        if (once(0, 2.64F)) { actor.body.kick(9); }
+        // take it out: the gap shuts first, so that one sees what the next click does
+        g[Gear.MODE.ordinal()] = over(t, 4.2F, 7.5F, .3F, .3F);
+        in.work = Math.max(over(t, 1.7F, 3.05F, .2F, .12F), over(t, 5.1F, 6, .2F, .15F));
+        in.draw = Math.max(over(t, 2.25F, 3, .12F, .25F), .0F);
+        if (once(1, 5.75F)) actor.body.kick(16);
+        out = Math.max(0, t - 5.75F);
+        actor.bond = Math.max(over(t, 1.75F, 3.05F, .3F, .1F), over(t, 4.7F, 5.9F, .35F, .1F));
+        if (actor.held == null) actor.held = new Vector3f[6];
+        Matrix4f m = new Matrix4f().translation(0, 24 + tremble() + 60 * out, MACHINE - 14 * out).rotateY(Pose.rad(-90 * (go < 1 ? round : t < 3.06F ? 1 : 0)));
+        for (int i = 0; i < 6; i++) actor.held[i] = m.transformPosition(new Vector3f(i < 3 ? 8.1F : -8.1F, 6 - 6 * (i % 3), i % 3 == 1 ? -2 : -7.5F));
+    }
+
+    /** It gives way: a shiver before it comes out. */
+    private float tremble() { float u = over(t, 5.1F, 5.75F, .4F, .02F); return u * (1.2F + .35F * (float) Math.sin(t * 95)); }
+
+    private void machine(Actor.Painter p) {
+        ArmsModel m = models.get("ref_machine"), b = models.get("ref_base");
+        Matrix4f at = new Matrix4f().translation(0, -height, MACHINE);
+        p.part(b, b.parts.get(0), at, 1, 1, 0);
+        float u = Math.min(1, out / .26F), size = 1 - .72F * u * (2 - u), y = 24 + tremble(), z = 0, x = 0;
+        if (out > 0) { float s = Math.min(.62F, out); y = Math.max(18.5F, 25.2F + 46 * s - 150 * s * s); if (out > .62F) y = 18.5F + .8F * (float) Math.sin((out - .62F) * 3); z = -9 * Math.min(1, out / .62F); }
+        p.part(m, m.parts.get(0), new Matrix4f(at).translate(x, y, z).rotateY(Pose.rad(turned + 150 * out)).scale(size), 1, 1, 0);
     }
 
     String suit = "suit_nano";

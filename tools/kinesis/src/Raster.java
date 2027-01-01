@@ -208,12 +208,13 @@ final class Raster {
         float dx = x1 - x0, dy = y1 - y0, ll = dx * dx + dy * dy;
         if (ll > 4e7F) return;
         for (int y = Math.max(0, (int) (Math.min(y0, y1) - m)); y <= Math.min(H - 1, Math.max(y0, y1) + m); y++) for (int x = Math.max(0, (int) (Math.min(x0, x1) - m)); x <= Math.min(W - 1, Math.max(x0, x1) + m); x++) {
-            float u = ll < 1e-4F ? 0 : Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / ll)), ex = x - x0 - u * dx, ey = y - y0 - u * dy, d = Math.sqrt(ex * ex + ey * ey) / Math.lerp(w0, w1, u);
-            if (d >= 1) continue;
+            float u = ll < 1e-4F ? 0 : ((x - x0) * dx + (y - y0) * dy) / ll, ex = x - x0 - u * dx, ey = y - y0 - u * dy, d = Math.sqrt(ex * ex + ey * ey) / Math.lerp(w0, w1, u);
+            if (d >= 1 || u < 0 || u >= 1) continue;                             // cut square: rays that follow each other do not add up where they meet
             int i = y * W + x;
             if (Math.lerp(p.z / p.w, q.z / q.w, u) > z[i]) continue;
             float k = (1 - d) * (1 - d) * Math.lerp(a0, a1, u);
-            r[i] += cr * k; g[i] += cg * k; b[i] += cb * k;
+            if (cr + cg + cb == 0) { k = 1 - Math.min(1, 1.6F * k); r[i] *= k; g[i] *= k; b[i] *= k; }      // a ray of no colour takes light away
+            else { r[i] += cr * k; g[i] += cg * k; b[i] += cb * k; }
         }
     }
 

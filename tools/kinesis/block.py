@@ -122,7 +122,7 @@ BONES = ['foot', 'shin', 'thigh', 'hip', 'pelvis', 'forearm', 'upperarm', 'chest
 
 def build(a, out=None, reach=3.0):
     import asset
-    LIGHTS[:] = [(f.v.min(0), f.v.max(0), f.mat, p if getattr(a, 'shy', False) else None) for p in a.parts for f in p.faces if f.mat in GLOW]
+    LIGHTS[:] = [(f.v.min(0), f.v.max(0), f.mat, p if getattr(a, 'shy', False) else None) for p in a.parts for f in p.faces if f.mat in GLOW and not getattr(a, 'shut', False)]      # shut: its light stays in the gaps
     for p in a.parts:                                                             # plates of two bones may lie in one plane while the body stands still: the blocks of each bone are larger by a hair of its own
         b = p.bone.rstrip('lr').rstrip('_')
         grow = .012 * (BONES.index(b) + 1) if b in BONES else 0
@@ -133,7 +133,7 @@ def build(a, out=None, reach=3.0):
             for f in six:
                 f.hair, f.out = grow, np.array([v + grow * sum(n for n in ax if (v - mid) @ n > 0) for v in f.v])
     clash(a)
-    return asset.build(a, out=out, painter=paint, mats=MATS, reach=reach)
+    return asset.build(a, out=out, painter=getattr(a, 'painter', paint), mats=MATS, reach=reach)
 
 
 def clash(a):

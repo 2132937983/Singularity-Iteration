@@ -14,7 +14,7 @@ public final class Intent {
     /** Pixels to the ground below. */
     public float height;
     public Hold hold = Hold.of("empty");
-    /** 0..1: carried or readied; at work or not; how far drawn; behind the shield. */
+    /** 0..1: carried or readied; at work or not; how far drawn, or how hard what it holds from afar pulls; behind the shield. */
     public float ready, work, draw;
     /** Where the thing wants the hands, in its own space, and its size; where it touches what it works on. */
     public final Vector3f gripR = new Vector3f(), gripL = new Vector3f();

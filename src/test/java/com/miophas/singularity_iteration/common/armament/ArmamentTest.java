@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.miophas.singularity_iteration.common.kinesis.Body;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
+import com.miophas.singularity_iteration.common.kinesis.Hold;
 import com.miophas.singularity_iteration.common.kinesis.Intent;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -204,6 +205,78 @@ class ArmamentTest {
     }
 
     private static Donning.Way way(String suit) { return suit.contains("quantum") ? Donning.Way.PHASE : suit.contains("eclipse") ? Donning.Way.POINT : Donning.Way.GROW; }
+
+    private static Actor armed(String n, float open) throws Exception {
+        Actor a = new Actor();
+        a.take(model(n), "saber", 1);
+        a.in.ready = 1;
+        a.itemGear[Gear.OPEN.ordinal()] = open;
+        for (int i = 0; i < 90; i++) a.step(1 / 60F, 0);
+        return a;
+    }
+
+    private static float[] where(Actor a) {
+        float[] y = {Float.MAX_VALUE, 0, 0};                                     // the lowest, how many, the farthest from the grip
+        a.draw((model, p, at, light, grown, ghost) -> {
+            if (!p.kind.equals(Swarm.KIND)) return;
+            Vector3f m = at.transformPosition(new Vector3f(p.middle));
+            y[0] = Math.min(y[0], m.y);
+            y[1]++;
+            y[2] = Math.max(y[2], m.distance(a.body.palm));
+        });
+        return y;
+    }
+
+    @Test
+    void aBladeOfPiecesIsWholeAgainAfterABlow() throws Exception {
+        for (boolean heavy : new boolean[]{false, true}) {
+            Actor a = armed("nano_saber", 1);
+            float all = where(a)[1];
+            a.hit(new Vector3f(0, 20, 28), heavy);
+            assertEquals(heavy ? 9 : 5, a.swarm.loose());
+            for (int i = 0; i < 60; i++) { a.step(1 / 60F, 0); assertTrue(where(a)[0] > 0, "a cube is under the ground"); }
+            assertEquals(0, a.swarm.loose());
+            assertEquals(all, where(a)[1]);
+        }
+    }
+
+    @Test
+    void withoutPowerNothingOfTheBladeIsLeftOutside() throws Exception {
+        Actor a = armed("nano_saber", 1);
+        a.fail();
+        assertEquals((int) where(a)[1], a.swarm.loose());
+        for (int i = 0; i < 120; i++) { a.itemGear[Gear.OPEN.ordinal()] = Math.max(0, 1 - Math.max(0, i - 30) / 30F); a.step(1 / 60F, 0); }
+        assertEquals(0, a.swarm.loose());
+        assertEquals(0, where(a)[1]);
+    }
+
+    @Test
+    void theBladeIsLongForACutAndShortForAHeavyBlow() throws Exception {
+        float[] far = new float[3];
+        for (int k = 0; k < 3; k++) {
+            Actor a = armed("nano_saber", 1);
+            a.itemGear[(k == 1 ? Gear.SWING : Gear.WIDE).ordinal()] = k == 0 ? 0 : 1;
+            far[k] = where(a)[2];
+        }
+        assertTrue(far[1] > far[0] + 6 && far[2] < far[0] - 3, far[0] + " " + far[1] + " " + far[2]);
+    }
+
+    @Test
+    void anEdgeThatMeetsSomethingStandsStillForAMoment() {
+        Body b = new Body();
+        Intent in = new Intent();
+        in.hold = Hold.of("saber");
+        in.ready = 1;
+        b.update(1 / 60F, in);                                                   // the thing is in the hand first
+        b.strike(2);
+        for (int i = 0; i < 12; i++) b.update(1 / 60F, in);
+        float at = b.striking();
+        b.stick(.1F);
+        for (int i = 0; i < 6; i++) b.update(1 / 60F, in);
+        assertEquals(at, b.striking(), 1e-5F);
+        for (int i = 0; i < 6; i++) b.update(1 / 60F, in);
+        assertTrue(b.striking() > at);
+    }
 
     @Test
     void theSameThrowOfTheDiceIsTheSameFlight() throws Exception {

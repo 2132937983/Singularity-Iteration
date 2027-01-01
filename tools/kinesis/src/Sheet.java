@@ -151,7 +151,7 @@ public final class Sheet {
     static void label(BufferedImage im, String t) {
         Graphics2D g = im.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setFont(new Font("Hiragino Sans GB", Font.PLAIN, 15));
+        g.setFont(new Font("Hiragino Sans GB", Font.PLAIN, Math.max(15, im.getHeight() / 27)));
         int h = im.getHeight();
         g.setColor(new Color(20, 24, 28)); g.drawString(t, 11, h - 10); g.setColor(Color.WHITE); g.drawString(t, 10, h - 11);
         g.dispose();

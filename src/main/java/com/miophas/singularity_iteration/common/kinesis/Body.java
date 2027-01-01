@@ -31,6 +31,7 @@ public final class Body {
     private final float[] footPitch = new float[2], need = new float[2];
     private float lastUp, lastAhead, lastLeft, strikeAt = -1, strikeTime;
     private int strike;
+    private float stuck;
     private boolean was = true;
     // continuity: when the plan jumps, the body does not; the difference is carried over and dies out
     private final Pose shown = new Pose();
@@ -43,15 +44,21 @@ public final class Body {
 
     private static final float[][] STRIKE = {
         // time, palm x y z, pitch yaw roll, chest yaw, chest pitch, step
-        {0, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0, .34F, -8, 13, -2.5F, -128, -18, 0, -46, -8, -1.2F, .50F, -1.5F, 8, 9, -8, -6, -20, 4, 8, 2, .66F, 5, 3, 6, 34, 84, -40, 40, 12, 2.4F, 1, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0},
+        {0, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0, .34F, -8, 13, -2.5F, -128, -18, 0, -46, -8, -1.2F, .50F, -1.5F, 8, 9, -8, -6, -20, 4, 8, 2, .66F, 5, 4, 6, 20, 84, -40, 40, 12, 2.4F, 1, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0},
         {0, 4, 5, 5, 10, 70, -30, 30, 6, 1, .30F, 6, 10, 2, -12, 128, 80, 44, 0, 0, .46F, 0, 9.5F, 9, -4, 14, 85, 0, 6, 2, .64F, -8.5F, 9, 2.5F, 0, -92, 90, -44, 4, 2.4F, 1, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0},
-        {0, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0, .40F, -2.5F, 17, -1, -152, 0, 0, -12, -16, -1.5F, .54F, -2, 9, 9.5F, -6, 0, 0, -4, 16, 3, .68F, -2, 0, 6.5F, 62, 0, 0, 2, 30, 3.6F, 1, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0}};
+        {0, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0, .40F, -2.5F, 17, -1, -152, 0, 0, -12, -16, -1.5F, .54F, -2, 9, 9.5F, -6, 0, 0, -4, 16, 3, .68F, -2, 3, 7.5F, 24, 0, 0, 2, 26, 3.6F, 1, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0}};
     private static final float[] LONG = {.46F, .44F, .62F};
 
     public Body() { for (int i = 0; i < rest.length; i++) { rest[i] = new Quaternionf(); plan[i] = new Quaternionf(); } }
 
     /** A blow with what is held: 0, 1, 2 follow each other. */
     public void strike(int n) { strike = n % 3; strikeAt = 0; cut = true; }
+
+    /** Which of the three it is. The last one is the heavy one. */
+    public int blow() { return strike; }
+
+    /** The edge has met something: for so long the blow stands still, and then it goes on. */
+    public void stick(float seconds) { stuck = seconds; }
 
     /** How far the blow is: 0..1, -1 when there is none. */
     public float striking() { return strikeAt < 0 ? -1 : strikeAt / LONG[strike]; }
@@ -99,7 +106,9 @@ public final class Body {
         float blow = 0, hitYaw = 0, hitPitch = 0, step = 0;
         float[] key = null;
         if (strikeAt >= 0) {
-            strikeAt += dt;
+            float still = Math.min(stuck, dt);
+            stuck -= still;
+            strikeAt += dt - still;
             float t = strikeAt / LONG[strike];
             if (t >= 1) { strikeAt = -1; cut = true; }
             else {
@@ -242,11 +251,10 @@ public final class Body {
         switch (hold.act()) {
             case BORE -> { at.add(sin(buzz) * .10F * wk, sin(buzz * 1.31) * .12F * wk, sin(buzz * .73) * .2F * wk + wk * .6F); lies.rotateZ(Pose.rad(sin(buzz * .9) * .8F * wk)); }
             case SAW -> { at.add(sin(buzz * 1.2) * .08F * wk, sin(time * 4.2) * .9F * wk, sin(buzz) * .1F * wk); lies.rotateX(Pose.rad(sin(time * 4.2 + .6) * 9 * wk)); }
-            case TWIST -> {                                                 // a pull at the long end: the jaw stays on the nut, the hand goes down with the weight and comes back up
-                float u = (time * 1.05F) % 1, pull = u < .5F ? soft(0, .5F, u) : 1 - soft(.5F, 1, u), by = Pose.rad((18 - pull * 40) * wk), reach = 19 * in.scale;
-                at.add(lies.transform(new Vector3f(0, 0, reach)));
-                lies.rotateX(by);
-                at.sub(lies.transform(new Vector3f(0, 0, reach)));
+            case TWIST -> {                                                 // it holds a machine without touching it; what it turns turns the hand the other way
+                float pull = soft(0, 1, in.draw) * wk;
+                at.add(1.5F * pull, 0, .8F * wk - kick.x);
+                lies.rotateY(Pose.rad(11 * pull)).rotateZ(Pose.rad(-7 * pull)).rotateX(Pose.rad(-rise.x));
             }
             case LOOK -> lies.rotateY(Pose.rad(sin(time * 1.5 + .4) * 10 * wk));
             case SHOOT -> { at.z -= kick.x; lies.rotateX(Pose.rad(-rise.x)); }

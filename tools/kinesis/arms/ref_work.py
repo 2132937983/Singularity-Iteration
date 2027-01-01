@@ -42,4 +42,10 @@ def make():
         for i in range(4):
             s = (1.5, 1, 1, .75)[i] / 2
             c.part('%s%d' % (m, i)).add(cube(-s, -s * (1, .5)[i % 2], -s, s, s * (1, .5)[i % 2], s, m, base=2 + i % 2, plain=True))
-    return [w, t, c]
+    d = Asset('ref_dummy', 1, '靶子')                                              # a dummy to strike at: it stands on a spring, and it can be cut in two
+    d.part('foot').add(cube(-5, 0, -5, 5, 1.5, 5, 'bark'), cube(-1, 1.5, -1, 1, 5, 1, 'bark'))
+    d.part('lower').add(cube(-1, 5, -1, 1, 10, 1, 'bark'), cube(-4, 10, -2, 4, 20, 2, 'wood'))
+    d.part('upper').add(cube(-4, 20, -2, 4, 25, 2, 'wood'), cube(-9, 21, -1, 9, 24, 1, 'bark'), cube(-4, 25, -4, 4, 33, 4, 'wood'))
+    b = Asset('ref_base', 1, '石台')                                               # what the machine stands on
+    b.part('base').add(cube(-8, 0, -8, 8, 16, 8, 'stone'))
+    return [w, t, c, d, b]

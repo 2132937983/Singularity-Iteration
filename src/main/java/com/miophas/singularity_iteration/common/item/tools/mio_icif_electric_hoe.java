@@ -91,7 +91,7 @@ import net.minecraft.world.item.Item;
  */
 @SuppressWarnings({"null", "deprecation"})
 public class mio_icif_electric_hoe extends mio_icif_tool_elc
-        implements IToolModeProvider, IEquipmentHudProvider {
+        implements ReachingTool, IToolModeProvider, IEquipmentHudProvider {
 
     // IC2 原版：maxCharge = 10000 EU
     public static final int HOE_MAX_ENERGY = 10000;
@@ -236,14 +236,12 @@ public class mio_icif_electric_hoe extends mio_icif_tool_elc
 
         // 射线打在杂草上（草方块被草挡住时就是这样）时，整片平面都按“杂草层”处理：
         // 先清除杂草，再锄其下方的土壤
-        boolean weedLayer = isRemovableVegetation(level.getBlockState(clicked))
-                && isTillableSoil(level.getBlockState(soilFor(level, clicked, true)));
+        boolean weedLayer = weedLayer(level, clicked);
 
         // 0.1.11.182: the clicked block decides whether this click tills. Soil (or the weeds on it) weeds and tills the
         // range, then plants and fertilizes; farmland, a crop stick or anything else only plants and fertilizes, so
         // seeding a field from its farmland no longer tills (and plants) the grass round it.
-        boolean tilling = weedLayer || canTill(level, context, clicked)
-                || !weedsToClear(level, clicked, clicked, false).isEmpty();
+        boolean tilling = tilling(level, context, clicked, weedLayer);
 
         boolean possible = false;
         for (BlockPos target : targets) {
@@ -294,6 +292,14 @@ public class mio_icif_electric_hoe extends mio_icif_tool_elc
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private static boolean weedLayer(Level level, BlockPos clicked) {
+        return isRemovableVegetation(level.getBlockState(clicked)) && isTillableSoil(level.getBlockState(soilFor(level, clicked, true)));
+    }
+
+    private static boolean tilling(Level level, UseOnContext context, BlockPos clicked, boolean weedLayer) {
+        return weedLayer || canTill(level, context, clicked) || !weedsToClear(level, clicked, clicked, false).isEmpty();
     }
 
     /** 以点击面为基准，取垂直于该面的 size×size 平面（包含点击方块本身），中心优先。 */
@@ -372,21 +378,52 @@ public class mio_icif_electric_hoe extends mio_icif_tool_elc
                 consumeEnergy(stack);
                 harvested++;
             }
-            for (Direction direction : CHAIN_DIRECTIONS) {
-                BlockPos next = pos.relative(direction);
-                if (visited.contains(next) || !level.hasChunkAt(next)) continue;
-                // 0.1.11.193 (T0, M-02): the chain stays within a square round the clicked crop
-                if (Math.abs(next.getX() - start.getX()) > MAX_CHAIN_RADIUS || Math.abs(next.getZ() - start.getZ()) > MAX_CHAIN_RADIUS
-                        || Math.abs(next.getY() - start.getY()) > MAX_CHAIN_RADIUS) continue;
-                if (!isSameCropFamily(level, next, referenceBlock)) continue;
-                visited.add(next);
-                queue.add(next);
-            }
+            goOn(level, start, pos, referenceBlock, visited, queue);
         }
         if (harvested > 0 && level instanceof ServerLevel) {
             for (ItemStack drop : mergeDrops(drops)) Block.popResource(level, start, drop);
             level.playSound(null, start, SoundEvents.CROP_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
+    }
+
+    private static void goOn(Level level, BlockPos start, BlockPos pos, Block referenceBlock, Set<BlockPos> visited, Deque<BlockPos> queue) {
+        for (Direction direction : CHAIN_DIRECTIONS) {
+            BlockPos next = pos.relative(direction);
+            if (visited.contains(next) || !level.hasChunkAt(next)) continue;
+            // 0.1.11.193 (T0, M-02): the chain stays within a square round the clicked crop
+            if (Math.abs(next.getX() - start.getX()) > MAX_CHAIN_RADIUS || Math.abs(next.getZ() - start.getZ()) > MAX_CHAIN_RADIUS
+                    || Math.abs(next.getY() - start.getY()) > MAX_CHAIN_RADIUS) continue;
+            if (!isSameCropFamily(level, next, referenceBlock)) continue;
+            visited.add(next);
+            queue.add(next);
+        }
+    }
+
+    /** What one use takes: every ripe crop of the field, or the places of the range where there is something to do. */
+    @Override
+    public List<BlockPos> reach(Level level, Player player, ItemStack stack, BlockHitResult hit) {
+        BlockPos clicked = hit.getBlockPos();
+        if (!hasEnoughEnergy(stack)) return List.of();
+        long uses = getEnergy(stack) / Math.max(1, getEnergyPerUse());
+        List<BlockPos> out = new ArrayList<>();
+        if (canHarvest(level, clicked)) {
+            Block referenceBlock = level.getBlockState(clicked).getBlock();
+            Set<BlockPos> visited = new HashSet<>(List.of(clicked));
+            Deque<BlockPos> queue = new ArrayDeque<>(List.of(clicked));
+            while (!queue.isEmpty() && out.size() < Math.min(uses, MAX_CHAIN_HARVESTS) && visited.size() <= MAX_CHAIN_VISITS) {
+                BlockPos pos = queue.poll();
+                if (canHarvest(level, pos)) out.add(pos);
+                goOn(level, clicked, pos, referenceBlock, visited, queue);
+            }
+            return out;
+        }
+        int size = getRange(stack).size();
+        if (size == 1) return List.of();
+        UseOnContext context = new UseOnContext(level, player, InteractionHand.MAIN_HAND, stack, hit);
+        boolean weedLayer = weedLayer(level, clicked), tilling = tilling(level, context, clicked, weedLayer);
+        for (BlockPos target : collectTargets(clicked, hit.getDirection(), size))
+            if (out.size() < uses && level.hasChunkAt(target) && wouldAct(level, context, target, player, weedLayer, tilling)) out.add(target);
+        return out;
     }
 
     /** 同一“作物家族”：同种作物方块；作物架的普通/升级款互相视为一族。 */

@@ -74,6 +74,21 @@ public final class LaserGunPose implements IClientItemExtensions {
     /** 0.1.11.325 (G-01): a shot effect of {@code entity} arrived (its own or another's): it shoulders and kicks. */
     public static void fired(LivingEntity entity) {
         LAST_SHOT.put(entity, entity.level().getGameTime());
+        SHOTS.put(entity, shots(entity) + 1);
+    }
+
+    private static final EntityState<Integer> SHOTS = EntityState.perLife();
+
+    /** 0.1.11.464: shots of {@code entity} that arrived since it is here. */
+    public static int shots(LivingEntity entity) {
+        Integer n = SHOTS.get(entity);
+        return n == null ? 0 : n;
+    }
+
+    /** Ticks since the last one. */
+    public static float sinceShot(LivingEntity entity, float partial) {
+        Long last = LAST_SHOT.get(entity);
+        return last == null ? 1000 : entity.level().getGameTime() - last + partial;
     }
 
     /** 0.1.11.327: first-person recoil per tier (light, medium, heavy): how far back, how many degrees up, rise and settle in s. */
@@ -88,7 +103,7 @@ public final class LaserGunPose implements IClientItemExtensions {
     }
 
     /** 1 = shouldered aim, 0 = low ready. */
-    static float aim(LivingEntity entity) {
+    public static float aim(LivingEntity entity) {
         Long last = LAST_SHOT.get(entity);
         if (entity.isUsingItem()) return 1;
         if (last == null) return 0;

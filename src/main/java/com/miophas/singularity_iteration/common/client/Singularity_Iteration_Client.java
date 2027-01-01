@@ -61,6 +61,10 @@ import com.miophas.singularity_iteration.common.block.MachineContents;
 import com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock;
 import com.miophas.singularity_iteration.common.blockentity.mio_icif_wire;
 import com.miophas.singularity_iteration.common.client.guide.GuideMeIntegration;
+import com.miophas.singularity_iteration.common.client.handheld.Handling;
+import java.util.Map;
+import java.util.List;
+import java.util.IdentityHashMap;
 import com.miophas.singularity_iteration.common.client.item.LaserGunPose;
 import com.miophas.singularity_iteration.common.client.item.NanoBowClient;
 import com.miophas.singularity_iteration.common.client.molecular.MolecularTransformerRenderer;
@@ -561,30 +565,26 @@ public class Singularity_Iteration_Client {
         // Every two-handed gun: low-ready carry, shouldered aim when firing, first-person recoil.
         // The item models' hand transforms are anchored on each gun's grip (0.1.7.29).
         // 0.1.11.328 (bow audit B-03): the first-person draw follows the nano bow's 5-tick draw
-        event.registerItem(NanoBowClient.INSTANCE, mio_icif_items_tools.NANO_BOW.get());
-        event.registerItem(LaserGunPose.INSTANCE,
-            mio_icif_items_tools.TOOL_LASER_MINER.get(),
-            mio_icif_items_tools.ELECTRIC_RIFLE.get(),
-            mio_icif_items_tools.ADVANCED_ELECTRIC_RIFLE.get(),
-            mio_icif_items_tools.TACTICAL_LASER_RIFLE.get(),
-            mio_icif_items_tools.TACHYON_DISRUPTOR.get(),
-            mio_icif_items_tools.ELECTRIC_PLASMA_GUN.get(),
-            mio_icif_items_tools.PLASMA_AIR_CANNON.get(),
-            mio_icif_items_tools.ROCKET_LAUNCHER.get(),
-            mio_icif_items_tools.PLASMA_LAUNCHER.get());   // 0.1.11.325 (gun audit G-07): it was held like a stick and swung
+        // 0.1.11.464: every tool and weapon is a thing in the hand (Handling); these had a way of their own, used when the setting is off
+        Map<Item, IClientItemExtensions> older = new IdentityHashMap<>();
+        older.put(mio_icif_items_tools.NANO_BOW.get(), NanoBowClient.INSTANCE);
+        for (var gun : List.of(mio_icif_items_tools.TOOL_LASER_MINER, mio_icif_items_tools.ELECTRIC_RIFLE, mio_icif_items_tools.ADVANCED_ELECTRIC_RIFLE,
+                mio_icif_items_tools.TACTICAL_LASER_RIFLE, mio_icif_items_tools.TACHYON_DISRUPTOR, mio_icif_items_tools.ELECTRIC_PLASMA_GUN,
+                mio_icif_items_tools.PLASMA_AIR_CANNON, mio_icif_items_tools.ROCKET_LAUNCHER, mio_icif_items_tools.PLASMA_LAUNCHER))
+            older.put(gun.get(), LaserGunPose.INSTANCE);
 
         // 注册青铜剑客户端扩展 - 设置第三人称手臂姿势为BLOCK（剑的握持姿势）
-        event.registerItem(new IClientItemExtensions() {
+        older.put(mio_icif_items.TOOL_BRONZE_SWORD.get(), new IClientItemExtensions() {
             @Override
             @Nullable
             public HumanoidModel.ArmPose getArmPose(LivingEntity entityLiving, InteractionHand hand, ItemStack itemStack) {
                 return HumanoidModel.ArmPose.BLOCK;
             }
-        }, mio_icif_items.TOOL_BRONZE_SWORD.get());
+        });
         Singularity_Iteration.LOGGER.debug("Bronze sword client extensions registered");
 
         // 注册纳米剑客户端扩展 - 设置第三人称手臂姿势为BLOCK（剑的握持姿势）
-        event.registerItem(new IClientItemExtensions() {
+        older.put(mio_icif_items_tools.NANO_SABER.get(), new IClientItemExtensions() {
             @Override
             @Nullable
             public HumanoidModel.ArmPose getArmPose(LivingEntity entityLiving, InteractionHand hand, ItemStack itemStack) {
@@ -607,13 +607,13 @@ public class Singularity_Iteration_Client {
                 }
                 return false;
             }
-        }, mio_icif_items_tools.NANO_SABER.get());
+        });
         Singularity_Iteration.LOGGER.debug("Nano saber client extensions registered");
 
         // 注册钢制防爆盾客户端扩展 - 举盾姿势
         // 0.1.11.211: the shield is SCXSYGL's riot shield, a JSON model (item_tool_steel_shield.json and its blocking
         // variant), no longer drawn in code: no custom renderer
-        event.registerItem(new IClientItemExtensions() {
+        older.put(mio_icif_items_tools.STEEL_SHIELD.get(), new IClientItemExtensions() {
             @Override
             @Nullable
             public HumanoidModel.ArmPose getArmPose(LivingEntity entityLiving, InteractionHand hand, ItemStack itemStack) {
@@ -622,7 +622,8 @@ public class Singularity_Iteration_Client {
                 }
                 return null;
             }
-        }, mio_icif_items_tools.STEEL_SHIELD.get());
+        });
+        Handling.register(event, older, mio_icif_items_tools.NANO_SABER.get());
         Singularity_Iteration.LOGGER.debug("Steel shield client extensions registered");
 
         // 注册盾牌的 blocking 属性（用于模型切换）

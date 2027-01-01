@@ -14,17 +14,13 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.common.Tags;
 
 /**
@@ -34,7 +30,7 @@ import net.neoforged.neoforge.common.Tags;
 public final class ToolMotor {
     private ToolMotor() {}
 
-    private static final int HOLD = 8, PART = 2;
+    private static final int HOLD = Digging.HOLD, PART = 2;
     /** The arm of another player starts again every three or four ticks while that player digs. */
     private static final int ARM = 5;
     /** Ticks between two clicks of an empty tool. */
@@ -44,8 +40,9 @@ public final class ToolMotor {
     private static final class Motor {
         String kind;
         long dug = Long.MIN_VALUE / 2, bit = dug, clicked = dug;
-        int variant, arm;
-        boolean runs, swings;
+        int variant;
+        final Digging.Arm arm = new Digging.Arm();
+        boolean runs;
     }
 
     private static final Int2ObjectOpenHashMap<Motor> MOTORS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
@@ -69,7 +66,7 @@ public final class ToolMotor {
             }
             boolean near = p.isAlive() && !p.isSpectator() && !p.getAbilities().instabuild && !p.isCreative()
                 && p.distanceToSqr(Fleet.listener(mc)) < Fleet.RANGE * Fleet.RANGE;
-            BlockState block = !near ? null : p == mc.player ? digs(mc) : digs(p, m);
+            BlockState block = !near ? null : Digging.block(p, m.arm);
             boolean fresh = now - m.dug > HOLD;
             if (block != null) {
                 m.dug = now;
@@ -107,27 +104,6 @@ public final class ToolMotor {
         m.clicked = now;
         if (ran && Acoustics.wanted()) return;   // the motor that dies says it
         mc.level.playLocalSound(p.getX(), p.getY() + UP, p.getZ(), mio_icif_sounds.TOOL_POWER_EMPTY.get(), SoundSource.PLAYERS, 1, 1, false);
-    }
-
-    /** What the own player digs in now. A block that breaks at once is never "being destroyed". */
-    @Nullable
-    private static BlockState digs(Minecraft mc) {
-        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return null;
-        BlockPos pos = hit.getBlockPos();
-        BlockState state = mc.level.getBlockState(pos);
-        boolean digs = mc.gameMode.isDestroying() || mc.screen == null && mc.options.keyAttack.isDown()
-            && !mc.player.blockActionRestricted(mc.level, pos, mc.gameMode.getPlayerMode()) && state.getDestroyProgress(mc.player, mc.level, pos) >= 1;
-        return digs ? state : null;
-    }
-
-    /** What another player digs in: the arm that swings starts again before it is through. A single blow does not. */
-    @Nullable
-    private static BlockState digs(Player p, Motor m) {
-        boolean swings = p.swinging && p.swingingArm == InteractionHand.MAIN_HAND, again = swings && m.swings && p.swingTime < m.arm;
-        m.swings = swings;
-        m.arm = p.swingTime;
-        return again && p.pick(p.blockInteractionRange(), 1, false) instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-            ? p.level().getBlockState(hit.getBlockPos()) : null;
     }
 
     @Nullable

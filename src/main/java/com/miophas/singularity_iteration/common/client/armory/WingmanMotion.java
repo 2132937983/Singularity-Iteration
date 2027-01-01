@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.advent.hand.Motion;
+import com.miophas.singularity_iteration.common.advent.hand.Rig;
+import com.miophas.singularity_iteration.common.client.handheld.Handhelds;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanHold;
 import com.miophas.singularity_iteration.common.armory.WingmanMoves;
@@ -169,9 +172,12 @@ final class WingmanMotion {
     private record Shape(Vector3f tip, Vector3f way, Vector3f end, float thick, @Nullable Vector3f[] string) { }
 
     private static final Map<BakedModel, Shape> SHAPES = ClientState.perReload(new IdentityHashMap<>());
+    private static final Map<Rig, Shape> RIGS = ClientState.perReload(new IdentityHashMap<>());
     private static final Vector3f USUAL_TIP = new Vector3f(0, 2.5F, -14.2F);
 
     private static Shape shape(WingmanEntity w, ItemStack stack) {
+        Rig rig = Handhelds.rig(stack);                // 0.1.11.464: what is drawn for it in a hand
+        if (rig != null) return RIGS.computeIfAbsent(rig, WingmanMotion::measure);
         return SHAPES.computeIfAbsent(Minecraft.getInstance().getItemRenderer().getModel(stack, w.level(), w, w.getId()), WingmanMotion::measure);
     }
 
@@ -260,6 +266,38 @@ final class WingmanMotion {
                     if (v.lengthSquared() > tip.lengthSquared()) tip = v;
                 }
             }
+        Vector3f[] string = null;
+        if (!model.isGui3d()) {
+            Matrix4f m = pose.last().pose();
+            string = new Vector3f[]{m.transformPosition(new Vector3f(13.5F, 12.5F, 8).div(16)).mul(16).sub(hand), m.transformPosition(new Vector3f(3.5F, 2.5F, 8).div(16)).mul(16).sub(hand),
+                m.transformDirection(new Vector3f(-1, 1, 0))};
+        }
+        return shape(all, tip, string);
+    }
+
+    /** The same of a thing in the hand, which says itself where its barrel and its string end. */
+    private static Shape measure(Rig rig) {
+        Vector3f hand = new Vector3f(-WingmanMoves.HAND_X, WingmanMoves.HAND_Y, 0), tip = new Vector3f();
+        Matrix4f m = new Matrix4f().rotateX((float) -Math.PI / 2).rotateY((float) Math.PI).translate(1 / 16F, 0.125F, -0.625F).mul(rig.hold.plain(1));
+        float[] rest = Motion.rest();
+        Matrix4f[] at = rig.pose(rest, null);
+        List<Vector3f> all = new ArrayList<>();
+        for (int g = 0; g < rig.groups.length; g++) {
+            if (rig.groups[g].belt != null || !rig.groups[g].shown(rest)) continue;
+            Matrix4f part = new Matrix4f(m).mul(at[g]);
+            for (float[] q : rig.groups[g].quads) for (int i = 0; i < 20; i += 5) {
+                Vector3f v = part.transformPosition(new Vector3f(q[i], q[i + 1], q[i + 2])).mul(16).sub(hand);
+                all.add(v);
+                if (v.lengthSquared() > tip.lengthSquared()) tip = v;
+            }
+        }
+        Vector3f up = rig.socket("tipu", at), down = rig.socket("tipd", at), muzzle = rig.socket("muzzle", at);
+        Shape s = shape(all, tip, up == null || down == null ? null : new Vector3f[]{m.transformPosition(up).mul(16).sub(hand), m.transformPosition(down).mul(16).sub(hand),
+            m.transformDirection(new Vector3f(0, 0, 1))});
+        return muzzle == null ? s : new Shape(s.tip, m.transformDirection(new Vector3f(0, 0, -1)).normalize(), m.transformPosition(muzzle).mul(16).sub(hand), s.thick, s.string);
+    }
+
+    private static Shape shape(List<Vector3f> all, Vector3f tip, @Nullable Vector3f[] string) {
         if (tip.lengthSquared() < 1) tip = USUAL_TIP;
         // it points along the axis its tip is farthest out on; its end is what lies at most half a pixel behind the farthest corner
         int axis = tip.maxComponent();
@@ -268,12 +306,6 @@ final class WingmanMotion {
         for (Vector3f v : all) if (v.get(axis) * sign > far * sign - 0.5F) { low.min(v); high.max(v); }
         Vector3f end = new Vector3f(low).add(high).mul(0.5F).setComponent(axis, far), size = high.sub(low);
         float thick = Math.min(size.get((axis + 1) % 3), size.get((axis + 2) % 3)) / 2;
-        Vector3f[] string = null;
-        if (!model.isGui3d()) {
-            Matrix4f m = pose.last().pose();
-            string = new Vector3f[]{m.transformPosition(new Vector3f(13.5F, 12.5F, 8).div(16)).mul(16).sub(hand), m.transformPosition(new Vector3f(3.5F, 2.5F, 8).div(16)).mul(16).sub(hand),
-                m.transformDirection(new Vector3f(-1, 1, 0))};
-        }
         return new Shape(tip, way, end, Mth.clamp(thick, 0.25F, 2), string);
     }
 }

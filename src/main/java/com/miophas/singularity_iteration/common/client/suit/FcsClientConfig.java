@@ -93,6 +93,10 @@ public final class FcsClientConfig {
     public static final ModConfigSpec.DoubleValue VAPOR_INTENSITY;
     /** 0.1.8.3: weapon feedback. */
     public static final ModConfigSpec.BooleanValue MUZZLE_FLASH;
+    /** 0.1.11.464: tools and weapons in the hand as built models with moving parts, held by both hands. */
+    public static final ModConfigSpec.BooleanValue HANDHELD_MODELS;
+    /** 0.1.11.464: a line round all the blocks that the next blow of an area tool takes. */
+    public static final ModConfigSpec.BooleanValue TOOL_REACH;
     public static final ModConfigSpec.BooleanValue REDUCED_FLASHES;
     public static final ModConfigSpec.DoubleValue RECOIL_CAMERA;
     public static final ModConfigSpec.BooleanValue BEAM_TRACERS;
@@ -168,6 +172,10 @@ public final class FcsClientConfig {
             .define("motion_fx", true);
         b.pop();
         b.push("weapons");
+        HANDHELD_MODELS = b.comment("Tools and weapons in the hand are built models with moving parts, held by your own hands; off: the flat pictures, held as before.")
+            .define("handheld_models", true);
+        TOOL_REACH = b.comment("An area drill, a felling chainsaw and the electric hoe show a thin line round all that the next blow takes.")
+            .define("tool_reach", true);
         MUZZLE_FLASH = b.comment("A short glow at the muzzle when an energy weapon fires.").define("muzzle_flash", true);
         REDUCED_FLASHES = b.comment("Photosensitivity: dims every weapon flash and beam flare to about a third.").define("reduced_flashes", false);
         RECOIL_CAMERA = b.comment("Camera kick when you fire a gun (0 = off, 1 = default, 2 = strong). Visual only, the aim does not move.")
@@ -339,6 +347,8 @@ public final class FcsClientConfig {
 
     public static boolean vaporEffects() { return !loaded() || VAPOR_EFFECTS.get(); }
     public static float vaporIntensity() { return loaded() ? VAPOR_INTENSITY.get().floatValue() : 1.0F; }
+    public static boolean toolReach() { return !loaded() || TOOL_REACH.get(); }
+    public static boolean handheldModels() { return !loaded() || HANDHELD_MODELS.get(); }
     public static boolean muzzleFlash() { return !loaded() || MUZZLE_FLASH.get(); }
     /** Scale of weapon flashes and flares: 1, or 0.35 with reduced flashes. */
     public static float flashScale() { return loaded() && REDUCED_FLASHES.get() ? 0.35F : 1.0F; }

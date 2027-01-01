@@ -239,8 +239,12 @@ public final class Lab {
                     body = new byte[0];
                 } else if (path.equals("/frames")) {
                     body = frames(query(x.getRequestURI().getQuery()));
+                } else if (path.equals("/hand")) {
+                    body = HandLab.hand(query(x.getRequestURI().getQuery()));
+                } else if (path.equals("/hands")) {
+                    try (var all = Files.list(HandLab.HELD)) { body = new Gson().toJson(all.map(f -> f.getFileName().toString().replace(".json", "")).sorted().toList()).getBytes(StandardCharsets.UTF_8); }
                 } else {
-                    Path home = path.startsWith("/data/") ? OUT : PAGE, file = home.resolve(path.equals("/") ? "index.html" : path.substring(1)).normalize();
+                    Path home = path.startsWith("/data/") ? OUT : path.startsWith("/textures/") ? MODELS.getParent() : PAGE, file = home.resolve(path.equals("/") ? "index.html" : path.substring(1)).normalize();
                     if (!file.startsWith(home) || !Files.isRegularFile(file)) { code = 404; body = new byte[0]; } else {
                         body = Files.readAllBytes(file);
                         x.getResponseHeaders().set("Content-Type", path.endsWith(".js") ? "text/javascript; charset=utf-8" : path.endsWith(".png") ? "image/png" : "text/html; charset=utf-8");

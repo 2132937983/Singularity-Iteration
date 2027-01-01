@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.mixin.client;
 
+import com.miophas.singularity_iteration.common.client.handheld.HandheldRenderer;
+import com.miophas.singularity_iteration.common.client.handheld.Handling;
 import com.miophas.singularity_iteration.common.client.suit.flight.FlightPose;
 import com.miophas.singularity_iteration.common.client.suit.FirstPersonArm;
 import net.minecraft.client.model.HumanoidModel;
@@ -27,6 +29,10 @@ public abstract class PlayerManeuverPoseMixin<T extends LivingEntity> {
     private void mio_icif$markHand(T entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch, CallbackInfo ci) {
         if (FirstPersonArm.isHandSetup(limbSwing, limbSwingAmount, age, headYaw, headPitch)) {
             FirstPersonArm.enter();
+            if (HandheldRenderer.drawsArms()) {        // 0.1.11.464: the last pose may have moved a shoulder
+                ((HumanoidModel<?>) (Object) this).rightArm.resetPose();
+                ((HumanoidModel<?>) (Object) this).leftArm.resetPose();
+            }
         } else if (!FirstPersonArm.active() && entity instanceof Player player) {
             FlightPose.prepareModelForSetup((HumanoidModel<?>) (Object) this, player);
         }
@@ -37,7 +43,9 @@ public abstract class PlayerManeuverPoseMixin<T extends LivingEntity> {
         boolean hand = FirstPersonArm.isHandSetup(limbSwing, limbSwingAmount, age, headYaw, headPitch);
         if (!hand && !FirstPersonArm.active() && entity instanceof Player player) {
             HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
-            FlightPose.applyLimbPose(model, player);
+            float flies = FlightPose.applyLimbPose(model, player);
+            // 0.1.11.464: both hands on what is held
+            Handling.pose(model, player, Mth.clamp(age - player.tickCount, 0, 1), flies);
             // 0.1.11.229 (AN1 part 3): the suit's keyframe moments (third person; GeckoLib only), smoothly blended
             if (SuitKeyframes.pose(player, model,
                     Mth.clamp(age - player.tickCount, 0, 1))) {
@@ -45,6 +53,12 @@ public abstract class PlayerManeuverPoseMixin<T extends LivingEntity> {
             }
             FlightPose.finishPose(model, player);
         }
-        if (hand) FirstPersonArm.exit();
+        if (hand) {
+            if (HandheldRenderer.drawsArms()) {        // the arm that holds a thing is drawn straight; where it goes is in the pose stack
+                ((HumanoidModel<?>) (Object) this).rightArm.setRotation(0, 0, 0);
+                ((HumanoidModel<?>) (Object) this).leftArm.setRotation(0, 0, 0);
+            }
+            FirstPersonArm.exit();
+        }
     }
 }

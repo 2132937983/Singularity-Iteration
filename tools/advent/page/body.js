@@ -41,5 +41,5 @@ class Figure {
     this.pose = {}; for (const k in JOINT) this.pose[k] = [0, 0, 0]; this.at = {}; for (const k in JOINT) this.at[k] = new THREE.Matrix4(); this.frame = new THREE.Matrix4(); this.pos = V3(); this.yaw = 0; this.lean = 0; this.roll = 0; }
   /** feet, yaw (0 looks to +z, as in the game), pitch of the whole body */
   solve() { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.lean, -this.yaw + Math.PI, this.roll, 'YXZ')); const half = new THREE.Matrix4().makeScale(-.9375, -.9375, .9375); this.frame.compose(this.pos, q, V3(1, 1, 1)).multiply(half).multiply(new THREE.Matrix4().makeTranslation(0, -1.501, 0));
-    for (const k in JOINT) { const r = this.pose[k], j = JOINT[k], m = this.at[k]; m.makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2], 'ZYX')); m.setPosition(j[0] / 16, j[1] / 16, j[2] / 16); m.premultiply(this.frame); this.parts[k].matrix.copy(m); } }
+    for (const k in JOINT) { const r = this.pose[k], j = JOINT[k], m = this.at[k]; m.makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2], 'ZYX')); const o = this.shift?.[k] || [0, 0, 0]; m.setPosition((j[0] + o[0]) / 16, (j[1] + o[1]) / 16, (j[2] + o[2]) / 16); m.premultiply(this.frame); this.parts[k].matrix.copy(m); } }
 }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import net.minecraft.world.InteractionHand;
+import com.miophas.singularity_iteration.common.client.handheld.Points;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.client.armory.WingmanFx;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -42,6 +44,8 @@ public final class BeamFx {
      */
     public static Vec3 muzzle(LivingEntity shooter, boolean mainHand, float partial) {
         if (mainHand && shooter instanceof WingmanEntity w) return WingmanFx.muzzle(w, partial);
+        Vec3 drawn = Points.of(shooter, mainHand ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
+        if (drawn != null) return drawn;             // 0.1.11.464: the end of the barrel as it is drawn
         Minecraft mc = Minecraft.getInstance();
         Vec3 look = shooter.getViewVector(partial);
         Vec3 up = new Vec3(0, 1, 0);

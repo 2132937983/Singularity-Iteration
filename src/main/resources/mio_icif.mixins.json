@@ -29,6 +29,9 @@
     "client.ModelledSoundMixin",
     "client.SoundBuffersAccessor",
     "client.SoundLibraryMixin",
-    "client.ClientLevelBlocksMixin"
+    "client.ClientLevelBlocksMixin",
+    "client.ItemHolderMixin",
+    "client.OwnBlowMixin",
+    "client.FishingLineMixin"
   ]
 }

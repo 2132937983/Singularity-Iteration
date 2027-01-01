@@ -105,7 +105,7 @@ public final class NanoBowClient implements IClientItemExtensions {
     }
 
     /** 0.1.11.354: the draw 0..1 in {@code mode}: the long draws ease out over their own length; rapid fire half drawn. */
-    static float pull(float ticks, NanoBowMode mode) {
+    public static float pull(float ticks, NanoBowMode mode) {
         if (mode == NanoBowMode.RAPID) return ticks > 0 ? 0.4F : 0;
         if (mode.fullTicks <= mio_icif_nano_bow.FULL_TICKS) return pull(ticks);
         float t = Mth.clamp(ticks / mode.fullTicks, 0, 1);

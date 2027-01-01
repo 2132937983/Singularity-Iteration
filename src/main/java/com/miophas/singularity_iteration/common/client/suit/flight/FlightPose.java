@@ -140,13 +140,13 @@ public final class FlightPose {
     public static void markRigTouched(Player p) { MOVED.add(p.getId()); }
 
     /** Blends the limbs from the vanilla pose to the flight pose. */
-    public static void applyLimbPose(HumanoidModel<?> model, Player p) {
+    public static float applyLimbPose(HumanoidModel<?> model, Player p) {
         FlyerState s = Flyers.find(p);
-        if (s == null) return;
+        if (s == null) return 0;
         boolean slamming = Flyers.isSlammingOf(p);
         float w = Math.max(s.transition, slamming ? FlightVfxRules.smoothstep(0.0F, 0.06F, Math.max(0.01F, s.slamDiveSec))
             : FlightPoseRules.slamCrouchEnvelope(s.slamLandTimer));
-        if (w <= 0.001F) return;
+        if (w <= 0.001F) return 0;
         markRigTouched(p);
         var parts = FlightPoseRules.computeRigPose(input(p, s, Flyers.throttleOf(p, 1.0F), p.getXRot(), 1.0F, slamming), model.head.yRot, model.head.xRot);
         mix(model.body, parts[WingmanRig.BODY], 0F, 0F, w);
@@ -155,6 +155,7 @@ public final class FlightPose {
         mix(model.leftArm, parts[WingmanRig.LEFT_ARM], 5F, 2F, w);
         mix(model.rightLeg, parts[WingmanRig.RIGHT_LEG], -1.9F, 12F, w);
         mix(model.leftLeg, parts[WingmanRig.LEFT_LEG], 1.9F, 12F, w);
+        return w;
     }
 
     /** The rig's pivots count from its own rest pose ({@code restX}, {@code restY}); the model keeps its offset to that. */

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.tools;
 
+import net.minecraft.world.phys.BlockHitResult;
 import com.miophas.singularity_iteration.common.util.WorldSounds;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.api.tool.IMiningDrill;
@@ -50,7 +51,7 @@ import net.minecraft.world.level.Level;
  *   <li>{@link IMiningDrill} for machines: the block is checked, protected, broken with the drill's drops.</li>
  * </ul>
  */
-public abstract class AbstractDrill extends mio_icif_tool_elc implements IMiningDrill, IToolModeProvider {
+public abstract class AbstractDrill extends mio_icif_tool_elc implements IMiningDrill, IToolModeProvider, ReachingTool {
 
     /** Custom-data key of the area index (0 = 1×1, 1 = 3×3, 2 = 5×5). */
     public static final String AREA_KEY = "DrillArea";
@@ -119,29 +120,54 @@ public abstract class AbstractDrill extends mio_icif_tool_elc implements IMining
     /** The plane round {@code centre} facing the player, broken block by block as the player would break it. */
     private void mineArea(ServerPlayer player, ItemStack stack, BlockPos centre, BlockState centreState, int radius) {
         ServerLevel level = player.serverLevel();
-        float limit = centreState.getDestroySpeed(level, centre) * 2.0F + 1.0F;
-        Direction.Axis normal = facingAxis(player);
+        float limit = limit(level, centre, centreState);
         AREA_BREAKING.set(Boolean.TRUE);
         try {
-            for (int a = -radius; a <= radius; a++) {
-                for (int b = -radius; b <= radius; b++) {
-                    if (a == 0 && b == 0) continue;
-                    if (!hasEnoughEnergy(stack) || player.getMainHandItem() != stack) return;
-                    BlockPos pos = switch (normal) {
-                        case X -> centre.offset(0, a, b);
-                        case Y -> centre.offset(a, 0, b);
-                        case Z -> centre.offset(a, b, 0);
-                    };
-                    if (!level.isLoaded(pos)) continue;
-                    BlockState state = level.getBlockState(pos);
-                    float hardness = state.getDestroySpeed(level, pos);
-                    if (state.isAir() || hardness < 0 || hardness > limit || !mineable(state)) continue;
-                    player.gameMode.destroyBlock(pos);   // protection, break event, drops with this drill, mineBlock (the cost)
-                }
+            for (BlockPos pos : plane(player, centre, radius)) {
+                if (!hasEnoughEnergy(stack) || player.getMainHandItem() != stack) return;
+                if (takes(level, pos, limit)) player.gameMode.destroyBlock(pos);   // protection, break event, drops with this drill, mineBlock (the cost)
             }
         } finally {
             AREA_BREAKING.set(Boolean.FALSE);
         }
+    }
+
+    private static float limit(Level level, BlockPos centre, BlockState state) { return state.getDestroySpeed(level, centre) * 2.0F + 1.0F; }
+
+    /** The places round {@code centre}, in the order in which they are broken. */
+    private static List<BlockPos> plane(Player player, BlockPos centre, int radius) {
+        Direction.Axis normal = facingAxis(player);
+        List<BlockPos> out = new ArrayList<>();
+        for (int a = -radius; a <= radius; a++) for (int b = -radius; b <= radius; b++) {
+            if (a == 0 && b == 0) continue;
+            out.add(switch (normal) {
+                case X -> centre.offset(0, a, b);
+                case Y -> centre.offset(a, 0, b);
+                case Z -> centre.offset(a, b, 0);
+            });
+        }
+        return out;
+    }
+
+    private boolean takes(Level level, BlockPos pos, float limit) {
+        if (!level.isLoaded(pos)) return false;
+        BlockState state = level.getBlockState(pos);
+        float hardness = state.getDestroySpeed(level, pos);
+        return !state.isAir() && hardness >= 0 && hardness <= limit && mineable(state);
+    }
+
+    @Override
+    public List<BlockPos> reach(Level level, Player player, ItemStack stack, BlockHitResult hit) {
+        BlockPos centre = hit.getBlockPos();
+        BlockState state = level.getBlockState(centre);
+        int radius = getRadius(stack);
+        // a block without hardness costs nothing and takes none with it ({@link #mineBlock}); who builds in creative breaks one at a time
+        if (radius == 0 || player.getAbilities().instabuild || !hasEnoughEnergy(stack) || !mineable(state) || state.getDestroySpeed(level, centre) <= 0) return List.of();
+        long uses = getEnergy(stack) / Math.max(1, getEnergyPerUse());
+        float limit = limit(level, centre, state);
+        List<BlockPos> out = new ArrayList<>(List.of(centre));
+        for (BlockPos pos : plane(player, centre, radius)) if (out.size() < uses && takes(level, pos, limit)) out.add(pos);
+        return out;
     }
 
     /** The axis the player looks along: down or up when the view is steep, else the horizontal facing. */

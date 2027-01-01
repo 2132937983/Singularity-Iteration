@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.handheld.HandheldRenderer;
 import com.miophas.singularity_iteration.common.advent.Curve;
 import com.miophas.singularity_iteration.common.advent.Schedule;
 import com.miophas.singularity_iteration.common.armory.ArmoryFlight;
@@ -129,9 +130,12 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         pose.mulPose(Axis.ZP.rotationDegrees((1 - k) * roll));
         pose.scale(scale, scale, scale);
         if (!blade || !renderDrawnBlade(pose, buffers, light, stack, entity, k, ret ? 0 : Math.max(0F, age - flight + ArmoryFlight.HOVER_TICKS + ArmoryFlight.SNAP_TICKS))) {
-            float s = 0.55F + 0.2F * k;
-            pose.scale(s, s, s);
-            items.renderStatic(stack, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffers, entity.level(), entity.getId());
+            // 0.1.11.464: a thing in the hand flies with its working end ahead, as large as it will be in the hand
+            if (!HandheldRenderer.fly(stack, pose, buffers, light)) {
+                float s = 0.55F + 0.2F * k;
+                pose.scale(s, s, s);
+                items.renderStatic(stack, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffers, entity.level(), entity.getId());
+            }
         }
         pose.popPose();
         return true;

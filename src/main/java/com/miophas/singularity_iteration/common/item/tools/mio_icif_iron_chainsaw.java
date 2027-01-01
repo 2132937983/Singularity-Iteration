@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.item.tools;
 
+import java.util.function.Predicate;
+import java.util.function.BooleanSupplier;
+import java.util.ArrayList;
+import net.minecraft.world.phys.BlockHitResult;
 import com.miophas.singularity_iteration.common.util.WorldSounds;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.core.BlockPos;
@@ -45,7 +49,7 @@ import net.neoforged.neoforge.common.IShearable;
  * With energy, it breaks blocks as fast as an iron axe. Without energy, it breaks blocks at hand speed.
  */
 @SuppressWarnings("null")
-public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements IToolModeProvider {
+public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements IToolModeProvider, ReachingTool {
 
     // Default maximum energy of the iron chainsaw (IC2 original: 30000 EU).
     public static final int IRON_CHAINSAW_MAX_ENERGY = 30000;
@@ -162,31 +166,45 @@ public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements IToolMo
      * cuts it (protection, break event, drops, a use of energy).
      */
     private void fell(ServerPlayer player, ItemStack stack, BlockPos start) {
-        Level level = player.level();
+        FELLING.set(Boolean.TRUE);
+        try {
+            logs(player.level(), start, () -> hasEnoughEnergy(stack) && player.getMainHandItem() == stack, player.gameMode::destroyBlock);
+        } finally {
+            FELLING.set(Boolean.FALSE);
+        }
+    }
+
+    /** Goes through the logs that are joined to {@code start}, without it, while {@code goes}; only from one that was {@code cut} it goes on. */
+    private static void logs(Level level, BlockPos start, BooleanSupplier goes, Predicate<BlockPos> cut) {
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         Set<BlockPos> seen = new HashSet<>();
         queue.add(start);
         seen.add(start);
-        int cut = 0;
-        FELLING.set(Boolean.TRUE);
-        try {
-            while (!queue.isEmpty() && cut < FELLING_MAX_LOGS) {
-                BlockPos at = queue.poll();
-                for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
-                    BlockPos next = at.offset(dx, dy, dz);
-                    if (!seen.add(next) || Math.abs(next.getX() - start.getX()) > FELLING_RADIUS
-                            || Math.abs(next.getZ() - start.getZ()) > FELLING_RADIUS || !level.isLoaded(next)
-                            || !level.getBlockState(next).is(BlockTags.LOGS)) continue;
-                    if (!hasEnoughEnergy(stack) || player.getMainHandItem() != stack || cut >= FELLING_MAX_LOGS) return;
-                    if (player.gameMode.destroyBlock(next)) {
-                        cut++;
-                        queue.add(next);
-                    }
+        int n = 0;
+        while (!queue.isEmpty() && n < FELLING_MAX_LOGS) {
+            BlockPos at = queue.poll();
+            for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+                BlockPos next = at.offset(dx, dy, dz);
+                if (!seen.add(next) || Math.abs(next.getX() - start.getX()) > FELLING_RADIUS
+                        || Math.abs(next.getZ() - start.getZ()) > FELLING_RADIUS || !level.isLoaded(next)
+                        || !level.getBlockState(next).is(BlockTags.LOGS)) continue;
+                if (n >= FELLING_MAX_LOGS || !goes.getAsBoolean()) return;
+                if (cut.test(next)) {
+                    n++;
+                    queue.add(next);
                 }
             }
-        } finally {
-            FELLING.set(Boolean.FALSE);
         }
+    }
+
+    @Override
+    public List<BlockPos> reach(Level level, Player player, ItemStack stack, BlockHitResult hit) {
+        BlockPos start = hit.getBlockPos();
+        if (!isFelling(stack) || player.getAbilities().instabuild || !hasEnoughEnergy(stack) || !level.getBlockState(start).is(BlockTags.LOGS)) return List.of();
+        long uses = getEnergy(stack) / IRON_CHAINSAW_ENERGY_PER_USE;
+        List<BlockPos> out = new ArrayList<>(List.of(start));
+        logs(level, start, () -> out.size() < uses, out::add);
+        return out;
     }
 
     public static boolean isFelling(ItemStack stack) {

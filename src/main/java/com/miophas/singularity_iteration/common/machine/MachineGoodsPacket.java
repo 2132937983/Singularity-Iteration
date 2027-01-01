@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.machine;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.util.PacketLimits;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import java.util.List;
 import java.util.ArrayList;
@@ -28,8 +29,9 @@ public record MachineGoodsPacket(List<Goods> goods) implements CustomPacketPaylo
      *
      * @param ticks how long it takes for one piece; the piece is {@code done} (0..1) at the game time {@code at}
      * @param last  no other piece follows it
+     * @param cells what lies in its cells, air where one is empty
      */
-    public record Goods(long place, @Nullable Item piece, @Nullable Item product, @Nullable Fluid fluid, float ticks, float done, boolean last, long at) {
+    public record Goods(long place, @Nullable Item piece, @Nullable Item product, @Nullable Fluid fluid, float ticks, float done, boolean last, List<Item> cells, long at) {
         /** A piece that takes less time is not followed: it would only flicker. */
         public static final int SLOW = 20;
         /** So much may the count of the client be wrong before it is told again. */
@@ -37,10 +39,13 @@ public record MachineGoodsPacket(List<Goods> goods) implements CustomPacketPaylo
         /** The time for a piece that does not go on. */
         private static final float STANDS = 1 << 24;
 
+        /** Whether the window shows goods now: the machine works, or it shows what it holds. Server and client both go by this. */
+        public static boolean shown(MachineVitals now) { return now.status() == MachineStatus.RUNNING || now.level() >= 0; }
+
         @Nullable
         public static Goods of(BlockPos place, MachineVitals now, long time) {
-            return now.piece() == null && now.product() == null && now.fluid() == null ? null
-                : new Goods(place.asLong(), now.piece(), now.product(), now.fluid(), now.ticks(), now.done(), now.last(), time);
+            return now.piece() == null && now.product() == null && now.fluid() == null && now.cells().isEmpty() ? null
+                : new Goods(place.asLong(), now.piece(), now.product(), now.fluid(), now.ticks(), now.done(), now.last(), now.cells(), time);
         }
 
         public boolean followed() { return piece != null && ticks >= SLOW; }
@@ -53,7 +58,7 @@ public record MachineGoodsPacket(List<Goods> goods) implements CustomPacketPaylo
 
         /** Whether a client that was told {@code before} shows this as it is. */
         public boolean follows(@Nullable Goods before) {
-            if (before == null || before.piece != piece || before.product != product || before.fluid != fluid || before.last != last) return false;
+            if (before == null || before.piece != piece || before.product != product || before.fluid != fluid || before.last != last || !before.cells.equals(cells)) return false;
             if (!before.followed()) return piece == null || ticks < SLOW * 3 / 2;   // at the limit it must not go to and fro
             if (!followed()) return false;
             float off = Math.abs(before.done(at) - done);
@@ -67,7 +72,7 @@ public record MachineGoodsPacket(List<Goods> goods) implements CustomPacketPaylo
         public Goods measured(@Nullable Goods before) {
             if (before == null || before.piece != piece || before.product != product || !before.followed() || !followed() || at <= before.at) return this;
             double time = at - before.at, counted = time / before.ticks, off = done - (before.done + counted), really = counted + off - Math.rint(off);
-            return new Goods(place, piece, product, fluid, really < 1e-4 ? STANDS : (float) Math.clamp(time / really, 1, STANDS), done, last, at);
+            return new Goods(place, piece, product, fluid, really < 1e-4 ? STANDS : (float) Math.clamp(time / really, 1, STANDS), done, last, cells, at);
         }
     }
 
@@ -82,6 +87,7 @@ public record MachineGoodsPacket(List<Goods> goods) implements CustomPacketPaylo
                 buf.writeFloat(g.ticks);
                 buf.writeBoolean(g.last);
                 buf.writeByte(Math.round(g.done * 255));
+                for (Item item : g.cells.subList(0, PacketLimits.writeCount(buf, g.cells.size(), MachineVitals.MAX_CELLS))) buf.writeVarInt(BuiltInRegistries.ITEM.getId(item));
             }
         },
         buf -> {
@@ -92,8 +98,11 @@ public record MachineGoodsPacket(List<Goods> goods) implements CustomPacketPaylo
                 int piece = buf.readVarInt(), product = buf.readVarInt(), fluid = buf.readVarInt();
                 float ticks = buf.readFloat();
                 boolean last = buf.readBoolean();
+                float done = buf.readUnsignedByte() / 255f;
+                Item[] cells = new Item[PacketLimits.readCount(buf, MachineVitals.MAX_CELLS, "machine cells")];
+                for (int c = 0; c < cells.length; c++) cells[c] = BuiltInRegistries.ITEM.byId(buf.readVarInt());
                 goods.add(new Goods(place, piece <= 0 ? null : BuiltInRegistries.ITEM.byId(piece - 1), product <= 0 ? null : BuiltInRegistries.ITEM.byId(product - 1),
-                    fluid <= 0 ? null : BuiltInRegistries.FLUID.byId(fluid - 1), Float.isFinite(ticks) ? ticks : 0, buf.readUnsignedByte() / 255f, last, 0));
+                    fluid <= 0 ? null : BuiltInRegistries.FLUID.byId(fluid - 1), Float.isFinite(ticks) ? ticks : 0, done, last, List.of(cells), 0));
             }
             return new MachineGoodsPacket(goods);
         });

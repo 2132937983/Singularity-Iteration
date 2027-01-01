@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.core.api.machine;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
@@ -18,6 +20,11 @@ import org.jetbrains.annotations.Nullable;
 public final class MachineVitals {
     // Steps of the values on their way to the client.
     private static final int LOAD_UNKNOWN = 63, UNKNOWN = 31;
+    /**
+     * <b>EN:</b> So many {@link #cells} a window has at most. <b>ZH:</b> 一个窗口最多有这么多 {@link #cells 格子}。
+     * <b>JA:</b> 一つの窓にある{@link #cells マス}の最大数。
+     */
+    public static final int MAX_CELLS = 9;
 
     private MachineStatus status;
     private int load, speed, heat, flow, variant, level;
@@ -26,6 +33,7 @@ public final class MachineVitals {
     private float done;
     private int ticks;
     private boolean last;
+    private List<Item> cells = List.of();
 
     public MachineVitals() { clear(); }
 
@@ -41,6 +49,7 @@ public final class MachineVitals {
         fluid = null;
         done = ticks = 0;
         last = false;
+        cells = List.of();
         return this;
     }
 
@@ -131,6 +140,25 @@ public final class MachineVitals {
         return this;
     }
 
+    /**
+     * <b>EN:</b> What lies in the cells of its window, one kind in each, at most {@link #MAX_CELLS} (0.1.11.457); an empty stack leaves its cell
+     * empty. With a {@link #level} it is shown while the machine rests too. Not part of {@link #pack}.
+     * <p><b>ZH:</b> 窗口里各个格子中的东西，每格一种，最多 {@link #MAX_CELLS} 格（0.1.11.457）；空物品表示该格为空。
+     * 同时填写了 {@link #level} 时，机器静止也会显示。不包含在 {@link #pack} 里。
+     * <p><b>JA:</b> 窓の中の各マスにある物。一マスに一種類、最大 {@link #MAX_CELLS} マス（0.1.11.457）。空のスタックはそのマスが空であることを示す。
+     * {@link #level} も書けば、機械が止まっていても表示される。{@link #pack} には含まれない。
+     */
+    public MachineVitals cells(List<ItemStack> goods) {
+        List<Item> out = new ArrayList<>(MAX_CELLS);
+        boolean any = false;
+        for (int i = 0; i < Math.min(goods.size(), MAX_CELLS); i++) {
+            out.add(goods.get(i).getItem());   // air for an empty one
+            any |= !goods.get(i).isEmpty();
+        }
+        cells = any ? List.copyOf(out) : List.of();
+        return this;
+    }
+
     private static int step(double share) { return Double.isFinite(share) ? (int) Math.round(Math.clamp(share, 0, 1) * 30) : UNKNOWN; }
 
     /**
@@ -159,6 +187,12 @@ public final class MachineVitals {
     public float done() { return done; }
     public int ticks() { return ticks; }
     public boolean last() { return last; }
+
+    /**
+     * <b>EN:</b> Empty when no cell has anything in it; air stands for an empty cell. <b>ZH:</b> 所有格子都空时为空列表；空格子用空气表示。
+     * <b>JA:</b> どのマスも空なら空のリスト。空のマスは空気で表す。
+     */
+    public List<Item> cells() { return cells; }
 
     private static float share(int step) { return step == UNKNOWN ? -1 : step / 30f; }
 

@@ -31,6 +31,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
@@ -143,6 +144,9 @@ public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements Ite
         if (first.pullingCount > 0) blockEntity.bufferPullItems(first, 0, contentSlots);
         if (second.pullingCount > 0) blockEntity.bufferPullItems(second, 0, contentSlots);
     }
+
+    /** So many kinds lie on the shelves that one sees. */
+    public static final int SHELVES = 4;
 
     /** Game time of the last item that moved (not saved). */
     private long movedAt = Long.MIN_VALUE / 2;
@@ -353,5 +357,17 @@ public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements Ite
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.running(level != null && level.getGameTime() - movedAt <= 20);
+        // 0.1.11.457: its shelves are seen from outside, at rest too: the first kinds it holds
+        List<ItemStack> shelves = new ArrayList<>(SHELVES);
+        int used = 0;
+        for (int slot : ALL_CONTENT_SLOTS) {
+            ItemStack stack = itemHandler.getStackInSlot(slot);
+            if (stack.isEmpty()) continue;
+            used++;
+            if (shelves.size() < SHELVES && shelves.stream().noneMatch(s -> s.is(stack.getItem()))) shelves.add(stack);
+        }
+        if (used == 0) return;
+        out.level((double) used / ALL_CONTENT_SLOTS.length);
+        out.cells(shelves);
     }
 }

@@ -34,7 +34,7 @@ public final class ClientVitals {
 
     private static void receiveGoods(MachineGoodsPacket packet) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != null) for (Goods g : packet.goods()) GOODS.put(g.place(), new Goods(g.place(), g.piece(), g.product(), g.fluid(), g.ticks(), g.done(), g.last(), level.getGameTime()));
+        if (level != null) for (Goods g : packet.goods()) GOODS.put(g.place(), new Goods(g.place(), g.piece(), g.product(), g.fluid(), g.ticks(), g.done(), g.last(), g.cells(), level.getGameTime()));
     }
 
     /** What lies in the window of the machine at this place; null when the server said nothing about it. */
@@ -44,7 +44,7 @@ public final class ClientVitals {
     private static void receive(MachineVitalsPacket packet) {
         for (int i = 0; i < packet.positions().length; i++) {
             TABLE.put(packet.positions()[i], packet.vitals()[i]);
-            if (NOW.unpack(packet.vitals()[i]).status() != MachineStatus.RUNNING) GOODS.remove(packet.positions()[i]);   // the next one here may be another machine
+            if (!Goods.shown(NOW.unpack(packet.vitals()[i]))) GOODS.remove(packet.positions()[i]);   // the next one here may be another machine
             Acoustics.vitals(packet.positions()[i], packet.vitals()[i]);
         }
     }

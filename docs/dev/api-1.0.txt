@@ -2019,6 +2019,7 @@ public final class com.miophas.singularity_iteration.core.api.machine.MachineSta
 public final class com.miophas.singularity_iteration.core.api.machine.MachineVitals
   public boolean last();
   public com.miophas.singularity_iteration.core.api.machine.MachineStatus status();
+  public com.miophas.singularity_iteration.core.api.machine.MachineVitals cells(java.util.List<net.minecraft.world.item.ItemStack>);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals clear();
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals flow(double);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals fluid(net.neoforged.neoforge.fluids.FluidStack);
@@ -2041,9 +2042,11 @@ public final class com.miophas.singularity_iteration.core.api.machine.MachineVit
   public int pack();
   public int ticks();
   public int variant();
+  public java.util.List<net.minecraft.world.item.Item> cells();
   public net.minecraft.world.item.Item piece();
   public net.minecraft.world.item.Item product();
   public net.minecraft.world.level.material.Fluid fluid();
+  public static final int MAX_CELLS;
 public final class com.miophas.singularity_iteration.core.api.machine.ProcessCost extends java.lang.Record
   public com.miophas.singularity_iteration.core.api.machine.ProcessCost(long, long);
   public final boolean equals(java.lang.Object);

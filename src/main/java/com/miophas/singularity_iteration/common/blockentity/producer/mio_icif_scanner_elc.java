@@ -332,7 +332,7 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
 
     @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.scanner_elc");}
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new ScannerElcMenu(id,inventory,this);}
-    public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_scanner_elc machine){if(!level.isClientSide())AbstractProcessingMachineBlockEntity.tick(level,pos,state,machine);}
+    public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_scanner_elc machine){if(level.isClientSide())return;AbstractProcessingMachineBlockEntity.tick(level,pos,state,machine);machine.syncLit();}
 
     /** 0.1.11.456: what is seen in its window. */
     @Override

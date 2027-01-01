@@ -82,6 +82,7 @@ def goods_rows():
     water, lava = A.look('minecraft:block/water_still', 'cube', tint='3f76e4'), A.look('minecraft:block/lava_still', 'cube', shine=1)
     pair_ = lambda a, b: {'piece': a, 'product': b}
     one = lambda a: {'piece': a}
+    wood, stone = cube('oak_planks'), cube('cobblestone')
     return [
         ('producer/block_furnace_elc', [('粗铁', pair_(raw('iron'), bar('iron'))), ('沙子', pair_(_item('block/sand', 'heap'), cube('glass'))), ('生牛肉', pair_(_item('item/beef', 'slab', food=True), _item('item/cooked_beef', 'slab', food=True)))], (.02, .5, .97)),
         ('producer/block_compressor_elc', [('雪球', pair_(_item('item/snowball', 'lump'), cube('ice'))), ('荧石粉', pair_(_item('item/glowstone_dust', 'heap'), cube('glowstone'))), ('金锭', pair_(bar('gold'), sheet_('gold')))], (.1, .5, .9)),
@@ -90,7 +91,12 @@ def goods_rows():
         ('producer/block_powder_advanced_elc', [('粗铁', one(raw('iron'))), ('青金石', one(_item('item/lapis_lazuli', 'lump'))), ('红石', one(_item('item/redstone', 'heap')))], None),
         ('producer/block_metal_former', [('铁锭', one(bar('iron'))), ('铜锭', one(bar('copper'))), ('金锭', one(bar('gold')))], None),
         ('generator/block_thermal_generator', [('煤炭', one(_item('item/coal', 'lump'))), ('原木', one(_item('block/oak_log', 'log'))), ('木板', one(cube('oak_planks')))], None),
-        ('producer/block_pump_elc', [('水', {'fluid': water}), ('岩浆', {'fluid': lava}), ('没有流体', {})], None)]
+        ('producer/block_pump_elc', [('水', {'fluid': water}), ('岩浆', {'fluid': lava}), ('没有流体', {})], None),
+        ('producer/block_batch_crafter', [('活塞', {'cells': [wood] * 3 + [stone, bar('iron'), stone, stone, _item('item/redstone', 'heap'), stone]}), ('箱子', {'cells': [wood] * 4 + [None] + [wood] * 4}), ('没有在做', {'cells': []})], None),
+        ('producer/block_item_buffer_elc', [('存四种以上', {'cells': [raw('iron'), _item('block/oak_log', 'log'), bar('gold'), _item('item/redstone', 'heap')]}), ('存两种', {'cells': [_item('item/diamond', 'lump'), bar('copper')]}), ('空', {'cells': []})], None),
+        ('producer/block_item_distributor_elc', [('苹果', one(_item('item/apple', 'lump'))), ('原木', one(_item('block/oak_log', 'log'))), ('空', {})], None),
+        ('producer/block_canner_elc', [('熟牛肉', one(_item('item/cooked_beef', 'slab', food=True))), ('面包', one(_item('item/bread', 'slab', food=True))), ('胡萝卜', one(_item('item/carrot', 'slab', food=True)))], None),
+        ('producer/block_fluid_distributor_elc', [('水', {'fluid': water}), ('岩浆', {'fluid': lava}), ('没有流体', {})], None)]
 
 
 def goods_card(job):

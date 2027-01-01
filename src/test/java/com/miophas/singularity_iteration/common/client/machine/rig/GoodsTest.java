@@ -139,11 +139,11 @@ class GoodsTest {
     /** The server tells a piece once; the client counts on by itself. */
     @Test
     void theClientCountsOn() {
-        var goods = new MachineGoodsPacket.Goods(0, null, null, null, 200, 0.5f, false, 1000);
+        var goods = new MachineGoodsPacket.Goods(0, null, null, null, 200, 0.5f, false, List.of(), 1000);
         assertEquals(0.5f, goods.done(1000), 1e-5f);
         assertEquals(0.75f, goods.done(1050), 1e-5f);
         assertEquals(0.25f, goods.done(1150), 1e-5f, "the next piece follows at once");
-        var last = new MachineGoodsPacket.Goods(0, null, null, null, 200, 0.5f, true, 1000);
+        var last = new MachineGoodsPacket.Goods(0, null, null, null, 200, 0.5f, true, List.of(), 1000);
         assertEquals(1, last.done(5000), 1e-5f, "the last one stays as it came out");
         assertFalse(last.follows(goods));
         assertFalse(goods.follows(null));
@@ -164,7 +164,7 @@ class GoodsTest {
         for (int t = 0; t < 12000; t++) {
             done = (done + speed.applyAsDouble(t) / says) % 1;
             if (t % 10 != 0) continue;
-            var seen = new MachineGoodsPacket.Goods(0, piece, null, null, says, (float) done, false, t);
+            var seen = new MachineGoodsPacket.Goods(0, piece, null, null, says, (float) done, false, List.of(), t);
             if (seen.follows(told)) continue;
             told = seen.measured(told);
             count++;
@@ -209,6 +209,31 @@ class GoodsTest {
         assertArrayEquals(new float[] {0x40 / 255f, 0x80 / 255f, 1, 0}, light, 0.01f);
     }
 
+    /** 0.1.11.457: each cell of a grid or a shelf shows its own thing, and nothing where nothing lies. */
+    @Test
+    void everyCellHasItsOwnThing() {
+        StringBuilder parts = new StringBuilder();
+        for (int i = 0; i < 3; i++) parts.append(i == 0 ? "" : ",").append("{\"name\":\"c").append(i).append("\",\"show\":\"level\",\"still\":false,\"goods\":{\"of\":\"cell\",\"cell\":").append(i).append(",\"at\":[8,8,3]}}");
+        RigBody b = new RigBody(RigDef.parse(JsonParser.parseString("{\"spin\":{\"up\":1,\"down\":1},\"parts\":[" + parts + "]}").getAsJsonObject()), 1);
+        b.tell(false, RigBody.Fault.NONE, 0, -1, -1, -1, 1);
+        b.tellCell(0, MEAT);
+        b.tellCell(1, null);
+        b.tellCell(2, INGOT);
+        for (double t = 0; t < 2; t += 1 / 60.0) b.advance(t);
+        var p = b.rig.parts();
+        assertEquals(Goods.Form.SLAB, b.form(p.get(0)));
+        assertTrue(b.shows(p.get(0), true) && !b.shows(p.get(1), true) && b.shows(p.get(2), true), "nothing lies in the second");
+        assertEquals(Goods.Form.BAR, b.form(p.get(2)));
+        float[] meat = new float[3 * Goods.TONES], bar = new float[3 * Goods.TONES];
+        b.tones(p.get(0), meat);
+        b.tones(p.get(2), bar);
+        assertTrue(meat[6] > meat[8] + 0.2f, "red meat");
+        assertEquals(bar[6], bar[8], 0.02f, "grey iron beside it");
+        b.tellCell(0, null);
+        for (double t = 2; t < 4; t += 1 / 60.0) b.advance(t);
+        assertFalse(b.shows(p.get(0), true), "taken out");
+    }
+
     /** The block of every model with goods in it, and the class that must say what they are. */
     private static final String SPEAKERS = """
         generator/block_advanced_drop_generator blockentity.generator.mio_icif_advanced_drop_generator
@@ -220,6 +245,7 @@ class GoodsTest {
         hugenerator/block_fluid_heat_generator blockentity.huentity.hugenerator.mio_icif_fluid_heat_generator
         hugenerator/block_heat_source_fluid blockentity.huentity.hugenerator.mio_icif_heat_source_fluid
         hugenerator/block_solid_heat_generator blockentity.huentity.hugenerator.mio_icif_solid_heat_generator
+        producer/block_batch_crafter blockentity.producer.mio_icif_batch_crafter
         producer/block_blast_furnace blockentity.producer.mio_icif_blast_furnace
         producer/block_blast_furnace_advanced blockentity.producer.mio_icif_blast_furnace_advanced
         producer/block_blast_furnace_elc blockentity.producer.mio_icif_blast_furnace_elc
@@ -234,6 +260,8 @@ class GoodsTest {
         producer/block_fluid_regulator_elc blockentity.producer.mio_icif_fluid_regulator_elc
         producer/block_furnace_elc machine.processing.ElectricFurnaceBlockEntity
         producer/block_induction_elc blockentity.producer.mio_icif_induction_elc
+        producer/block_item_buffer_elc blockentity.producer.mio_icif_item_buffer_elc
+        producer/block_item_distributor_elc blockentity.producer.mio_icif_item_distributor_elc
         producer/block_lathe blockentity.kuentity.mio_icif_lathe
         producer/block_matter_elc blockentity.producer.mio_icif_matter_elc
         producer/block_metal_former blockentity.producer.mio_icif_metal_former
@@ -253,7 +281,8 @@ class GoodsTest {
     @Test
     void everyMachineWithGoodsSaysWhatTheyAre() throws Exception {
         String vitals = "L" + MachineVitals.class.getName().replace('.', '/') + ";", stack = "Lnet/minecraft/world/item/ItemStack;";
-        List<String> work = List.of("(" + stack + stack + "DDZ)" + vitals, "(" + vitals + stack + "I" + stack + ")V"), fluid = List.of("(Lnet/neoforged/neoforge/fluids/FluidStack;)" + vitals);
+        List<String> work = List.of("(" + stack + stack + "DDZ)" + vitals, "(" + vitals + stack + "I" + stack + ")V"), fluid = List.of("(Lnet/neoforged/neoforge/fluids/FluidStack;)" + vitals),
+            cells = List.of("(Ljava/util/List;)" + vitals);
         Map<String, String> speakers = new HashMap<>();
         SPEAKERS.lines().map(String::trim).filter(l -> !l.isEmpty()).forEach(l -> speakers.put(l.split(" ")[0], l.split(" ")[1]));
         try (var files = Files.walk(MODELS)) {
@@ -267,7 +296,7 @@ class GoodsTest {
                     try (var in = c.getResourceAsStream(c.getSimpleName() + ".class")) { code.append(new String(in.readAllBytes(), StandardCharsets.ISO_8859_1)); }
                 for (RigDef.Part part : RigDef.parse(JsonParser.parseString(text).getAsJsonObject().getAsJsonObject("rig")).parts())
                     if (part.goods() != null)
-                        assertTrue((part.goods().of() == Goods.Of.FLUID ? fluid : work).stream().anyMatch(d -> code.indexOf(d) >= 0), block + ": nobody says what " + part.name() + " shows");
+                        assertTrue((switch (part.goods().of()) { case FLUID -> fluid; case CELL -> cells; default -> work; }).stream().anyMatch(d -> code.indexOf(d) >= 0), block + ": nobody says what " + part.name() + " shows");
             }
         }
         assertTrue(speakers.isEmpty(), "no goods in the model: " + speakers.keySet());
@@ -289,9 +318,9 @@ class GoodsTest {
                 machines++;
                 JsonObject rig = JsonParser.parseString(text).getAsJsonObject().getAsJsonObject("rig");
                 for (RigDef.Part part : RigDef.parse(rig).parts())
-                    if (part.shaped()) assertTrue(part.show() == RigDef.Show.RUN && !part.still(), f + ": goods lie only in a machine that runs");
+                    if (part.shaped()) assertTrue((part.show() == RigDef.Show.RUN || part.show() == RigDef.Show.LEVEL) && !part.still(), f + ": goods lie only in a machine that runs or that holds them");
             }
         }
-        assertTrue(machines >= 35, machines + " machines show what they work on");
+        assertTrue(machines >= 39, machines + " machines show what they work on");
     }
 }

@@ -33,6 +33,7 @@ import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandle
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
 import com.miophas.singularity_iteration.core.runtime.upgrade.StandardProcessingTiming;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -547,6 +548,16 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
             isWorking = true;
             setChanged();
         }
+    }
+
+    /** 0.1.11.457: what lies under the nine presses. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (!isWorking()) return;
+        List<ItemStack> row = new ArrayList<>(INGREDIENT_SLOT_COUNT);
+        for (int i = 0; i < INGREDIENT_SLOT_COUNT; i++) row.add(itemHandler.getStackInSlot(INGREDIENT_SLOT_START + i));
+        out.cells(row);
     }
 
     private int batchOperations() {

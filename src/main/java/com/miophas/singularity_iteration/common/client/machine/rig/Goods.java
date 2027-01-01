@@ -15,10 +15,11 @@ import java.util.Locale;
  * @param at     where the shape stands (pixels, the middle of its foot), or null: the part has boxes of its own and is only coloured
  * @param size   how large the shape is against the one that is written in {@code block/works/goods}
  * @param plain  the colour while nobody has said what it is
+ * @param cell   for CELL: which cell of the window, from 0
  */
-public record Goods(Of of, Way way, float[] at, float[] size, int plain) {
+public record Goods(Of of, Way way, float[] at, float[] size, int plain, int cell) {
 
-    public enum Of { WORK, PIECE, PRODUCT, FLUID }
+    public enum Of { WORK, PIECE, PRODUCT, FLUID, CELL }
 
     /** HOT glows half way and comes out as the product, COLD is changed by a blow, MELT sinks into the bath, GROW is built up. */
     public enum Way { HOT, COLD, MELT, GROW }
@@ -42,7 +43,7 @@ public record Goods(Of of, Way way, float[] at, float[] size, int plain) {
     static Goods parse(JsonObject o) {
         float[] size = o.has("size") ? RigDef.floats(o, "size") : new float[] {1, 1, 1};
         return new Goods(Of.valueOf(name(o, "of", "work")), Way.valueOf(name(o, "way", "cold")), o.has("at") ? RigDef.floats(o, "at") : null, size,
-            Integer.parseInt(o.has("plain") ? o.get("plain").getAsString() : "ffffff", 16));
+            Integer.parseInt(o.has("plain") ? o.get("plain").getAsString() : "ffffff", 16), o.has("cell") ? o.get("cell").getAsInt() : 0);
     }
 
     private static String name(JsonObject o, String key, String otherwise) { return (o.has(key) ? o.get(key).getAsString() : otherwise).toUpperCase(Locale.ROOT); }
@@ -84,7 +85,7 @@ public record Goods(Of of, Way way, float[] at, float[] size, int plain) {
     /** 0 the piece, 1 what it becomes. Food browns all the time. */
     double turned(double done, boolean food) {
         return switch (of) {
-            case PIECE, FLUID -> 0;
+            case PIECE, FLUID, CELL -> 0;
             case PRODUCT -> 1;
             case WORK -> food && done >= 0 ? done : done < 0 || way == Way.MELT ? 0 : way == Way.GROW ? 1 : way == Way.HOT ? smooth(0.55, 0.85, done) : smooth(0.42, 0.58, done);
         };

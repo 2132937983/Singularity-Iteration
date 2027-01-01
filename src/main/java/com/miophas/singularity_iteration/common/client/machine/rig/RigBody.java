@@ -25,6 +25,7 @@ public final class RigBody {
 
     // what lies in its window, null: nobody has said it
     private Goods.Look piece, product, fluid;
+    private Goods.Look[] cells = {};
     private double done = -1;
 
     // what the body makes of it
@@ -87,6 +88,25 @@ public final class RigBody {
         this.product = product == null ? piece : product;
         this.fluid = fluid;
         this.done = done;
+    }
+
+    /** What lies in one of its cells, from 0; null: nothing. */
+    public void tellCell(int cell, Goods.Look look) {
+        if (cell >= cells.length) {
+            if (look == null) return;
+            cells = java.util.Arrays.copyOf(cells, cell + 1);
+        }
+        cells[cell] = look;
+    }
+
+    /** Whose look a part takes, null when nobody has said what lies there. */
+    private Goods.Look look(Goods g) {
+        return switch (g.of()) {
+            case FLUID -> fluid;
+            case PRODUCT -> product;
+            case CELL -> g.cell() < cells.length ? cells[g.cell()] : null;
+            default -> piece;
+        };
     }
 
     private void stop() {
@@ -200,7 +220,7 @@ public final class RigBody {
     }
 
     public boolean shows(RigDef.Part part, boolean near) {
-        if (part.detail() && !near || part.shaped() && (part.goods().of() == Goods.Of.PRODUCT ? product : piece) == null) return false;   // nobody has said what lies there
+        if (part.detail() && !near || part.shaped() && look(part.goods()) == null) return false;   // nobody has said what lies there
         return switch (part.show()) {
             case ALWAYS -> true;
             case RUN -> speed > 0.03;
@@ -256,11 +276,15 @@ public final class RigBody {
     }
 
     /** The shape in which the goods of a part are drawn now. */
-    public Goods.Form form(RigDef.Part part) { return (part.goods().turned(done, piece().food()) < 0.5 ? piece() : product()).form(); }
+    public Goods.Form form(RigDef.Part part) { return (part.goods().turned(done, piece(part).food()) < 0.5 ? piece(part) : product()).form(); }
 
     /** The colours of those goods: three numbers for each of the {@link Goods#TONES}. They are lit by {@link #light}. */
-    public void tones(RigDef.Part part, float[] out) { for (int i = 0; i < Goods.TONES; i++) part.goods().color(piece(), product(), i, done, out, i * 3); }
+    public void tones(RigDef.Part part, float[] out) { for (int i = 0; i < Goods.TONES; i++) part.goods().color(piece(part), product(), i, done, out, i * 3); }
 
+    private Goods.Look piece(RigDef.Part part) {
+        Goods.Look cell = part.goods().of() == Goods.Of.CELL ? look(part.goods()) : null;
+        return cell == null ? piece() : cell;
+    }
     private Goods.Look piece() { return piece == null ? Goods.UNKNOWN : piece; }
     private Goods.Look product() { return product == null ? piece() : product; }
 

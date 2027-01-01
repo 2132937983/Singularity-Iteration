@@ -64,6 +64,12 @@ def lies(x, y, z, size=(1, 1, 1), of='work', way='cold', **k):
     return {'of': of, 'way': way, 'at': [x, y, z], 'size': list(size), **k}
 
 
+def cell(d, side, i, u, y, z, w, h, t=.25, show='run', **k):
+    """What lies in cell i of the machine, its foot u from the left of the picture, y above the ground and z behind the face, w and h times as large as its shape, t times as deep."""
+    size = {'north': (w, h, t), 'south': (-w, h, -t)}.get(side, (t * .55, h, w * 1.75))     # from the side one sees the end of it: as wide as the front
+    d.part(f'cell_{side}_{i}', [], side=side, show=show, still=False, goods=lies(*on_side(side, (16 - u, y, z)), size, 'cell', cell=i))
+
+
 def pills(d, side, m, xs=(5, 9), y=4, n=5, b=5):
     """Level glasses in the side wall, the medium behind a cage; dark while the machine stands. m: a material, or what real() gives."""
     goods, m = (m, 'clear') if isinstance(m, dict) else (None, m)

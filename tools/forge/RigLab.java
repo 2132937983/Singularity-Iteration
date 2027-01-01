@@ -32,6 +32,8 @@ public final class RigLab {
                         String fault = s.has("fault") ? s.get("fault").getAsString() : "NONE";
                         body.tell(s.has("run") && s.get("run").getAsBoolean(), RigBody.Fault.valueOf(fault), num(s, "load"), num(s, "speed"), num(s, "heat"), num(s, "flow"), num(s, "level"));
                         body.tellGoods(look(s, "piece"), look(s, "product"), look(s, "fluid"), num(s, "done"));
+                        JsonArray cells = s.has("cells") ? s.getAsJsonArray("cells") : new JsonArray();
+                        for (int i = 0; i < 9; i++) body.tellCell(i, i < cells.size() && !cells.get(i).isJsonNull() ? look(cells.get(i).getAsJsonObject()) : null);
                     }
                     body.advance(t);
                     frames.add(frame(rig, body, false, !job.has("far")));
@@ -73,8 +75,10 @@ public final class RigLab {
 
     /** {@code {"form": "lump", "pixels": [0xRRGGBB, ...], "food": false}} */
     private static Goods.Look look(JsonObject o, String key) {
-        if (!o.has(key) || o.get(key).isJsonNull()) return null;
-        JsonObject l = o.getAsJsonObject(key);
+        return !o.has(key) || o.get(key).isJsonNull() ? null : look(o.getAsJsonObject(key));
+    }
+
+    private static Goods.Look look(JsonObject l) {
         JsonArray list = l.getAsJsonArray("pixels");
         int[] pixels = new int[list.size()];
         for (int i = 0; i < pixels.length; i++) pixels[i] = list.get(i).getAsInt();

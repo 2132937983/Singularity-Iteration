@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.machine;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_item_distributor_elc;
 import com.miophas.singularity_iteration.common.client.machine.rig.RigBody;
 import com.miophas.singularity_iteration.common.client.machine.rig.RigDef;
 import com.miophas.singularity_iteration.common.client.machine.rig.RigMesh;
@@ -143,10 +144,12 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
         actor.body.tell(now.status() == MachineStatus.RUNNING,
             now.status() == MachineStatus.NO_POWER ? RigBody.Fault.NO_POWER : now.status() == MachineStatus.BLOCKED ? RigBody.Fault.BLOCKED : RigBody.Fault.NONE,
             now.load(), now.speed(), now.heat(), now.flow(), now.level());
-        if (!actor.model.goods || now.status() != MachineStatus.RUNNING) return;   // what it had in hand stays there while it runs down
+        if (!actor.model.goods || !Goods.shown(now)) return;   // what it had in hand stays there while it runs down
         Goods goods = ClientVitals.goods(actor.at.asLong());
-        if (goods != null) actor.body.tellGoods(GoodsLooks.of(goods.piece()), GoodsLooks.of(goods.product()), GoodsLooks.of(goods.fluid()),
+        if (goods == null) return;
+        actor.body.tellGoods(GoodsLooks.of(goods.piece()), GoodsLooks.of(goods.product()), GoodsLooks.of(goods.fluid()),
             goods.followed() ? goods.done(machine.getLevel().getGameTime()) : -1);
+        for (int i = 0; i < MachineVitals.MAX_CELLS; i++) actor.body.tellCell(i, i < goods.cells().size() ? GoodsLooks.of(goods.cells().get(i)) : null);
     }
 
     /** The machine at this place when it is on the stage, or comes on it now. */
@@ -177,7 +180,7 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
         STOOD.remove(at.asLong());
         tell(actor, machine);
         ACTORS.put(at.asLong(), actor);
-        if (fits && actor.body.running()) move(actor);
+        if (fits && model.moving && actor.body.running()) move(actor);
         return actor;
     }
 
@@ -258,7 +261,7 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
             tell(actor, machine);
             if (look) actor.distance = distance(actor.at);
             boolean far = actor.distance > reach, gauge = actor.model.gauge && actor.body.level() >= 0;
-            if (actor.body.running() && !far && (actor.moves || movers < quality.most)) move(actor);
+            if (actor.body.running() && actor.model.moving && !far && (actor.moves || movers < quality.most)) move(actor);
             if (actor.moves) {
                 if (actor.leaving >= 0) {
                     if (++actor.leaving > OVERLAP) actor.moves = false;
@@ -319,6 +322,7 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
         for (int i = 0; i < model.meshes.length; i++) {
             RigDef.Part part = model.rig.parts().get(i);
             if (!actor.moves && part.show() != RigDef.Show.LEVEL && part.show() != RigDef.Show.FAULT || !body.shows(part, near)) continue;
+            if (part.goods() != null && part.goods().of() == com.miophas.singularity_iteration.common.client.machine.rig.Goods.Of.CELL && model.sides[i] != null && !before(model.sides[i], actor.at)) continue;
             if (to == null) {
                 PEN.to = to = buffers.getBuffer(RenderType.cutout());
                 PEN.pose.set(pose.last().pose());
@@ -344,6 +348,13 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
             }
         }
         PEN.to = null;
+    }
+
+    /** Cells lie at the back of their window: only who stands before that side can see them. */
+    private static boolean before(Direction side, BlockPos at) {
+        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double off = eye.get(side.getAxis()) - at.get(side.getAxis());
+        return side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? off > 1 : off < 0;
     }
 
     /** Inside a block it is dark: what lies on all its sides takes the brightest of them. */
@@ -383,7 +394,7 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
             for (BlockEntityType<?> type : BuiltInRegistries.BLOCK_ENTITY_TYPE) {
                 if (!BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type).getNamespace().equals(Singularity_Iteration.MOD_ID)) continue;
                 for (Block block : type.getValidBlocks())
-                    if (RunProperty.exists(block.defaultBlockState()) || block instanceof StorageBoxBlock) {
+                    if (RunProperty.exists(block.defaultBlockState()) || block instanceof StorageBoxBlock || block instanceof mio_icif_block_item_distributor_elc) {
                         event.registerBlockEntityRenderer((BlockEntityType) type, context -> stage);
                         break;
                     }

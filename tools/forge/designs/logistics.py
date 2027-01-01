@@ -2,17 +2,6 @@
 (fluids); goods go in through a red mouth and out through a yellow one, as they always did."""
 from stock import *
 
-CRATE = text(8, 8, """
-LLLLLLLL
-LDdddddS
-LdDddDdS
-LMMMMMMS
-LdddDddS
-LdDddddS
-LddddDdS
-SSSSSSSS""", L=('oak', 7), D=('oak', 4), d=('oak', 5), S=('oak', 2), M=('steel', 5))
-
-
 def mouth(d, side, m, n=8, depth=3, inside='graphite', k=5):
     """A round pipe end in the colour of what it is for."""
     a = 8 - n / 2
@@ -58,14 +47,14 @@ for s in FACES:
     belt = Sheet(18, 8, ('graphite', 2))
     for y in range(8): belt.rect(0, y, 18, y + 1, ('graphite', 4 if y % 3 == 0 else 2)).rect(0, y, 1, y + 1, ('steel', 4)).rect(17, y, 18, y + 1, ('steel', 3))
     d.fix(*on_side(s, [nbox(3.5, 9.6, 12.5, 11, .6, 4, {'north': Sheet(18, 3, ('graphite', 3)).rect(0, 0, 18, 1, ('graphite', 5)), 'up': belt}), nbar(3.5, 11, 12.5, 12.5, 1.2, 4, 'steel', 3, sides=('north',))]), side=s)
-    if s == 'north': d.fix(nbox(6, 5.8, 10, 9.6, 1.4, 4, {'north': CRATE, 'up': solid(('oak', 6)), 'west': solid(('oak', 4)), 'east': solid(('oak', 3))}))
+d.part('load', [], show='level', still=False, goods=lies(8, 6.4, 2.3, (1, 1, .9), 'piece'))     # what waits in it, or what it has just passed on
 
 d = machine('item_buffer_elc', states=('facing4', 'lit'), up=.4, down=.6)
 for s in SIDES:
     d.draw(s).a[:] = HULLS['basic']['front']().a
-    view(d, 2.5, 2.5, 13.5, 13.5, 4, side=s)
-    d.fix(*on_side(s, [nbar(2.5, 7.6, 13.5, 8.4, .5, 4, 'steel', 5, sides=('north', 'up', 'down'))] +
-                   [nbox(u, v, u + 4, v + 4, 1 + (i % 2) * .7, 4, {'north': CRATE, 'up': solid(('oak', 6)), 'west': solid(('oak', 4)), 'east': solid(('oak', 3))}) for i, (u, v) in enumerate(((3.2, 3.6), (8.3, 3.6), (4, 9.5), (9, 9.5)))]), side=s)
+    view(d, 2.5, 2.5, 13.5, 13.5, 2.5, side=s)     # no deeper: behind the corner begins the next window
+    d.fix(*on_side(s, [nbar(2.5, 7.6, 13.5, 8.4, .2, 2.5, 'steel', 5, sides=('north', 'up', 'down')), nbar(7.7, 2.5, 8.3, 13.5, .3, 2.5, 'steel', 4, sides=('north', 'west', 'east'))]), side=s)
+    for i, (x, y) in enumerate(((5.1, 8.4), (10.9, 8.4), (5.1, 2.5), (10.9, 2.5))): cell(d, s, i, x, y, 1.35, .8, 1.1, .6, show='level')     # the first four kinds that it holds
 throat(d)
 
 d = machine('sorter_elc', states=(), on='')
@@ -225,10 +214,10 @@ for s in ('north', 'south'):
     d.draw(s).a[:] = HULLS['advanced']['front']().a
     view(d, 3, 3, 13, 13, 3, side=s)
     q = [(3.6 + i % 3 * 3.1, 3.6 + i // 3 * 3.1) for i in range(9)]
-    wood = text(5, 5, 'LLLLS\nLdDdS\nLDddS\nLddDS\nSSSSS', L=('oak', 7), d=('oak', 5), D=('oak', 4), S=('oak', 2))
-    d.fix(*on_side(s, [nbox(x, y, x + 2.5, y + 2.5, 2.2, 3, {'north': wood, 'up': solid(('oak', 6))}) for x, y in q]), side=s)
-    axis, way = AXIS[s]
-    d.part('press_' + s, on_side(s, [nbar(x + .5, y + .5, x + 2, y + 2, .4, 1.4, 'steel', 6, sides=('north', 'up', 'down', 'west', 'east')) for x, y in q]), moves=[slide(axis, 'press', .8 * way, .8)], side=s)
+    nest = Sheet(5, 5, ('graphite', 4)).rect(0, 0, 5, 1, ('graphite', 1)).rect(0, 0, 1, 5, ('graphite', 2)).rect(0, 4, 5, 5, ('steel', 5))
+    d.fix(*on_side(s, [nbox(x, y, x + 2.5, y + 2.5, 2.9, 3, nest) for x, y in q]), side=s)
+    for i, (x, y) in enumerate(q): cell(d, s, i, x + 1.25, 16 - y - 2.3, 2.45, .48, .5)     # the grid as it is laid out in the window of the workbench
+    d.part('press_' + s, on_side(s, [nbar(x + .1, y - .5, x + 2.4, y + .1, 1.7, 2.9, 'steel', 7, sides=('north', 'up', 'down', 'west', 'east')) for x, y in q]), moves=[slide('y', 'press', -.8, .8)], side=s)
 u = d.draw('up')
 for i in range(9):
     x, y = 8 + i % 3 * 6, 8 + i // 3 * 6

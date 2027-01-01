@@ -153,6 +153,8 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
 
     /** Game time of the last fluid that went out (not saved): the tank is often empty right after it. */
     private long movedAt = Long.MIN_VALUE / 2;
+    /** 0.1.11.457: and what it was, for the window. */
+    private FluidStack moved = FluidStack.EMPTY;
 
     /** It uses no energy. */
     @Override
@@ -208,6 +210,7 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
                     target.fill(drained, IFluidHandler.FluidAction.EXECUTE);
                     didWork = true;
                     if (level != null) movedAt = level.getGameTime();
+                    moved = toDrain;
                 }
                 if (fluidTank.getFluidAmount() <= 0) break;
             }
@@ -232,6 +235,6 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.running(level != null && level.getGameTime() - movedAt <= 20);
-        out.fluid(fluidTank.getFluid());
+        out.fluid(fluidTank.isEmpty() ? moved : fluidTank.getFluid());
     }
 }

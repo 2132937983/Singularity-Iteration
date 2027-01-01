@@ -100,7 +100,7 @@ public final class MachineVitalsTracker {
                     // Nothing to tell about a machine that has not run while the player was here, and that shows nothing it holds.
                     if (!known && read.status() == MachineStatus.OFF && read.level() < 0) continue;
                     now.put(at, packed);
-                    if (read.status() == MachineStatus.RUNNING) {   // one that stands is forgotten, here and by the client
+                    if (Goods.shown(read)) {   // one that stands and shows nothing it holds is forgotten, here and by the client
                         Goods before = told.goods.get(at), seen = Goods.of(machine.getBlockPos(), read, level.getGameTime());
                         boolean same = seen == null || seen.follows(before);   // between two pieces it may say nothing for a moment
                         if (!same) news.add(seen = seen.measured(before));

@@ -26,6 +26,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.api.distmarker.Dist;
@@ -72,7 +73,7 @@ final class GoodsLooks {
     }
 
     @Nullable
-    static Goods.Look of(@Nullable Item item) { return item == null ? null : ITEMS.computeIfAbsent(item, GoodsLooks::look); }
+    static Goods.Look of(@Nullable Item item) { return item == null || item == Items.AIR ? null : ITEMS.computeIfAbsent(item, GoodsLooks::look); }
 
     @Nullable
     static Goods.Look of(@Nullable Fluid fluid) { return fluid == null ? null : FLUIDS.computeIfAbsent(fluid, GoodsLooks::look); }

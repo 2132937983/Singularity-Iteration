@@ -146,10 +146,14 @@ public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlo
         processInputSlot();
 
         int before = fluidTank.getFluidAmount();
+        FluidStack held = fluidTank.getFluid().copyWithAmount(1);
         if (before > 0) {
             moveFluid();
         }
-        if (fluidTank.getFluidAmount() < before && level != null) movedAt = level.getGameTime();
+        if (fluidTank.getFluidAmount() < before && level != null) {
+            movedAt = level.getGameTime();
+            moved = held;
+        }
 
         // 坌步浝体状思到客户端（原版水的纹睆坯以坳时渲染，但自定义浝体需覝手动坌步）
         if (fluidTank.getFluidAmount() != oldFluidAmount) {
@@ -166,6 +170,8 @@ public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlo
 
     /** Game time of the last fluid that went out (not saved): the tank is often empty right after it. */
     private long movedAt = Long.MIN_VALUE / 2;
+    /** 0.1.11.457: and what it was, for the window. */
+    private FluidStack moved = FluidStack.EMPTY;
 
     /** It uses no energy. */
     @Override
@@ -289,6 +295,6 @@ public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlo
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.running(level != null && level.getGameTime() - movedAt <= 20);
-        out.fluid(fluidTank.getFluid());
+        out.fluid(fluidTank.isEmpty() ? moved : fluidTank.getFluid());
     }
 }

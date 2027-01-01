@@ -15,6 +15,7 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities
 import com.miophas.singularity_iteration.common.menu.producer.ItemDistributorElcMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -24,6 +25,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import java.util.ArrayList;
 import java.util.List;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
@@ -159,6 +161,28 @@ public class mio_icif_item_distributor_elc extends StatefulBlockEntity implement
         }
     }
 
+    /** 0.1.11.457: what it passed on last, and when; not saved. */
+    private @Nullable Item moved;
+    private long movedAt = Long.MIN_VALUE / 2;
+
+    /** 0.1.11.457: on its belt lies what waits in it, or what it has just passed on. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        boolean moving = level != null && level.getGameTime() - movedAt <= 20;
+        out.running(moving);
+        ItemStack waits = ItemStack.EMPTY;
+        int used = 0;
+        for (int i = 0; i < BUFFER_SLOT_COUNT; i++) {
+            ItemStack stack = itemHandler.getStackInSlot(i);
+            if (!stack.isEmpty() && used++ == 0) waits = stack;
+        }
+        if (waits.isEmpty() && moving) waits = new ItemStack(moved);
+        if (waits.isEmpty()) return;
+        out.level((double) used / BUFFER_SLOT_COUNT);
+        out.work(waits, ItemStack.EMPTY, 0, 0, true);
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_item_distributor_elc blockEntity) {
         if (level.isClientSide()) return;
 
@@ -186,7 +210,12 @@ public class mio_icif_item_distributor_elc extends StatefulBlockEntity implement
                 ItemStack stack = blockEntity.itemHandler.getStackInSlot(i);
                 if (stack.isEmpty()) continue;
 
-                if (ItemMoves.push(blockEntity, blockEntity.itemHandler, i, target, stack.getCount()) > 0) hasChanged = true;   // 对齐 IC2：能塞多少塞多少
+                Item what = stack.getItem();
+                if (ItemMoves.push(blockEntity, blockEntity.itemHandler, i, target, stack.getCount()) > 0) {   // 对齐 IC2：能塞多少塞多少
+                    hasChanged = true;
+                    blockEntity.moved = what;
+                    blockEntity.movedAt = level.getGameTime();
+                }
                 if (!blockEntity.itemHandler.getStackInSlot(i).isEmpty()) {
                     allEmpty = false;
                 }

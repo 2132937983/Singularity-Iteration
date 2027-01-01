@@ -51,7 +51,7 @@ def main():
         if rig:
             whole = max(rig.get('period', 1), 1)
             start = 3 * max(rig['spin']['up'], 1)
-            state = {'run': True, 'load': 1, 'level': 1, 'heat': 1, 'flow': 1, 'speed': 1, 'piece': {'form': 'lump', 'pixels': [0xFFFFFF]}}
+            state = {'run': True, 'load': 1, 'level': 1, 'heat': 1, 'flow': 1, 'speed': 1, 'piece': {'form': 'lump', 'pixels': [0xFFFFFF]}, 'cells': [{'form': 'lump', 'pixels': [0xFFFFFF]}] * 9}
             for frame in motion.play(rig, [(0, {'run': False}), (.01, state)], [start + whole * i / SAMPLES for i in range(SAMPLES)]):
                 for part, at in zip(d.parts, frame['parts']):
                     if at is None: continue

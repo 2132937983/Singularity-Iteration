@@ -143,19 +143,13 @@ public class mio_icif_block_scanner_elc extends mio_icif_entity_block {
             if (blockEntity instanceof mio_icif_scanner_elc scanner) {
                 mio_icif_scanner_elc.tick(lvl, pos, blockState, scanner);
 
-                // Update the block state.
-            boolean isScanning = scanner.isWorking();
+                // Update the block state; the lamp is set in the tick above (0.1.11.457: it was on whenever there was power, and one
+                // that waited was seen and heard to scan).
+                BlockState now = lvl.getBlockState(pos);
+                boolean isScanning = scanner.isWorking();
                 boolean isComplete = scanner.isDone();
-                boolean hasPower = scanner.getEnergyStorage().getAmount() > 0;
-
-                if (blockState.getValue(SCANNING) != isScanning ||
-                    blockState.getValue(COMPLETE) != isComplete ||
-                    blockState.getValue(LIT) != hasPower) {
-                    lvl.setBlock(pos, blockState
-                        .setValue(SCANNING, isScanning)
-                        .setValue(COMPLETE, isComplete)
-                        .setValue(LIT, hasPower), 3);
-                }
+                if (now.is(this) && (now.getValue(SCANNING) != isScanning || now.getValue(COMPLETE) != isComplete))
+                    lvl.setBlock(pos, now.setValue(SCANNING, isScanning).setValue(COMPLETE, isComplete), 3);
             }
         };
     }

@@ -19,11 +19,17 @@ SAMPLES = {
     'canner': ('item/cooked_beef', 'slab', None, None), 'metal_former': ('item/copper_ingot', 'bar', 'item/copper_ingot', 'sheet'), 'compressor_advanced': ('item/coal', 'lump', 'item/diamond', 'lump'),
     'compressor_elc': ('item/snowball', 'lump', 'block/ice', 'cube'), 'cutter': ('block/copper_block', 'cube', 'item/copper_ingot', 'sheet'), 'blast_furnace': ('item/iron_ingot', 'bar', None, None),
     'replicator': ('item/diamond', 'lump', None, None), 'scanner': ('item/diamond', 'lump', None, None), 'thermal_generator': ('item/coal', 'lump', None, None), 'solid_heat': ('item/coal', 'lump', None, None),
-    'drop_generator': ('item/book', 'lump', None, None), 'lathe': ('item/iron_ingot', 'bar', None, None), 'matter': None}
+    'drop_generator': ('item/book', 'lump', None, None), 'lathe': ('item/iron_ingot', 'bar', None, None), 'item_distributor': ('item/apple', 'lump', None, None), 'matter': None}
+#: and in its cells
+CELLS = {
+    'batch_crafter': [('block/oak_planks', 'cube')] * 3 + [('block/cobblestone', 'cube'), ('item/iron_ingot', 'bar'), ('block/cobblestone', 'cube'), ('block/cobblestone', 'cube'), ('item/redstone', 'heap'), ('block/cobblestone', 'cube')],     # a piston
+    'item_buffer': [('item/raw_iron', 'lump'), ('block/oak_log', 'log'), ('item/gold_ingot', 'bar'), ('item/redstone', 'heap')]}
 
 
 def sample(block):
     """The goods of a machine on a picture: half done."""
+    cells = next((v for k, v in CELLS.items() if k in block), None)
+    if cells: return {'cells': [A.look('minecraft:' + a, f) for a, f in cells]}
     s = SAMPLES[max((k for k in SAMPLES if k in block), key=len)]
     if s is None:
         return {}

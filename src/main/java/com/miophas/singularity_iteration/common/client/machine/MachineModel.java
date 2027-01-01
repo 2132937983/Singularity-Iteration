@@ -284,6 +284,8 @@ public final class MachineModel {
         final Direction[] sides;
         /** It has parts that show what it holds, or what is wrong, while it stands; or what it works on. */
         final boolean gauge, lamp, goods;
+        /** Some part is in the chunk mesh at rest or is seen only at work: the others need no new mesh when it starts. */
+        final boolean moving;
         private final List<BakedQuad>[] outside, bare, inside;
         /** The machine in a hand or a slot: made when it is first asked for. */
         private volatile List<BakedQuad>[] item;
@@ -302,6 +304,7 @@ public final class MachineModel {
             gauge = rig.shows(RigDef.Show.LEVEL);
             lamp = rig.shows(RigDef.Show.FAULT);
             goods = rig.parts().stream().anyMatch(part -> part.goods() != null);
+            moving = !rig.air().isEmpty() || rig.parts().stream().anyMatch(part -> part.show() != RigDef.Show.LEVEL && part.show() != RigDef.Show.FAULT);
             this.joints = joints;
             this.outside = lists();
             this.bare = lists();

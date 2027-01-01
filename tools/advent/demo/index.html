@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>武装降临演示</title>
+<meta name="claude:search" content="武装降临：战甲拆成零件飞来合拢的可拖动预览，三套战甲的结构拆解，65 件手持工具和武器的模型与动作，四段离线影片，以及已验证和未验证的内容。">
+<style>
+:root{color-scheme:light;--paper:#eceef0;--ink:#15181b;--soft:#565d65;--rule:#c6cbd0;--press:#15181b;--tool:#d9661f;--wide:min(1240px,100% - 40px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(46px,6.4vw,92px);line-height:1.02;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(28px,3.4vw,44px);line-height:1.2;font-weight:750;letter-spacing:-.01em;text-wrap:balance}
+p{max-width:38em;text-wrap:pretty}
+canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+canvas:active{cursor:grabbing}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tool);outline-offset:2px}
+.soft{color:var(--soft)}
+/* the suit, at once */
+.open{display:grid;grid-template-columns:minmax(330px,31%) 1fr;min-height:100svh}
+.open .stage{position:sticky;top:0;height:100svh;background:#8fb2e0}
+.open .say{padding:clamp(28px,4vw,60px) clamp(20px,2.6vw,40px) 28px;display:flex;flex-direction:column;gap:22px;justify-content:space-between}
+.calls{display:flex;flex-direction:column;margin:0 -12px}
+.calls button{display:flex;justify-content:space-between;gap:14px;align-items:baseline;text-align:left;background:none;border:0;border-radius:8px;padding:7px 12px;line-height:1.45}
+.calls button span{color:var(--soft);font-size:14px;text-align:right}
+.calls button:hover{background:#dfe2e5}
+.calls button[aria-pressed=true]{background:var(--press);color:#fff}
+.calls button[aria-pressed=true] span{color:#c3c9cf}
+.bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 16px;background:rgba(236,238,240,.9)}
+.bar button,.pick button,.bar select{background:#fff;border:1px solid var(--rule);border-radius:8px;padding:5px 13px;min-height:36px}
+.bar button[aria-pressed=true],.pick button[aria-pressed=true]{background:var(--press);border-color:var(--press);color:#fff}
+input[type=range]{flex:1;min-width:120px;accent-color:var(--press);height:28px}
+.bar output{min-width:4.6em;text-align:right}
+section{padding:clamp(64px,9vw,130px) 0}
+.in{width:var(--wide);margin:auto}
+.head{display:grid;gap:14px;margin-bottom:34px}
+/* taken apart */
+.apart{background:#23262b;color:#f2f4f5;padding-bottom:0}
+.apart .soft{color:#b1b8bf}
+.apart .stage{position:relative;height:min(78svh,820px)}
+.apart .bar{background:none;width:var(--wide);margin:auto;padding:14px 0 26px}
+.apart .bar button{background:#353a41;border-color:#4a5058}
+.apart .bar button[aria-pressed=true]{background:#f2f4f5;color:#15181b;border-color:#f2f4f5}
+.apart input{accent-color:#f2f4f5}
+/* the things in the hand */
+.hands{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:30px;align-items:start}
+.hands .stage{position:sticky;top:20px;border-radius:14px;overflow:hidden;background:#6e7780}
+.hands .stage canvas{height:min(60svh,560px)}
+.hands .bar{position:static;background:#dfe2e5}
+.about{background:#dfe2e5;padding:4px 20px 20px}
+.about h3{font-size:22px;line-height:1.3;margin-bottom:10px}
+.about dl{display:grid;grid-template-columns:4em 1fr;gap:4px 12px;margin:0;font-size:15px;line-height:1.6}
+.about dt{color:var(--soft)}
+.about dd{margin:0}
+.list h3{font-size:15px;font-weight:600;margin:18px 0 6px}
+.list h3:first-child{margin-top:0}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{font-size:14px;padding:3px 10px;min-height:32px}
+video{display:block;width:100%;height:auto;border-radius:14px;background:#15181b}
+.films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px}
+.films figure:first-child{grid-column:1/-1}
+figure{margin:0}
+figcaption{margin-top:10px;color:var(--soft);font-size:15px;line-height:1.6}
+.truth{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 48px}
+.truth h3{font-size:20px;margin-bottom:8px}
+.truth ul{margin:0;padding-left:1.15em}
+.truth li{margin:6px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px;margin-top:10px}
+th,td{text-align:right;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);font-weight:400}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--soft);font-size:14px}
+@media(max-width:900px){.open{grid-template-columns:1fr}.open .stage{position:relative;height:68svh;order:-1}.hands,.films,.truth{grid-template-columns:minmax(0,1fr)}.hands .stage{position:relative;top:0}.hands .stage canvas{height:46svh}.bar input[type=range]{flex-basis:100%;order:9}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+<div class="open">
+  <div class="say">
+    <div style="display:grid;gap:16px"><h1>武装降临</h1><p>战甲拆成七八十个零件飞来，在身上合拢。跑着、坠落着、急转着都能穿。</p></div>
+    <div class="calls" id="calls"></div>
+    <p class="soft" style="font-size:14px">零件的路线和时刻由模组自己的代码算出，模型和贴图就是游戏里用的那一份。人物、天空和地面是预览用的布景。</p>
+  </div>
+  <div class="stage"><canvas id="suit" aria-label="战甲着装预览，左右拖动可以转动视角"></canvas>
+    <div class="bar"><button id="stop">暂停</button><button id="eye" aria-pressed="false">第一人称</button><select id="pace" aria-label="播放速度"><option value="1">原速</option><option value=".5">半速</option><option value=".2">五分之一</option></select><input id="time" type="range" min="0" max="1" step=".001" value="0" aria-label="时间"><output id="clock"></output></div></div>
+</div>
+
+<section class="apart">
+  <div class="in head"><h2>拆开看</h2><p class="soft">每套战甲按真实的承力顺序拆分：里层贴身，骨架承重，外壳锁在骨架上。拉动滑杆把零件推开，左右拖动转身。</p></div>
+  <div class="stage"><canvas id="parts" aria-label="战甲结构拆解，左右拖动可以转动"></canvas>
+    <div class="bar"><button data-suit="quantum" aria-pressed="true">白弧</button><button data-suit="nano" aria-pressed="false">墨脉</button><button data-suit="apex" aria-pressed="false">日蚀</button><input id="spread" type="range" min="0" max="1.6" step=".01" value=".9" aria-label="零件分开的距离"><output id="count"></output></div></div>
+</section>
+
+<section><div class="in">
+  <div class="head"><h2>头盔合上，画面才点亮</h2><p>同一刻，四条技术路线各有各的启动方式。画面用半速播放，左下到右上依次能看出电、碳、量子和日蚀的差别。</p></div>
+  <video src="films/wake.mp4" poster="films/wake.jpg" controls muted loop playsinline preload="metadata"></video>
+</div></section>
+
+<section style="padding-top:0"><div class="in">
+  <div class="head"><h2>手里的 65 件东西</h2><p>每件都有能动的结构：钻头会张开扩孔臂，链条沿导板跑，弓弦跟着弓臂走。选一件，换个视角看它怎么用。</p></div>
+  <div class="hands">
+    <div class="stage"><canvas id="hand" aria-label="手持物预览，左右拖动可以转动"></canvas>
+      <div class="bar"><button data-view="model" aria-pressed="true">模型</button><button data-view="first" aria-pressed="false">自己看</button><button data-view="third" aria-pressed="false">别人看</button><input id="reach" type="range" min="-3.4" max="-1" step=".01" value="-2.1" aria-label="远近"></div>
+      <div class="about" id="about"></div></div>
+    <div class="list" id="list"></div>
+  </div>
+</div></section>
+
+<section style="padding-top:0"><div class="in">
+  <div class="head"><h2>影片</h2><p>镜头是排好的，里面的动作没有改过。</p></div>
+  <div class="films">
+    <figure><video src="films/suits.mp4" poster="films/suits.jpg" controls muted playsinline preload="metadata"></video><figcaption>十四种着装情境，一分零二秒。最后一段里两台僚机的站位是手工摆的示意，其余都由模组的代码算出。</figcaption></figure>
+    <figure><video src="films/hands.mp4" poster="films/hands.jpg" controls muted playsinline preload="metadata"></video><figcaption>十一件代表工具和武器：大图是自己看到的，左侧是别人看到的。枪火和剑光由模组的绘制代码画出。</figcaption></figure>
+    <figure><video src="films/family.mp4" poster="films/family.jpg" controls muted loop playsinline preload="metadata"></video><figcaption>65 件全家福。</figcaption></figure>
+  </div>
+</div></section>
+
+<section style="padding-top:0"><div class="in">
+  <div class="head"><h2>哪些已经确认，哪些还没有</h2><p>整个研发过程没有启动过 Minecraft。这里的画面和数字都来自离线计算，不能代替在游戏里试玩。</p></div>
+  <div class="truth">
+    <div><h3>离线确认过</h3><ul><li>20 名玩家同时换装、300 组随机打断（断线、死亡、换维度、重复点击），每件装备始终只有一件。用的是模组真实的归属规则，世界是模拟的。</li><li>匀速飞行时零件没有落后；180 度急转时最多偏离 1.5 格，0.8 秒内追回。</li><li>帧率高低不影响零件到达的时刻和位置。</li></ul></div>
+    <div><h3>要在游戏里才能确认</h3><ul><li>实际帧数、服务器负担和多人联机的手感。</li><li>光影模组、第三方盔甲和其他动作模组一起使用时的画面。</li><li>声音：还没有人试听过，另有八项录音没有到位。</li><li>游戏内自动测试：这次没有运行。</li></ul></div>
+    <div style="grid-column:1/-1"><h3>从呼叫到全部合拢</h3><div class="scroll"><table><thead><tr><th>节奏</th><th>第一件碰到身体</th><th>站立</th><th>躲闪</th><th>坠落</th></tr></thead><tbody>
+      <tr><td>完整</td><td>2.45 秒</td><td>5.60 秒</td><td>6.60 秒</td><td>7.15 秒</td></tr><tr><td>标准</td><td>1.75 秒</td><td>3.80 秒</td><td>4.35 秒</td><td>4.85 秒</td></tr><tr><td>快速</td><td>1.00 秒</td><td>2.20 秒</td><td>2.40 秒</td><td>2.75 秒</td></tr><tr><td>战斗</td><td>0.65 秒</td><td>1.40 秒</td><td>1.55 秒</td><td>1.80 秒</td></tr><tr><td>紧急</td><td>0.40 秒</td><td>0.85 秒</td><td>0.95 秒</td><td>1.10 秒</td></tr><tr><td>极简</td><td>0.55 秒</td><td>0.90 秒</td><td>1.05 秒</td><td>1.30 秒</td></tr></tbody></table></div><p class="soft" style="margin-top:10px;font-size:15px">离线计算的结果，按每秒 20 刻换算。选哪种节奏由当时的情境决定，玩家也可以指定。</p></div>
+  </div>
+</div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="suits.js"></script>
+<script src="players.js"></script>
+<script>
+const $ = i => document.getElementById(i), press = (all, one) => all.forEach(b => b.setAttribute('aria-pressed', b === one));
+const watch = (c, near) => new IntersectionObserver(e => { c.seen = e.at(-1).isIntersecting; if (c.seen) near?.(); }, { rootMargin: '60px' }).observe(c);
+const json = f => fetch(f).then(r => r.json());
+// the suit
+$('suit').clip = async i => { const b = await json('clips/' + i + '.json'); return { ok: true, arrayBuffer: async () => Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer }; };
+const suit = suitPlayer($('suit')); watch($('suit'));
+json('calls.json').then(calls => {
+  const all = calls.map((c, i) => { const b = document.createElement('button'), s = document.createElement('span'); b.append(c.title, s); s.textContent = c.note; b.onclick = () => { press(all, b); suit.play(i, c); $('stop').textContent = '暂停'; }; $('calls').append(b); return b; });
+  all[0].click();
+});
+$('stop').onclick = () => { $('stop').textContent = suit.hold() ? '继续' : '暂停'; };
+$('eye').onclick = () => $('eye').setAttribute('aria-pressed', suit.eye());
+$('pace').onchange = e => suit.pace(+e.target.value);
+$('time').oninput = e => { suit.at(+e.target.value); $('stop').textContent = '继续'; };
+suit.onTime = (k, s, moving) => { if (moving) $('time').value = k; $('clock').textContent = s.toFixed(2) + ' 秒'; };
+// taken apart
+const parts = partsPlayer($('parts')), which = [...document.querySelectorAll('[data-suit]')]; watch($('parts'));
+which.forEach(b => b.onclick = () => { press(which, b); $('count').textContent = parts.show(b.dataset.suit) + ' 个零件'; }); which[0].click();
+$('spread').oninput = e => parts.spread(+e.target.value);
+// the things in the hand
+const books = {}, pages = {}, place = {};      // one file for each group, taken when the first thing of it is asked for
+$('hand').load = async name => { Object.assign(pages, await (books[place[name]] ||= json('hands/' + place[name] + '.json'))); return { ok: true, json: async () => pages[name].hand }; }; $('hand').skin = name => pages[name].skin;
+const hand = handPlayer($('hand')), views = [...document.querySelectorAll('[data-view]')];
+views.forEach(b => b.onclick = () => { press(views, b); hand.view(b.dataset.view); }); $('reach').oninput = e => hand.reach(-e.target.value);
+json('things.json').then(things => {
+  const all = []; let row = null, group = '', file = -1;
+  for (const x of things) {
+    if (x.group !== group) { group = x.group; file++; const h = document.createElement('h3'); h.textContent = group; row = document.createElement('div'); row.className = 'pick'; $('list').append(h, row); }
+    const b = document.createElement('button'); b.textContent = x.title; b.id = x.id; place[x.id] = file; all.push(b); row.append(b);
+    b.onclick = () => { press(all, b); hand.show(x.id); const h = document.createElement('h3'), d = document.createElement('dl'); h.textContent = x.title; for (const [k, v] of [['用途', x.role], ['原理', x.how], ['动作', x.moves], ['外观', x.looks]]) { const a = document.createElement('dt'), c = document.createElement('dd'); a.textContent = k; c.textContent = v; d.append(a, c); } $('about').replaceChildren(h, d); };
+  }
+  let began = false; watch($('hand'), () => { if (!began) { began = true; $('item_tool_iridium_driller').click(); } });
+});
+</script>
+</body>
+</html>

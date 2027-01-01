@@ -184,6 +184,33 @@ class ChoreographyTest {
         }
     }
 
+    /**
+     * 0.1.11.468: a wearer seen through a bad line: its place comes late and in lumps, and the client draws it gliding after them. The parts
+     * hang on the body that is drawn, so they never come off it, and when the line is good again they are in place.
+     */
+    @Test
+    void aBadLineDoesNotPullThePartsOff() {
+        for (int seed = 0; seed < 50; seed++) {
+            java.util.Random r = new java.util.Random(seed);
+            Follow f = new Follow();
+            double real = 0, told = 0, drawn = 0;
+            int glide = 0, next = 0;
+            for (int t = 0; t < 400; t++) {
+                real += t < 300 ? 1.6 * Math.cos(t / 23.0) : 0;
+                if (t >= next) {
+                    told = real;
+                    glide = 3;
+                    next = t + 1 + (t < 300 ? r.nextInt(12) : 0);
+                }
+                if (glide > 0) drawn += (told - drawn) / glide--;
+                f.step(drawn, 70, 0);
+                float off = f.trail(1, new Vector3f()).length();
+                assertTrue(off <= 1.5001F, "off by " + off);
+            }
+            assertTrue(f.trail(1, new Vector3f()).length() < 0.02F, "not in place again");
+        }
+    }
+
     @Test
     void aTeleportTakesThePartsAlong() {
         Follow f = new Follow();

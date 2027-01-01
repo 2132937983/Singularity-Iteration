@@ -1,6 +1,7 @@
 #!/bin/sh
 # 0.1.11.463: builds the choreography of the mod with the lab and opens it at http://127.0.0.1:8463/ . It never starts the game.
 # run.sh            the lab        run.sh classes     only compile        run.sh frames NAME "QUERY"    one call into build/advent/NAME
+# run.sh bench      what one picture costs the processor
 set -e
 cd "$(dirname "$0")/../.."
 CACHE="${GRADLE_USER_HOME:-$HOME/.gradle}/caches"
@@ -10,6 +11,7 @@ OUT=build/advent/classes
 mkdir -p "$OUT"
 javac -nowarn -d "$OUT" -cp "$JOML:$GSON" src/main/java/com/miophas/singularity_iteration/common/advent/*.java src/main/java/com/miophas/singularity_iteration/common/advent/hand/*.java tools/advent/src/*.java
 [ "$1" = classes ] && exit 0
+if [ "$1" = bench ]; then exec java -Xmx512m -cp "$OUT:$JOML:$GSON" Bench; fi
 # the light of the weapons is drawn by the classes of the mod, when they have been compiled (./gradlew compileJava)
 GAME=build/moddev/artifacts/neoforge-21.1.218-merged.jar
 LIBS=build/moddev/dataCheckLegacyClasspath.txt

@@ -376,7 +376,30 @@ export async function sheet(name, shots, columns = 2, w = 960, h = 540) {
   await fetch('/shot?name=' + name, {method: 'POST', body: blob});
   return log.textContent;
 }
-window.preview = {frame, sheet, log};
+/** The same shots side by side, picture by picture: <name>00000.png and so on. tools/advent/film.swift makes a film of them. */
+export async function film(name, shots, from, to, rate = 30, columns = 2, w = 640, h = 360) {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = w * columns;
+  c.height = h * Math.ceil(shots.length / columns);
+  const count = Math.round((to - from) * rate);
+  for (let n = 0; n < count; n++) {
+    for (let i = 0; i < shots.length; i++) {
+      const head = await frame({...shots[i], t: from + n / rate, w, h}), x = i % columns * w, y = Math.floor(i / columns) * h;
+      g.drawImage(canvas, x, y);
+      overlay(g, x, y, w, h, head.words);
+      g.fillStyle = 'rgba(0,0,0,.5)';
+      g.font = '600 17px "PingFang SC",sans-serif';
+      g.fillRect(x + 12, y + 12, g.measureText(shots[i].title).width + 20, 30);
+      g.fillStyle = '#fff';
+      g.fillText(shots[i].title, x + 22, y + 33);
+    }
+    const blob = await new Promise(done => c.toBlob(done, 'image/png'));
+    await fetch('/shot?name=' + name + String(n).padStart(5, '0'), {method: 'POST', body: blob});
+    window.filmed = n + 1;
+  }
+  window.filmed = 'done ' + count;
+}
+window.preview = {frame, sheet, film, log};
 
 // ---------------------------------------------------------------- the page
 const $ = id => document.getElementById(id);

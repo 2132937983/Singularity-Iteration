@@ -1,5 +1,7 @@
 // The lab: takes the frames that the classes of the mod worked out, and draws them with the real meshes. Everything is drawn round the feet of the wearer.
 const canvas = document.getElementById('view'), gl = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .03, 400);
+/** what a film shows of it: worn: pieces that are on already; bare: only what goes; wing: two Wingmen beside */
+const SHOW = { worn: [], bare: false, wing: false };
 const add = new Ribbons(60000, true), dustB = new Ribbons(6000, false); scene.add(dustB.mesh, add.mesh);
 const LIT = { nano: [.32, 1, .48], quantum: [.56, .84, 1], apex: [1, .74, .34] };
 const Q = { suit: 'quantum', formation: 'FLIGHT', tempo: 'STANDARD', scene: 'stand', seed: 1, old: '', detail: 2, amount: 1, rate: 2, route: '' };
@@ -16,7 +18,7 @@ const groundMat = new THREE.ShaderMaterial({ uniforms: { ...shared, map: { value
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), groundMat); ground.rotation.x = -Math.PI / 2; ground.frustumCulled = false; scene.add(ground);
 const clouds = []; { const m = solid(pixels(4, 4, g => { g.fillStyle = '#e9eef5'; g.fillRect(0, 0, 4, 4); }), { soft: .5 }); for (let i = 0; i < 90; i++) { const c = mk(new THREE.BoxGeometry(rr(3, 12), rr(1, 2.5), rr(3, 12)), m); c.home = V3(rnd() * 120, rnd() * 120, rnd() * 120); scene.add(c); clouds.push(c); } }
 const armoury = mk(new THREE.BoxGeometry(1, 1, 1), solid(pixels(16, 16, g => { noise(g, 0, 0, 16, 16, 196, 8, 2); g.fillStyle = '#23272d'; g.fillRect(3, 3, 10, 6); g.fillStyle = '#9fd8ff'; g.fillRect(4, 11, 8, 1); }), { soft: .1 })); scene.add(armoury);
-const SKY = { day: [[1, 1, 1], [.56, .7, .88]], night: [[.3, .34, .46], [.03, .04, .065]], studio: [[.95, .95, .98], [.13, .14, .16]] };
+const SKY = { day: [[1, 1, 1], [.56, .7, .88]], dusk: [[.84, .76, .8], [.47, .42, .49]], night: [[.3, .34, .46], [.03, .04, .065]], studio: [[.95, .95, .98], [.13, .14, .16]] };
 function sky(n) { shared.amb.value.setRGB(...SKY[n][0]); shared.fogC.value.setRGB(...SKY[n][1]); gl.setClearColor(shared.fogC.value, 1); Q.sky = n; }
 
 // ---------------------------------------------------------------- frames
@@ -64,6 +66,7 @@ const sources = {};
 function drawSuit(s, col, leaving) {
   const L = LIT[s.name], done = D.end, sweep = leaving ? 9 : (t - done) / 7; let n = 0;
   s.list.forEach((c, i) => {
+    if (!leaving && SHOW.worn.includes(c.piece)) { worn(c, s, sweep > 0 && sweep < 2.2 ? Math.exp(-(((sweep * 1.1 - 1) * 3.2) ** 2)) : 0); return; }
     const k = HEAD + (col + i) * D.row, o = part(c, k, t, P), m = c.m, U = m.material.uniforms; m.visible = !!o.there && !(o.spread > .001 && !o.home);
     if (c.m2) c.m2.visible = m.visible; for (const g of c.ghosts) g.visible = false; if (!o.there) return;
     if (first && o.home && (c.piece === 'helmet')) { m.visible = false; return; }
@@ -79,6 +82,18 @@ function drawSuit(s, col, leaving) {
   });
 }
 const CORE = V3(0, 1.2, 0);
+/** a part that is on: it goes with the limb */
+function worn(c, s, more = 0, at = figure.at) { const m = c.m, U = m.material.uniforms; m.visible = true; if (c.m2) c.m2.visible = false; for (const g of c.ghosts || []) g.visible = false; m.matrix.copy(at[jointOf(c.part)]); U.lit.value = 1 + more; U.rimK.value = 0; U.cutAt.value = 99; U.cutEdge.value = 0; U.grow.value = 0; }
+const wing = [];
+/** Two Wingmen keep their places, farther out while the parts fly in between (WingmanFormation.ROOM). The places are drawn by hand here, not worked out. */
+function wingmen() {
+  if (SHOW.wing && !wing.length) for (const side of [-1, 1]) { const f = new Figure(), s = new Suit(side < 0 ? 'nano' : 'quantum'); f.g.visible = false; scene.add(s.g); wing.push({ side, f, s, r: 1 }); }
+  for (const w of wing) {
+    w.s.g.visible = SHOW.wing; if (!SHOW.wing) continue; const r = 1 + .45 * (1 - span(t, D.end, D.end + 16)), m = figure.at.body, z = V3(0, 0, 1).transformDirection(m), flat = Math.atan2(-z.x, -z.z), fly = feet.y > 12;
+    w.f.yaw = -flat; w.f.lean = fly ? -1.05 : 0; w.f.pos.set(w.side * 2.1 * r, .25 * Math.sin(t * .11 + w.side), -1.5 * r).applyAxisAngle(V3(0, 1, 0), flat); for (const a of ['right_arm', 'left_arm']) w.f.pose[a] = [.25, 0, a === 'right_arm' ? .12 : -.12]; w.f.solve(); for (const c of w.s.comps) worn(c, w.s, 0, w.f.at);
+    const L = LIT[w.s.name]; for (const x of [-1, 1]) { const p = V3(x * 2 / 16, 11 / 16, 3 / 16).applyMatrix4(w.f.at.body), d = V3(0, 1, 0).transformDirection(w.f.at.body); add.strip([p, p.clone().addScaledVector(d, .35), p.clone().addScaledVector(d, .8)], q => .07 * (1 - q * .7), L, q => .5 * (1 - q), 1, .25, t * .9 + x); }
+  }
+}
 function sourceOf(c, s) { return c.src || (c.src = D.parts.find(p => p.piece === c.piece && p.id === c.id)?.source || c.mid); }
 /** several phases of one part: pale bodies along its axis that close on one place */
 function phases(c, o, s) {
@@ -109,7 +124,7 @@ function draw() {
   add.begin(); dustB.begin(); lights.length = 0; if (!D) return;
   vec(t, 0, feet); for (let k = 0; k < 6; k++) { const n = ['head', 'body', 'right_arm', 'left_arm', 'right_leg', 'left_leg'][k]; vec(t, 3 + k * 7, pos); quat(t, 6 + k * 7, turn); figure.at[n].compose(pos, turn, b.set(1, 1, 1)).multiply(BASE); figure.parts[n].matrix.copy(figure.at[n]); }
   figure.parts.head.visible = !first; CORE.copy(V3(0, .25, 0).applyMatrix4(figure.at.body));
-  drawSuit(suitNew, 0, false); if (suitOld) drawSuit(suitOld, suitNew.list.length, true);
+  suitNew.g.visible = !SHOW.bare; if (!SHOW.bare) drawSuit(suitNew, 0, false); if (suitOld) drawSuit(suitOld, suitNew.list.length, true); wingmen();
   ground.position.y = -feet.y; ground.visible = feet.y < 80; groundMat.uniforms.off.value.copy(feet);
   const high = feet.y > 12; for (const c of clouds) { c.visible = high; if (high) c.position.set(...['x', 'y', 'z'].map(k => ((c.home[k] - feet[k]) % 120 + 180) % 120 - 60)); }
   armoury.visible = !high; armoury.position.set(-11 - feet.x, .5 - feet.y, -8 - feet.z); if (Q.scene === 'rack') armoury.position.set(0, .5, 3.4); if (Q.scene === 'close') armoury.position.set(-1.5, .5, -14);
@@ -125,6 +140,21 @@ function tick(now) { requestAnimationFrame(tick); const dt = Math.min(.1, (now -
 requestAnimationFrame(n => { last = n; tick(n); });
 let drag = null; canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener('pointermove', e => { if (!drag) return; G.a -= (e.clientX - drag[0]) * .008; G.e = clamp(G.e + (e.clientY - drag[1]) * .006, -1.3, 1.3); drag = [e.clientX, e.clientY]; }); canvas.addEventListener('pointerup', () => { drag = null; });
 canvas.addEventListener('wheel', e => { e.preventDefault(); G.d = clamp(G.d * Math.exp(e.deltaY * .0012), 1.5, 26); }, { passive: false });
+/** A film: list of {q, from, to (ticks; counted from the end of the call when negative or 'end+n'), pace, cam: [start, stop], first, worn, bare, wing, text}; its pictures go to build/advent/film/NAME/. */
+window.film = async (name, list, w = 1280, h = 720, rate = 30) => {
+  window.still = true; canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; gl.setPixelRatio(1); const o = document.createElement('canvas'), g = o.getContext('2d'); o.width = w; o.height = h; let n = 0; window.filmed = 0; const sent = [];
+  for (const s of list) {
+    Object.assign(Q, { old: '', amount: 1, seed: 1, tempo: 'STANDARD', detail: 2, route: '' }, s.q); sky(s.q.sky || 'day'); await ask(); Object.assign(SHOW, { worn: s.worn || [], bare: !!s.bare, wing: !!s.wing }); first = !!s.first;
+    const point = x => typeof x === 'string' ? D.end + +x.slice(3) : x, from = Math.max(0, point(s.from)), to = point(s.to), step = 20 / rate * (s.pace || 1), count = Math.round((to - from) / step);
+    for (let i = 0; i < count; i++) {
+      const u = i / count, k = u * u * (3 - 2 * u); t = from + i * step; if (s.cam) for (const q in C) C[q] = G[q] = lerp(s.cam[0][q] ?? C[q], s.cam[1][q] ?? s.cam[0][q] ?? C[q], k); draw(); if (!i) { gl.getContext().finish(); await new Promise(r => setTimeout(r, 120)); draw(); }
+      g.globalAlpha = 1; g.drawImage(canvas, 0, 0, w, h); const a = Math.min(1, (i + 1) / rate / .25, (count - i) / rate / .2); if (a < 1) { g.globalAlpha = 1 - a; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
+      if (s.text) { g.globalAlpha = a; g.fillStyle = 'rgba(0,0,0,.45)'; g.font = '600 26px "PingFang SC",sans-serif'; const wide = Math.max(g.measureText(s.text[0]).width, s.text[1].length * 17); g.fillRect(28, h - 96, wide + 32, 70); g.fillStyle = '#fff'; g.fillText(s.text[0], 44, h - 64); g.font = '16px "PingFang SC",sans-serif'; g.fillStyle = '#c9d0d8'; g.fillText(s.text[1], 44, h - 40); g.globalAlpha = 1; }
+      const b = await new Promise(r => o.toBlob(r, 'image/jpeg', .93)), at = String(n++).padStart(5, '0'); sent.push(fetch('/shot/film/' + name + '/' + at + '.jpg', { method: 'POST', body: b })); if (sent.length > 8) await sent.shift(); window.filmed = n;
+    }
+  }
+  await Promise.all(sent); canvas.style.width = canvas.style.height = ''; Object.assign(SHOW, { worn: [], bare: false, wing: false }); window.filmed = 'done ' + n; return n;
+};
 /** for pictures: one moment, standing still */
 window.shot = async (q, tt, v = {}) => { window.still = true; if (q) { Object.assign(Q, q); await ask(); } t = tt; first = !!v.first; Object.assign(G, v.cam || {}); Object.assign(C, G); draw(); draw(); return D.end; };
 window.sheet = async (name, q, times, v = {}, cols = 6, w = 320, h = 360) => { // a strip of moments into build/advent

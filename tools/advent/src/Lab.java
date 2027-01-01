@@ -24,19 +24,28 @@ public final class Lab {
 
     static synchronized Assembly assembly(String model) {
         return CACHE.computeIfAbsent(model, m -> {
-            try (Reader mesh = Files.newBufferedReader(MODELS.resolve(m + ".json")); Reader plan = Files.newBufferedReader(MODELS.resolve("assembly/" + m + ".json"))) {
-                Map<String, float[][]> parts = new HashMap<>();
-                for (var e : JsonParser.parseReader(mesh).getAsJsonObject().getAsJsonObject("parts").entrySet()) {
-                    JsonArray a = e.getValue().getAsJsonArray();
-                    float[][] q = new float[a.size()][20];
-                    for (int i = 0; i < q.length; i++) for (int k = 0; k < 20; k++) q[i][k] = a.get(i).getAsJsonObject().getAsJsonArray("v").get(k).getAsFloat();
-                    parts.put(e.getKey(), q);
-                }
-                return Assembly.read(plan, parts);
+            try (Reader plan = Files.newBufferedReader(MODELS.resolve("assembly/" + m + ".json"))) {
+                return Assembly.read(plan, meshes(m));
             } catch (IOException x) {
                 throw new UncheckedIOException(x);
             }
         });
+    }
+
+    /** The faces of a model by its parts: 4 x (x y z u v). */
+    static Map<String, float[][]> meshes(String model) {
+        try (Reader mesh = Files.newBufferedReader(MODELS.resolve(model + ".json"))) {
+            Map<String, float[][]> parts = new HashMap<>();
+            for (var e : JsonParser.parseReader(mesh).getAsJsonObject().getAsJsonObject("parts").entrySet()) {
+                JsonArray a = e.getValue().getAsJsonArray();
+                float[][] q = new float[a.size()][20];
+                for (int i = 0; i < q.length; i++) for (int k = 0; k < 20; k++) q[i][k] = a.get(i).getAsJsonObject().getAsJsonArray("v").get(k).getAsFloat();
+                parts.put(e.getKey(), q);
+            }
+            return parts;
+        } catch (IOException x) {
+            throw new UncheckedIOException(x);
+        }
     }
 
     /** What the figure does: feet, yaw, lean and the swing of its limbs at a time in ticks. */
@@ -53,7 +62,7 @@ public final class Lab {
             this.name = name;
             Vector3d p = new Vector3d(), v = new Vector3d();
             float yaw = 0, pitch = 0, roll = 0, walk = 0, swing = 0;
-            if (name.equals("fall")) { p.y = 420; v.y = -1.2; start = new Vector3d(-26, 434, -14); }
+            if (name.equals("fall")) { p.y = 900; v.y = -1.2; start = new Vector3d(-26, 914, -14); }
             if (name.equals("fly") || name.equals("turn")) { p.y = 40; v.z = 1.6 * amount; start = new Vector3d(-30, 52, -26); }
             if (name.equals("rack")) start = new Vector3d(0, 1.2, 3.4);
             if (name.equals("close")) start = new Vector3d(-1.5, 0.5, -14);
@@ -237,7 +246,10 @@ public final class Lab {
                     body = light(new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
                 } else if (x.getRequestMethod().equals("POST")) {
                     Files.createDirectories(OUT);
-                    Files.write(OUT.resolve(Path.of(path).getFileName().toString()), x.getRequestBody().readAllBytes());
+                    Path to = OUT.resolve(path.startsWith("/shot/film/") ? path.substring(6) : Path.of(path).getFileName().toString()).normalize();
+                    if (!to.startsWith(OUT)) throw new IOException(path);
+                    Files.createDirectories(to.getParent());
+                    Files.write(to, x.getRequestBody().readAllBytes());
                     body = new byte[0];
                 } else if (path.equals("/frames")) {
                     body = frames(query(x.getRequestURI().getQuery()));

@@ -1,0 +1,254 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.armament;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.miophas.singularity_iteration.common.kinesis.Body;
+import com.miophas.singularity_iteration.common.kinesis.Bone;
+import com.miophas.singularity_iteration.common.kinesis.Intent;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import javax.imageio.ImageIO;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.junit.jupiter.api.Test;
+
+/** 0.1.12 prototype (FORGE): the files are whole, and a suit that was put on is the suit that was built, however it came. */
+class ArmamentTest {
+    private static final String[] SUITS = {"suit_nano", "suit_quantum", "suit_eclipse"};
+    private static final String[] THINGS = {"drill", "iridium_drill", "chainsaw", "wrench", "scanner", "nano_saber", "quantum_saber", "laser", "bow", "shield"};
+    private static final String AT = "/assets/mio_icif/armament/";
+
+    private static ArmsModel model(String name) throws Exception {
+        try (InputStream in = ArmamentTest.class.getResourceAsStream(AT + name + ".arms")) {
+            assertNotNull(in, name);
+            return ArmsModel.read(in);
+        }
+    }
+
+    private static List<String> all() {
+        List<String> out = new ArrayList<>(List.of(SUITS));
+        out.addAll(List.of(THINGS));
+        return out;
+    }
+
+    private static float apart(Matrix4f a, Matrix4f b, Vector3f p) { return a.transformPosition(new Vector3f(p)).distance(b.transformPosition(new Vector3f(p))); }
+
+    @Test
+    void everyFileIsWhole() throws Exception {
+        for (String n : all()) {
+            ArmsModel m = model(n);
+            assertEquals(n, m.name);
+            try (InputStream in = ArmamentTest.class.getResourceAsStream(AT + n + ".png")) {
+                var im = ImageIO.read(in);
+                assertEquals(m.width, im.getWidth(), n);
+                assertEquals(m.height, im.getHeight(), n);
+            }
+            assertTrue(m.faces() > 80 && m.faces() < 900, n + " has " + m.faces() + " faces");
+            for (ArmsModel.Part p : m.parts) {
+                assertTrue(p.parent < p.index, n + "." + p.name + " comes before what carries it");
+                if (n.startsWith("suit_")) assertNotNull(Bone.of(p.bone), n + "." + p.name + " hangs on no bone");
+                for (float[] f : p.faces) {
+                    for (int c = 0; c < 20; c += 5) assertTrue(f[c + 3] >= 0 && f[c + 3] <= 1 && f[c + 4] >= 0 && f[c + 4] <= 1, n + "." + p.name + " looks beside its picture");
+                    Vector3f a = new Vector3f(f[10] - f[0], f[11] - f[1], f[12] - f[2]).cross(f[15] - f[5], f[16] - f[6], f[17] - f[7]);
+                    assertTrue(a.length() > 1e-3F, n + "." + p.name + " has a face without a size");
+                    assertTrue(a.normalize().dot(f[20], f[21], f[22]) > .99F, n + "." + p.name + " has a face that looks the wrong way");
+                }
+            }
+        }
+    }
+
+    @Test
+    void bothHandsAreAtTheGripsWhereverThePlayerLooks() throws Exception {
+        String[] how = {"drill", "drill", "saw", "wrench", "scanner", "saber", "saber", "rifle", "bow", "shield"};
+        for (int k = 0; k < THINGS.length; k++) {
+            ArmsModel m = model(THINGS[k]);
+            assertTrue(m.sockets.containsKey("grip_r"), THINGS[k] + " has no grip");
+            for (float look = -75; look <= 75; look += 25) for (int work = 0; work < 2; work++) for (float walk : new float[]{0, 69}) {
+                Actor a = new Actor();
+                a.take(m, how[k], .92F);
+                a.in.ready = 1;
+                a.in.work = work;
+                a.in.lookDown = look;
+                a.in.ahead = walk;
+                for (int i = 0; i < 200; i++) {
+                    a.step(1 / 60F, 0);
+                    if (i < 90) continue;
+                    assertTrue(a.body.miss[1] < .5F, THINGS[k] + " looking " + look + ": right hand off by " + a.body.miss[1]);
+                    if (a.in.hold.both()) assertTrue(a.body.miss[0] < 1, THINGS[k] + " looking " + look + ": left hand off by " + a.body.miss[0]);
+                }
+            }
+        }
+    }
+
+    @Test
+    void aPlateThatGrowsEndsAsItself() throws Exception {
+        for (ArmsModel.Part p : model("suit_nano").parts) {
+            assertEquals(0, ArmsModel.grown(p, 0).length);
+            int last = 0;
+            for (float g = .1F; g < 1; g += .1F) {
+                int n = ArmsModel.grown(p, g).length;
+                assertTrue(n >= last, p.name + " loses blocks while it grows");
+                last = n;
+            }
+            assertTrue(ArmsModel.grown(p, 1) == p.faces);
+        }
+    }
+
+    @Test
+    void everySuitEndsExactlyAsItWasBuilt() throws Exception {
+        for (String n : SUITS) for (Donning.Way way : Donning.Way.values()) for (float pace : new float[]{.6F, 1, 1.6F}) {
+            ArmsModel m = model(n);
+            Donning d = new Donning(m, way, 11, pace);
+            Matrix4f bone = new Matrix4f().translate(3, 1, -2).rotateY(.4F).rotateX(-.3F);
+            for (Donning.Piece p : d.pieces) {
+                assertEquals(0, d.open(p, d.total), 1e-5F, n + "." + p.part.name + " stays open");
+                assertEquals(1, d.light(p, d.total), 1e-5F);
+                assertEquals(0, apart(bone, d.place(p, d.total, bone, new Vector3f(), 0, new Matrix4f()), p.part.middle), 1e-4F);
+                // from the seat on it goes with the bone, whatever the bone does
+                assertEquals(0, apart(bone, d.place(p, p.start + p.length * (Donning.SEAT + .02F), bone, new Vector3f(), 0, new Matrix4f()), p.part.middle), .05F, n + "." + p.part.name);
+            }
+            for (ArmsModel.Part q : m.parts) if (q.level > 0) assertEquals(1, d.grown(d.of[q.index], q, d.total), 1e-5F, q.name);
+            assertTrue(d.total < 5 * pace, n + " takes " + d.total + " s");
+        }
+    }
+
+    @Test
+    void noAssemblyJumpsOnItsWay() throws Exception {
+        for (String n : SUITS) for (Donning.Way way : Donning.Way.values()) {
+            Donning d = new Donning(model(n), way, 5, 1);
+            Matrix4f bone = new Matrix4f();
+            for (Donning.Piece p : d.pieces) {
+                Vector3f was = null;
+                float open = 0;
+                for (float t = p.start + .002F; t <= p.start + p.length; t += 1 / 120F) {
+                    Vector3f at = d.place(p, t, bone, new Vector3f(), 0, new Matrix4f()).transformPosition(new Vector3f(p.part.middle));
+                    if (was != null) assertTrue(at.distance(was) < 9, n + "." + p.part.name + " jumps " + at.distance(was) + " px at " + p.at(t));
+                    was = at;
+                    float o = d.open(p, t);
+                    assertTrue(Math.abs(o - open) < .25F, n + "." + p.part.name + " snaps from " + open + " to " + o);
+                    open = o;
+                }
+            }
+        }
+    }
+
+    /** Another suit for the one that is worn: nothing old leaves before what takes its place is near, and no bone that both cover is ever without one of them. */
+    @Test
+    void oneSuitGivesWayToAnotherAndLeavesNobodyBare() throws Exception {
+        for (String from : SUITS) for (String to : SUITS) {
+            if (from.equals(to)) continue;
+            ArmsModel old = model(from), now = model(to);
+            Donning was = new Donning(old, way(from), 3, 1), is = new Donning(now, way(to), 5, 1);
+            for (float t = 0; t <= is.total + .5F; t += 1 / 60F) for (Donning.Piece p : was.pieces) {
+                float u = p.at(is.giving(p, t));
+                if (u < 1) {
+                    boolean near = false;
+                    for (Donning.Piece n : is.pieces) near |= n.group == p.group && n.at(t) >= Donning.OPEN - .03F;
+                    assertTrue(near, from + "." + p.part.name + " left for " + to + " at " + t + " before anything came");
+                }
+            }
+            assertTrue(is.relieved(was, is.total + .5F), from + " is still there when " + to + " is on");
+
+            Actor a = new Actor();
+            a.wear(old, 0);
+            java.util.Set<String> both = new java.util.TreeSet<>(), seen = new java.util.TreeSet<>(), other = new java.util.TreeSet<>();
+            for (ArmsModel.Part p : old.parts) if (p.level == 0) both.add(p.bone);
+            for (ArmsModel.Part p : now.parts) if (p.level == 0) other.add(p.bone);
+            both.retainAll(other);
+            a.change(now, 0, is);
+            boolean[] left = {false};
+            for (float t = 0; t <= is.total + 1; t += 1 / 60F) {
+                a.step(1 / 60F, 1);
+                seen.clear();
+                left[0] = false;
+                a.draw((m, p, at, light, grown, ghost) -> { if (p.level == 0) seen.add(p.bone); if (m == old) left[0] = true; });
+                assertTrue(seen.containsAll(both), from + " to " + to + ": bare at " + t + ", only " + seen);
+            }
+            assertFalse(left[0], from + " is still drawn");
+        }
+    }
+
+    /** What is called is caught where the hand is: it neither jumps into the hand nor out of it, and then both hands are on it. */
+    @Test
+    void whatIsCalledIsCaughtAndSentBackWithoutAJump() throws Exception {
+        String[] how = {"drill", "drill", "saw", "wrench", "scanner", "saber", "saber", "rifle", "bow", "shield"};
+        for (int k = 0; k < THINGS.length; k++) {
+            ArmsModel m = model(THINGS[k]);
+            Actor a = new Actor();
+            for (int i = 0; i < 60; i++) a.step(1 / 60F, 0);
+            a.call(m, how[k], .92F);
+            Vector3f[] was = {null, null}, now = {null};
+            boolean caught = false;
+            for (int i = 0; i < 300; i++) {
+                if (i == 180) a.send();
+                a.step(1 / 60F, 0);
+                now[0] = null;
+                a.draw((model, p, at, light, grown, ghost) -> { if (now[0] == null) now[0] = at.transformPosition(new Vector3f(p.middle)); });
+                if (now[0] == null) { assertTrue(i > 180, THINGS[k] + " is nowhere at " + i); break; }
+                if (was[0] != null && was[1] != null) {                          // as fast as a moment ago, give or take what a blow of its weight does
+                    float turn = new Vector3f(now[0]).sub(was[0]).sub(new Vector3f(was[0]).sub(was[1])).length();
+                    if (i > 2 && i != 180) assertTrue(turn < 3.5F, THINGS[k] + " jumps " + turn + " px at " + i);
+                }
+                was[1] = i == 180 ? null : was[0];
+                was[0] = new Vector3f(now[0]);
+                caught |= a.item == m;
+                if (i == 150) assertTrue(a.body.miss[1] < .5F && a.body.miss[0] < 1, THINGS[k] + " is not in the hands: " + a.body.miss[0] + " " + a.body.miss[1]);
+            }
+            assertTrue(caught && a.item == null && !a.sending(), THINGS[k]);
+        }
+    }
+
+    private static Donning.Way way(String suit) { return suit.contains("quantum") ? Donning.Way.PHASE : suit.contains("eclipse") ? Donning.Way.POINT : Donning.Way.GROW; }
+
+    @Test
+    void theSameThrowOfTheDiceIsTheSameFlight() throws Exception {
+        ArmsModel m = model("suit_quantum");
+        Donning a = new Donning(m, Donning.Way.PHASE, 42, 1), b = new Donning(m, Donning.Way.PHASE, 42, 1), c = new Donning(m, Donning.Way.PHASE, 43, 1);
+        boolean other = false;
+        for (int i = 0; i < a.pieces.size(); i++) {
+            assertEquals(a.pieces.get(i).from, b.pieces.get(i).from);
+            other |= !a.pieces.get(i).from.equals(c.pieces.get(i).from);
+        }
+        assertTrue(other);
+    }
+
+    @Test
+    void handsThatWorkAreNotAskedToWait() throws Exception {
+        Donning d = new Donning(model("suit_nano"), Donning.Way.GROW, 1, 1);
+        Intent busy = new Intent(), idle = new Intent();
+        float most = 0;
+        for (float t = 0; t < d.total; t += .02F) {
+            d.ask(t, 1, busy);
+            d.ask(t, 0, idle);
+            assertEquals(0, busy.meetArmL + busy.meetArmR + busy.meetChest, 1e-6F);
+            most = Math.max(most, idle.meetArmL);
+        }
+        assertTrue(most > .9F, "an arm that is free goes to meet its plate");
+        d.ask(d.total, 0, idle);
+        assertEquals(0, idle.meetHead + idle.meetChest + idle.meetArmL + idle.meetArmR + idle.meetLegL + idle.meetLegR, 1e-5F);
+    }
+
+    @Test
+    void aWearerInTheAirIsDressedWithoutStandingStill() throws Exception {
+        Donning d = new Donning(model("suit_eclipse"), Donning.Way.POINT, 3, .7F);
+        Body b = new Body();
+        Intent in = new Intent();
+        in.ground = false;
+        in.up = -500;
+        in.height = 900;
+        float was = 0;
+        for (float t = 0; t < d.total + .3F; t += 1 / 60F) {
+            d.ask(t, 0, in);
+            d.land(was, t, b);
+            b.update(1 / 60F, in);
+            was = t;
+            for (Matrix4f m : b.bones) assertTrue(m.isFinite());
+        }
+        assertFalse(d.pieces.isEmpty());
+    }
+}

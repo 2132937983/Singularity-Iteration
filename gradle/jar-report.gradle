@@ -140,7 +140,8 @@ tasks.register('checkJarContents') {
             zip.entries().findAll { !it.directory }.each { e ->
                 String file = e.name.substring(e.name.lastIndexOf('/') + 1), type = file.contains('.') ? file.substring(file.lastIndexOf('.') + 1) : ''
                 boolean notice = file ==~ /(LICENSE|NOTICE|COPYING).*/ || e.name.startsWith('META-INF/services/')
-                if (!notice && !known.contains(type) || file.startsWith('.') || e.name.startsWith('src/')) wrong << e.name
+                boolean arms = type == 'arms' && e.name.startsWith('assets/mio_icif/armament/');       // FORGE: the models of the personal equipment, tools/kinesis/asset.py
+                if (!notice && !arms && !known.contains(type) || file.startsWith('.') || e.name.startsWith('src/')) wrong << e.name
                 if (type == 'ogg' && e.size > 131072) wrong << e.name + ' (more than 128 KB: did an original get in? tools/acoustic_lab/pack.py)'
             }
         }

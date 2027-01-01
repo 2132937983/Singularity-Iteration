@@ -62,6 +62,8 @@ The Armory repairs and charges the stored pieces with EU. Botania gear uses mana
 - The parts of a suit fly to you and close in order. Each new piece protects you from the moment of contact.
 - You can move, fly and fight during this time. The option "Suit-up style" sets the speed.
 
+On the left of the view, a small figure shows the pieces that come. The number is the time in seconds until the suit is closed.
+
 ## Upgrades and charging
 
 The 3 upgrade slots are on the Opts page of the screen, with the input, the buffer and the repair speed beside them. Each transformer upgrade raises the input one tier (HV 512 → EV 2,048 → IV 8,192 → LuV 32,768 EU/t), each energy storage upgrade adds 1,000,000 EU of buffer, and each overclocker upgrade doubles the repair (1, 2, 4, 8 points a piece per tick).

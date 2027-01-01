@@ -953,6 +953,72 @@
       ],
       "events": {}
     },
+    "armory_field": {
+      "level": 1,
+      "carry": 5,
+      "reach": 112,
+      "rear": 0,
+      "fast": 60,
+      "up": 0.1,
+      "down": 0.5,
+      "simple": "suit.em_hum",
+      "layers": [
+        {
+          "sound": [
+            "suit.em_hum",
+            "suit.ink",
+            "suit.arc",
+            "suit.eclipse"
+          ],
+          "by": "thrust",
+          "gain": -1,
+          "idle": -10,
+          "pitch": [
+            0.96,
+            1.12
+          ]
+        },
+        {
+          "sound": "maneuver.wind",
+          "by": "wind",
+          "gain": -8,
+          "idle": -60,
+          "pitch": [
+            0.9,
+            1.2
+          ]
+        }
+      ],
+      "events": {}
+    },
+    "suit_closing": {
+      "level": 1,
+      "carry": 3,
+      "reach": 40,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.25,
+      "down": 1.1,
+      "simple": "suit.em_hum",
+      "layers": [
+        {
+          "sound": [
+            "",
+            "suit.ink",
+            "suit.arc",
+            "suit.eclipse"
+          ],
+          "by": "thrust",
+          "gain": 1,
+          "idle": -16,
+          "pitch": [
+            0.72,
+            1
+          ]
+        }
+      ],
+      "events": {}
+    },
     "resonance_field": {
       "level": -1,
       "carry": 3,

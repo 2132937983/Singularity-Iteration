@@ -5,10 +5,10 @@ import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.advent.Course;
 import com.miophas.singularity_iteration.common.armory.ArmoryFlight;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
-import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
+import com.miophas.singularity_iteration.common.advent.Route;
+import com.miophas.singularity_iteration.common.client.advent.FittingRenderer;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.field.FieldGlow;
-import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -23,10 +23,12 @@ import com.miophas.singularity_iteration.common.client.render.FxLodRules;
 /**
  * 0.1.10.31 (A-6): the flight effects of an Armory piece, drawn by {@link ArmoryPieceRenderer} (additive {@code FIELD_GLOW}).
  * <ul>
- *   <li><b>Ion trail:</b> a blue-white ribbon through the last positions of the piece, narrowing and fading
- *       ({@link PieceFxRules#trailAlpha}); the positions are recorded once a tick by {@link #record}.</li>
+ *   <li><b>Trail:</b> a ribbon through the last positions of the piece, narrowing and fading ({@link PieceFxRules#trailAlpha}); the
+ *       positions are recorded once a tick by {@link #record}. 0.1.11.467: an engine leaves a broad one, a field the thin line along
+ *       which it led the piece, and a piece that falls to its point leaves none.</li>
  *   <li><b>Re-entry glow:</b> a piece that comes down fast from high above its wearer wears a white-orange shock cap in
- *       front of its path and drags an orange plasma tail ({@link PieceFxRules#reentry}); its trail turns orange too.</li>
+ *       front of its path and drags an orange plasma tail ({@link PieceFxRules#reentry}); its trail turns orange too. A field keeps
+ *       most of the air off.</li>
  *   <li>0.1.11.463: what moves the parts of a piece and the light when one goes home is {@code FittingRenderer}'s.</li>
  * </ul>
  * Option {@code motion_fx}.
@@ -61,15 +63,6 @@ public final class PieceFx {
         }
     }
 
-    /** Determines visual technology tier of an armor stack. */
-    static SuitUpFxRules.Tier tierOf(ItemStack stack) {
-        if (stack.isEmpty()) return SuitUpFxRules.Tier.STANDARD;
-        return SuitUpFxRules.tierOf(
-            SuitModules.isQuantumPiece(stack),
-            SuitModules.isNanoPiece(stack),
-            SuitModules.hasLivingLining(stack));
-    }
-
     /**
      * Trail and re-entry / phase-shock glow of {@code piece}, in the pose of its renderer before the piece transform:
      * the origin is the render position of the entity ({@code origin}), axes of the world.
@@ -92,31 +85,28 @@ public final class PieceFx {
 
         ItemStack stack = piece.item();
         boolean blade = ArmoryPieceRenderer.isDrawnBlade(stack);
-        SuitUpFxRules.Tier tech = blade ? SuitUpFxRules.Tier.STANDARD : tierOf(stack);
-        boolean emReentry = SuitUpFxRules.isElectromagneticReentry(tech);
+        Route route = piece.plan().route();
+        if (!blade && route == Route.ECLIPSE) return;      // it falls to its point: nothing pushes it, and nothing is left behind it
 
         Matrix4f m = pose.last().pose();
         VertexConsumer vc = FieldGlow.of(buffers);
         Vec3 here = at.subtract(origin);
+        // the air glows before whatever comes down fast; a field keeps most of it off
+        float hot = blade || route != Route.QUANTUM ? g : 0.35F * g;
+        float[] light = blade ? PieceFxRules.light(SlashBladeResharpedBridge.bladeColor(stack)) : FittingRenderer.tone(route, stack);
         if (trail) {
-            float r, gr, b, widthScale = 1F, alphaScale = 0.55F;
-            float[] coreCol = null;
+            float r = light[0], gr = light[1], b = light[2], widthScale = 1F, alphaScale = 0.55F;
             if (blade) {
-                float[] bc = SuitUpFxRules.unpackRgb(SlashBladeResharpedBridge.bladeColor(stack));
-                r = bc[0]; gr = bc[1]; b = bc[2];
                 widthScale = 0.72F;
                 alphaScale = 0.78F;
-                coreCol = new float[]{1F, 0.98F, 1F};
-            } else if (emReentry) {
-                float[] p = SuitUpFxRules.primaryColor(tech), s = SuitUpFxRules.secondaryColor(tech);
-                r = p[0] + (s[0] - p[0]) * g;
-                gr = p[1] + (s[1] - p[1]) * g;
-                b = p[2] + (s[2] - p[2]) * g;
-                alphaScale = 0.68F;
-                coreCol = SuitUpFxRules.coreColor(tech);
             } else {
-                // Classic metal armor: blue-white ion trail, shifting orange during atmospheric reentry
-                r = 0.55F + 0.45F * g; gr = 0.8F - 0.25F * g; b = 1F - 0.7F * g;
+                r += (1 - r) * hot;
+                gr += (0.55F - gr) * hot;
+                b += (0.3F - b) * hot;
+                if (route == Route.QUANTUM) {      // no engine: the line it was led along
+                    widthScale = 0.22F;
+                    alphaScale = 0.6F;
+                }
             }
             int n = t.n + 1;
             double px = here.x, py = here.y, pz = here.z;
@@ -128,54 +118,19 @@ public final class PieceFx {
                 float aa = alphaScale * PieceFxRules.trailAlpha(i - step, n);
                 float ab = alphaScale * PieceFxRules.trailAlpha(i, n);
                 ribbon(vc, m, px, py, pz, qx, qy, qz, cam, wa, wb, r, gr, b, aa, ab);
-                if (coreCol != null) {
-                    ribbon(vc, m, px, py, pz, qx, qy, qz, cam, wa * 0.36F, wb * 0.36F, coreCol[0], coreCol[1], coreCol[2], aa * 0.95F, ab * 0.95F);
-                }
+                if (blade) ribbon(vc, m, px, py, pz, qx, qy, qz, cam, wa * 0.36F, wb * 0.36F, 1, 0.98F, 1, aa * 0.95F, ab * 0.95F);
                 px = qx; py = qy; pz = qz;
             }
         }
-        if (g >= 0.02F && speed > 1.0E-4) {
+        if (hot >= 0.02F && speed > 1.0E-4) {
             int rings = tierLod == FxLodRules.NEAR ? CAP_RINGS : 2;
             Vec3 dir = v.scale(1 / speed);
-            if (blade) {
-                bladeSpearCap(vc, m, here, dir, cam, g, SuitUpFxRules.unpackRgb(SlashBladeResharpedBridge.bladeColor(stack)), rings);
-            } else if (emReentry) {
-                phaseCap(vc, m, here, dir, cam, g, tech, rings);
-            } else {
-                cap(vc, m, here, dir, cam, g, rings);
-            }
+            if (blade) bladeSpearCap(vc, m, here, dir, cam, g, light, rings);
+            else cap(vc, m, here, dir, cam, hot, rings);
         }
     }
 
-    /** Electromagnetic cyan-violet phase shock cone for high-altitude Nano/Quantum armor delivery. */
-    private static void phaseCap(VertexConsumer vc, Matrix4f m, Vec3 at, Vec3 dir, Vec3 cam, float g, SuitUpFxRules.Tier tech, int rings) {
-        Vec3 side = Math.abs(dir.y) < 0.95 ? dir.cross(new Vec3(0, 1, 0)).normalize() : dir.cross(new Vec3(1, 0, 0)).normalize();
-        Vec3 up = side.cross(dir).normalize();
-        float[] pri = SuitUpFxRules.primaryColor(tech);
-        float[] sec = SuitUpFxRules.secondaryColor(tech);
-        float[] core = SuitUpFxRules.coreColor(tech);
-        double apex = 0.54, depth = 0.62, radius = 0.44;
-        for (int r = 0; r < rings; r++) {
-            double k0 = r / (double) rings, k1 = (r + 1) / (double) rings;
-            double d0 = apex - depth * k0, d1 = apex - depth * k1;
-            double r0 = radius * Math.sqrt(k0), r1 = radius * Math.sqrt(k1);
-            float a0 = g * 0.80F * (1F - (float) k0), a1 = g * 0.80F * (1F - (float) k1);
-            float c0 = (float) k0, c1 = (float) k1;
-            float r0c = core[0] * (1 - c0) + sec[0] * c0, g0c = core[1] * (1 - c0) + sec[1] * c0, b0c = core[2] * (1 - c0) + sec[2] * c0;
-            float r1c = pri[0] * (1 - c1) + sec[0] * c1, g1c = pri[1] * (1 - c1) + sec[1] * c1, b1c = pri[2] * (1 - c1) + sec[2] * c1;
-            for (int s = 0; s < CAP_SEGMENTS; s++) {
-                double t0 = s * Math.PI * 2 / CAP_SEGMENTS, t1 = (s + 1) * Math.PI * 2 / CAP_SEGMENTS;
-                vertex(vc, m, at, dir, side, up, d0, r0, t0, r0c, g0c, b0c, a0);
-                vertex(vc, m, at, dir, side, up, d0, r0, t1, r0c, g0c, b0c, a0);
-                vertex(vc, m, at, dir, side, up, d1, r1, t1, r1c, g1c, b1c, a1);
-                vertex(vc, m, at, dir, side, up, d1, r1, t0, r1c, g1c, b1c, a1);
-            }
-        }
-        Vec3 tail = at.subtract(dir.scale(1.8 + 1.3 * g));
-        ribbon(vc, m, at.x, at.y, at.z, tail.x, tail.y, tail.z, cam, 0.20F * g, 0.04F, sec[0], sec[1], sec[2], 0.58F * g, 0F);
-    }
-
-    /** Razor-sharp piercing sword-aura cone for high-altitude drawn blades (in the blade's own aura color). */
+    /** The narrow cone before a blade that comes down point first, in its own colour. */
     private static void bladeSpearCap(VertexConsumer vc, Matrix4f m, Vec3 at, Vec3 dir, Vec3 cam, float g, float[] col, int rings) {
         Vec3 side = Math.abs(dir.y) < 0.95 ? dir.cross(new Vec3(0, 1, 0)).normalize() : dir.cross(new Vec3(1, 0, 0)).normalize();
         Vec3 up = side.cross(dir).normalize();

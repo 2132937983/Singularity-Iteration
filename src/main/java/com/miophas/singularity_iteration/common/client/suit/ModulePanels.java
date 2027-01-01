@@ -53,7 +53,9 @@ public final class ModulePanels {
     // A wearer's private moving rows are retained only while the wearer is alive.
     // The immutable armature, artwork and unaffected rows remain shared.
     private final Map<LivingEntity, Instance> worn = new WeakHashMap<>();
-    private final Instance display = new Instance();
+    /** What nobody wears: one for each set of units that is in sight, so that two that pass each other do not take the place of one another. */
+    private final List<Instance> displays = new ArrayList<>();
+    private static final int DISPLAYS = 8;
 
     private ModulePanels(boolean nano, EquipmentSlot slot) {
         this.nano = nano;
@@ -106,8 +108,46 @@ public final class ModulePanels {
         if (rig == null || owner == null && item == null) return base;
         ItemStack stack = item != null ? item : owner.getItemBySlot(rig.slot);
         if (!rig.accepts(stack)) return base;
-        var instance = item == null ? rig.worn.computeIfAbsent(owner, e -> rig.new Instance()) : rig.display;
-        return instance.resolve(base, owner, stack, item == null, partial);
+        long grades = rig.grades(stack);
+        if (grades == 0) return base;
+        long links = rig.links(owner, stack, grades);
+        var instance = item == null ? rig.worn.computeIfAbsent(owner, e -> rig.new Instance()) : rig.display(base, grades, links);
+        return instance.resolve(base, grades, links, owner, stack, item == null, partial);
+    }
+
+    private Instance display(Map<String,float[][]> base, long grades, long links) {
+        for (int i = displays.size() - 1; i >= 0; i--) {
+            Instance d = displays.get(i);
+            if (d.lastBase == base && d.grades == grades && d.links == links) return d;
+        }
+        if (displays.size() >= DISPLAYS) displays.removeFirst();
+        Instance d = new Instance();
+        displays.add(d);
+        return d;
+    }
+
+    /** The grade of the unit in each panel, two bits each; 0: nothing is out. */
+    private long grades(ItemStack stack) {
+        long out = 0;
+        for (int i = 0; i < panels.size(); i++) {
+            Panel p = panels.get(i);
+            out |= (long) (BAY.equals(p.id) ? SuitModules.bayLevel(stack) : SuitModules.tier(stack, p.unit)) << (2 * i);
+        }
+        return out;
+    }
+
+    /** The panels whose unit has its mate beside it. At most one mating unit per host face: checked by the exporter. */
+    private long links(@Nullable LivingEntity owner, ItemStack stack, long grades) {
+        long out = 0;
+        for (int i = 0; i < panels.size(); i++) {
+            if ((grades >>> (2 * i) & 3) == 0) continue;
+            for (Piece piece : panels.get(i).groups) {
+                if (piece.pair.isEmpty()) continue;
+                if (paired(owner, stack, piece.pair.startsWith("!") ? piece.pair.substring(1) : piece.pair)) out |= 1L << i;
+                break;
+            }
+        }
+        return out;
     }
 
     private boolean accepts(ItemStack stack) {
@@ -153,22 +193,8 @@ public final class ModulePanels {
         final Map<String, Float> out = new HashMap<>();
         float seen = Float.NaN;
 
-        Map<String,float[][]> resolve(Map<String,float[][]> base, @Nullable LivingEntity owner,
+        Map<String,float[][]> resolve(Map<String,float[][]> base, long next, long paired, @Nullable LivingEntity owner,
                                      ItemStack stack, boolean live, float partial) {
-            long next = 0, paired = 0;
-            for (int i = 0; i < panels.size(); i++) {
-                Panel p = panels.get(i);
-                int tier = BAY.equals(p.id) ? SuitModules.bayLevel(stack) : SuitModules.tier(stack, p.unit);
-                if (tier == 0) continue;
-                next |= (long) tier << (2*i);
-                for (Piece piece : p.groups) {
-                    if (piece.pair.isEmpty()) continue;
-                    String mate = piece.pair.startsWith("!") ? piece.pair.substring(1) : piece.pair;
-                    if (paired(owner, stack, mate)) paired |= 1L << i;
-                    break; // At most one mating unit per host face. Checked by the exporter.
-                }
-            }
-            if (next == 0) return base;
             if (lastBase != base || grades != next || links != paired) {
                 grades = next;
                 links = paired;

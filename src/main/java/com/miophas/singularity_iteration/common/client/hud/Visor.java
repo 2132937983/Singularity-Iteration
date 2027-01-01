@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.hud;
 
+import com.miophas.singularity_iteration.common.client.suit.SuitShell;
+import com.miophas.singularity_iteration.common.client.suit.ArrivalHud;
+import com.miophas.singularity_iteration.common.client.advent.Fittings;
 import com.miophas.singularity_iteration.common.client.suit.FlatInk;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.armory.BladeHud;
@@ -127,6 +130,12 @@ public final class Visor {
             if (stack.getItem() instanceof AbstractElectricArmor) return HudInk.RELAY;
         }
         return HudInk.WAVE;
+    }
+
+    /** 0.1.11.467: how the visor shuts and comes on: as its technology, and the second quantum shell in its own way. */
+    public static int wake(LocalPlayer player) {
+        int order = order(player);
+        return order == HudInk.WAVE && Fittings.eclipse(player, EquipmentSlot.HEAD, SuitShell.apex(player)) ? HudInk.UMBRA : order;
     }
 
     // ------------------------------------------------------------------ the picture
@@ -314,7 +323,7 @@ public final class Visor {
         if (!on) return;
         FOCUS.step(f.seconds, FcsClientConfig.hudDensity(), SensorHud.danger(), f.flying, FlightHud.still(), CoreHud.busy(f), f.detail);
         float squad = (float) FcsClientConfig.Panel.SQUAD.x() * f.view.w();
-        FOCUS.cover(f.seconds, SuitUpHud.active() && squad < SuitUpHud.LIST_END || f.detail && squad < DetailHud.SUIT_END);
+        FOCUS.cover(f.seconds, (SuitUpHud.active() || ArrivalHud.active()) && squad < SuitUpHud.LIST_END || f.detail && squad < DetailHud.SUIT_END);
     }
 
     private static float lastYaw = Float.NaN, lastPitch;
@@ -371,11 +380,12 @@ public final class Visor {
         if (k >= 1) return;
         // a front of light runs out from the middle; what it has passed is there
         float s = 1 - (1 - k) * (1 - k);
+        LOOK.wake = wake(f.player);
         LOOK.frontX = f.view.pxW() / 2F;
         LOOK.frontY = f.view.pxH() / 2F;
         LOOK.frontWidth = 46 * f.view.unit();
         LOOK.front = s * ((float) Math.hypot(LOOK.frontX, LOOK.frontY) + LOOK.frontWidth);
-        INK.rim(HudInk.RIM_WAVE, f.order, 0, HudInk.PI, 0.30F, 0.95F, k * 0.9F, 2.2F * k, HudInk.REST, 0.7F * (1 - k));
+        if (LOOK.wake != HudInk.UMBRA) INK.rim(HudInk.RIM_WAVE, f.order, 0, HudInk.PI, 0.30F, 0.95F, k * 0.9F, 2.2F * k, HudInk.REST, 0.7F * (1 - k));
     }
 
     static {

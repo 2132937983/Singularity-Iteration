@@ -159,6 +159,14 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
         if (part != null) PARTS.put(face, part);
     }
 
+    /** Every face of {@code meshes} is told which part of {@code a} it belongs to. */
+    public static void own(Assembly a, Map<String, float[][]> meshes) {
+        for (Assembly.Part p : a.parts) {
+            float[][] quads = meshes.get(p.mesh);
+            for (int i = 0; quads != null && i < quads.length; i++) if (p.has(i)) PARTS.put(quads[i], p.index);
+        }
+    }
+
     private static void takeApart(ResourceLocation id, Map<String, float[][]> parts) {
         String path = id.getPath();
         int cut = path.lastIndexOf('/');
@@ -166,10 +174,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
         if (resource.isEmpty()) return;
         try (Reader reader = resource.get().openAsReader()) {
             Assembly a = Assembly.read(reader, parts);
-            for (Assembly.Part p : a.parts) {
-                float[][] quads = parts.get(p.mesh);
-                for (int i = 0; quads != null && i < quads.length; i++) if (p.has(i)) PARTS.put(quads[i], p.index);
-            }
+            own(a, parts);
             ASSEMBLIES.put(id, a);
         } catch (Exception e) {
             Singularity_Iteration.LOGGER.error("Cannot read what {} is built from", id, e);

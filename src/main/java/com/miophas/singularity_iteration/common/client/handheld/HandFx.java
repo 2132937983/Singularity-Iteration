@@ -158,9 +158,12 @@ public final class HandFx {
         var level = Minecraft.getInstance().level;
         if (level == null) return false;
         for (Player p : level.players()) {
-            if (p.distanceToSqr(x, p.getY(), z) > 4 || Math.abs(y - p.getY()) > 3) continue;
-            Rig rig = Handhelds.rig(p.getMainHandItem());
-            if (rig != null && rig.hold.strikes && rig.sockets.containsKey("blade1")) return true;
+            double turn = Math.toRadians(p.getYRot());      // the game puts it one block before the one who strikes
+            if (p.distanceToSqr(x + Math.sin(turn), p.getY(), z - Math.cos(turn)) > 1 || Math.abs(y - p.getY()) > 3) continue;
+            ItemStack stack = p.getMainHandItem();
+            Rig rig = Handhelds.rig(stack);
+            Held held = rig == null || !rig.hold.strikes || !rig.sockets.containsKey("blade1") ? null : Held.last(p, InteractionHand.MAIN_HAND);
+            if (held != null && lit(stack, held.channels())) return true;
         }
         return false;
     }

@@ -93,7 +93,8 @@ final class FieldProgram {
         return at;
     }
 
-    void set(String name, int x) { GL20.glUniform1i(place(name), x); }
+    /** The unit of a texture. It has a name of its own: a number that is an int by chance must still arrive as a float. */
+    void sampler(String name, int unit) { GL20.glUniform1i(place(name), unit); }
     void set(String name, float x) { GL20.glUniform1f(place(name), x); }
     void set(String name, float x, float y) { GL20.glUniform2f(place(name), x, y); }
     void set(String name, float x, float y, float z, float w) { GL20.glUniform4f(place(name), x, y, z, w); }

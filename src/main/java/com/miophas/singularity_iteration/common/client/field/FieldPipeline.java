@@ -282,7 +282,7 @@ public final class FieldPipeline {
     private static void sampler(FieldProgram p, String name, int unit, int texture) {
         GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
         GlStateManager._bindTexture(texture);
-        p.set(name, unit);
+        p.sampler(name, unit);
     }
 
     private static boolean glow(int steps) {

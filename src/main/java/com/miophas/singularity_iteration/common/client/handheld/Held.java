@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.advent.hand.Motion;
 import com.miophas.singularity_iteration.common.advent.hand.Rig;
 import com.miophas.singularity_iteration.common.client.item.LaserGunPose;
 import com.miophas.singularity_iteration.common.client.item.NanoBowClient;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.tool.Digging;
 import com.miophas.singularity_iteration.common.item.normal.ContainmentBoxMenu;
 import com.miophas.singularity_iteration.common.item.tools.AbstractDrill;
@@ -21,6 +22,9 @@ import com.miophas.singularity_iteration.common.item.tools.mio_icif_rocket_launc
 import com.miophas.singularity_iteration.common.menu.tool.mio_icif_toolbox_menu;
 import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
@@ -203,17 +207,31 @@ public final class Held {
         return stack.isDamageableItem() ? 1 - stack.getDamageValue() / (float) Math.max(1, stack.getMaxDamage()) : 1;
     }
 
+    /** How a thing lies there that nobody holds, and where its groups are then. It is shared: nobody may write into it. */
+    record Still(float[] ch, Matrix4f[] at) { }
+
+    /** A wall of frames shows a few things in a few states: each is worked out once. */
+    private static final Map<Rig, Map<Integer, Still>> STILL = ClientState.perReload(new IdentityHashMap<>());
+    /** Steps in which the charge of such a thing is shown, and how many states of one thing are kept. */
+    private static final int STEPS = 64, STATES = 256;
+    private static final Held READER = new Held();
+
     /** A thing that nobody holds: as it lies there. */
-    static float[] still(ItemStack stack, Rig rig) {
-        Held h = new Held();
-        h.item = stack.getItem();
-        h.rig = rig;
-        h.written(stack);
+    static Still still(ItemStack stack, Rig rig) {
+        READER.item = stack.getItem();
+        READER.data = null;
+        READER.written(stack);
+        int energy = Mth.ceil(energy(stack) * STEPS), key = energy | (READER.open ? 1 : 0) << 7 | Math.round(READER.wide * 15) << 8 | Math.round(READER.mode) << 12;
+        Map<Integer, Still> of = STILL.computeIfAbsent(rig, r -> new HashMap<>());
+        Still s = of.get(key);
+        if (s != null) return s;
         float[] ch = Motion.rest();
-        ch[Channel.ENERGY.ordinal()] = energy(stack);
-        ch[Channel.OPEN.ordinal()] = h.open ? 1 : 0;
-        ch[Channel.WIDE.ordinal()] = h.wide;
-        ch[Channel.MODE.ordinal()] = h.mode;
-        return ch;
+        ch[Channel.ENERGY.ordinal()] = energy / (float) STEPS;
+        ch[Channel.OPEN.ordinal()] = READER.open ? 1 : 0;
+        ch[Channel.WIDE.ordinal()] = READER.wide;
+        ch[Channel.MODE.ordinal()] = READER.mode;
+        if (of.size() >= STATES) of.clear();
+        of.put(key, s = new Still(ch, rig.pose(ch, null)));
+        return s;
     }
 }

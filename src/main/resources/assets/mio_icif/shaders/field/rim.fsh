@@ -34,11 +34,38 @@ void main() {
         fragColor = vec4(vColor.rgb * a, a * amount);
         return;
     }
-    if (kind == CLOSE) {   // the lids of the visor: two fronts that meet at the horizon
-        float y = abs(p.y), open = amount, d = (y - open) / px;
-        float a = sat(d + 0.5);
-        float line = exp(-sq(d / (0.8 * PixelScale))) + 0.35 * exp(-max(d, 0.0) / (5.0 * PixelScale)) * fringe(d / PixelScale * 1.4, 18.0, 1.4 / PixelScale);
-        fragColor = vec4(vColor.rgb * line * vColor.a * step(0.001, 1.0 - open), max(a * 0.97, line * vColor.a));
+    if (kind == CLOSE) {   // the visor shuts as its suit does; amount: how far it is open; depth 1: it shuts, 2: it opens
+        float open = amount, a, line;
+        bool opens = depth > 1.5;
+        if (order > 2.5) {          // a disc goes before the light and moves on: it never turns back
+            float corner = length(vec2(aspect, 1.0)), r = corner + 0.08;
+            vec2 c = vec2(0.94, -0.341) * (opens ? -open : open) * (r + corner);
+            float d = (r - length(p - c)) / px;
+            a = sat(d + 0.5);
+            line = exp(-sq(d / (0.8 * PixelScale))) + 0.30 * exp(-max(-d, 0.0) / (9.0 * PixelScale)) * step(d, 0.0);
+            line *= smoothstep(-0.2, 1.0, dot(normalize(p - c), normalize(-c + vec2(1.0e-4)))) * smoothstep(0.0, 0.06, open);
+        } else if (order > 1.5) {   // the rings of two faces that close on each other: finer outwards, and dark when they touch
+            float r = length(p), ring = r * r * 4.2 + (opens ? open : -open) * 1.4, w = clamp(17.0 * r * px, 4.0 * px, 0.45);
+            float x = 0.5 - 0.5 * cos(TAU * ring), shut = sq(1.0 - open);
+            float d = shut * (1.0 + 2.0 * w) - w - x;
+            a = max(smoothstep(-w, w, d), 0.55 * (1.0 - open) * (1.0 - x));
+            line = 0.30 * exp(-sq(d / (1.5 * w))) * smoothstep(0.0, 0.2, open) * smoothstep(1.0, 0.6, open) * (1.0 - smoothstep(0.25, 0.45, w));
+        } else if (order > 0.5) {   // cells, each from its edge inwards: from the rim to the middle, and open again from the middle
+            float size = 0.085;
+            vec3 h = hexCell(p / size);
+            float m = length(h.xy * size) / length(vec2(aspect, 1.0));
+            float late = 0.74 * (opens ? m : 1.0 - m) + 0.26 * hash1(vec3(h.xy, 5.0));
+            float grown = sat(((opens ? open : 1.0 - open) * 1.3 - late) / 0.3);
+            if (opens) grown = 1.0 - grown;
+            float d = (grown * 0.53 - h.z) * size / px;
+            a = sat(d + 0.5) * step(0.001, grown);
+            line = exp(-sq(d / (0.9 * PixelScale))) * smoothstep(0.0, 0.12, grown) * smoothstep(1.0, 0.85, grown);
+        } else {                    // two lids that meet at the horizon
+            float d = (abs(p.y) - open) / px;
+            a = sat(d + 0.5);
+            line = (exp(-sq(d / (0.8 * PixelScale))) + 0.35 * exp(-max(d, 0.0) / (5.0 * PixelScale)) * fringe(d / PixelScale * 1.4, 18.0, 1.4 / PixelScale)) * step(0.001, 1.0 - open);
+        }
+        fragColor = vec4(vColor.rgb * line * vColor.a, max(a * (open < 0.001 ? 1.0 : 0.985), line * vColor.a));
         return;
     }
     if (kind == STREAKS) { // lines out of the middle: space draws together

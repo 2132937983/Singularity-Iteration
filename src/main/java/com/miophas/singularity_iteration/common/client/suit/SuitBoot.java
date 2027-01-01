@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import net.minecraft.client.Minecraft;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.sounds.SoundSource;
@@ -31,8 +34,14 @@ public final class SuitBoot {
         SuitGlowLayer.restartPower(e);
         SuitFieldLayer.boot(e);
         VISOR.put(e, System.currentTimeMillis() + Math.round(SuitFxRules.BOOT_VISOR_DELAY * 1000));
-        e.level().playLocalSound(e.getX(), e.getY() + 1.6, e.getZ(), mio_icif_sounds.VISOR_BOOT.get(), SoundSource.PLAYERS, 0.6F, 1.1F, false);
+        // 0.1.11.467: its wearer hears it once, when the light comes (SuitUpHud)
+        if (e == Minecraft.getInstance().player && SuitUpHud.active()) return;
+        int wake = SuitModules.isNanoPiece(e.getItemBySlot(EquipmentSlot.CHEST)) ? HudInk.CELL : SuitShell.apex(e) ? HudInk.UMBRA : HudInk.WAVE;
+        e.level().playLocalSound(e.getX(), e.getY() + 1.6, e.getZ(), mio_icif_sounds.VISOR_BOOT.get(), SoundSource.PLAYERS, wake == HudInk.UMBRA ? 0.35F : 0.6F, pitch(wake), false);
     }
+
+    /** 0.1.11.467: how high a visor sounds when it comes on: fine cells high, the second shell very low. */
+    static float pitch(int wake) { return wake == HudInk.CELL ? 1.08F : wake == HudInk.WAVE ? 1.2F : wake == HudInk.UMBRA ? 0.7F : 0.96F; }
 
     /** The visor light-up of {@code e} now (the own HUD boots). */
     public static void visor(LivingEntity e) {

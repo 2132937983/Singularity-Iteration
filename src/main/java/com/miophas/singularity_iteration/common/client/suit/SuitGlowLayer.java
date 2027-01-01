@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.advent.Bodies;
+import com.miophas.singularity_iteration.common.client.advent.Fittings;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.miophas.singularity_iteration.common.client.render.GlowMasks;
 import com.miophas.singularity_iteration.common.suit.SuitPalette;
@@ -100,7 +101,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
     }
 
     /** The light of one worn piece this frame. */
-    record Light(String model, int colour, float strength, float seconds, float since, float visor) { }
+    record Light(String model, int colour, float strength, float seconds, float since, float visor, int way) { }
 
     /** Baked model name of a glowing piece, else null. */
     @Nullable
@@ -146,7 +147,14 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
             if (visor < 0 && since >= 0 && since < (SuitFxRules.VISOR_HALF + 2F) / SuitFxRules.VISOR_SPEED) visor = since;
         }
         // 0.1.11.347: thermal camouflage cools the seams toward violet (and dims them sneaking); a spotted flash is red
-        return new Light(model, ThermalCamoFx.tint(entity, SuitGlowRules.colour(base, charge)), strength * ThermalCamoFx.dim(entity), seconds, since, visor);
+        return new Light(model, ThermalCamoFx.tint(entity, SuitGlowRules.colour(base, charge)), strength * ThermalCamoFx.dim(entity), seconds, since, visor, way(entity, slot, model, since));
+    }
+
+    /** 0.1.11.467: how the light of a piece comes on ({@link SuitGlowRules#wake}); only asked while it does. */
+    private static int way(LivingEntity entity, EquipmentSlot slot, String model, float since) {
+        if (since < 0 || since > SuitGlowRules.WAKE_SECONDS) return SuitGlowRules.FRONT;
+        if (model.startsWith("nano")) return SuitGlowRules.CELLS;
+        return Fittings.eclipse(entity, slot, SuitShell.apex(entity)) ? SuitGlowRules.TOTALITY : SuitGlowRules.WAVE;
     }
 
     /** Thrust 0..1 of the wearer (Special Maneuver throttle, jetpack flight). */
@@ -289,7 +297,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
         float k = SuitGlowRules.fist((System.nanoTime() - shot[3]) / 1.0E9F, shot[2] / 1000F);
         if (k <= 0F) return light;
         return new Light(light.model(), SuitGlowRules.mix(light.colour(), (int) shot[1], 0.6F * k), light.strength() * (1F + 1.6F * k),
-            light.seconds(), light.since(), light.visor());
+            light.seconds(), light.since(), light.visor(), light.way());
     }
 
     /**
@@ -320,6 +328,12 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
         pose.popPose();
     }
 
+    /** A number 0..1 that belongs to one face. */
+    private static float grain(float[] q) {
+        double d = Math.sin(q[0] * 12.9898 + q[1] * 78.233 + q[2] * 37.719) * 43758.5453;
+        return (float) (d - Math.floor(d));
+    }
+
     /** The lit quads of one baked part with the transform of {@code part}; light per vertex from its height and its distance to the core. */
     private static void part(PoseStack pose, VertexConsumer vc, ModelPart part, GlowMasks.Mask mask, String name, Light light) {
         float[][] quads = mask.quads().get(name);
@@ -345,12 +359,13 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
                 oy = -SuitFxRules.SHOULDER_UP * shoulderSlide;
                 oz = SuitFxRules.SHOULDER_BACK * shoulderSlide;
             }
+            float grain = light.way() == SuitGlowRules.CELLS ? grain(q) : 0;
             for (int i = 0; i < 4; i++) {
                 int k = i * 5;
                 float mx = part.x + q[k], my = part.y + q[k + 1], mz = part.z + q[k + 2];
                 float dx = mx - CORE_X, dy = my - CORE_Y, dz = mz - CORE_Z;
                 float l = SuitGlowRules.vertexLight(light.strength(), SuitGlowRules.band(my, light.seconds()),
-                    SuitGlowRules.powerOn((float) Math.sqrt(dx * dx + dy * dy + dz * dz), light.since()));
+                    SuitGlowRules.wake(light.way(), (float) Math.sqrt(dx * dx + dy * dy + dz * dz), light.since(), grain));
                 if (face) l *= SuitFxRules.visor(Math.abs(q[k]), light.visor());
                 int rgb = SuitGlowRules.scale(dominant, l * level);
                 vc.addVertex(last, (q[k] + ox) / 16F, (q[k + 1] + oy) / 16F, (q[k + 2] + oz) / 16F)

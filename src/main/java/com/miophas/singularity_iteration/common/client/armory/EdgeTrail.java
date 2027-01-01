@@ -51,7 +51,7 @@ public final class EdgeTrail {
             if (before != null && open > 0) {
                 float old = last.clock - before.clock;
                 bend = tip.subtract(before.tip).scale(dt / (dt + old));
-                for (; open > 0; open--) path.removeLast();
+                for (; open > 0 && !path.isEmpty(); open--) path.removeLast();      // in a slow picture they may have faded already
                 way(before, last, lead == null ? last.tip.subtract(before.tip) : lead, bend.scale(old / dt), rgb);
             }
             lead = bend;

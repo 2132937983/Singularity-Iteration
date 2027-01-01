@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.hud.ArrivalFigure;
 import com.miophas.singularity_iteration.common.client.advent.Fittings;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.hud.FlightRing;
@@ -60,6 +61,8 @@ public final class SuitUpHud {
     private static final class Seq {
         long start;
         boolean full, lids, bootDone;
+        /** The figure of the pieces that flew in stands already: the check takes it over. */
+        boolean figure;
         boolean[] pieces = new boolean[4];
         boolean shield;
         List<Unit> units = new ArrayList<>();
@@ -75,7 +78,7 @@ public final class SuitUpHud {
     @SubscribeEvent
     static void layers(RegisterGuiLayersEvent event) {
         event.registerBelow(VanillaGuiLayers.CHAT, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "suit_up"), (g, delta) -> {
-            if (seq != null || !IMPACTS.isEmpty()) Visor.draw(g, delta, SuitUpHud::draw);
+            if (seq != null || !IMPACTS.isEmpty() || ArrivalHud.shows()) Visor.draw(g, delta, SuitUpHud::draw);
         });
     }
 
@@ -84,6 +87,7 @@ public final class SuitUpHud {
     /** Once a client tick, before the visor boot check of {@link FcsClient}. */
     static void tick(Minecraft mc, LocalPlayer player) {
         tick++;
+        ArrivalHud.tick();
         if (player.hurtTime > 0) lastHurt = tick;
         Item[] now = new Item[4];
         for (int i = 0; i < 4; i++) {
@@ -116,13 +120,14 @@ public final class SuitUpHud {
         if (seq != null) {
             float age = tick - seq.start;
             float bootAt = seq.full && seq.lids ? SuitUpRules.BOOT : 0;
+            if (age == SuitUpRules.SHUT && seq.full && seq.lids) mc.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.ARMORY_SEAL.get(), 1.0F, 0.35F));
             if (!seq.bootDone && age >= bootAt) {
                 seq.bootDone = true;
                 if (seq.lids) {
                     Visor.boot();
                     SuitBoot.visor(player);
-                    mc.getSoundManager().play(SimpleSoundInstance.forUI(
-                        mio_icif_sounds.VISOR_BOOT.get(), 1.0F, 0.5F));
+                    int wake = Visor.wake(player);
+                    mc.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.VISOR_BOOT.get(), SuitBoot.pitch(wake), wake == HudInk.UMBRA ? 0.3F : 0.5F));
                 }
             }
             if (age > SuitUpRules.end(seq.full, seq.units.size())) seq = null;
@@ -134,6 +139,7 @@ public final class SuitUpHud {
         s.start = at;
         s.full = tick - lastHurt >= SuitUpRules.COMBAT_TICKS;
         s.lids = lids;
+        s.figure = ArrivalHud.active();
         ItemStack[] order = new ItemStack[4];
         for (int i = 0; i < 4; i++) {
             order[i] = player.getItemBySlot(SLOTS[i]);
@@ -212,16 +218,19 @@ public final class SuitUpHud {
     // ------------------------------------------------------------------ drawing
 
     private static void draw(HudInk ink, Visor.Frame f) {
-        if (!f.firstPerson) return;
+        if (!f.firstPerson) {
+            ArrivalHud.draw(ink, f, false);
+            return;
+        }
         float now = tick + f.partial, flash = 0.4F + 0.6F * Math.min(1, FcsClientConfig.flashScale());
         for (Impact im : IMPACTS) impact(ink, f, im.slot, now - im.at, flash);
         Seq s = seq;
-        if (s == null) return;
-        float age = now - s.start;
+        float age = s == null ? -1 : now - s.start;
+        if (age >= 0 && s.full && s.lids) lids(ink, f, age);
+        ArrivalHud.draw(ink, f, age >= SuitUpRules.LIST && s.full);      // over the lids: when it is dark inside, the figure is what is left
         if (age < 0) return;
         float done = SuitUpRules.done(s.full, s.units.size());
         if (s.full) {
-            if (s.lids) lids(ink, f, age);
             if (age >= SuitUpRules.LIST && age < done + SuitUpRules.FADE_TO) list(ink, f, s, age, done);
         }
         if (age >= done) title(ink, f, s, age - done);
@@ -235,27 +244,26 @@ public final class SuitUpHud {
         ink.rim(HudInk.RIM_WAVE, f.order, from, sector, slot == 2 ? 0.26F : 0.2F, 1, age / 20, 3, HudInk.REST, s * flash);
     }
 
-    /** The helmet closes, stays shut ("sealed") and opens with the visor. */
+    /** The helmet closes, stays shut ("sealed") and opens with the visor, each suit in its own way; who wants no flicker gets plain lids. */
     private static void lids(HudInk ink, Visor.Frame f, float age) {
         float c;
         if (age < SuitUpRules.SHUT) c = smooth(age / SuitUpRules.SHUT);
         else if (age < SuitUpRules.BOOT) c = 1;
-        else if (age < SuitUpRules.BOOT + 3) c = 1 - smooth((age - SuitUpRules.BOOT) / 3F);
+        else if (age < SuitUpRules.BOOT + SuitUpRules.OPEN) c = 1 - smooth((age - SuitUpRules.BOOT) / SuitUpRules.OPEN);
         else return;
-        ink.rim(HudInk.RIM_LIDS, f.order, 0, HudInk.PI, 1, 1, ink.time, 1 - c, HudInk.REST, 1);
+        ink.rim(HudInk.RIM_LIDS, f.calm ? HudInk.RELAY : Visor.wake(f.player), 0, HudInk.PI, age < SuitUpRules.BOOT ? 1 : 2, 1, ink.time, 1 - c, HudInk.REST, 1);
         if (c > 0.999F) ink.text(Component.translatable("hud.mio_icif.suitup.sealed"), f.cx, f.cy - ink.height(7) - 6, 7, 0.5F, HudInk.REST, 0.9F);
     }
 
-    /** Half widths of the four pieces of the figure, feet first. */
-    private static final float[] FIGURE = {10, 8, 14, 5.5F};
-    private static final float LIST_SIZE = 5.6F;
+    private static final float[] FIGURE = ArrivalFigure.WIDTH;
+    private static final float LIST_SIZE = ArrivalFigure.SIZE;
     /** Units: where the list ends on the right. */
     public static final float LIST_END = 150;
 
     /** The suit checks itself: a figure whose four pieces come in, what it has in store, then its units one by one. */
     private static void list(HudInk ink, Visor.Frame f, Seq s, float age, float done) {
         float fade = age < done + SuitUpRules.FADE_FROM ? 1 : 1 - (age - done - SuitUpRules.FADE_FROM) / (SuitUpRules.FADE_TO - SuitUpRules.FADE_FROM);
-        float x = 18, y = f.view.h() * 0.19F, row = 10, tall = ink.height(LIST_SIZE), right = x + 126, a0 = in(age, SuitUpRules.LIST);
+        float x = ArrivalFigure.X, y = f.view.h() * 0.19F, row = ArrivalFigure.ROW, tall = ink.height(LIST_SIZE), right = x + 126, a0 = in(age, SuitUpRules.LIST);
         ink.push();
         ink.fade(fade);
         float end = ink.text(s.set, x, y, LIST_SIZE, 0, HudInk.REST, a0);
@@ -265,7 +273,8 @@ public final class SuitUpHud {
         y += 9;
         for (int i = 3; i >= 0; i--, y += row) {
             float a = in(age, SuitUpRules.LIST + 2 + i * SuitUpRules.PIECE_STEP), w = FIGURE[i];
-            if (s.pieces[i] && a > 0) ink.band(x + 14 - w, y, x + 14 + w, y, 3, f.order, 1, 1, a, 0, HudInk.REST, a);
+            float there = s.figure && s.pieces[i] ? 1 : a;
+            if (s.pieces[i] && there > 0) ink.band(x + 14 - w, y, x + 14 + w, y, 3, f.order, 1, 1, there, 0, HudInk.REST, Math.max(a, 0.9F * there));
             else ink.line(x + 14 - w, y, x + 14 + w, y, 0.8F, HudInk.DIM, 0.45F * a0, 2.4F, 0.5F, 0);
             ink.text(Component.translatable("hud.mio_icif.suitup.piece." + PIECE_KEYS[i]), x + 36, y - tall / 2, LIST_SIZE, 0, s.pieces[i] ? HudInk.REST : HudInk.DIM, s.pieces[i] ? 0.35F + 0.6F * a : 0.45F * a0);
         }

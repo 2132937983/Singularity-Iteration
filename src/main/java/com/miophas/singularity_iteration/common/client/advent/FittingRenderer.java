@@ -25,7 +25,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -34,6 +36,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
@@ -58,7 +61,8 @@ public final class FittingRenderer {
 
     private static final float[][] TONE = {{0.72F, 0.88F, 1F}, {0.32F, 1F, 0.48F}, {0.56F, 0.84F, 1F}, {1F, 0.74F, 0.34F}};
 
-    static float[] tone(Route route, ItemStack stack) {
+    /** The colour of the light of a piece, each 0..1. */
+    public static float[] tone(Route route, ItemStack stack) {
         int rgb = SuitGlowLayer.accent(stack);
         if (rgb < 0 || route == Route.ECLIPSE) return TONE[route.ordinal()];
         return new float[]{(rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F};
@@ -112,6 +116,11 @@ public final class FittingRenderer {
             if (color == 0) continue;
             ResourceLocation texture = ClientHooks.getArmorTexture(wearer, stack, layer, innerLayer, e.piece().slot);
             bodies(f, faces, pose, buffers.getBuffer(RenderType.armorCutoutNoCull(texture)), light, color);
+        }
+        ArmorTrim trim = f.baked == null ? stack.get(DataComponents.TRIM) : null;      // 0.1.11.467: it was not there before the armour was whole
+        if (trim != null) {
+            var sprite = mc.getModelManager().getAtlas(Sheets.ARMOR_TRIMS_SHEET).getSprite(innerLayer ? trim.innerTexture(armor.getMaterial()) : trim.outerTexture(armor.getMaterial()));
+            bodies(f, faces, pose, sprite.wrap(buffers.getBuffer(Sheets.armorTrimsSheet(trim.pattern().value().decal()))), light, -1);
         }
         if (stack.hasFoil()) bodies(f, faces, pose, buffers.getBuffer(f.baked != null ? SiRenderTypes.SUIT_ARMOR_GLINT : RenderType.armorEntityGlint()), light, -1);
         if (!IrisCompat.isShadowPass()) {

@@ -23,7 +23,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
@@ -182,8 +181,8 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         pose.pushPose();
         float stance = k * k * (3 - 2 * k);                 // smoothstep: no snap at the start of the brake
         pose.mulPose(Axis.XP.rotationDegrees(READY_TILT * stance));
-        // 360-degree axial spin-to-grip flourish as the blade snaps cleanly into the wearer's palm
-        float spin = SuitUpFxRules.bladeSpinDeg(hoverTicks);
+        // it turns once round its own length as it goes into the palm
+        float spin = PieceFxRules.bladeSpin(hoverTicks);
         if (spin > 0.01F && spin < 359.99F) pose.mulPose(Axis.ZP.rotationDegrees(spin));
         boolean drawn;
         if (SlashBladeResharpedBridge.isBlade(stack)) {

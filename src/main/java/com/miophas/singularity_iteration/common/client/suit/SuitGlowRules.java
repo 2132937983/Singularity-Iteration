@@ -82,6 +82,37 @@ public final class SuitGlowRules {
         return 1F + 1.2F * (float) Math.exp(-(behind / SWEEP_FRONT) * (behind / SWEEP_FRONT));
     }
 
+    /** 0.1.11.467: how the light of a suit comes on: as one front; cell after cell; as one wave that settles; dark first, then from its ends. */
+    public static final int FRONT = 0, CELLS = 1, WAVE = 2, TOTALITY = 3;
+    /** Seconds after which every light is simply on. */
+    public static final float WAKE_SECONDS = 2F;
+    /** Seconds of darkness before the light of the second shell comes back. */
+    public static final float TOTALITY_SECONDS = 0.45F;
+    private static final float CELL = 3F, WAVE_SPEED = 52F;
+
+    /**
+     * {@link #powerOn} in the way of one suit. {@code grain} 0..1 belongs to one face: cells do not light in a clean line.
+     */
+    public static float wake(int way, float distance, float since, float grain) {
+        if (since < 0 || since > WAKE_SECONDS) return 1F;
+        switch (way) {
+            case CELLS -> {      // a cell answers as a whole, when the one before it has
+                float behind = since * SWEEP_SPEED - (float) Math.floor(distance / CELL) * CELL - grain * 2 * CELL;
+                return behind < 0 ? 0F : 1F + 0.9F * (float) Math.exp(-(behind / 3.5F) * (behind / 3.5F));
+            }
+            case WAVE -> {      // all of it swings together, and comes to rest
+                float behind = since * WAVE_SPEED - distance;
+                return behind < 0 ? 0F : 1F + 0.75F * (float) (Math.cos(0.5F * behind) * Math.exp(-behind / 17F));
+            }
+            case TOTALITY -> {      // nothing flares: it is dark, and then the light is there, first where it is farthest from the core
+                float behind = (since - TOTALITY_SECONDS) * 30F - Math.max(0, SWEEP_REACH - distance);
+                float k = clamp(behind / 9F);
+                return k * k * (3 - 2 * k);
+            }
+            default -> { return powerOn(distance, since); }
+        }
+    }
+
     /** Base light of a vertex at strength 1 without band: the band and the power-on front brighten it up to the colour's full value. */
     public static final float VERTEX_BASE = 0.72F;
 

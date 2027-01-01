@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModList;
-import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
 import java.util.Locale;
 
 /**
@@ -54,16 +53,16 @@ final class SlashBladeResharpedBridge {
         return !stack.isEmpty() && ready() && bladeItem.isInstance(stack.getItem());
     }
 
-    /** Returns the SlashBlade's own aura color (0xRRGGBB), or {@link com.miophas.singularity_iteration.common.armory.SuitUpFxRules#DEFAULT_BLADE_RGB}. */
+    /** Returns the SlashBlade's own aura color (0xRRGGBB), or {@link PieceFxRules#BLADE}. */
     static int bladeColor(ItemStack stack) {
-        if (!isBlade(stack) || getColorCode == null) return SuitUpFxRules.DEFAULT_BLADE_RGB;
+        if (!isBlade(stack) || getColorCode == null) return PieceFxRules.BLADE;
         try {
             Object blade = ((Optional<?>) stateOf.invoke(stack)).orElse(null);
-            if (blade == null) return SuitUpFxRules.DEFAULT_BLADE_RGB;
+            if (blade == null) return PieceFxRules.BLADE;
             int rgb = (int) getColorCode.invoke(blade);
-            return rgb == 0 ? SuitUpFxRules.DEFAULT_BLADE_RGB : (rgb & 0xFFFFFF);
+            return rgb == 0 ? PieceFxRules.BLADE : (rgb & 0xFFFFFF);
         } catch (Throwable ignored) {
-            return SuitUpFxRules.DEFAULT_BLADE_RGB;
+            return PieceFxRules.BLADE;
         }
     }
 

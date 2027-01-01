@@ -17,6 +17,8 @@ public final class SuitUpRules {
     /** A hit this recent (ticks) makes the short version. */
     public static final int COMBAT_TICKS = 60;
     public static final int LID = 0, SHUT = 4, BOOT = 7, LIST = 11, PIECE_STEP = 2, ENERGY = 19, SHIELD = 24, MODULES = 40;
+    /** Ticks the lids take to open. */
+    public static final int OPEN = 4;
     /** Ticks all the module lines share at most (2 s), and the longest gap between two of them. */
     public static final int MODULE_SPAN = 40, MODULE_GAP = 6;
     /** The list fades from {@code done + FADE_FROM} to {@code done + FADE_TO}; the sequence ends at {@code done + TAIL}. */

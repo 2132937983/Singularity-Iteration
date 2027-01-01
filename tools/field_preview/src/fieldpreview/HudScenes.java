@@ -1,6 +1,7 @@
 package fieldpreview;
 
 import com.miophas.singularity_iteration.common.client.field.FieldMesh;
+import com.miophas.singularity_iteration.common.client.hud.ArrivalFigure;
 import com.miophas.singularity_iteration.common.client.hud.Bearings;
 import com.miophas.singularity_iteration.common.client.hud.Brow;
 import com.miophas.singularity_iteration.common.client.hud.FlightRing;
@@ -19,10 +20,11 @@ import java.util.Map;
 
 /** The visor with made-up values: the classes of the mod draw it, the page shows it. */
 final class HudScenes {
-    static final List<String> NAMES = List.of("nano", "quantum", "relay", "flight", "flight_thrust", "flight_well", "threat", "rim_shield", "rim_cells", "rim_relay", "rim_dark", "rim_streaks", "boot", "icons", "squad", "fight", "sky");
+    static final List<String> NAMES = List.of("nano", "quantum", "relay", "flight", "flight_thrust", "flight_well", "threat", "rim_shield", "rim_cells", "rim_relay", "rim_dark", "rim_streaks", "boot", "arrival", "suit_up_relay", "suit_up_nano", "suit_up_quantum", "suit_up_eclipse", "icons", "squad", "fight", "sky");
 
     private static final class Sight {
-        float clarity = 1, front = -1;
+        float clarity = 1, front = -1, wide = 30;
+        int wake;
     }
 
     static byte[] pack(Map<String, String> q) {
@@ -48,8 +50,8 @@ final class HudScenes {
             HudInk.Word x = ink.words.get(i);
             b.append(i == 0 ? "" : ",").append(String.format(Locale.ROOT, "[\"%s\",%.2f,%.2f,%.3f,%d,%.3f]", x.text(), x.x(), x.y(), x.step(), x.rgb(), x.alpha()));
         }
-        b.append(String.format(Locale.ROOT, "],\"unit\":%f,\"gui\":%f,\"clarity\":%f,\"front\":[%f,%f,%f,%f],\"strokes\":%d}", view.unit(), gui, s.clarity, w / 2F, h / 2F,
-            s.front, 30 * view.unit(), floats));
+        b.append(String.format(Locale.ROOT, "],\"unit\":%f,\"gui\":%f,\"clarity\":%f,\"front\":[%f,%f,%f,%f],\"wake\":%d,\"strokes\":%d}", view.unit(), gui, s.clarity, w / 2F, h / 2F,
+            s.front, s.wide * view.unit(), s.wake, floats));
         while (b.length() % 4 != 0) b.append(' ');
         byte[] head = b.toString().getBytes(StandardCharsets.UTF_8);
         if (head.length % 4 != 0) {
@@ -137,6 +139,41 @@ final class HudScenes {
         d.away = d.down = true;
         return List.of(a, b, c, d);
     }
+
+    /** Ticks from the call to the contact of each piece, and to its last part: made-up numbers of the right size. */
+    private static final float[] CONTACT = {30, 24, 20, 40}, CLOSED = {40, 38, 42, 56};
+
+    private static void arrival(HudInk ink, HudView v, float tick, int order, boolean checked) {
+        ArrivalFigure.Plate[] plates = new ArrivalFigure.Plate[4];
+        float left = -1;
+        for (int i = 0; i < 4; i++) {
+            plates[i] = new ArrivalFigure.Plate();
+            if (tick < CONTACT[i]) plates[i].set(ArrivalFigure.Plate.COMES, Math.max(0, tick / CONTACT[i]), 0);
+            else if (tick < CLOSED[i]) plates[i].set(ArrivalFigure.Plate.CLOSES, (tick - CONTACT[i]) / (CLOSED[i] - CONTACT[i]), 0);
+            else plates[i].set(ArrivalFigure.Plate.WORN, 1, Math.max(0, 1 - (tick - CLOSED[i]) / 8));
+            if (tick < CLOSED[i]) left = Math.max(left, CLOSED[i] - tick);
+        }
+        if (!checked) ArrivalFigure.draw(ink, ArrivalFigure.top(ink, v.h()), plates, Math.min(order, HudInk.WAVE), left / 20, Math.min(1, tick / 4));
+        ArrivalFigure.slot(ink, v.pxW() / v.guiScale() / 2 - 90, v.pxH() / v.guiScale() - 21, 20, Math.min(1, tick / 26), Math.max(0, tick < 26 ? 0 : 1 - (tick - 26) / 8), tick < 34 ? 1 : 0);
+    }
+
+    /** From the call to the light of the visor, with the numbers of SuitUpRules. */
+    private static void suitUp(HudInk ink, HudView v, float tick, int wake, String hud, Sight sight) {
+        float age = tick - (CLOSED[3] - 4);
+        if (age >= 7) {
+            draw(hud, ink, v, tick / 20, sight);
+            float k = Math.min(1, (age - 7) * 50 / 900), s = 1 - (1 - k) * (1 - k);
+            sight.wake = wake;
+            sight.wide = 46;
+            sight.front = k >= 1 ? -1 : s * ((float) Math.hypot(v.pxW() / 2F, v.pxH() / 2F) + 46 * v.unit());
+        }
+        ink.over();
+        float open = age < 0 ? 1 : age < 4 ? 1 - smooth(age / 4) : age < 7 ? 0 : age < 11 ? smooth((age - 7) / 4) : 1;
+        if (open < 1) ink.rim(HudInk.RIM_LIDS, wake, 0, HudInk.PI, age < 7 ? 1 : 2, 1, tick / 20, open, HudInk.REST, 1);
+        arrival(ink, v, tick, wake, false);
+    }
+
+    private static float smooth(float u) { return u * u * (3 - 2 * u); }
 
     private static void draw(String name, HudInk ink, HudView v, float t, Sight sight) {
         float cx = v.w() / 2, cy = v.h() / 2;
@@ -228,6 +265,11 @@ final class HudScenes {
                 sight.front = k * 420 * v.unit();
                 ink.rim(HudInk.RIM_LIDS, HudInk.WAVE, 0, HudInk.PI, 1, 1, t, k * k, HudInk.REST, 1);
             }
+            case "arrival" -> arrival(ink, v, t * 20, HudInk.WAVE, false);
+            case "suit_up_relay" -> suitUp(ink, v, t * 20, HudInk.RELAY, "relay", sight);
+            case "suit_up_nano" -> suitUp(ink, v, t * 20, HudInk.CELL, "nano", sight);
+            case "suit_up_quantum" -> suitUp(ink, v, t * 20, HudInk.WAVE, "quantum", sight);
+            case "suit_up_eclipse" -> suitUp(ink, v, t * 20, HudInk.UMBRA, "quantum", sight);
             case "squad" -> {
                 String[] carries = {"压上 顺风", "对攻 均势", "掩护你", "带你脱离", "待命"};
                 int carry = (int) (t / 1.5F) % carries.length;

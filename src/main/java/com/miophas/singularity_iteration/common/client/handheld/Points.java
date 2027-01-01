@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.handheld;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -33,10 +34,10 @@ public final class Points {
     /** From the eye (own hand), or in the world. */
     private Vector3f eye;
     private Vec3 at;
-    private long when;
+    private long seen, when;
 
     /** What is drawn now is drawn into the world, and for the eye. */
-    static boolean inWorld() { return world; }
+    static boolean inWorld() { return world && !IrisCompat.isShadowPass(); }
 
     void clear() { eye = null; at = null; }
 
@@ -56,9 +57,9 @@ public final class Points {
 
     @Nullable
     Vec3 get(LivingEntity body) {
-        if (Util.getMillis() - when > FRESH) return null;
         Minecraft mc = Minecraft.getInstance();
         boolean own = body == mc.player && mc.options.getCameraType().isFirstPerson();
+        if (Util.getMillis() - (own ? seen : when) > FRESH) return null;
         if (!own) return at;
         if (eye == null) return null;
         Camera camera = mc.gameRenderer.getMainCamera();
@@ -70,7 +71,7 @@ public final class Points {
     boolean mark(PoseStack.Pose pose, Vector3f p, boolean own) {
         Vector3f v = pose.pose().transformPosition(p);
         if (!own) {
-            if (!world) return false;                 // a picture of the body in a window, or its shadow
+            if (!inWorld()) return false;                 // a picture of the body in a window, or its shadow
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             at = cam.add(v.x, v.y, v.z);
             when = Util.getMillis();
@@ -83,7 +84,7 @@ public final class Points {
         Matrix4f back = WORLD_LENS.invert(new Matrix4f());
         Vector3f near = back.transformProject(new Vector3f(screen.x, screen.y, -1)), beyond = back.transformProject(new Vector3f(screen.x, screen.y, 0.5F));
         eye = near.add(beyond.sub(near).normalize(Math.max(0, far - near.length())));
-        when = Util.getMillis();
+        seen = Util.getMillis();
         return true;
     }
 

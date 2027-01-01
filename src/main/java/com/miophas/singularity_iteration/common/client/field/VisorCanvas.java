@@ -24,6 +24,8 @@ public final class VisorCanvas {
         public float grain = 18;
         /** While it comes on: the middle, and the radius and width of the front, in pixels; a radius below 0: all is there. */
         public float frontX, frontY, front = -1, frontWidth;
+        /** In what way it comes on: {@link HudInk#RELAY}, {@link HudInk#CELL}, {@link HudInk#WAVE} or {@link HudInk#UMBRA}. */
+        public int wake;
         /** Pixels that a red and a blue copy stand apart, and how strong they are. */
         public float slip, ghost;
 
@@ -36,8 +38,8 @@ public final class VisorCanvas {
 
         /** Whether the front has passed a place. */
         public boolean shows(float x, float y) {
-            float dx = x - frontX, dy = y - frontY;
-            return front < 0 || Math.sqrt(dx * dx + dy * dy) < front - frontWidth * 0.5F;
+            double r = Math.hypot(x - frontX, y - frontY);
+            return front < 0 || (wake == HudInk.UMBRA ? Math.abs(r - 0.88F * frontY) : r) < front - frontWidth * 0.5F;
         }
     }
 
@@ -77,6 +79,7 @@ public final class VisorCanvas {
             }
             hud.set("Clarity", look.clarity);
             hud.set("Grain", look.grain);
+            hud.set("Wake", look.wake);
             hud.set("Front", look.frontX, look.frontY, look.front, Math.max(1, look.frontWidth));
             if (look.ghost > 0.01F && look.slip != 0) {   // the picture is in two places at once
                 copy(hud, ink, look.slip, 1, 0.22F, 0.14F, look.ghost);

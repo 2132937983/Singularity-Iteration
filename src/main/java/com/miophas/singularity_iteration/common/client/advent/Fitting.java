@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.advent;
 
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.advent.Assembly;
 import com.miophas.singularity_iteration.common.advent.Body;
 import com.miophas.singularity_iteration.common.advent.Choreography;
@@ -13,6 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,6 +40,8 @@ public final class Fitting {
     private long made;
     private ItemStack of = ItemStack.EMPTY;
     private int detail = -1;
+    /** This item has nothing to draw in parts: it is not asked again. */
+    private boolean failed;
 
     Fitting(ArmoryPieceEntity piece) { this.piece = piece; }
 
@@ -51,11 +55,12 @@ public final class Fitting {
     boolean ready(LivingEntity wearer, int wanted) {
         ItemStack stack = piece.item();
         Plan plan = piece.plan();
-        if (way != null && made == plan.pack() && of.getItem() == stack.getItem() && wanted == detail) return true;
+        if (made == plan.pack() && of.getItem() == stack.getItem() && (failed || way != null && wanted == detail)) return !failed;
         made = plan.pack();
         of = stack;
         detail = wanted;
         way = null;
+        failed = true;
         Assembly a = null;
         baked = null;
         HumanoidModel<LivingEntity> base = Fittings.base(piece.piece().slot);
@@ -64,14 +69,16 @@ public final class Fitting {
                 a = b.assembly(eclipse());
                 baked = b;
                 if (a == null) shell = b.stowedGeometry(stack, wearer);
-            } else shell = record(m);
+            } else shell = record(m, stack);
             if (a == null) {
                 baked = null;
                 shell = joints(shell);
                 a = Assembly.plain(shell);
+                BakedArmorModel.own(a, shell);
             }
         }
         if (a == null || a.parts.isEmpty()) return false;
+        failed = false;
         way = new Choreography(a, plan, wanted);
         places = new Choreography.Place[a.parts.size()];
         for (int i = 0; i < places.length; i++) places[i] = new Choreography.Place();
@@ -100,13 +107,15 @@ public final class Fitting {
         return out;
     }
 
-    /** Takes down the armour of any other mod, joint by joint and at rest. */
-    private static Map<String, float[][]> record(HumanoidModel<?> m) {
+    /** Takes down the armour of any other mod, joint by joint and at rest. Empty: its model does not let itself be drawn like this; it flies whole. */
+    private static Map<String, float[][]> record(HumanoidModel<?> m, ItemStack stack) {
         Map<String, float[][]> out = new HashMap<>();
         ModelPart[] joints = {m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg};
         boolean[] seen = new boolean[7];
         for (int i = 0; i < 6; i++) seen[i] = joints[i].visible;
         seen[6] = m.hat.visible;
+        PartPose[] was = new PartPose[7];
+        for (int i = 0; i < 7; i++) was[i] = (i < 6 ? joints[i] : m.hat).storePose();
         var recorder = new PartMesh.Recorder();
         boolean young = m.young;
         m.young = false;
@@ -116,20 +125,25 @@ public final class Fitting {
                 m.setAllVisible(false);
                 joints[i].visible = true;
                 if (i == 0) m.hat.visible = true;
-                var was = joints[i].storePose();
-                var hat = m.hat.storePose();
                 joints[i].setPos(0, 0, 0);
                 joints[i].setRotation(0, 0, 0);
                 m.hat.setPos(0, 0, 0);
                 m.hat.setRotation(0, 0, 0);
                 m.renderToBuffer(new PoseStack(), recorder, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
-                joints[i].loadPose(was);
-                m.hat.loadPose(hat);
+                joints[i].loadPose(was[i]);
+                m.hat.loadPose(was[6]);
                 out.put(Assembly.JOINTS.get(i), recorder.take());
             }
+        } catch (RuntimeException x) {
+            Singularity_Iteration.LOGGER.warn("The model of {} cannot be taken down joint by joint; it flies in one piece", stack.getItem(), x);
+            return Map.of();
         } finally {
             m.young = young;
-            for (int i = 0; i < 6; i++) joints[i].visible = seen[i];
+            for (int i = 0; i < 6; i++) {
+                joints[i].visible = seen[i];
+                joints[i].loadPose(was[i]);
+            }
+            m.hat.loadPose(was[6]);
             m.hat.visible = seen[6];
         }
         return out;
@@ -144,6 +158,15 @@ public final class Fitting {
 
     /** Ticks from now until the last part is home. */
     public float left(float partial) { return (way == null ? 0 : way.schedule.last) - piece.since(partial); }
+
+    /** Share of its parts that are home, 0..1. */
+    public float share(float partial) {
+        if (way == null) return piece.isSeated() ? 1 : 0;
+        float t = piece.since(partial);
+        int n = way.assembly.parts.size(), in = 0;
+        for (int i = 0; i < n; i++) if (way.home(i, t)) in++;
+        return in / (float) Math.max(1, n);
+    }
 
     private Map<String, float[][]> from, kept;
     private int home = -1;

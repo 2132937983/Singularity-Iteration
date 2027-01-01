@@ -20,6 +20,8 @@ public final class HudInk {
     public static final int RELAY = 0, CELL = 1, WAVE = 2;
     /** Kinds of events at the rim of the view, as in rim.fsh. */
     public static final int RIM_WAVE = 0, RIM_DARK = 1, RIM_STREAKS = 2, RIM_LIDS = 3;
+    /** 0.1.11.467: after RELAY, CELL and WAVE, for how a visor shuts and comes on, and for nothing else: that of the second quantum shell. */
+    public static final int UMBRA = 3;
     /** The colours of the language: at rest, compressed, stretched; care and danger. */
     public static final int REST = 0xDDEBF7, BLUE = 0x6FA8FF, RED = 0xFF5A3C, AMBER = 0xFFB84D, DIM = 0xB9CBDB;
     public static final float PI = (float) Math.PI, TAU = (float) (Math.PI * 2);
@@ -462,7 +464,7 @@ public final class HudInk {
      * @param sector    half the width of the sector; {@code PI} is all round
      * @param deep      0..1 how far it reaches in from the rim
      * @param age       seconds since it began
-     * @param amount    waves: how far they run, in half screens; dark: how much it covers; lids: how far they are open
+     * @param amount    waves: how far they run, in half screens; dark: how much it covers; lids: how far they are open ({@code deep} 1: they shut, 2: they open again)
      */
     public void rim(int kind, int order, float from, float sector, float deep, float coherence, float age, float amount, int rgb, float alpha) {
         if (alpha * gain < 0.004F) return;

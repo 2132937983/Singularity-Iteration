@@ -73,9 +73,9 @@ public final class HandheldRenderer extends BlockEntityWithoutLevelRenderer {
         boolean left = context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
         boolean first = context.firstPerson(), hand = first || left || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         if (!hand) {
-            float[] ch = Held.still(stack, rig);
+            Held.Still still = Held.still(stack, rig);
             lay(rig, context == ItemDisplayContext.GROUND, pose);
-            draw(rig, ch, rig.pose(ch, null), stack, pose, buffers, light, overlay);
+            draw(rig, still.ch(), still.at(), stack, pose, buffers, light, overlay);
             pose.popPose();
             return;
         }
@@ -83,8 +83,9 @@ public final class HandheldRenderer extends BlockEntityWithoutLevelRenderer {
         LivingEntity body = holder;
         InteractionHand which = body == null || left == (body.getMainArm() == HumanoidArm.LEFT) ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         Held held = body == null ? null : Held.of(body, which, stack, rig, partial());
-        float[] ch = held == null ? Held.still(stack, rig) : held.channels();
-        Matrix4f[] at = held == null ? rig.pose(ch, null) : held.at();
+        Held.Still still = held == null ? Held.still(stack, rig) : null;
+        float[] ch = held == null ? still.ch() : held.channels();
+        Matrix4f[] at = held == null ? still.at() : held.at();
         Matrix4f base = first ? Handling.take() : null;
         if (!first) pose.mulPose(body instanceof Player ? rig.hold.third(ch, side) : rig.hold.plain(side));
         else if (base == null && held != null) pose.mulPose(rig.hold.first(held.motion(), 0, side));     // someone else holds it up to the eye
@@ -103,11 +104,11 @@ public final class HandheldRenderer extends BlockEntityWithoutLevelRenderer {
     public static boolean fly(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light) {
         Rig rig = Handhelds.rig(stack);
         if (rig == null) return false;
-        float[] ch = Held.still(stack, rig);
+        Held.Still still = Held.still(stack, rig);
         pose.pushPose();
         float s = rig.hold.scaleThird / 16;
         pose.scale(s, s, s);
-        draw(rig, ch, rig.pose(ch, null), stack, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        draw(rig, still.ch(), still.at(), stack, pose, buffers, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
         return true;
     }

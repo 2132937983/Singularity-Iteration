@@ -14,6 +14,7 @@ uniform float PixelScale;   // pixels of one unit of the visor
 uniform float Grain;        // how often a second its grains change when it is lost
 uniform float Clarity;      // coherence of the wearer's core: 1 sharp, 0 lost
 uniform vec4 Front;         // the visor comes on: middle xy, radius and width of the front in pixels; radius < 0: all is there
+uniform float Wake;         // how it comes on: 0 relay after relay, 1 cell after cell, 2 out of its own fringes, 3 from a ring, both ways
 uniform vec4 Tint;          // rgb of a copy, a: its strength
 uniform vec4 Strokes[176];  // digits (HudGlyphs), in tenths of their height
 
@@ -147,9 +148,30 @@ void main() {
         o *= mix(1.0, step(lost * 0.72, hash1(vec3(floor(vPlace / (1.1 * PixelScale)), floor(Time * Grain)))), 0.85);
     }
     if (Front.z >= 0.0) {
-        float r = length(vPlace - Front.xy);
-        o *= 1.0 - smoothstep(Front.z - Front.w, Front.z, r);
-        o.rgb *= 1.0 + 1.6 * exp(-sq((r - Front.z + Front.w) / (0.5 * Front.w)));
+        float on, flare;
+        if (Wake > 2.5) {          // the last light of the eclipse is a ring; the picture comes back from there, and nothing flares
+            float r = abs(length(vPlace - Front.xy) - 0.44 * TargetSize.y);
+            on = 1.0 - smoothstep(Front.z - 1.6 * Front.w, Front.z, r);
+            flare = 0.25 * exp(-sq(r / (0.3 * Front.w))) * on;
+        } else if (Wake > 1.5) {   // light that is not in step yet: fringes, and behind them the picture
+            float r = length(vPlace - Front.xy), in_ = (Front.z - r) / Front.w, k = exp(-max(in_ - 0.6, 0.0) * 1.1);
+            float rule = fringe(r / PixelScale * 0.9 - Front.z / PixelScale * 0.35, 9.0, 0.9 / PixelScale);
+            on = smoothstep(0.0, 0.8, in_) * mix(1.0, 0.15 + 1.1 * rule, k);
+            flare = 1.3 * k * rule;
+        } else {                   // whole rows of relays, or whole cells: each is there or not
+            vec2 at;
+            float late = 0.0, s = (Wake > 0.5 ? 8.0 : 13.0) * PixelScale;
+            if (Wake > 0.5) {
+                vec3 h = hexCell(vPlace / s);
+                at = h.xy * s;
+                late = hash1(vec3(h.xy, 2.0)) * 0.9;
+            } else at = (floor(vPlace / vec2(3.0 * s, s)) + 0.5) * vec2(3.0 * s, s);
+            float in_ = Front.z / Front.w - length(at - Front.xy) / Front.w - late;
+            on = step(0.0, in_);
+            flare = 2.0 * exp(-max(in_, 0.0) * 2.6);
+        }
+        o *= on;
+        o.rgb *= 1.0 + flare;
     }
     o.rgb = mix(o.rgb, dot(o.rgb, vec3(0.34)) * Tint.rgb, step(0.001, Tint.a));
     o *= mix(1.0, Tint.a, step(0.001, Tint.a));

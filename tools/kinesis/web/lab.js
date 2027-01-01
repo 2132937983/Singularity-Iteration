@@ -94,7 +94,7 @@ function read() {
 function paint() {
   const r = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(cv.clientWidth * r)), h = Math.max(1, Math.round(cv.clientHeight * r));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  const ya = S.yaw * Math.PI / 180, pa = S.pitch * Math.PI / 180, as = w / h, narrow = Math.max(1, .8 / as);
+  const ya = S.yaw * Math.PI / 180, pa = S.pitch * Math.PI / 180, as = w / h, narrow = Math.max(1, (S.tab === 'act' && /^(nano|quantum|wrench)$/.test(S.scene) ? 1.35 : .8) / as);
   if (S.first && S.tab !== 'gear') { E = [S.eye[0], S.eye[1], S.eye[2]]; const d = S.eye[3] * Math.PI / 180; V = M4.mul(M4.persp(70 * Math.PI / 180, as, .5, 4000), M4.look(E, [E[0], E[1] - Math.sin(d), E[2] + Math.cos(d)], [0, 1, 0])); }
   else { const q = S.dist * narrow; E = [S.at[0] + Math.sin(ya) * Math.cos(pa) * q, S.at[1] + Math.sin(pa) * q, S.at[2] + Math.cos(ya) * Math.cos(pa) * q]; const s = q * Math.tan(14 * Math.PI / 180); V = M4.mul(S.ortho ? M4.ortho(s * as, s, -2000, 4000) : M4.persp(28 * Math.PI / 180, as, 1, 4000), M4.look(E, S.at, Math.abs(S.pitch) > 89 ? [-Math.sin(ya), 0, -Math.cos(ya)] : [0, 1, 0])); }
   const list = draws.filter(d => !d.ghost), gh = draws.filter(d => d.ghost), fm = byName[/^(drill|iridium)/.test(S.scene) || S.tab === 'wear' ? 'floor_stone' : 'floor_grass'], grounds = [];
@@ -124,7 +124,10 @@ function paint() {
   gl.enable(gl.BLEND); gl.depthMask(false);
   if (gh.length) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); for (const d of gh) { gl.bindTexture(gl.TEXTURE_2D, d.m.tex); gl.uniform1f(u.ghost, d.ghost); gl.uniformMatrix4fv(u.M, false, d.at); tri(d); } gl.uniform1f(u.ghost, 0); }
   gl.useProgram(Q.p); gl.uniformMatrix4fv(Q.u.V, false, V);
-  if (rays.length) { gl.blendFunc(gl.ONE, gl.ONE); gl.uniform1f(Q.u.soft, 1); ribbons(rays.map(r => [r.slice(0, 3), r.slice(3, 6), r[6], [r[7], r[8], r[9]], r[10]])); }
+  const dark = r => r[7] + r[8] + r[9] === 0, band = (r, c) => [r.slice(0, 3), r.slice(3, 6), r[6], c, r[10]], cut = rays.filter(dark), lit = rays.filter(r => !dark(r));
+  gl.uniform1f(Q.u.soft, 1);
+  if (cut.length) { gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR); ribbons(cut.map(r => band(r, [1.6, 1.6, 1.6]))); }      // a ray of no colour takes light away
+  if (lit.length) { gl.blendFunc(gl.ONE, gl.ONE); ribbons(lit.map(r => band(r, [r[7], r[8], r[9]]))); }
   const over = overlay();
   if (over.length) { gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ZERO); gl.uniform1f(Q.u.soft, 0); ribbons(over); gl.enable(gl.DEPTH_TEST); }
   gl.disable(gl.BLEND); gl.depthMask(true); gl.bindVertexArray(null);
@@ -204,7 +207,9 @@ function side() {
   const v = $('#views'); v.replaceChildren(...[['正面', 0, 4], ['四分之三', 35, 10], ['侧面', 90, 4], ['背面', 180, 6], ['背后四分之三', 215, 12], ['俯视', 30, 55]].map(([t, y, p]) => el('button', { textContent: t, onclick: () => { S.yaw = y; S.pitch = p; S.first = false; dirty = true; side(); } })));
   if (S.tab === 'act' && sceneNow().item) v.append(el('button', { textContent: '第一人称', className: S.first ? 'on' : '', onclick: () => { S.first = !S.first; dirty = true; side(); } }));
 }
-function stand() { const i = S.tab === 'act' && sceneNow().item, w = S.tab === 'act' && /^(drill|iridium|saw)$/.test(S.scene); S.at = [0, w ? 14 : 16, w ? 20 : i ? 6 : 0]; S.dist = S.tab === 'wear' ? 126 : w ? 124 : i ? 110 : 100; S.yaw = w ? 122 : 32; S.pitch = w ? 14 : 10; }
+function stand() {
+  if (S.tab === 'act' && /^(nano|quantum|wrench)$/.test(S.scene)) { S.at = [0, 17, 19]; S.dist = 116; S.yaw = S.scene === 'wrench' ? -118 : -72; S.pitch = S.scene === 'wrench' ? 16 : 10; return; }       // what they work on stands in front of them
+  const i = S.tab === 'act' && sceneNow().item, w = S.tab === 'act' && /^(drill|iridium|saw)$/.test(S.scene); S.at = [0, w ? 14 : 16, w ? 20 : i ? 6 : 0]; S.dist = S.tab === 'wear' ? 126 : w ? 124 : i ? 110 : 100; S.yaw = w ? 122 : 32; S.pitch = w ? 14 : 10; }
 function frameModel() {
   const m = byName[S.model], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (let i = 0; i < m.n; i++) for (let c = 0; c < 4; c++) for (let d = 0; d < 3; d++) { const v = m.raw[i * 25 + 2 + c * 5 + d]; lo[d] = Math.min(lo[d], v); hi[d] = Math.max(hi[d], v); }

@@ -16,6 +16,7 @@ public final class Lab {
     private static String scene = "stand", suit = "suit_nano";
     private static float pace = 1, open;
     private static int seed = 7, order = -1;
+    private static boolean first;
 
     public static void main(String[] a) { }
 
@@ -73,6 +74,7 @@ public final class Lab {
         act.pace = pace;
         act.seed = seed;
         act.order = order < 0 ? null : Donning.Way.values()[order];
+        act.actor.first = first;
         act.step(1 / 60F);                                                      // before the first step nobody stands anywhere
     }
 
@@ -104,7 +106,14 @@ public final class Lab {
         act.to(t);
     }
 
-    @JSExport public static void first(boolean on) { act.actor.first = on; }
+    /** The picture out of the eyes has springs of its own: who changes to it in the middle of a scene gets there by the scene. */
+    @JSExport public static void first(boolean on) {
+        if (first == on) return;
+        first = on;
+        float t = act.t;
+        fresh();
+        act.to(t);
+    }
 
     @JSExport public static Float32Array eye() { Vector3f e = act.actor.eye(); return out(new float[]{e.x, e.y, e.z, act.actor.in.lookDown, act.height, act.travelX, act.travelZ}, 7); }
 

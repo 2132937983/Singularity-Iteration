@@ -35,7 +35,7 @@ def main():
     import build
     names = list(build.designs())
     still = [quads('mio_icif:block/' + n) for n in names]
-    rest = [sum(len(e['faces']) for p in (A.machine('mio_icif:block/' + n) or ({'parts': []},))[0].get('parts', []) if p.get('still', True) for e in p['elements']) for n in names]
+    rest = [sum(len(e['faces']) for p in (A.machine('mio_icif:block/' + n) or ({'parts': []},))[0].get('parts', []) if p.get('still', True) for e in p.get('elements', [])) for n in names]
     whole = [a + b for a, b in zip(still, rest)]
     print(f'{len(names)} machines; quads in the chunk mesh at rest: median {statistics.median(whole)}, mean {statistics.mean(whole):.0f}, most {max(whole)} ({names[whole.index(max(whole))]})')
     for r in [A.ROOT] + ([sys.argv[sys.argv.index('--base') + 1]] if '--base' in sys.argv else []):

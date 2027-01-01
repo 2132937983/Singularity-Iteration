@@ -28,12 +28,13 @@ The hull tells you the class of a machine. The front tells you its process.
 | On the machine | Meaning |
 |---|---|
 | Orange or red glow behind bars | Heat |
-| Blue liquid in a window | Water or coolant |
+| Item in a window | The item that the machine works on |
+| Liquid in a window | The fluid in the machine, in its own color |
 | Copper plate in a black frame | Heat goes in here |
 | Black flange | A shaft connects here |
 | Blue ring, green ring | Fluid goes in, fluid goes out |
 | Red frame, yellow frame | Items go in, items go out |
-| Brass knob in a black ring | EU goes out |
+| Yellow or brass knob in a black ring | EU goes out |
 | Black rings on the front of a transformer | One ring more for each voltage tier |
 | Cells that light up from below | Stored energy |
 

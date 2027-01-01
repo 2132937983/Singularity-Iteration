@@ -1,4 +1,5 @@
 {
+	"loader": "mio_icif:machine",
 	"format_version": "26.3",
 	"credit": "Made with Blockbench",
 	"parent": "block/cube",

@@ -92,6 +92,8 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
 
     /** An item went in: a burning one leaves an ash, one that does not burn two and cools the chamber. */
     private void eat(ItemStack stack) {
+        inFire = stack.copyWithCount(1);
+        heap = 0;
         if (getItemValue(stack) <= 0) {
             chamber = IncineratorPhysics.quench(chamber);
             addAsh(IncineratorPhysics.ASH_INERT);
@@ -148,6 +150,7 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
         long previousCredit = scexFuelCredit;
         if (GeneratorOutput.multiplier(this) == 0) return;                      // 0.1.8.4: switched off in the config
         fuel = collect(server, pos);
+        heap = Math.max(heap, fuel);
         // 0.1.11.19: EU per tick of fuel by the chamber's temperature; a cold chamber burns fuel to heat up
         long perTick = GeneratorOutput.rate(this, euPerFuelTick());   // 0.1.8.4 output multiplier
         boolean burning = false;
@@ -360,7 +363,12 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
         super.vitals(out);
         if (getProduction() > 0) out.load((double) getLastEu() / getProduction());
         out.heat((getChamber() - 20) / 830);
+        out.work(inFire, ItemStack.EMPTY, 1 - (double) fuel / Math.max(1, heap), heap, true);
     }
+
+    /** 0.1.11.456: what fell in last and the fuel there was then, for the window; not saved: after a load the next drop shows again. */
+    private ItemStack inFire = ItemStack.EMPTY;
+    private int heap;
 
     @Override protected double reportedRating() { return Math.round(profile.production() * (1 + IncineratorPhysics.HOT_BONUS)); }
     @Override protected double fuelSeconds() { return fuel / 20.0; }

@@ -472,6 +472,9 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         super.vitals(out);
         out.speed(getRotorSpeed());
         if (getMaxHeat() > 0) out.heat((double) getHeatStorage() / getMaxHeat());
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        var results = isWorking() ? getProcessingResults(input) : List.<ItemStack>of();   // 0.1.11.456
+        if (!results.isEmpty()) showWork(out, input, 1, results.getFirst());
     }
 
     /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */

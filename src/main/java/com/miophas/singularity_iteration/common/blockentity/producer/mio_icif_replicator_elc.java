@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.util.Quantity;
@@ -847,5 +848,14 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_replicator_elc machine){
         if(!machine.serverThread()||machine.hasHeldReplicationData()||machine.lastTick==level.getGameTime())return;
         machine.lastTick=level.getGameTime();AbstractProcessingMachineBlockEntity.tick(level,pos,state,machine);
+    }
+
+    /** 0.1.11.456: what is seen in its window. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (price <= 0) return;
+        var row = queue.get(selectedRow);
+        out.work(selected, selected, progress / 10000.0, Math.ceil(price / BASE_RATE) / getSpeed(), row != null && row.left() == 1);
     }
 }

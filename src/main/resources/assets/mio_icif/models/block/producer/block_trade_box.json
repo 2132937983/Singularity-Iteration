@@ -1,4 +1,5 @@
 {
+  "loader": "mio_icif:machine",
   "parent": "block/cube",
   "textures": {
     "particle": "minecraft:block/spruce_planks",

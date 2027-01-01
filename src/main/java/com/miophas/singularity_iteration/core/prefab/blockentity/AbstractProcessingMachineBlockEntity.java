@@ -1537,6 +1537,13 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     /** Uses energy for the machine's own work, whatever its output limit; true when all of it was there. */
     protected boolean apiConsumeEnergy(long amount) { return apiUseEnergy(amount, false) >= amount; }
 
+    /** 0.1.11.456: for {@link #vitals}: the piece in the window of this machine and what it becomes, as far as it is now; {@code each} go into one operation. */
+    protected final void showWork(MachineVitals out, ItemStack piece, int each, ItemStack product) {
+        if (!isWorking()) return;
+        double load = drive.meter.load(drive.now()), speed = overclock.operationsPerTick() * (1 + drive.bonus()) * (load > 0 ? Math.min(1, load) : 1);
+        out.work(piece, product, (double) progress / Math.max(1, maxProgress), 1 / Math.max(1e-9, speed), piece.getCount() < 2 * each);
+    }
+
     /** 0.1.11.448: the power against the power without overclockers. */
     @Override
     protected void vitals(MachineVitals out) {

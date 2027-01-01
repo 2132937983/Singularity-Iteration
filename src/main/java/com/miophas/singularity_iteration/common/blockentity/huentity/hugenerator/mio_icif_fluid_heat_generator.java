@@ -354,5 +354,6 @@ public class mio_icif_fluid_heat_generator extends AbstractHeatBlockEntity imple
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         if (getCurrentHeatOutput() > 0) out.load((double) getTransmitHeat() / getCurrentHeatOutput());
+        out.fluid(fuelTank.getFluid());   // 0.1.11.456
     }
 }

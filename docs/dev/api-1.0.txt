@@ -339,6 +339,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected final void onInventoryChanged(int);
   protected final void payParallelOperations(int, long);
   protected final void refreshCycleRecipe();
+  protected final void showWork(com.miophas.singularity_iteration.core.api.machine.MachineVitals, net.minecraft.world.item.ItemStack, int, net.minecraft.world.item.ItemStack);
   protected final void syncLit();
   protected final void syncLit(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.state.properties.BooleanProperty);
   protected final void tickParallel();
@@ -2016,9 +2017,11 @@ public final class com.miophas.singularity_iteration.core.api.machine.MachineSta
   public static final com.miophas.singularity_iteration.core.api.machine.MachineStatus OFF;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineStatus RUNNING;
 public final class com.miophas.singularity_iteration.core.api.machine.MachineVitals
+  public boolean last();
   public com.miophas.singularity_iteration.core.api.machine.MachineStatus status();
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals clear();
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals flow(double);
+  public com.miophas.singularity_iteration.core.api.machine.MachineVitals fluid(net.neoforged.neoforge.fluids.FluidStack);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals heat(double);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals level(double);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals load(double);
@@ -2027,14 +2030,20 @@ public final class com.miophas.singularity_iteration.core.api.machine.MachineVit
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals status(com.miophas.singularity_iteration.core.api.machine.MachineStatus);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals unpack(int);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals variant(int);
+  public com.miophas.singularity_iteration.core.api.machine.MachineVitals work(net.minecraft.world.item.ItemStack, net.minecraft.world.item.ItemStack, double, double, boolean);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals();
+  public float done();
   public float flow();
   public float heat();
   public float level();
   public float load();
   public float speed();
   public int pack();
+  public int ticks();
   public int variant();
+  public net.minecraft.world.item.Item piece();
+  public net.minecraft.world.item.Item product();
+  public net.minecraft.world.level.material.Fluid fluid();
 public final class com.miophas.singularity_iteration.core.api.machine.ProcessCost extends java.lang.Record
   public com.miophas.singularity_iteration.core.api.machine.ProcessCost(long, long);
   public final boolean equals(java.lang.Object);

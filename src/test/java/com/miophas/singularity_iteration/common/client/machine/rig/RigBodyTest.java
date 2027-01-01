@@ -83,7 +83,7 @@ class RigBodyTest {
             RigDef.Move turned = new RigDef.Move(RigDef.Do.TILT, spin.axis(), spin.curve(), 0, 0, 360.0 * k / n, 0, 0, spin.by(), spin.at());
             float[] m = new float[12];
             RigBody.still(new RigDef(1, 1, 1, 1, 0, List.of(), List.of()), false)
-                .pose(new RigDef.Part("", 0, part.px(), part.py(), part.pz(), new RigDef.Move[] {turned}, null, RigDef.Show.ALWAYS, false, true, null), m);
+                .pose(new RigDef.Part("", 0, part.px(), part.py(), part.pz(), new RigDef.Move[] {turned}, null, RigDef.Show.ALWAYS, false, true, null, null), m);
             least = Math.min(least, apart(a, m));
         }
         return least;

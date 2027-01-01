@@ -2,11 +2,11 @@
 from kit import *
 
 W = 'ffffff'
-COIL = ['5d6468', '6b3a2c', 'b53512', 'f0701e', 'ffb648', 'ffe9b0']
+COIL = ['5d6468', '6b2a20', 'b0260c', 'e8480e', 'ff9a24', 'ffd878']
 LINING = ['4b3027', '5a2c1c', '7c2f12', 'a8431a']
 EMBER = ['1d2023', '4a1408', 'b03a10', 'f58a2c', 'ffcf70']
-BILLET = ['b0b4b8', 'c0653c', 'ea6a24', 'ffa640']
-GRATE = ['2a0d08', '7c1c0a', 'd2430d', 'f58a2c']
+BILLET = ['b0b4b8', 'c0502c', 'e24a10', 'ff8a1c']
+GRATE = ['2a0606', '7c100c', 'c81c14', 'ee3a1c']
 RIM = {'basic': ('iron', 4, 2), 'advanced': ('alloy', 4, 2)}
 
 
@@ -54,8 +54,19 @@ def capsule(w, h, c=2):
     return oct_(w, h, c)
 
 
+def real(plain, of='fluid', way='cold', **k):
+    """The colour of what is really in it; plain: while nobody has said what that is."""
+    return {'of': of, 'way': way, 'plain': plain, **k}
+
+
+def lies(x, y, z, size=(1, 1, 1), of='work', way='cold', **k):
+    """The real piece, in the shape of its kind (goods.py), on a foot at x, y, z. It has no back: for a window in the south, two sizes below 0 turn it round."""
+    return {'of': of, 'way': way, 'at': [x, y, z], 'size': list(size), **k}
+
+
 def pills(d, side, m, xs=(5, 9), y=4, n=5, b=5):
-    """Level glasses in the side wall, the medium behind a cage; dark while the machine stands."""
+    """Level glasses in the side wall, the medium behind a cage; dark while the machine stands. m: a material, or what real() gives."""
+    goods, m = (m, 'clear') if isinstance(m, dict) else (None, m)
     h = n * 1.5 - .5
     for x in xs:
         view(d, x, y, x + 2, y + h, .8, oct_(4, int(h * 2), 1), rim=('iron' if d.hull == 'basic' else 'alloy', 4, 1), side=side)
@@ -64,7 +75,7 @@ def pills(d, side, m, xs=(5, 9), y=4, n=5, b=5):
             cage.rect(0, i * 3 - 1, 4, i * 3, (M(d), 4))
         d.fix(*on_side(side, [nbox(x, y, x + 2, y + h, .1, .12, cage)]), side=side)
         lit = Sheet(4, int(h * 2), (m, b)).rect(0, 0, 1, int(h * 2), (m, b + 2)).rect(3, 0, 4, int(h * 2), (m, b - 1))
-        d.part(f'level_{side}_{x}', on_side(side, [nbox(x, y, x + 2, y + h, .6, .62, lit)]), show='run', still=True, side=side, detail=True)
+        d.part(f'level_{side}_{x}', on_side(side, [nbox(x, y, x + 2, y + h, .6, .62, lit)]), show='run', still=True, side=side, detail=True, goods=goods)
     return d
 
 
@@ -99,7 +110,7 @@ def throat(d, hot=False, side='up', r=4, depth=3):
     return d
 
 
-def flue(d, z=11, r=3, m='graphite', b=4, depth=4, puff='soot', rate=4, x=8, plain=True):
+def flue(d, z=8, r=3, m='graphite', b=4, depth=4, puff='soot', rate=4, x=8, plain=True):
     """The way out for smoke or steam, where the boiler has it."""
     if plain:
         d.draw('up').a[:] = HULLS[d.hull]['front']().a
@@ -177,6 +188,24 @@ def dial(d, u, v, n=6, by='load', name='needle', zones=((.75, ('graphite', 7)), 
     return d
 
 
+
+
+def grains(w=16, h=16, n=16, seed=4, m='plain', many=46):
+    """Broken ore that falls: every grain comes back where it began when the picture starts again."""
+    rng = np.random.default_rng(seed)
+    g = [(int(rng.integers(0, w)), int(rng.integers(0, h)), int(rng.integers(1, 3)), int(rng.integers(3, 7)), int(rng.integers(1, 3))) for _ in range(many)]
+    out = []
+    for i in range(n):
+        f = Sheet(w, h, (m, 0))
+        for x, y, v, k, big in g:
+            Y = (y + v * i * h // n) % h
+            for a in range(big):
+                for b in range(big): f.put((x + a) % w, (Y + b) % h, (m, k - (1 if a or b else 0)))
+        out.append(f)
+    return out
+
+
+ore = Anim('ore', grains(), 2)
 fire = Anim('fire', flames(32, 16, 16, 3), 2)
 fire_back = Anim('fire_back', flames(32, 16, 16, 8, power=.9), 2)
 LIQUID = {}

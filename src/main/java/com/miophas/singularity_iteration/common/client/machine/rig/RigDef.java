@@ -54,8 +54,12 @@ public record RigDef(double up, double down, double warm, double cool, double pe
      * @param side   the face whose recess it stands in (0 down .. 5 east, as the game counts them), -1 when it stands free
      * @param detail left out from a distance
      * @param still  also part of the chunk mesh, as it stands at rest
+     * @param goods  null, or: it takes the look of what the machine works on
      */
-    public record Part(String name, int side, float px, float py, float pz, Move[] moves, Light light, Show show, boolean detail, boolean still, JsonArray elements) {}
+    public record Part(String name, int side, float px, float py, float pz, Move[] moves, Light light, Show show, boolean detail, boolean still, Goods goods, JsonArray elements) {
+        /** It is drawn with one of the shapes that all machines share. */
+        public boolean shaped() { return goods != null && goods.shaped(); }
+    }
 
     static final List<String> SIDES = List.of("down", "up", "north", "south", "west", "east");
 
@@ -109,13 +113,14 @@ public record RigDef(double up, double down, double warm, double cool, double pe
         Show show = o.has("show") ? Show.valueOf(o.get("show").getAsString().toUpperCase(Locale.ROOT)) : Show.ALWAYS;
         String side = o.has("side") ? o.get("side").getAsString() : "north";
         return new Part(o.get("name").getAsString(), SIDES.indexOf(side), pivot[0], pivot[1], pivot[2], moves, light, show, o.has("detail") && o.get("detail").getAsBoolean(),
-            show != Show.FAULT && show != Show.LEVEL && (!o.has("still") || o.get("still").getAsBoolean()), o.getAsJsonArray("elements"));
+            show != Show.FAULT && show != Show.LEVEL && (!o.has("still") || o.get("still").getAsBoolean()), o.has("goods") ? Goods.parse(o.getAsJsonObject("goods")) : null,
+            o.has("elements") ? o.getAsJsonArray("elements") : new JsonArray());
     }
 
     private static By by(JsonObject o, By otherwise) { return o.has("by") ? By.valueOf(o.get("by").getAsString().toUpperCase(Locale.ROOT)) : otherwise; }
     private static double num(JsonObject o, String key, double otherwise) { return o.has(key) ? o.get(key).getAsDouble() : otherwise; }
 
-    private static float[] floats(JsonObject o, String key) {
+    static float[] floats(JsonObject o, String key) {
         JsonArray a = o.getAsJsonArray(key);
         float[] f = new float[a.size()];
         for (int i = 0; i < f.length; i++) f[i] = a.get(i).getAsFloat();

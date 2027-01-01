@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.machine.canner;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import net.minecraft.network.chat.Component;
@@ -349,4 +350,13 @@ public final class CannerBlockEntity extends AbstractProcessingMachineBlockEntit
     /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
     @Override
     protected boolean followsSupply() { return true; }
+
+    /** 0.1.11.456: what is seen in its window. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        boolean packs = mode == CannerMode.CANNING || mode == CannerMode.MIX;   // the other two only fill or empty the container
+        if (isWorking()) showWork(out, in(packs ? MATERIAL_SLOT : INPUT_SLOT), 1, in(OUTPUT_SLOT));
+        out.fluid(inputTank.getFluid());
+    }
 }

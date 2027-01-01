@@ -18,17 +18,19 @@ def ramp(s):
 
 # nine steps of each material: 0 the gap between two parts, 4-5 the sheet itself, 8 the glint
 MAT = {
-    'iron':     ramp('3E464B 636D73 838D92 9DA6AA B4BCBE C6CDCE D3DADA E1E7E6 F3F6F4'),   # refined iron: the sheet of the basic hull
+    'iron':     ramp('5C666A 8E989C B9C2C5 C8D0D3 D6DDDF E4E9EA EEF2F2 F6F8F8 FFFFFF'),   # refined iron: the sheet of the basic hull
     'steel':    ramp('30383F 505B64 6F7B85 8B97A0 A4AFB7 B9C3C9 CAD3D8 DCE3E7 F1F5F7'),   # rolled steel: colder, harder contrast
-    'alloy':    ramp('363D45 57626C 78848F 95A1AC B0BBC5 C5CED6 D5DDE3 E5EBEF F7FAFB'),   # advanced alloy: a cold, clean silver
+    'alloy':    ramp('525C66 808D98 B2BEC7 C4CFD6 D4DDE3 E2E9EE EDF2F6 F5F8FB FFFFFF'),   # advanced alloy: a cold, clean silver
     'titanium': ramp('2F333B 4C525D 6A717D 878E9A A0A7B2 B4BAC3 C5CAD1 D7DBE0 EEF0F3'),
     'graphite': ramp('0B0D0F 15181B 1F2427 2A3034 363D42 444C52 565F66 6E787F 8F999F'),   # cast and burnt-in parts
     'copper':   ramp('3B1A0E 63301A 8A4726 A95C32 C27243 D58A5A E3A477 F0C29D FBE3CC'),
     'brass':    ramp('3A2C10 5F4A1C 836829 A28438 BA9C4B CDB267 DCC687 EADAA9 F8F0D2'),
-    'red':      ramp('32070A 5A0D11 82151A A81F22 C62D2C D94540 E6675E F09A8F FBD3CB'),   # the enamel of the energy crystals' tier
+    'red':      ramp('3A0709 5E0C10 8A1519 A92024 C42C2C D43A36 E4574E F08A80 FBD0C8'),   # the enamel of the energy crystals' tier
     'oak':      ramp('24170B 3B2712 523719 684821 7C592B 8F6A37 A27D47 B6935D CFB184'),
     'bronze':   ramp('361B0A 5B3013 7F461D 9E5B27 B57034 C78548 D79D65 E7BC8D F6DEC0'),
     'brick':    ramp('1D110D 33201A 4B3027 624135 775144 8A6253 9E7667 B79286 D3B7AD'),
+    'plain':    ramp('262626 3A3A3A 585858 7C7C7C A0A0A0 C2C2C2 DCDCDC F0F0F0 FFFFFF'),   # what the goods in it give their colour
+    'clear':    ramp('8C8C8C A0A0A0 B2B2B2 C4C4C4 D4D4D4 E2E2E2 EEEEEE F8F8F8 FFFFFF'),   # the same for what is fluid
     'glass':    ramp('0D1316 141C20 1C262B 263238 334147 46565D 64767D 90A2A8 CFDADD'),
 }
 
@@ -74,18 +76,15 @@ class Sheet:
 
     # ---- a sheet of metal ---------------------------------------------------------------------------------------------
     def plate(self, x0, y0, x1, y1, m, base=5, tilt=0.0, edge=1, lip=True, gloss=1, run=(1.0, .62)):
-        """A sheet between the seams: light falls in slanted steps, one clear streak, a cut edge that shines above and left.
-        tilt moves the streak (0..1), so that no two sheets answer the light alike."""
+        """A sheet between the seams: one slanted step of light, a cut edge that shines above and left. tilt moves the step (0..1), so that
+        no two sheets answer the light alike."""
         w, h = x1 - x0, y1 - y0
         R = MAT[m]
         span = w * run[0] + h * run[1]
         for y in range(h):
             for x in range(w):
                 t = (x * run[0] + y * run[1]) / span
-                k = base + (1 if t < .26 + tilt * .3 else 0 if t < .72 + tilt * .2 else -1)
-                s = (t - .34 - tilt * .42) * span
-                if gloss and 0 <= s < gloss * 2.2:
-                    k += 1
+                k = base + (1 if t < .30 + tilt * .2 else 0)
                 self.put(x0 + x, y0 + y, R[max(0, min(8, k))])
         if edge:
             self.bevel(x0, y0, x1, y1, m, base, lip)
@@ -116,7 +115,7 @@ class Sheet:
     def rivet(self, x, y, m, base=5):
         """A flush rivet, two texels: lit above, a shadow under it."""
         R = MAT[m]
-        self.put(x, y, R[min(8, base + 2)]).put(x + 1, y, R[min(8, base + 1)]).put(x, y + 1, R[base - 1]).put(x + 1, y + 1, R[base - 3])
+        self.put(x, y, R[base - 2]).put(x + 1, y, R[base - 3]).put(x, y + 1, R[base - 3]).put(x + 1, y + 1, R[max(0, base - 4)])
         return self
 
     def image(self, k=1):

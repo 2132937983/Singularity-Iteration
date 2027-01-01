@@ -34,6 +34,7 @@ import com.miophas.singularity_iteration.common.item.tools.NanoArrowMark;
 import com.miophas.singularity_iteration.common.item.tools.NanoBowPackets;
 import com.miophas.singularity_iteration.common.item.tools.WeaponChargeFx;
 import com.miophas.singularity_iteration.common.machine.MachineStatusPacket;
+import com.miophas.singularity_iteration.common.machine.MachineGoodsPacket;
 import com.miophas.singularity_iteration.common.machine.MachineVitalsPacket;
 import com.miophas.singularity_iteration.common.machine.MinerFxPacket;
 import com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket;
@@ -168,6 +169,7 @@ public class mio_icif_Network {
         registrar.playToClient(MeterNetworkPacket.TYPE, MeterNetworkPacket.CODEC, MeterNetworkPacket::handle);   // network data and samples for the open EU meter menu
         registrar.playToClient(MachineStatusPacket.TYPE, MachineStatusPacket.CODEC, MachineStatusPacket::handle);   // status lamp states of machines in one chunk
         registrar.playToClient(MachineVitalsPacket.TYPE, MachineVitalsPacket.CODEC, MachineVitalsPacket::handle);   // load, speed, heat and flow of machines near the player (0.1.11.448)
+        registrar.playToClient(MachineGoodsPacket.TYPE, MachineGoodsPacket.CODEC, MachineGoodsPacket::handle);   // what lies in their windows (0.1.11.456)
         registrar.playToClient(MinerFxPacket.TYPE, MinerFxPacket.CODEC, MinerFxPacket::handle);   // blocks an advanced miner found and mined, for its effects
         registrar.playToClient(ScannerDetailPacket.TYPE, ScannerDetailPacket.CODEC, ScannerDetailPacket::handle);   // one level of what a UU price is made of, for the open Scanner
         registrar.playToClient(ReplicatorPackets.Queue.TYPE, ReplicatorPackets.Queue.CODEC, ReplicatorPackets.Queue::handle);   // the queue of the open Replicator

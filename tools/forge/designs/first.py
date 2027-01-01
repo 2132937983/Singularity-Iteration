@@ -25,11 +25,17 @@ sides = [hammers(k + 1) for k in range(8)]
 blur = Sheet(15, 4)
 for x in range(15):
     for y in range(4):
-        blur.put(x, y, ('steel', (4, 3, 2, 1)[y]) if x % 4 != 3 else ('graphite', 3))
+        blur.put(x, y, ('steel', (4, 3, 2, 1)[y]))
 C = (11.75, 3.5)
 m.turn('rotor', drum(4.25, 11.75, C, 2.3, sides, 'x'), (8, *C), 'x', 1.1, same=4, blur=drum(4.25, 11.75, C, 2.3, blur, 'x'))
+grit = Sheet(15, 4)     # what it mills rides between the hammers
+for x in range(15):
+    for y in range(4):
+        if (x // 2 * 3 + y // 2 * 5) % 4 < 2: grit.put(x, y, ('plain', (8, 7, 6, 5)[y]))
+m.part('grit', drum(4.25, 11.75, C, 2.34, grit, 'x'), pivot=(8, *C), moves=[{'do': 'spin', 'axis': 'x', 'rate': .14}], show='fast', still=False, goods=real('e4712a', 'piece'))
 u = m.draw('up')
 m.window('up', 4, 4, 12, 12, 3, dark(16, 16), round_(16))
+m.part('feed', on_side('up', [nbox(4, 4, 12, 12, 1.6, 1.7, ore.cut(16, 16))]), show='run', still=False, side='up', goods=real('e4712a', 'piece'))
 for a, b in (((7.25, 14.6, 4), (8.75, 15.5, 12)), ((4, 14.6, 7.25), (12, 15.5, 8.75))):
     m.fix(bar(a, b, 'iron', 4, sides=('up', 'north', 'south', 'west', 'east')), side='up')
 w = m.draw('west')     # the belt guard: the rotor's pulley in front, the motor's behind and below, one cover over both
@@ -50,8 +56,8 @@ c.fix(bar((3, 4, .6), (13, 5.4, 6), 'iron', 4, sides=('north', 'up')), bar((5.5,
 c.part('ram', [bar((3.2, 9.4, .7), (12.8, 11.2, 5.8), 'iron', 5, sides=('north', 'down'), gloss=.8),
                bar((5.8, 8.8, 1.5), (10.2, 9.4, 4.9), 'steel', 4, sides=('north', 'down', 'west', 'east')),
                bar((6.5, 11.2, 2.4), (9.5, 15.2, 5.4), 'steel', 7, sides=('north', 'west', 'east'), tilt=.1)], pivot=(8, 11, 3),
-       moves=[{'do': 'slide', 'axis': 'y', 'curve': 'press', 'amount': -2.0, 'rate': .5}])
-c.part('work', [bar((6.5, 6, 1.9), (9.5, 6.8, 4.6), 'copper', 5, sides=('north', 'up', 'west', 'east'))], show='run', still=False)
+       moves=[{'do': 'slide', 'axis': 'y', 'curve': 'press', 'amount': -1.5, 'rate': .5}])
+c.part('work', [], show='run', still=False, goods=lies(8, 6, 3.2, (1, .5, 1)))
 u = c.draw('up')       # the crown of the main cylinder stands over the ram, the pump breathes behind it
 u.a[:] = front(rivets=((4, 26), (26, 26)), b=6, tilt=.3).a
 ring(u, 16, 8, 0, 6.6, 'iron', 2)
@@ -76,12 +82,12 @@ for y in range(13):
         row = y // 3
         q.put(x, y, 'b0b0b0' if y % 3 == 2 or (x + row % 2 * 3) % 6 == 5 else 'e4e4e4' if min(x, 17 - x, y) < 2 else 'ffffff')
 e.part('coils', [nbox(4, v, 12, v + 1.5, 4.4, 4.5, wire(16)) for v in (3.4, 5.4)], light={'by': 'heat', 'ramp': COIL})
-e.fix(bar((3.5, 7, .3), (12.5, 7.7, 5), 'brick', 5, sides=('north', 'up')))
-e.part('work', [bar((6.6, 7.7, 1.6), (9.4, 9.4, 3.8), 'steel', 7, sides=('north', 'up', 'west', 'east'))], show='run', still=False, light={'by': 'heat', 'ramp': ['b0b4b8', 'c0653c', 'ea6a24', 'ffa640'], 'glow': .7})
+e.fix(bar((3.5, 7, .3), (12.5, 7.7, 5), 'brick', 2, sides=('north', 'up')))
+e.part('work', [], show='run', still=False, goods=lies(8, 7.7, 2.9, way='hot'))
 f = e.draw()            # the lower bank warms the hearth from below; one sees it through the punched guard
 f.rect(5, 21, 27, 28, ('iron', 2)).rect(5, 27, 27, 28, ('iron', 8))
 e.window('north', 3, 11, 13, 13.5, 1.2, dark(20, 5), rim=None)
-e.part('bank', [nbox(3, 11, 13, 13.5, 1, 1.1, Sheet(20, 5, W))], show='hot', still=False, light={'by': 'heat', 'ramp': ['2a0d08', '7c1c0a', 'd2430d', 'f58a2c']})
+e.part('bank', [nbox(3, 11, 13, 13.5, 1, 1.1, Sheet(20, 5, W))], show='hot', still=False, light={'by': 'heat', 'ramp': ['2a0606', '6a0c0a', 'c01612', 'f2341c']})
 g = Sheet(20, 5)
 for y in range(5):
     for x in range(20):
@@ -98,10 +104,9 @@ g.window('north', 4, 1.5, 12, 6, 3, dark(16, 9), arch(16, 9, 7.6), ('graphite', 
 
 def wheel(r, a, x, y):
     if r > 1: return None
-    if r > .8: return ('steel', 7 if x + y < 11 else 5)
-    if r < .3: return ('steel', 7 if r < .2 else 3)
-    hole = math.hypot((x - 5.5) / 6 - .53 * math.cos((int(a * 4) + .5) * math.tau / 4), (y - 5.5) / 6 - .53 * math.sin((int(a * 4) + .5) * math.tau / 4)) < .24
-    return ('graphite', 0) if hole else ('iron', 4 if x + y < 11 else 3)
+    if r > .72: return ('steel', 7 if x + y < 11 else 5)
+    if r < .3: return ('brass', 6 if r < .2 else 4)
+    return ('steel', 6) if min(abs(math.sin((a - k / 4) * math.tau)) for k in (.5, 1.5)) * r < .13 else ('graphite', 0)
 
 
 wd = disc(12, wheel)
@@ -123,12 +128,13 @@ for x in range(20):
             coal.put(x, y, 'ffffff' if (x * 3 + y) % 4 else '9a9a9a')
 ember = {'by': 'heat', 'ramp': ['1d2023', '4a1408', 'b03a10', 'f58a2c', 'ffcf70']}
 g.part('coal', [nbox(3, 12.3, 13, 13.8, z, z + .1, coal) for z in (1.6, 3.2)], light=ember)
+g.part('fuel', [], show='run', still=False, goods=lies(8, 2.3, 1.7, (1.5, 1, .3), 'piece', 'melt'))
 g.part('fire', [nbox(2.5, 8, 13.5, 14, 4.5, 4.6, fire_back.cut(22, 12)), nbox(3, 8.5, 13, 14, 2.4, 2.5, fire.cut(20, 11, 6))], show='run', light={'glow': 1})
 g.fix(*[nbar(u, 8, u + .8, 14, .35, 1, 'graphite', 4, sides=('north', 'west', 'east')) for u in (5, 7.6, 10.2)])
 u = g.draw('up')
-u.a[:] = front(rivets=((4, 4), (26, 4)), b=6, tilt=.3).a
-g.window('up', 5, 8, 11, 14, 4, dark(12, 12), round_(12), ('graphite', 4, 2))
-g.puff('soot', (6.5, 16.2, 9.5), (9.5, 16.2, 12.5), rate=4)
+u.a[:] = quarters().a
+g.window('up', 5, 5, 11, 11, 4, dark(12, 12), round_(12), ('graphite', 4, 2))
+g.puff('soot', (6.5, 16.2, 6.5), (9.5, 16.2, 9.5), rate=4)
 slits(g.draw('south'), 9, 23, (6, 9, 12))
 drawer(g.draw('south'), 9, 20, 23, 27)     # the ash pan is drawn from behind
 
@@ -156,6 +162,7 @@ for k in range(3):
     boxes.append(Box((cx - 1.5, cy - 1.5, 1.8), (cx + 1.5, cy + 1.5, 2.2), {'north': rl}))
 hub = disc(5, lambda r, an, x, y: None if r > 1 else ('graphite', 5) if r > .5 else ('brass', 5))
 boxes.append(Box((6.75, 8.25, 1.7), (9.25, 10.75, 1.75), {'north': hub}))
+a.part('grit', [nbox(4.5, 3, 11.5, 10, 2.9, 3, ore.cut(14, 14))], show='run', still=False, goods=real('e4712a', 'piece'))
 a.turn('rollers', boxes, (*Q, 2), 'z', .8, same=3)
 f = a.draw()
 f.rect(9, 25, 23, 29, ('alloy', 2)).rect(9, 28, 23, 29, ('alloy', 8)).rect(10, 26, 22, 28, ('graphite', 2))

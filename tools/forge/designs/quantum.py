@@ -1,30 +1,47 @@
 """Matter, patterns, places. Fewer parts than before, nothing that wears; light stands only where the work is."""
 from stock import *
 
-# ------------------------------------------------------------------------------------------------ matter generator: a violet cone over cyan accelerators
+# ------------------------------------------------------------------------------------------------ matter generator
 d = machine('matter_elc', 'advanced', up=3.5, down=6, warm=8, cool=14)
-view(d, 3, 2, 13, 14, 4.5, oct_(20, 24, 5))
-for i in range(4):
-    v = 3 + i * 1.6
-    w = 1 + i * 1.05
-    d.part(f'cone_{i}', [nbox(8 - w, v, 8 + w, v + 1.6, 2.4 - i * .3, 4.2, {'north': Sheet(max(1, int(w * 4)), 3, 'dcdcdc').rect(0, 0, int(w * 4), 1, W).rect(int(w * 4) - 1, 0, int(w * 4), 3, 'a0a0a0'), 'up': solid(W), 'west': solid('e8e8e8'), 'east': solid('b8b8b8')})],
-           light={'by': 'speed', 'ramp': ['2a1840', '6a3c9c', 'c9a0ee'], 'glow': 1, 'beat': .5, 'floor': .7})
-d.fix(nbar(3.8, 9.6, 12.2, 10.4, 1, 4.4, 'steel', 6, sides=('north', 'up', 'down')), nbar(3, 13, 13, 14, .6, 4.4, 'steel', 4, sides=('north', 'up')))
-for i, u in enumerate((4.6, 6.6, 8.6, 10.6)):
-    d.part(f'beam_{i}', [nbox(u, 10.4, u + .8, 13, 1.8, 1.9, Sheet(2, 5, W))], light={'by': 'speed', 'ramp': ['0b3f47', '25a9b6', 'a8f4f4'], 'glow': 1, 'beat': 1, 'curve': 'wave', 'floor': .6})
+BEAM = {'by': 'speed', 'ramp': ['0b3f47', '18b4c4', 'c8fbff'], 'glow': 1, 'beat': .5, 'floor': .75}
+view(d, 3, 2, 13, 14, 5, oct_(20, 24, 3), rim=('graphite', 3, 2))
+
+
+def spark(n, core=.34):
+    return disc(n, lambda r, a, x, y: None if r > 1 else 'ffffff' if r < core else 'e9a8ff' if r < .7 else 'a845d0')
+
+
+def tank(v0, v1):
+    """The glass the matter drips into: what stands in it is what the tank holds."""
+    w, h = 18, int((v1 - v0) * 2)
+    d.fix(nbox(3.5, v0, 12.5, v1, 3.9, 4, Sheet(w, h, ('graphite', 1))))
+    d.part('matter', [nbox(3.5, v0, 12.5, v1, 1.5, 1.6, pool('uu', w, h)), nbox(3.5, v0, 12.5, v0 + .01, 1.5, 3.9, {'up': Sheet(18, 5, ('uu', 5)).rect(0, 4, 18, 5, ('uu', 7))})], pivot=(8, 16 - v1, 2), light={'glow': .45},
+           show='level', moves=[{'do': 'grow', 'axis': 'y', 'by': 'level', 'from': .04, 'to': 1}])
+    glass = Sheet(w, h)
+    for y in range(h): glass.put(1, y, ('glass', 7)).put(w - 2, y, ('glass', 5))
+    for y in range(1, h, 2): glass.put(w - 3, y, ('steel', 8))
+    d.fix(nbox(3.5, v0, 12.5, v1, 1.3, 1.35, glass), nbar(3, v0 - .5, 13, v0, 1.1, 1.9, 'steel', 6, sides=('north', 'up', 'down')), nbar(3, v1, 13, 14, .6, 4.4, 'steel', 5, sides=('north', 'up')))
+# two beams of light meet: where they cross, light turns into matter, and the matter drips into the glass
+tank(10.5, 13.3)
+for side, x in ((0, 3), (1, 13)):
+    m_ = lambda a, b: (a, b) if not side else (16 - b, 16 - a)
+    for (u0, u1), v, r, k, mm in ((m_(3, 4), 6, 2.1, 6, 'steel'), (m_(4, 4.6), 6, 1.6, 5, 'copper'), (m_(4.6, 5.2), 6, 1.0, 7, 'steel')):
+        d.fix(nbar(u0, v - r, u1, v + r, 2.6 - r * .7, 2.6 + r * .7, mm, k, sides=('north', 'up', 'down', 'west', 'east')))
+    u0, u1 = m_(5.2, 7.4)
+    d.part(f'beam_{side}', [nbox(u0, 5.5, u1, 6.5, 2.5, 2.6, Sheet(4, 2, W))], light=BEAM, show='run', still=False)
+d.part('spark', [nbox(6.75, 4.75, 9.25, 7.25, 2.3, 2.35, spark(5))], pivot=(8, 10, 2.3), light={'glow': 1, 'beat': .5, 'curve': 'pulse', 'floor': .7}, show='run', still=False)
+d.part('target', [], show='run', still=False, goods=lies(8, 9.45, 1.9, (.42, .42, .3), 'piece'))     # scrap in the amplifier slot: the beams hit it instead of each other
+d.part('drop', [nbox(7.25, 6.6, 8.75, 8.2, 2.35, 2.4, disc(3, lambda r, a, x, y: ('uu', 8) if x + y == 1 else ('uu', 6)))], pivot=(8, 8, 2.4), light={'glow': .8}, show='run', still=False, moves=[{'do': 'slide', 'axis': 'y', 'curve': 'saw', 'amount': -3.6, 'rate': .5}])
 for s in ('west', 'east'):
     view(d, 5, 6, 11, 10, 1.2, side=s)
     for i, v in enumerate((6.5, 7.75, 9)):
-        d.part(f'line_{s}_{i}', on_side(s, [nbox(5, v, 11, v + .5, .7, .8, solid(W))]), side=s, light={'by': 'speed', 'ramp': ['0b3f47', '1a8390', '7be2e6'], 'glow': 1})
+        d.part(f'line_{s}_{i}', on_side(s, [nbox(5, v, 11, v + .5, .7, .8, solid(W))]), side=s, light={'by': 'speed', 'ramp': ['0b3f47', '0f8a98', '35d0d8'], 'glow': 1})
 
 # ------------------------------------------------------------------------------------------------ replicator: a beam builds a cube
 d = machine('replicator_elc', 'advanced', up=1, down=2)
 view(d, 3, 2, 13, 13.5, 6)
 d.fix(nbar(3, 12, 13, 13.5, .5, 5.9, 'steel', 5, sides=('north', 'up')), nbar(3, 2, 13, 3.2, .6, 5.9, 'steel', 5, sides=('north', 'down')), *[nbar(u, 3.2, u + .8, 12, 4.4, 5.4, 'copper', 5, sides=('north', 'west', 'east')) for u in (3.6, 11.6)])
-cube = Sheet(8, 8, ('violet', 4))
-for i in range(8): cube.put(i, 0, ('violet', 7)).put(0, i, ('violet', 7)).put(7, i, ('violet', 2)).put(i, 7, ('violet', 2))
-cube.rect(2, 2, 4, 3, ('violet', 6))
-d.part('cube', [nbox(6, 8, 10, 12, 1.6, 5.4, {s: cube for s in FACES})], pivot=(8, 4, 3.5), show='run', still=False, moves=[{'do': 'grow', 'axis': 'y', 'curve': 'saw', 'rate': .25, 'amount': 1, 'from': .05, 'to': 1}])
+d.part('copy', [], show='run', still=False, goods=lies(8, 4, 3.5, (1.1, 1.1, 1.1), 'product', 'grow'))
 d.part('beam', [nbox(7.75, 4.4, 8.25, 12, 3.2, 3.3, solid(W))], show='run', still=False, light={'glow': 1, 'by': 'speed', 'ramp': ['1a8390', 'c8fafa'], 'beat': 2, 'floor': .4}, moves=[slide('x', 'sine', 1.6, 1.25)])
 d.part('head', [nbar(7, 3.2, 9, 4.4, 2.4, 4.2, 'steel', 7, sides=('north', 'down', 'west', 'east'))], moves=[slide('x', 'sine', 1.6, 1.25)])
 for s in ('west', 'east', 'south'):
@@ -41,6 +58,8 @@ for s in SIDES:
     for i in range(2, 19, 4): grid.rect(0, i, 20, i + 1, ('cyan', 1))
     grid.rect(0, 9, 20, 10, ('cyan', 5)).rect(0, 10, 20, 11, ('cyan', 3))
     d.fix(*on_side(s, [nbox(3, 3, 13, 12.5, 2.1, 2.2, grid), nbar(3, 11.5, 13, 12.5, .4, 2, 'steel', 5, sides=('north', 'up'))]), side=s)
+    at_ = on_side(s, (8, 4.5, 1.2))
+    d.part('sample_' + s, [], side=s, show='run', still=False, goods=lies(*at_, {'north': (1, 1, .28), 'south': (-1, 1, -.28)}.get(s, (.28, 1, 1)), 'piece'))
 view(d, 4, 4, 12, 12, 2, round_(16), side='up')
 d.fix(*on_side('up', [nbox(4, 4, 12, 12, 1.4, 1.5, disc(16, lambda r, a, x, y: ('cyan', 6) if r < .3 else ('cyan', 4) if r < .55 else ('cyan', 2) if r < .8 else ('graphite', 2)))]), side='up')
 

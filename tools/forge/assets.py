@@ -109,6 +109,14 @@ def machine(ref):
     return None
 
 
+def look(ref, form='lump', food=False, tint='ffffff', shine=0):
+    """What motion.play is told about goods: the pixels of their picture. The game finds the shape by itself (GoodsLooks)."""
+    a = texture(ref)
+    a = a[:a.shape[1]].reshape(-1, 4)
+    t = [int(tint[i:i + 2], 16) for i in (0, 2, 4)]
+    return {'form': form, 'food': food, 'shine': shine, 'pixels': [(int(p[0]) * t[0] // 255) << 16 | (int(p[1]) * t[1] // 255) << 8 | int(p[2]) * t[2] // 255 for p in a if p[3] > 120]}
+
+
 @functools.lru_cache(None)
 def texture(ref):
     """The first frame of a texture, RGBA uint8, or None."""

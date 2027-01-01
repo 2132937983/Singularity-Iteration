@@ -1,6 +1,6 @@
 """The picture book of the works, from the files the game loads and its own motion classes. Not a view of the game.
 
-usage: catalog.py <folder> [sheets] [works] [line] [compare --base <folder of an older tree>]     without a name: all but compare
+usage: catalog.py <folder> [sheets] [goods] [works] [line] [compare --base <folder of an older tree>]     without a name: all but compare
 """
 import json
 import os
@@ -71,6 +71,62 @@ def sheets(folder, pool):
         ImageDraw.Draw(im).text((14, 12), f'{TITLES[key]}：{len(bs)} 台，左静止、右运行（离线渲染）', fill='white', font=font(20))
         im.quantize(160, dither=0).save(os.path.join(folder, f'devices_{key}.png'), optimize=True)
         print(key, len(bs))
+
+
+def _item(name, form, **k): return A.look('minecraft:' + name, form, **k)
+
+
+def goods_rows():
+    """What the picture of the goods shows: a machine and three things each, half way or at three moments."""
+    raw, bar, sheet_, cube = (lambda m: _item(f'item/raw_{m}', 'lump')), (lambda m: _item(f'item/{m}_ingot', 'bar')), (lambda m: _item(f'item/{m}_ingot', 'sheet')), (lambda b: _item('block/' + b, 'cube'))
+    water, lava = A.look('minecraft:block/water_still', 'cube', tint='3f76e4'), A.look('minecraft:block/lava_still', 'cube', shine=1)
+    pair_ = lambda a, b: {'piece': a, 'product': b}
+    one = lambda a: {'piece': a}
+    return [
+        ('producer/block_furnace_elc', [('粗铁', pair_(raw('iron'), bar('iron'))), ('沙子', pair_(_item('block/sand', 'heap'), cube('glass'))), ('生牛肉', pair_(_item('item/beef', 'slab', food=True), _item('item/cooked_beef', 'slab', food=True)))], (.02, .5, .97)),
+        ('producer/block_compressor_elc', [('雪球', pair_(_item('item/snowball', 'lump'), cube('ice'))), ('荧石粉', pair_(_item('item/glowstone_dust', 'heap'), cube('glowstone'))), ('金锭', pair_(bar('gold'), sheet_('gold')))], (.1, .5, .9)),
+        ('producer/block_blast_furnace', [('铁锭', one(bar('iron'))), ('粗铜', one(raw('copper'))), ('粗金', one(raw('gold')))], (.02, .5, .9)),
+        ('producer/block_replicator_elc', [('钻石', pair_(_item('item/diamond', 'lump'), _item('item/diamond', 'lump'))), ('铁块', pair_(cube('iron_block'), cube('iron_block'))), ('金锭', pair_(bar('gold'), bar('gold')))], (.1, .5, .95)),
+        ('producer/block_powder_advanced_elc', [('粗铁', one(raw('iron'))), ('青金石', one(_item('item/lapis_lazuli', 'lump'))), ('红石', one(_item('item/redstone', 'heap')))], None),
+        ('producer/block_metal_former', [('铁锭', one(bar('iron'))), ('铜锭', one(bar('copper'))), ('金锭', one(bar('gold')))], None),
+        ('generator/block_thermal_generator', [('煤炭', one(_item('item/coal', 'lump'))), ('原木', one(_item('block/oak_log', 'log'))), ('木板', one(cube('oak_planks')))], None),
+        ('producer/block_pump_elc', [('水', {'fluid': water}), ('岩浆', {'fluid': lava}), ('没有流体', {})], None)]
+
+
+def goods_card(job):
+    b, name, state, done, size = job
+    off, on = sheet.off_on(b)
+    im = Image.new('RGB', (size, size + 24), BACK)
+    x = S.image(b, on or off, S.RIGHT, size, S.frame_of(b, on or off, t=5.9, done=.35 if done is None else done, **{'piece': None, 'product': None, **state}), tick=7)
+    im.paste(x, (0, 0), x)
+    ImageDraw.Draw(im).text((size // 2, size + 8), name, fill='white', font=font(14), anchor='mm')
+    return im
+
+
+def goods(folder, pool):
+    """The same machines with different things in them."""
+    jobs, z = [], 150
+    for b, things, moments in goods_rows():
+        for n, st in things:
+            jobs += [(b, f'{n} {round(m * 100)} %', st, m, z) for m in moments] if moments else [(b, n, st, None, z)]
+    cards = list(pool.map(goods_card, jobs))
+    lang, rows, i = names(), [], 0
+    for b, things, moments in goods_rows():
+        n = len(things) * (len(moments) if moments else 1)
+        rows.append((title(b, lang), cards[i:i + n])); i += n
+    long, short = [r for r in rows if len(r[1]) == 9], [r for r in rows if len(r[1]) == 3]
+    im = Image.new('RGB', (z * 9 + 20, 44 + (z + 54) * (len(long) + (len(short) + 2) // 3)), BACK)
+    d = ImageDraw.Draw(im)
+    d.text((14, 12), '同一台机器，窗口里的料随实际物品变化（离线渲染）', fill='white', font=font(20))
+    y = 44
+    for group, per in ((long, 1), (short, 3)):
+        for k, (t, cs) in enumerate(group):
+            x0 = 10 + k % per * z * 3
+            d.text((x0 + 4, y + 4), t, fill='white', font=font(16))
+            for c, card in enumerate(cs): im.paste(card, (x0 + c * z, y + 26))
+            if k % per == per - 1 or k == len(group) - 1: y += z + 54
+    im.crop((0, 0, im.width, y)).quantize(220, dither=0).save(os.path.join(folder, 'goods.png'), optimize=True)
+    print('goods.png', len(cards))
 
 
 FRAMES, SECONDS = 24, 2.4
@@ -159,7 +215,7 @@ if __name__ == '__main__':
     if sys.argv[1] == '--old':
         S.grid([pair((b, 200, '', True)) for b in SIX], 1).save(sys.argv[2])
         sys.exit()
-    todo = [w for w in ('sheets', 'works', 'line', 'compare') if w in sys.argv[2:]] or ['sheets', 'works', 'line']
+    todo = [w for w in ('sheets', 'goods', 'works', 'line', 'compare') if w in sys.argv[2:]] or ['sheets', 'goods', 'works', 'line']
     os.makedirs(sys.argv[1], exist_ok=True)
     with ProcessPoolExecutor(4) as workers:
         for w in todo: globals()[w](sys.argv[1], workers)

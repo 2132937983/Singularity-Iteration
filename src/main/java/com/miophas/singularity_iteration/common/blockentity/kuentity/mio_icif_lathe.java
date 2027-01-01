@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
@@ -425,5 +426,12 @@ public class mio_icif_lathe extends StatefulBlockEntity implements MenuProvider,
             MachineProblem weak = MachineProblem.of(Cause.NO_KINETIC).amount(kUBuffer, KU_COST_PER_OPERATION, Unit.KU);
             out.add(source ? weak : weak.about(Explain.about("no_kinetic_beside")));
         }
+    }
+
+    /** 0.1.11.456: what is seen in its window. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.work(itemHandler.getStackInSlot(LATHE_SLOT), ItemStack.EMPTY, 0, 0, true);
     }
 }

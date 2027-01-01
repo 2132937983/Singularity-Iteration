@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
@@ -472,4 +473,11 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
     /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
     @Override
     protected boolean followsSupply() { return true; }
+
+    /** 0.1.11.456: what is seen in its window. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.fluid(inputTank.getFluid());
+    }
 }

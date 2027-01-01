@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import java.util.List;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import net.minecraft.world.level.Level;
@@ -166,5 +167,12 @@ public abstract class SingleInputMachineBlockEntity<R extends Recipe<?>> extends
 
     public ItemStack getOutputItem() {
         return itemHandler.getStackInSlot(outputSlot());
+    }
+
+    /** 0.1.11.456: what is seen in its window. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (isWorking()) currentOperation().ifPresent(next -> showWork(out, getInputItem(), next.consumed(), next.result()));
     }
 }

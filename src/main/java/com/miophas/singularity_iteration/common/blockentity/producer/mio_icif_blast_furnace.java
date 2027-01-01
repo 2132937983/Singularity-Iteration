@@ -313,5 +313,8 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.load(RunProperty.isOn(getBlockState()) ? 1 : 0).heat((double) getHeatStored() / HEAT_CAPACITY);
+        if (currentRecipe == null || progress <= 0) return;   // 0.1.11.456
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        out.work(input, currentRecipe.value().getResult(), (double) progress / Math.max(1, maxProgress), maxProgress / (WORK_PER_TICK * (1 + run.bonus(level.getGameTime()))), input.getCount() < 2 * currentRecipe.value().getIngredientCount());
     }
 }

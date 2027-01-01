@@ -1,4 +1,5 @@
 {
+  "loader": "mio_icif:machine",
   "parent": "block/cube",
   "textures": {
     "particle": "mio_icif:block/producer/block_machine",

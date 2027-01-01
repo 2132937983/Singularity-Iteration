@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.machine.processing.WarmRun;
 import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.common.machine.Explain;
@@ -478,4 +479,14 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         isWorking = s.io("isWorking", isWorking);
     }
 
+    /** 0.1.11.456: what is seen in its window. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        mio_icif_BlastFurnaceRecipe recipe = isWorking ? getMatchingRecipe() : null;
+        if (recipe == null) return;
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        out.work(input, recipe.getResult(), (double) progress / Math.max(1, recipe.getDuration()), recipe.getDuration() / (progressPerTick() * (1 + run.bonus(level.getGameTime()))),
+            input.getCount() < 2 * recipe.getIngredientCount());
+    }
 }

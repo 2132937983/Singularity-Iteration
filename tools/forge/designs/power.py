@@ -30,17 +30,17 @@ def engine(d, us, wide, v0, v1, rate, stroke=2, m='steel', flash=True, z=3):
 d = generator('semifluid_generator', up=1, down=2.4)
 for u in (3, 9): view(d, u, 3, u + 4, 12, 3.4)
 engine(d, (3, 9), 4, 3, 12, .9)
-pills(d, 'west', 'oil'); pills(d, 'east', 'oil')
+pills(d, 'west', real('b08a34')); pills(d, 'east', real('b08a34'))
 louvres(d)
-flue(d, 12, 1.5, 'graphite', 4, puff='soot', rate=3, plain=False)
+flue(d, 8, 1.5, 'graphite', 4, puff='soot', rate=3, plain=False)
 
 d = generator('advanced_semifluid_generator', 'advanced', up=.8, down=2)
 view(d, 2.5, 3, 13.5, 12.5, 3.6)
 d.fix(nbar(2.5, 3, 13.5, 4, .4, 3.6, 'copper', 4, sides=('north', 'down')), *[nbar(u, 4, u + .5, 12.5, .6, 3.6, 'graphite', 4, sides=('north', 'west', 'east')) for u in (6, 9.5)])
 engine(d, (2.6, 6.4, 9.9), 3.5, 4, 12.5, 1.1)
-pills(d, 'west', 'oil'); pills(d, 'east', 'oil')
+pills(d, 'west', real('b08a34')); pills(d, 'east', real('b08a34'))
 louvres(d, y=6)
-flue(d, 12, 1.5, 'graphite', 4, puff='soot', rate=4, plain=False)
+flue(d, 8, 1.5, 'graphite', 4, puff='soot', rate=4, plain=False)
 
 # ------------------------------------------------------------------------------------------------ diesel: three cylinders on one crankshaft
 d = generator('diesel_generator', 'advanced', up=.9, down=2.6)
@@ -48,8 +48,8 @@ view(d, 2.5, 2.5, 13.5, 13, 4)
 engine(d, (2.6, 6.25, 9.9), 3.5, 2.5, 9, 1.2, stroke=1.8, z=3.4)
 d.fix(*[nbar(u, 2.5, u + .5, 9.6, .5, 3.8, 'iron', 3, sides=('north', 'west', 'east')) for u in (5.9, 9.55)], nbar(2.5, 9.4, 13.5, 10.2, .4, 3.8, 'iron', 4, sides=('north', 'up')))
 d.turn('crank', roller(2.7, 13.3, (4.4, 2), .7, 'steel') + [nbar(u, 10.6, u + .8, 12.6, 1.2, 2.8, 'graphite', 4, sides=('north', 'up', 'down', 'west', 'east')) for u in (3.6, 7.3, 11)], (8, 4.4, 2), 'x', 1.2)
-flue(d, 12, 1.5, 'graphite', 4, puff='soot', rate=4, plain=False)
-pills(d, 'west', 'oil', (7,)); pills(d, 'east', 'oil', (7,))
+flue(d, 8, 1.5, 'graphite', 4, puff='soot', rate=4, plain=False)
+pills(d, 'west', real('b08a34'), (7,)); pills(d, 'east', real('b08a34'), (7,))
 
 # ------------------------------------------------------------------------------------------------ stirling: heat in at the front, the engine behind
 flywheel = lambda r, a, x, y: None if r > 1 else ('steel', 6 if x + y < 14 else 4) if r > .78 else ('steel', 2) if r > .68 else ('brass', 5) if r < .22 else ('iron', 4) if abs((a * 4) % 1 - .5) < .14 else None
@@ -113,7 +113,8 @@ for id, hull in (('drop_generator', 'basic'), ('advanced_drop_generator', 'advan
     d = generator(id, hull, up=1.5, down=3.4, warm=4, cool=10)
     view(d, 3, 4, 13, 13.5, 4.5, arch(20, 19, 7.6), bricks(20, 19, 1), ('graphite', 3, 2))
     d.fix(nbar(3, 12.6, 13, 13.5, .3, 4.4, 'graphite', 3, sides=('north', 'up')), *[nbar(u, 6 if hull == 'basic' else 5, u + .5, 13, .4, .9, 'graphite', 5, sides=('north', 'west', 'east')) for u in ((5, 7.75, 10.5) if hull == 'basic' else (4.5, 6.6, 8.9, 11))])
-    d.part('fire', [nbox(3, 6, 13, 13, 3.8, 3.9, blue_fire.cut(20, 14))] + ([nbox(4, 8, 12, 13, 2, 2.1, blue_fire.cut(16, 10, 8))] if hull == 'advanced' else []), show='run', light={'glow': 1})
+    d.part('fire', [nbox(3, 6, 13, 13, 3.8, 3.9, blue_fire.cut(20, 14))] + ([nbox(4, 8, 12, 13, 3.3, 3.4, blue_fire.cut(16, 10, 8))] if hull == 'advanced' else []), show='run', light={'glow': 1})
+    d.part('fuel', [], show='run', still=False, goods=lies(8, 3.4, 2.9, (1.2, 1.2, .5), 'piece', 'melt'))
     throat(d, r=4 if hull == 'basic' else 5)
     d.puff('smoke', (6, 16.2, 6), (10, 16.2, 10), rate=2.5)       # what falls in burns openly: the smoke comes out where it went in
     louvres(d, y=5)
@@ -202,7 +203,8 @@ def heater(id, states=('facing6', 'active'), **body): return contact(machine(id,
 d = heater('solid_heat_generator')
 view(d, 3, 4.5, 13, 13.5, 4.5, arch(20, 18, 7.4), bricks(20, 18, 1), ('graphite', 3, 2), side='south')
 d.fix(*on_side('south', [nbar(3, 12.6, 13, 13.5, .3, 4.4, 'graphite', 3, sides=('north', 'up'))] + [nbar(u, 6, u + .5, 13, .4, .9, 'graphite', 5, sides=('north', 'west', 'east')) for u in (5, 7.75, 10.5)]), side='south')
-d.part('fire', on_side('south', [nbox(3, 6, 13, 13, 3.8, 3.9, fire_back.cut(20, 14)), nbox(4, 8.6, 12, 13, 2, 2.1, fire.cut(16, 9, 8))]), side='south', show='run', light={'glow': 1})
+d.part('fuel', [], side='south', show='run', still=False, goods=lies(8, 3.4, 13.1, (-1.2, 1, -.4), 'piece', 'melt'))
+d.part('fire', on_side('south', [nbox(3, 6, 13, 13, 3.8, 3.9, fire_back.cut(20, 14)), nbox(4, 8.6, 12, 13, 3.3, 3.4, fire.cut(16, 9, 8))]), side='south', show='run', light={'glow': 1})
 louvres(d, 'west'); louvres(d, 'east')
 flue(d, 8, 2.5, plain=False, rate=4)
 
@@ -211,8 +213,8 @@ for s in ('west', 'east', 'south', 'up'): heat_guard(d, s, 5, 5, 11, 11)
 
 d = heater('fluid_heat_generator')
 for u in (3, 9): view(d, u, 3, u + 4, 13, 2.5, capsule(8, 20), side='south')
-d.part('fuel', on_side('south', [nbox(u, 3, u + 4, 13, 1.6, 1.7, pool('oil', 8, 16)) for u in (3, 9)]), side='south', show='run')
-pills(d, 'west', 'oil'); pills(d, 'east', 'oil')
+d.part('fuel', on_side('south', [nbox(u, 3, u + 4, 13, 1.6, 1.7, pool('clear', 8, 16)) for u in (3, 9)]), side='south', show='run', goods=real('b08a34'))
+pills(d, 'west', real('b08a34')); pills(d, 'east', real('b08a34'))
 heat_guard(d, 'up', 5, 5, 11, 11)
 d.puff('soot', (6, 16.2, 6), (10, 16.2, 10), rate=3)
 
@@ -224,8 +226,8 @@ throat(d, hot=True)
 d = heater('heat_source_fluid')
 for i, u in enumerate((2.5, 6.5, 10.5)):
     view(d, u, 2.5, u + 3, 13.5, 2.5, capsule(6, 22), side='south')
-    d.part(f'pipe_{i}', on_side('south', [nbox(u, 2.5, u + 3, 13.5, 1.6, 1.7, pool('lava', 32, 16).anim.cut(6, 16, i * 8, 0))]), side='south', show='run', light={'glow': 1})
-pills(d, 'west', 'lava'); pills(d, 'east', 'lava')
+    d.part(f'pipe_{i}', on_side('south', [nbox(u, 2.5, u + 3, 13.5, 1.6, 1.7, pool('clear', 32, 16).anim.cut(6, 16, i * 8, 0))]), side='south', show='run', goods=real('e8641c'))
+pills(d, 'west', real('e8641c')); pills(d, 'east', real('e8641c'))
 
 # ------------------------------------------------------------------------------------------------ rotation
 def turner(id, states=('facing6',), on='', rate=0, **body): return coupling(machine(id, 'basic', states, on, 'kugenerator/block_', **body), rate)

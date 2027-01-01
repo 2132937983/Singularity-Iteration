@@ -23,6 +23,10 @@ public final class RigBody {
     private double loadGoal = 1, speedGoal = -1, heatGoal = -1, flowGoal = -1, levelGoal = -1;
     private Fault fault = Fault.NONE;
 
+    // what lies in its window, null: nobody has said it
+    private Goods.Look piece, product, fluid;
+    private double done = -1;
+
     // what the body makes of it
     private double clock, speed, load = 1, heat, flow, level = -1, faultSince;
     private double time = Double.NaN;
@@ -75,6 +79,14 @@ public final class RigBody {
         } else {
             stop();
         }
+    }
+
+    /** What lies in its window now; done: how much of the piece (0..1), or -1 when it goes too fast to be followed. */
+    public void tellGoods(Goods.Look piece, Goods.Look product, Goods.Look fluid, double done) {
+        this.piece = piece;
+        this.product = product == null ? piece : product;
+        this.fluid = fluid;
+        this.done = done;
     }
 
     private void stop() {
@@ -188,7 +200,7 @@ public final class RigBody {
     }
 
     public boolean shows(RigDef.Part part, boolean near) {
-        if (part.detail() && !near) return false;
+        if (part.detail() && !near || part.shaped() && (part.goods().of() == Goods.Of.PRODUCT ? product : piece) == null) return false;   // nobody has said what lies there
         return switch (part.show()) {
             case ALWAYS -> true;
             case RUN -> speed > 0.03;
@@ -215,6 +227,13 @@ public final class RigBody {
      */
     public void pose(RigDef.Part part, float[] m) {
         identity(m);
+        if (part.shaped()) {
+            Goods g = part.goods();
+            for (int i = 0; i < 3; i++) {
+                m[i * 5] = g.size()[i] * g.share(i, done);
+                m[i * 4 + 3] = g.at()[i] / 16;
+            }
+        }
         for (RigDef.Move v : part.moves()) {
             float[] at = v.at();
             float px = (at == null ? part.px() : at[0]) / 16, py = (at == null ? part.py() : at[1]) / 16, pz = (at == null ? part.pz() : at[2]) / 16;
@@ -236,11 +255,35 @@ public final class RigBody {
         }
     }
 
+    /** The shape in which the goods of a part are drawn now. */
+    public Goods.Form form(RigDef.Part part) { return (part.goods().turned(done, piece().food()) < 0.5 ? piece() : product()).form(); }
+
+    /** The colours of those goods: three numbers for each of the {@link Goods#TONES}. They are lit by {@link #light}. */
+    public void tones(RigDef.Part part, float[] out) { for (int i = 0; i < Goods.TONES; i++) part.goods().color(piece(), product(), i, done, out, i * 3); }
+
+    private Goods.Look piece() { return piece == null ? Goods.UNKNOWN : piece; }
+    private Goods.Look product() { return product == null ? piece() : product; }
+
     /** The light of a part: {@code out[0..2]} its colour, {@code out[3]} the light it gives itself, 0..1. */
     public void light(RigDef.Part part, float[] out) {
         RigDef.Light l = part.light();
         out[0] = out[1] = out[2] = 1;
         out[3] = 0;
+        Goods g = part.goods();
+        if (g != null) {
+            Goods.Look look = g.of() == Goods.Of.FLUID ? fluid : piece;
+            out[3] = (float) Math.max(0.15 + 0.85 * g.glow(done, piece().food()), look == null ? 0 : look.shine());
+            if (g.shaped()) return;
+            if (look == null) for (int i = 0; i < 3; i++) out[i] = (g.plain() >> 16 - 8 * i & 255) / 255f;
+            else g.color(look, g.of() == Goods.Of.FLUID ? look : product(), g.main(), done, out, 0);
+            if (l != null) out[3] = Math.max(out[3], (float) (l.glow() * value(l.by())));
+            if (part.show() == RigDef.Show.ALWAYS) {   // it stays in sight when the machine rests, so it goes back to the colour it has in the chunk mesh
+                double real = value(RigDef.By.RUN);
+                for (int i = 0; i < 3; i++) out[i] += (float) (((g.plain() >> 16 - 8 * i & 255) / 255.0 - out[i]) * (1 - real));
+                out[3] *= (float) real;
+            }
+            return;
+        }
         if (l == null) return;
         double x = Math.clamp((value(l.by()) - l.from()) / (l.to() - l.from()), 0, 1);
         if (l.by() == RigDef.By.FAULT) {
@@ -252,16 +295,16 @@ public final class RigBody {
             out[3] = 1;
             return;
         }
-        double g = x;
+        double shine = x;
         if (l.beat() != 0) {
             double b = l.curve().at(clock * l.beat());
-            g = x * (l.floor() + (1 - l.floor()) * b);
+            shine = x * (l.floor() + (1 - l.floor()) * b);
         }
         if (l.ramp() != null) {
-            ramp(l.ramp(), g, out);
-            out[3] = (float) (l.glow() * Math.min(1, g * 1.6));
+            ramp(l.ramp(), shine, out);
+            out[3] = (float) (l.glow() * Math.min(1, shine * 1.6));
         } else {
-            out[3] = (float) (l.glow() * g);
+            out[3] = (float) (l.glow() * shine);
         }
     }
 

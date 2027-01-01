@@ -192,7 +192,7 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
             var before=itemHandler.getStackInSlot(AMPLIFIER_SLOT).copy();int add=amplifierCredit(before);
             if(add>0){var next=amplifier.add(EnergyAmount.of(add));
                 itemHandler.scexCommitSlots(new int[]{AMPLIFIER_SLOT},new ItemStack[]{before},
-                    new ItemStack[]{before.copyWithCount(before.getCount()-1)},()->{amplifier=next;dirty();});
+                    new ItemStack[]{before.copyWithCount(before.getCount()-1)},()->{amplifier=next;target=before.copyWithCount(1);dirty();});
             }
         }
         if(work.compareTo(UNIT)>=0&&matter.getFluidAmount()<UUMATTER_CAPACITY){
@@ -317,5 +317,11 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.load(getLastInput() / 512.0);
+        out.level((double) matter.getFluidAmount() / UUMATTER_CAPACITY);   // 0.1.11.456: the jar in its window
+        out.fluid(new FluidStack(mio_icif_fluids.UUMATTER.get(), 1));
+        if (amplifying || !amplifier.isZero()) out.work(target.isEmpty() ? itemHandler.getStackInSlot(AMPLIFIER_SLOT) : target, ItemStack.EMPTY, 0, 0, true);
     }
+
+    /** 0.1.11.456: the scrap that stands between the beams, for the window; not saved: after a load the next one shows again. */
+    private ItemStack target = ItemStack.EMPTY;
 }

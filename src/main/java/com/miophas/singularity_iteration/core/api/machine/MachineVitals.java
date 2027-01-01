@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.core.api.machine;
 
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidStack;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * <p><b>EN:</b> What a machine does right now, in shares of its own nominal values (0.1.11.448). The server asks a machine near a
  * player twice a second and sends only what changed; the sound of the machine follows from it. Say only what the machine really
@@ -15,6 +21,11 @@ public final class MachineVitals {
 
     private MachineStatus status;
     private int load, speed, heat, flow, variant, level;
+    private @Nullable Item piece, product;
+    private @Nullable Fluid fluid;
+    private float done;
+    private int ticks;
+    private boolean last;
 
     public MachineVitals() { clear(); }
 
@@ -26,6 +37,10 @@ public final class MachineVitals {
         load = LOAD_UNKNOWN;
         speed = heat = flow = UNKNOWN;
         variant = level = 0;
+        piece = product = null;
+        fluid = null;
+        done = ticks = 0;
+        last = false;
         return this;
     }
 
@@ -89,6 +104,33 @@ public final class MachineVitals {
         return this;
     }
 
+    /**
+     * <b>EN:</b> What lies in its window while it works (0.1.11.456): the piece, what it becomes, how much of this piece is done (0..1),
+     * how many ticks one piece takes, and whether it is the last one. The client shows the real goods with it and counts on by itself. Not part of {@link #pack}.
+     * <p><b>ZH:</b> 工作时窗口里的东西（0.1.11.456）：正在加工的物品、它会变成什么、这一件完成了多少（0..1）、做一件需要多少刻、是不是最后一件。
+     * 客户端据此显示真实的物料，并自行推算进度。不包含在 {@link #pack} 里。
+     * <p><b>JA:</b> 稼働中に窓の中にあるもの（0.1.11.456）：加工中のアイテム、できあがる物、この一つの進み具合（0..1）、一つに掛かる tick 数、
+     * 最後の一つかどうか。クライアントは実際の品物を表示し、進み具合を自分で数える。{@link #pack} には含まれない。
+     */
+    public MachineVitals work(ItemStack piece, ItemStack product, double done, double ticks, boolean last) {
+        this.piece = piece.isEmpty() ? null : piece.getItem();
+        this.product = product.isEmpty() ? null : product.getItem();
+        this.done = Double.isFinite(done) ? (float) Math.clamp(done, 0, 1) : 0;
+        this.ticks = Double.isFinite(ticks) ? (int) Math.clamp(Math.round(ticks), 0, 1 << 24) : 0;
+        this.last = last;
+        return this;
+    }
+
+    /**
+     * <b>EN:</b> The fluid that is seen behind its glass while it works (0.1.11.456). Not part of {@link #pack}.
+     * <b>ZH:</b> 工作时玻璃后面看得到的流体（0.1.11.456），不包含在 {@link #pack} 里。
+     * <b>JA:</b> 稼働中にガラスの奥に見える液体（0.1.11.456）。{@link #pack} には含まれない。
+     */
+    public MachineVitals fluid(FluidStack fluid) {
+        this.fluid = fluid.isEmpty() ? null : fluid.getFluid();
+        return this;
+    }
+
     private static int step(double share) { return Double.isFinite(share) ? (int) Math.round(Math.clamp(share, 0, 1) * 30) : UNKNOWN; }
 
     /**
@@ -106,6 +148,17 @@ public final class MachineVitals {
     public float flow() { return share(flow); }
     public int variant() { return variant; }
     public float level() { return level == 0 ? -1 : (level - 1) / 30f; }
+
+    /**
+     * <b>EN:</b> Null when nothing was said; the same for the two below. <b>ZH:</b> 没有填写时为 null，下面两个相同。
+     * <b>JA:</b> 書かれていなければ null。以下の二つも同じ。
+     */
+    public @Nullable Item piece() { return piece; }
+    public @Nullable Item product() { return product; }
+    public @Nullable Fluid fluid() { return fluid; }
+    public float done() { return done; }
+    public int ticks() { return ticks; }
+    public boolean last() { return last; }
 
     private static float share(int step) { return step == UNKNOWN ? -1 : step / 30f; }
 

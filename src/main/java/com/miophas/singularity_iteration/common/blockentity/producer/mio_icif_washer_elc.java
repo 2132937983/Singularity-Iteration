@@ -568,5 +568,8 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.flow(isWorking() ? Math.max(0.1, paidShare()) : 0);
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        var results = isWorking() ? getWashingResults(input) : List.<ItemStack>of();   // 0.1.11.456
+        if (!results.isEmpty()) showWork(out, input, 1, results.getFirst());
     }
 }

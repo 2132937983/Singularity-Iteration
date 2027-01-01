@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.machine.processing.WarmRun;
 import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.common.machine.Explain;
@@ -705,4 +706,10 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements B
         return new CompoundTag();
     }
 
+    /** 0.1.11.456: what is seen in its window. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.fluid(biomassTank.getFluid());
+    }
 }

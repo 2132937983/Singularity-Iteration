@@ -754,5 +754,6 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.load((double) getCurrentHeatOutput() / MAX_HEAT_OUTPUT);
+        out.fluid(inputTank.getFluid());   // 0.1.11.456
     }
 }

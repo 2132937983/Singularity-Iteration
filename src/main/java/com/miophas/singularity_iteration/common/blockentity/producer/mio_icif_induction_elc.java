@@ -583,5 +583,9 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.heat((temperature() - AMBIENT) / (MAX_TEMPERATURE - AMBIENT)).load(0.3 + 0.7 * heaterDraw() / HEATER_EU);
+        if (!isWorking()) return;   // 0.1.11.456
+        int lane = canProcessSlot(INPUT_SLOT_1, OUTPUT_SLOT_1) ? INPUT_SLOT_1 : INPUT_SLOT_2;
+        ItemStack input = itemHandler.getStackInSlot(lane);
+        out.work(input, laneResult(lane), (double) progress / PROGRESS_TARGET, PROGRESS_TARGET / Math.max(1, FULL_SPEED_PROGRESS * smeltRate() * overclockSpeed()), input.getCount() < 2);
     }
 }

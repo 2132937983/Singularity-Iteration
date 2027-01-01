@@ -39,10 +39,11 @@ def axis_rot(axis, deg):
 
 
 class Quad:
-    __slots__ = ('p', 'uv', 'tex', 'n', 'shade', 'glow', 'tint', 'alpha', 'ao')
+    __slots__ = ('p', 'uv', 'tex', 'n', 'shade', 'glow', 'tint', 'alpha', 'ao', 'soft')
 
-    def __init__(self, p, uv, tex, n, shade=True, glow=0.0, tint=(1, 1, 1), alpha=1.0, ao=None):
+    def __init__(self, p, uv, tex, n, shade=True, glow=0.0, tint=(1, 1, 1), alpha=1.0, ao=None, soft=0.0):
         self.p, self.uv, self.tex, self.n, self.shade, self.glow, self.tint, self.alpha, self.ao = p, uv, tex, n, shade, glow, tint, alpha, ao
+        self.soft = soft
 
 
 def shade_of(n):
@@ -88,12 +89,12 @@ def turned(quads, x=0, y=0):
         return quads
     R = axis_rot('y', -y) @ axis_rot('x', -x)
     c = np.array([.5, .5, .5])
-    return [Quad((q.p - c) @ R.T + c, q.uv, q.tex, R @ q.n, q.shade, q.glow, q.tint, q.alpha, q.ao) for q in quads]
+    return [Quad((q.p - c) @ R.T + c, q.uv, q.tex, R @ q.n, q.shade, q.glow, q.tint, q.alpha, q.ao, q.soft) for q in quads]
 
 
 def moved(quads, at):
     at = np.array(at, float)
-    return [Quad(q.p + at, q.uv, q.tex, q.n, q.shade, q.glow, q.tint, q.alpha, q.ao) for q in quads]
+    return [Quad(q.p + at, q.uv, q.tex, q.n, q.shade, q.glow, q.tint, q.alpha, q.ao, q.soft) for q in quads]
 
 
 def model_quads(ref, pick=None, frame=None, joint=None):
@@ -117,8 +118,23 @@ def model_quads(ref, pick=None, frame=None, joint=None):
         rig, running = m
         frame = frame or motion.still(rig, running)
         for part, at in zip(rig.get('parts', []), frame['parts']):
-            if at:
-                out += placed(element_quads(part['elements'], tex, pick), at)
+            if at and len(at) > 16:
+                out += shaped(at, pick)
+            elif at:
+                out += placed(element_quads(part.get('elements', []), tex, pick), at)
+    return out
+
+
+def shaped(at, pick=None):
+    """Goods in the shape of their kind: behind the sixteen numbers stand its name and the colours of the five tones."""
+    ref = 'mio_icif:block/works/goods'
+    tex, _, _ = A.model(ref)
+    out = []
+    for part in A.machine(ref)[0]['parts']:
+        name, tone = part['name'].split('_')
+        if name == at[16]:
+            k = 17 + int(tone) * 3
+            out += placed(element_quads(part['elements'], tex, pick), [*at[:12], *at[k:k + 3], at[15]])
     return out
 
 
@@ -131,7 +147,7 @@ def placed(quads, at):
         n = R @ q.n
         k = np.linalg.norm(n)
         if k > 1e-6:
-            out.append(Quad(q.p @ R.T + t, q.uv, q.tex, n / k, q.shade, own, tint, q.alpha, q.ao))
+            out.append(Quad(q.p @ R.T + t, q.uv, q.tex, n / k, q.shade, own, tint, q.alpha, q.ao, q.soft))
     return out
 
 
@@ -157,6 +173,7 @@ def block_quads(block, want=None, pick=None, frame=None):
     out = []
     for m, x, y in A.state_models(block, want):
         out += turned(model_quads(m, pick, frame, joints(want or {}, x, y)), x, y)
+    for q in out: q.soft = .5 if not block.startswith('minecraft') else 0
     return out
 
 
@@ -245,7 +262,7 @@ class View:
         c = q.tex[np.clip((v * th).astype(int), 0, th - 1), np.clip((u * tw).astype(int), 0, tw - 1)].astype(float) / 255
         a = c[..., 3] * q.alpha
         ok &= a > (0.004 if blend else 0.1)
-        k = (shade_of(q.n) if q.shade else 1.0) * self.light
+        k = (1 - (1 - shade_of(q.n)) * (1 - q.soft) if q.shade else 1.0) * self.light
         if q.ao is not None:
             ao = q.ao
             k = k * ((ao[0] * (1 - s) + ao[1] * s) * (1 - t) + (ao[3] * (1 - s) + ao[2] * s) * t)

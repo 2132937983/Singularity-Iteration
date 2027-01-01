@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import net.minecraft.network.chat.Component;
@@ -251,4 +252,10 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
     }
 
+    /** 0.1.11.456: what is seen in its window. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.fluid(fluidTank.getFluid());
+    }
 }

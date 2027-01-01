@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
@@ -332,4 +333,11 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.scanner_elc");}
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new ScannerElcMenu(id,inventory,this);}
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_scanner_elc machine){if(!level.isClientSide())AbstractProcessingMachineBlockEntity.tick(level,pos,state,machine);}
+
+    /** 0.1.11.456: what is seen in its window. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.work(getScannedItem(), ItemStack.EMPTY, 0, 0, true);   // it is only looked at
+    }
 }

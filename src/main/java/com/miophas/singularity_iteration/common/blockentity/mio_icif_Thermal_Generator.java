@@ -167,8 +167,10 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
         else if (banked && stored < cap * REOPEN) banked = false;
         if (!banked && burnLeft <= 0) {
             burnTime = 0;
+            ItemStack lump = itemHandler.getStackInSlot(FUEL_SLOT).copyWithCount(1);
             consumeFuel();
             burnLeft = burnTime;
+            if (burnTime > 0) inFire = lump;
         }
         boolean firing = burnLeft > 0 && !banked;
         if (firing) {
@@ -249,5 +251,9 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
         super.vitals(out);
         if (maxOutput() > 0) out.load(getLastOutput() / maxOutput());
         out.heat(getHeat());
+        out.work(inFire, ItemStack.EMPTY, 1 - burnLeft / Math.max(1, burnDuration), burnDuration, itemHandler.getStackInSlot(FUEL_SLOT).isEmpty());
     }
+
+    /** 0.1.11.456: what burns now, for the window; not saved: after a load the next lump shows again. */
+    private ItemStack inFire = ItemStack.EMPTY;
 }

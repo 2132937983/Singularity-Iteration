@@ -369,6 +369,9 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.variant(getMode().ordinal());
+        var recipe = isWorking() ? findRecipeForMode() : Optional.<RecipeHolder<?>>empty();   // 0.1.11.456
+        var api = MioIcifAPI.instance().getRecipeAPI();
+        recipe.ifPresent(r -> showWork(out, itemHandler.getStackInSlot(inputSlot), api.getRecipeIngredientCount(r), api.getRecipeOutput(r)));
     }
 
     /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */

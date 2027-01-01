@@ -160,14 +160,14 @@ public final class MachineModel {
             BakedQuad[] quads = new BakedQuad[16];
             String name = joint + (d.getAxis() == Direction.Axis.Y ? "_top_" : "_side_");
             for (int i = 0; i < 16; i++)
-                quads[i] = BAKERY.bakeQuad(e.from, e.to, face, sprites.apply(new Material(InventoryMenu.BLOCK_ATLAS, ResourceLocation.parse(name + i))), d, state, e.rotation, e.shade);
+                quads[i] = soft(BAKERY.bakeQuad(e.from, e.to, face, sprites.apply(new Material(InventoryMenu.BLOCK_ATLAS, ResourceLocation.parse(name + i))), d, state, e.rotation, e.shade));
             Direction[] around = ConnectedModel.AROUND[d.ordinal()];
             Matrix4f turn = state.getRotation().getMatrix();
             return new Joint(slot, new Direction[] {Direction.rotate(turn, around[0]), Direction.rotate(turn, around[3]), Direction.rotate(turn, around[1]), Direction.rotate(turn, around[2])}, quads);
         }
 
         private static BakedQuad quad(IGeometryBakingContext context, Function<Material, TextureAtlasSprite> sprites, BlockElement e, Direction d, BlockElementFace face, ModelState state) {
-            return BAKERY.bakeQuad(e.from, e.to, face, sprites.apply(context.getMaterial(face.texture())), d, state, e.rotation, e.shade);
+            return soft(BAKERY.bakeQuad(e.from, e.to, face, sprites.apply(context.getMaterial(face.texture())), d, state, e.rotation, e.shade));
         }
 
         private static boolean atEdge(BlockElement e, Direction d) {
@@ -243,6 +243,26 @@ public final class MachineModel {
         }
     }
 
+    /**
+     * In the world a face has the shade of {@link RigMesh#shade} in the colour of its corners instead of the one that the game gives to the
+     * sides of a block, as the moving parts have.
+     */
+    private static BakedQuad soft(BakedQuad quad) {
+        if (!quad.isShade()) return quad;
+        Direction d = quad.getDirection();
+        int shade = Math.round(RigMesh.shade(d.getStepX(), d.getStepY(), d.getStepZ()) * 255);
+        return colored(quad, 0xFF000000 | shade << 16 | shade << 8 | shade, false);
+    }
+
+    /** The same face for a hand or a slot, where the light comes from elsewhere. */
+    private static BakedQuad plain(BakedQuad quad) { return colored(quad, -1, true); }
+
+    private static BakedQuad colored(BakedQuad quad, int color, boolean shade) {
+        int[] v = quad.getVertices().clone();
+        for (int k = 0; k < 4; k++) v[k * (v.length / 4) + 3] = color;
+        return new BakedQuad(v, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), shade, quad.hasAmbientOcclusion());
+    }
+
     /** A face of the shared casing: where the blocks at its top, right, bottom and left lie, and its picture for each set of open edges. */
     private record Joint(int slot, Direction[] around, BakedQuad[] quads) {}
 
@@ -262,9 +282,11 @@ public final class MachineModel {
         /** The turn of the block, 3 x 4 rows, and the side each part looks out of (null: it stands free). */
         final float[] orient;
         final Direction[] sides;
-        /** It has parts that show what it holds, or what is wrong, while it stands. */
-        final boolean gauge, lamp;
-        private final List<BakedQuad>[] outside, bare, inside, all;
+        /** It has parts that show what it holds, or what is wrong, while it stands; or what it works on. */
+        final boolean gauge, lamp, goods;
+        private final List<BakedQuad>[] outside, bare, inside;
+        /** The machine in a hand or a slot: made when it is first asked for. */
+        private volatile List<BakedQuad>[] item;
         private final ItemTransforms transforms;
         private final ItemOverrides overrides;
         private final TextureAtlasSprite particle;
@@ -279,16 +301,15 @@ public final class MachineModel {
             this.sides = sides;
             gauge = rig.shows(RigDef.Show.LEVEL);
             lamp = rig.shows(RigDef.Show.FAULT);
+            goods = rig.parts().stream().anyMatch(part -> part.goods() != null);
             this.joints = joints;
             this.outside = lists();
             this.bare = lists();
             this.inside = lists();
-            this.all = lists();
             for (int i = 0; i < 7; i++) {
                 this.outside[i] = List.copyOf(outside[i]);
                 bare[i] = List.copyOf(inside[i]);
                 this.inside[i] = join(inside[i], still[i]);
-                all[i] = join(outside[i], this.inside[i]);
             }
             this.overrides = overrides;
             this.particle = particle;
@@ -312,9 +333,23 @@ public final class MachineModel {
         @Override
         public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random, ModelData data, @Nullable RenderType layer) {
             int i = slot(side);
-            if (layer == null) return joints.isEmpty() ? all[i] : join(jointed(i, state), all[i]);
+            if (state == null) return item()[i];
+            if (layer == null) return join(join(jointed(i, state), outside[i]), inside[i]);
             if (layer == BODY) return joints.isEmpty() ? outside[i] : join(jointed(i, state), outside[i]);
             return layer != INSIDE ? List.of() : data.has(MOVED) ? bare[i] : inside[i];
+        }
+
+        private List<BakedQuad>[] item() {
+            List<BakedQuad>[] made = item;
+            if (made == null) {
+                made = lists();
+                for (int i = 0; i < 7; i++) {
+                    for (BakedQuad quad : join(join(jointed(i, null), outside[i]), bare[i])) made[i].add(plain(quad));
+                    made[i] = join(made[i], inside[i].subList(bare[i].size(), inside[i].size()));
+                }
+                item = made;
+            }
+            return made;
         }
 
         private List<BakedQuad> jointed(int slot, @Nullable BlockState state) {

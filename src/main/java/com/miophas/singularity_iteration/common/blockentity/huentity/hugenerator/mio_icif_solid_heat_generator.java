@@ -144,6 +144,7 @@ public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity imple
                     scexAshPending = true;
                     if (itemHandler.scexCommitSlots(new int[]{FUEL_SLOT}, new ItemStack[]{before}, new ItemStack[]{after})) {
                         maxBurnTime = duration;
+                        inFire = before.copyWithCount(1);
                     } else { scexHeatCredit = 0; scexAshPending = false; }
                 }
             }
@@ -428,5 +429,9 @@ public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity imple
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.load((double) getHeatOutput() / HEAT_GENERATION_RATE);
+        out.work(inFire, ItemStack.EMPTY, 1 - (double) burnTime / Math.max(1, maxBurnTime), maxBurnTime, itemHandler.getStackInSlot(FUEL_SLOT).isEmpty());
     }
+
+    /** 0.1.11.456: what burns now, for the window; not saved: after a load the next lump shows again. */
+    private ItemStack inFire = ItemStack.EMPTY;
 }

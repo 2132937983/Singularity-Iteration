@@ -404,6 +404,8 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.variant(getMode().ordinal());
+        ItemRecipe recipe = isWorking() ? currentRecipe() : null;
+        if (recipe != null) showWork(out, itemHandler.getStackInSlot(INPUT_SLOT), recipe.getIngredientCount(), recipe.getResult());   // 0.1.11.456
     }
 
     /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */

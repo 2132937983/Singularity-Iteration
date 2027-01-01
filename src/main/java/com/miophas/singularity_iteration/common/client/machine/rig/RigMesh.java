@@ -13,9 +13,12 @@ public record RigMesh(float[] place, float[] texture, float[] normal) {
         void add(float x, float y, float z, float u, float v, int color, float nx, float ny, float nz);
     }
 
-    /** The light of the game from above and the sides, for any direction. */
+    /** The game darkens the sides of a block to 0.8 and 0.6. On a machine it is half of that: on white silver the whole reads as grey. */
+    private static final float SOFT = 0.5f;
+
+    /** The light from above and the sides, for any direction: 1 above, 0.9 north and south, 0.8 west and east, 0.75 below. */
     public static float shade(float x, float y, float z) {
-        return Math.min(1, x * x * 0.6f + y * y * ((3 + y) / 4) + z * z * 0.8f);
+        return 1 - SOFT * (1 - Math.min(1, x * x * 0.6f + y * y * ((3 + y) / 4) + z * z * 0.8f));
     }
 
     /** {@code m = a * m} for matrices of 3 x 4 rows. */

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import net.minecraft.network.chat.Component;
 import com.miophas.singularity_iteration.common.machine.Explain;
@@ -355,4 +356,13 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
     /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
     @Override
     protected boolean followsSupply() { return true; }
+
+    /** 0.1.11.456: what is seen in its window. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        BlockCutterRecipe recipe = isWorking() ? getCurrentRecipe() : null;
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        if (recipe != null) showWork(out, input, 1, recipe.resultFor(level, input));
+    }
 }

@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.client.machine.rig.RigDef;
 import com.miophas.singularity_iteration.common.client.machine.rig.RigMesh;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.machine.MachineGoodsPacket.Goods;
 import com.miophas.singularity_iteration.common.machine.RunProperty;
 import com.miophas.singularity_iteration.common.machine.storage.StorageBoxBlock;
 import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
@@ -142,6 +143,10 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
         actor.body.tell(now.status() == MachineStatus.RUNNING,
             now.status() == MachineStatus.NO_POWER ? RigBody.Fault.NO_POWER : now.status() == MachineStatus.BLOCKED ? RigBody.Fault.BLOCKED : RigBody.Fault.NONE,
             now.load(), now.speed(), now.heat(), now.flow(), now.level());
+        if (!actor.model.goods || now.status() != MachineStatus.RUNNING) return;   // what it had in hand stays there while it runs down
+        Goods goods = ClientVitals.goods(actor.at.asLong());
+        if (goods != null) actor.body.tellGoods(GoodsLooks.of(goods.piece()), GoodsLooks.of(goods.product()), GoodsLooks.of(goods.fluid()),
+            goods.followed() ? goods.done(machine.getLevel().getGameTime()) : -1);
     }
 
     /** The machine at this place when it is on the stage, or comes on it now. */
@@ -280,7 +285,7 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
 
     // ------------------------------------------------------------------ the picture
 
-    private static final float[] PLACE = new float[12], LIGHT = new float[4];
+    private static final float[] PLACE = new float[12], LIGHT = new float[4], TONES = new float[3 * com.miophas.singularity_iteration.common.client.machine.rig.Goods.TONES];
 
     /** Writes the corners into the buffer of the blocks. */
     private static final class Pen implements RigMesh.Corner {
@@ -326,7 +331,17 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
                 sideLight = litSide == null ? around(actor, machine.getLevel()) : LevelRenderer.getLightColor(machine.getLevel(), actor.state, actor.at.relative(litSide));
             }
             PEN.light = MachineModel.glow(sideLight, LIGHT[3]);
-            model.meshes[i].write(PLACE, LIGHT, PEN);
+            if (!part.shaped()) {
+                model.meshes[i].write(PLACE, LIGHT, PEN);
+                continue;
+            }
+            RigMesh[] shape = GoodsLooks.shape(body.form(part));
+            body.tones(part, TONES);
+            for (int t = 0; t < shape.length; t++) {
+                if (shape[t] == null) continue;
+                System.arraycopy(TONES, t * 3, LIGHT, 0, 3);
+                shape[t].write(PLACE, LIGHT, PEN);
+            }
         }
         PEN.to = null;
     }

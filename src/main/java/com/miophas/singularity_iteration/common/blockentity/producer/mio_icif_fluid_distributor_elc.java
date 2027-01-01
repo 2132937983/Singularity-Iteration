@@ -289,5 +289,6 @@ public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlo
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.running(level != null && level.getGameTime() - movedAt <= 20);
+        out.fluid(fluidTank.getFluid());
     }
 }

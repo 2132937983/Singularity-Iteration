@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -255,4 +256,13 @@ public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
     /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
     @Override
     protected boolean followsSupply() { return true; }
+
+    /** 0.1.11.456: what is seen in its window. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (!isWorking()) return;
+        IRecipeAPI api = MioIcifAPI.instance().getRecipeAPI();
+        findRecipe().ifPresent(r -> showWork(out, getInputItem(), api.getRecipeIngredientCount(r), api.getRecipeOutput(r)));
+    }
 }

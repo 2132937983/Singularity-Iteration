@@ -5,6 +5,7 @@ import sys
 import numpy as np
 
 import build
+import goods
 import motion
 
 #: how far (pixels) a part may stand before its own face: taps, needles, plates. Nothing else may pass a face of the block.
@@ -50,12 +51,12 @@ def main():
         if rig:
             whole = max(rig.get('period', 1), 1)
             start = 3 * max(rig['spin']['up'], 1)
-            state = {'run': True, 'load': 1, 'level': 1, 'heat': 1, 'flow': 1, 'speed': 1}
+            state = {'run': True, 'load': 1, 'level': 1, 'heat': 1, 'flow': 1, 'speed': 1, 'piece': {'form': 'lump', 'pixels': [0xFFFFFF]}}
             for frame in motion.play(rig, [(0, {'run': False}), (.01, state)], [start + whole * i / SAMPLES for i in range(SAMPLES)]):
                 for part, at in zip(d.parts, frame['parts']):
                     if at is None: continue
                     m = np.array(at[:12], float).reshape(3, 4)
-                    for b in part.boxes:
+                    for b in goods.whole() if part.goods and 'at' in part.goods else part.boxes:     # whatever shape the goods have
                         p = corners(b) / 16
                         for s, v in beyond((p @ m[:, :3].T + m[:, 3]) * 16, part.side):
                             found[(part.name, s)] = max(v, found.get((part.name, s), 0))

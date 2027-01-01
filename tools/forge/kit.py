@@ -14,10 +14,11 @@ MAT['fire'] = ramp('2A0905 5E1206 A02307 D2430D EE6E19 F9992F FFC655 FFE696 FFF8
 MAT['heat'] = ramp('2B1211 431513 641712 8E1D12 BC2D15 DF4D1C F47C2E FDB25A FFE0A0')      # a resistor and what stands beside it
 MAT['water'] = ramp('0C2036 12325A 1B4A82 2766A8 3C86C8 5CA4DD 86C1EC B4DBF6 E4F4FD')
 MAT['lava'] = MAT['fire']
+MAT['uu'] = ramp('220820 3C0F3A 5A1A55 7A2872 9A3A90 B857AC D284C6 E8B4DF FAE6F6')     # UU matter
 MAT['oil'] = ramp('140E05 251A08 3B2A0D 564014 73581D 92742C B09345 CDB46C EADAA6')
 MAT['uranium'] = ramp('0E1A06 1A300A 2B4C10 406B17 5A8D20 7BAE33 9FCB55 C6E48B EBF7CB')
 MAT['cyan'] = ramp('06262B 0B3F47 125E69 1A8390 25A9B6 43CBD4 7BE2E6 B2F1F1 E6FDFC')
-MAT['violet'] = ramp('170C26 28143F 3F205F 5B3085 7A47AB 9A68CB B990E2 D7BCF2 F3E8FD')
+MAT['violet'] = ramp('12061F 200C36 33134F 4A1D6E 662C92 8340B2 A05CCB C08AE2 EBD8FA')
 MAT['green'] = ramp('08201A 0E382D 175744 217A5E 2F9C78 4DBB95 7DD4B5 B2E8D4 E6F9F1')
 MAT['yellow'] = ramp('2A2204 4C3F08 77640F A38A18 CDAE22 E9CB38 F6DF66 FCEE9E FFFBDD')
 MAT['blue'] = ramp('0A1026 121C42 1D2E66 2A448E 3B5FB4 5A80D0 86A6E4 B6CCF3 E8F0FC')
@@ -25,7 +26,7 @@ TILT = (.12, .5, .42, .0)
 
 
 # ------------------------------------------------------------------------------------------------ hulls
-def frame(m='iron', k=3):
+def frame(m='iron', k=5):
     s = Sheet(32, 32, (m, k))
     return s.bevel(0, 0, 32, 32, m, k)
 
@@ -124,7 +125,7 @@ def collar(s, X, Y, w, h, inside, m='iron', b=4, wide=2):
             i, j = sum(n[1] for n in near), sum(n[2] for n in near)
             lit = i + j > 0     # the opening lies to the lower right: this side of the collar looks at the light
             outer = q > (wide - 1) ** 2 + 1 if wide > 1 else True
-            s.put(X + x, Y + y, (m, b + (2 if lit else -2) if outer else b + (0 if lit else 1)))
+            s.put(X + x, Y + y, (m, b - 1 if outer else b + (0 if lit else 2)))
     return s
 
 
@@ -390,9 +391,12 @@ def liquid(m, w=16, h=16, n=16, seed=1, bubbles=6, slow=1):
 
 # ------------------------------------------------------------------------------------------------ devices
 class Part:
-    def __init__(self, name, boxes, pivot=(8, 8, 8), moves=(), light=None, show=None, detail=False, still=True, side='north'):
+    """goods: it takes the look of what the machine works on (rig/Goods.java). {'of': work | piece | product | fluid, 'way': hot | cold | melt | grow}
+    colours its white boxes; with 'at' and 'size' it has no boxes and shows one of the shapes of goods.py."""
+
+    def __init__(self, name, boxes, pivot=(8, 8, 8), moves=(), light=None, show=None, detail=False, still=True, side='north', goods=None):
         self.name, self.boxes, self.pivot, self.moves = name, boxes, pivot, list(moves)
-        self.light, self.show, self.detail, self.still, self.side = light, show, detail, still, side
+        self.light, self.show, self.detail, self.still, self.side, self.goods = light, show, detail, still, side, goods
 
 
 class Device:

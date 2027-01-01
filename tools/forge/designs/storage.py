@@ -2,18 +2,43 @@
 up from below as it fills. The outlet is a brass knob in a black ring, every other side has a plain socket."""
 from stock import *
 
-JOINTS['mfsu'] = bank_of('alloy')
+JOINTS['eesu'] = bank_of('alloy')
+
+
+def belt(s, x0, y0, x1, y1, k=4):
+    return s.rect(x0, y0, x1, y1, ('red', k)).rect(x0, y0, x1, y0 + 1, ('red', k + 1)).rect(x0, y1 - 1, x1, y1, ('red', k - 1))
+
+
+def crystal_case(top, edges):
+    """The case of the energy crystals. One red belt runs round the four sides and over the corners, a cross on the lid and the floor meets
+    it; both run on into the next block of the bank."""
+    s = bank_of('alloy')(top, edges)
+    if top:
+        belt(s, 0, 14, 32, 18).rect(14, 0, 18, 32, ('red', 4)).rect(14, 0, 15, 14, ('red', 5)).rect(17, 18, 18, 32, ('red', 3)).rect(14, 18, 15, 32, ('red', 5)).rect(17, 0, 18, 14, ('red', 3))
+        belt(s, 7, 7, 25, 25).rect(7, 7, 8, 25, ('red', 5)).rect(24, 8, 25, 25, ('red', 3)).plate(10, 10, 22, 22, 'alloy', 6, .3)
+        for x, y in ((3, 3), (27, 3), (3, 27), (27, 27)): s.rivet(x, y, 'alloy', 6)
+    else:
+        belt(s, 14, 0, 18, 3); belt(s, 14, 29, 18, 32)
+        belt(s, 0, 13, 32, 19)
+        shape(s, lambda x, y: abs(x - 15.5) * 1.3 + abs(y - 15.5) * .8 < 10.9 and 3 <= y < 29, 'alloy', 6, .2)
+        belt(s, 0, 14, 9, 18); belt(s, 23, 14, 32, 18)
+    return s
+
+
+JOINTS['mfsu'] = crystal_case
 JOINTS['iron'] = bank_of('iron')
 JOINTS['bronze'] = bank_of('bronze')
 JOINTS['oak'] = bank_of('oak', 4, planks)
 
 
 def cell(w, h, m, k=3):
+    if h == 2: return Sheet(w, h, (m, k)).rect(0, 1, w, 2, (m, k - 1))      # a bar: too thin for more than its light and its shadow
     """A cell that is empty: dark glass over the colour of what is in it."""
     return Sheet(w, h, (m, k)).rect(0, 0, w, 1, (m, k + 1)).rect(0, h - 1, w, h, (m, k - 2)).rect(1, 1, max(2, w // 2), 2, (m, k + 2)).rect(w - 2, 2, w, h - 2, (m, k - 1))
 
 
 def lit(w, h, m, k=5):
+    if h == 2: return Sheet(w, h, (m, k)).rect(0, 1, w, 2, (m, k - 1)).rect(1, 0, 3, 1, (m, k + 2))
     return Sheet(w, h, (m, k)).rect(0, 0, w, 1, (m, k + 2)).rect(0, h - 1, w, h, (m, k - 2)).rect(1, 1, max(2, w // 2), 2, (m, k + 3))
 
 
@@ -36,7 +61,8 @@ def box(id, joint, m, cells, medium, glow, seat_m=None, pad=False, k=(3, 5), ext
             f.paste(cell(int(w * 2), int(h * 2), medium, k[0]), int(x * 2), int(y * 2))
             if deep: d.recess(side, x, y, x + w, y + h, deep)
             level[step] += on_side(side, [nbox(x, y, x + w, y + h, deep - .08, deep, lit(int(w * 2), int(h * 2), medium, k[1]))])
-        seat(d, side, 5.2 if side == 'north' else 3.6, seat_m or m, side == 'north')
+        if joint == 'mfsu': port_of(d, side, side == 'north')
+        else: seat(d, side, 5.2 if side == 'north' else 3.6, seat_m or m, side == 'north')
     if not pad:     # the same faces flat, for the box's window: a side when empty, a side when full, the outlet
         flat = Sheet(96, 32)
         for i, side in enumerate(('south', 'south', 'north')):
@@ -51,10 +77,20 @@ def box(id, joint, m, cells, medium, glow, seat_m=None, pad=False, k=(3, 5), ext
         d.draw(side).a[:] = skin(True, 0).a
         if side == 'up' and pad:
             charger(d, medium, seat_m or m)
+        elif joint == 'mfsu':
+            port_of(d, side)
         else:
             lid_of(d, side, m, medium, joint)
             seat(d, side, 3.6, seat_m or m)
     return d
+
+
+def port_of(d, side, out=False):
+    """The crystals' terminals: the outlet is the only side with a black ring and a yellow knob."""
+    if out: return seat(d, side, 5.4, 'alloy', True, 'yellow')
+    f = d.draw(side)
+    ring(f, 16, 16, 0, 3.4, 'alloy', 3); ring(f, 16, 16, 0, 2.2, 'red', 4)
+    d.inset(side, 6, 6, 10, 10)
 
 
 def lid_of(d, side, m, medium, joint):
@@ -89,13 +125,14 @@ def bands(f):
 
 
 PAIR = [(x, y, 3, 3, i) for i, y in enumerate((11, 6.5, 2)) for x in (1.5, 11.5)]
+BARS = [(x, y, 4.5, 1, i) for i, y in enumerate((14, 12, 10, 5, 3, 1)) for x in (1.5, 10)]
 BOX = {
     'bat_box': ('oak', 'oak', [(2, 5, 2, 6.5, 0), (12, 5, 2, 6.5, 0)], 'red', ['3a1012', 'a02a28', 'ffffff'], 'graphite', (2, 5), bands),
     'cesu': ('bronze', 'bronze', [(x, y, 2, 3, i) for i, (y, xs) in enumerate(((11, (2, 5, 9, 12)), (2, (2, 5, 9, 12)))) for x in xs], 'yellow', ['4a3208', 'b07818', 'ffffff'], None, (3, 5), None),
     'mfe': ('iron', 'iron', [(2, 11, 12, 2, 0), (2, 3, 12, 2, 1)], 'fire', ['4a1408', 'c05018', 'ffffff'], None, (3, 5), None),
-    'mfsu': ('mfsu', 'alloy', PAIR, 'red', ['4a0c10', '8c1a1c', 'ffffff'], None, (3, 5), None),
+    'mfsu': ('mfsu', 'alloy', BARS, 'red', ['6a1014', 'a02024', 'ffffff'], None, (2, 5), None),
     'lesu': ('iron', 'iron', [(x, y, 1.5, 5, i) for i, y in enumerate((8.5, 2.5)) for x in (1.5, 3.5, 11, 13)], 'green', ['0c2c24', '1e6a52', 'ffffff'], None, (3, 5), None),
-    'eesu': ('mfsu', 'alloy', PAIR[:2] + [(1.5, 2, 3, 3, 3), (11.5, 2, 3, 3, 3), (1.5, 6.5, 3, 3, 1), (11.5, 6.5, 3, 3, 2)], 'violet', ['220f3a', '6a3c9c', 'ffffff'], None, (3, 5), None),
+    'eesu': ('eesu', 'alloy', PAIR[:2] + [(1.5, 2, 3, 3, 3), (11.5, 2, 3, 3, 3), (1.5, 6.5, 3, 3, 1), (11.5, 6.5, 3, 3, 2)], 'violet', ['220f3a', '6a3c9c', 'ffffff'], None, (3, 5), None),
 }
 for id, (joint, m, cells, medium, glow, seat_m, k, extra) in BOX.items():
     for pad in (False, True):

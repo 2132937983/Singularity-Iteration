@@ -26,6 +26,9 @@ public final class WarmRun {
         return work + more;
     }
 
+    /** How much running on adds now: 0 for a cold machine. */
+    public double bonus(long now) { return momentum.bonus(now); }
+
     /** One operation is done. */
     public void finished() { meter.operations(1); }
 

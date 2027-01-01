@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.machine;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.machine.MachineGoodsPacket.Goods;
 import com.miophas.singularity_iteration.common.blockentity.pipe.mio_icif_pipe_default;
 import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
@@ -12,7 +13,10 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEn
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -36,6 +40,8 @@ public final class MachineVitalsTracker {
     private static final class Told {
         ResourceKey<Level> level;
         Long2IntOpenHashMap sent = new Long2IntOpenHashMap();
+        /** 0.1.11.456: and what it has in its window. */
+        Long2ObjectOpenHashMap<Goods> goods = new Long2ObjectOpenHashMap<>();
     }
     private static final EntityState<Told> TOLD = EntityState.kept();
     private static final MachineVitals SCRATCH = new MachineVitals();
@@ -69,10 +75,13 @@ public final class MachineVitalsTracker {
         if (told.level != level.dimension()) {
             told.level = level.dimension();
             told.sent.clear();
+            told.goods.clear();
         }
         LongArrayList positions = new LongArrayList();
         IntArrayList vitals = new IntArrayList();
         Long2IntOpenHashMap now = new Long2IntOpenHashMap(told.sent.size());
+        Long2ObjectOpenHashMap<Goods> goods = new Long2ObjectOpenHashMap<>(told.goods.size());
+        List<Goods> news = new ArrayList<>();
         int cx = player.chunkPosition().x, cz = player.chunkPosition().z;
         for (int x = cx - CHUNKS; x <= cx + CHUNKS; x++)
             for (int z = cz - CHUNKS; z <= cz + CHUNKS; z++) {
@@ -91,6 +100,12 @@ public final class MachineVitalsTracker {
                     // Nothing to tell about a machine that has not run while the player was here, and that shows nothing it holds.
                     if (!known && read.status() == MachineStatus.OFF && read.level() < 0) continue;
                     now.put(at, packed);
+                    if (read.status() == MachineStatus.RUNNING) {   // one that stands is forgotten, here and by the client
+                        Goods before = told.goods.get(at), seen = Goods.of(machine.getBlockPos(), read, level.getGameTime());
+                        boolean same = seen == null || seen.follows(before);   // between two pieces it may say nothing for a moment
+                        if (!same) news.add(seen = seen.measured(before));
+                        if (!same || before != null) goods.put(at, same ? before : seen);
+                    }
                     if (known && told.sent.get(at) == packed) continue;
                     positions.add(at);
                     vitals.add(packed);
@@ -104,9 +119,12 @@ public final class MachineVitalsTracker {
                 vitals.add(off);
             }
         told.sent = now;
+        told.goods = goods;
         for (int from = 0; from < positions.size(); from += MachineVitalsPacket.MAX_ENTRIES) {
             int to = Math.min(positions.size(), from + MachineVitalsPacket.MAX_ENTRIES);
             PacketDistributor.sendToPlayer(player, new MachineVitalsPacket(positions.subList(from, to).toLongArray(), vitals.subList(from, to).toIntArray()));
         }
+        for (int from = 0; from < news.size(); from += MachineGoodsPacket.MAX_ENTRIES)
+            PacketDistributor.sendToPlayer(player, new MachineGoodsPacket(List.copyOf(news.subList(from, Math.min(news.size(), from + MachineGoodsPacket.MAX_ENTRIES)))));
     }
 }

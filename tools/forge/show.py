@@ -13,8 +13,27 @@ import sheet
 FRONT, LEFT, RIGHT, TOP = (0, 0), (32, 28), (-32, 28), (0, 90)
 
 
+#: what lies in a machine on a picture that does not ask for something else
+SAMPLES = {
+    '': ('item/raw_iron', 'lump', 'item/iron_ingot', 'bar'), 'extractor': ('block/oak_log', 'log', 'item/slime_ball', 'lump'), 'recycler': ('block/cobblestone', 'cube', None, None),
+    'canner': ('item/cooked_beef', 'slab', None, None), 'metal_former': ('item/copper_ingot', 'bar', 'item/copper_ingot', 'sheet'), 'compressor_advanced': ('item/coal', 'lump', 'item/diamond', 'lump'),
+    'compressor_elc': ('item/snowball', 'lump', 'block/ice', 'cube'), 'cutter': ('block/copper_block', 'cube', 'item/copper_ingot', 'sheet'), 'blast_furnace': ('item/iron_ingot', 'bar', None, None),
+    'replicator': ('item/diamond', 'lump', None, None), 'scanner': ('item/diamond', 'lump', None, None), 'thermal_generator': ('item/coal', 'lump', None, None), 'solid_heat': ('item/coal', 'lump', None, None),
+    'drop_generator': ('item/book', 'lump', None, None), 'lathe': ('item/iron_ingot', 'bar', None, None), 'matter': None}
+
+
+def sample(block):
+    """The goods of a machine on a picture: half done."""
+    s = SAMPLES[max((k for k in SAMPLES if k in block), key=len)]
+    if s is None:
+        return {}
+    a, f, b, g = s
+    return {'done': .5, 'piece': A.look('minecraft:' + a, f), 'product': A.look('minecraft:' + (b or a), g or f)}
+
+
 def frame_of(block, want, t=3.2, load=1.0, id=5, **state):
     """The parts of a block that has worked for t seconds."""
+    state = {**sample(block), **state}
     m = A.machine(A.state_models(block, want)[0][0])
     if not m:
         return None

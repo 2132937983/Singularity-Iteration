@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import goods  # noqa: E402
 import kit  # noqa: E402
 from kit import FACES, SIDES, Anim, Cut, Device  # noqa: E402
 
@@ -226,14 +227,15 @@ def make_rig(dev, sheet, anims):
         j = {'name': p.name, 'pivot': [num(v) for v in p.pivot]}
         if p.side != 'north':
             j['side'] = p.side
-        for k in ('moves', 'light', 'show'):
+        for k in ('moves', 'light', 'show', 'goods'):
             if getattr(p, k):
                 j[k] = getattr(p, k)
         if p.detail:
             j['detail'] = True
         if not p.still:
             j['still'] = False
-        j['elements'] = part_elements(p.boxes, sheet, anims)
+        if p.boxes:
+            j['elements'] = part_elements(p.boxes, sheet, anims)
         rig['parts'].append(j)
     if dev.air:
         rig['air'] = dev.air
@@ -306,6 +308,10 @@ def files():
             for f in b.tex.values():
                 if not isinstance(f, (Anim, Cut)):
                     sheet.add(f)
+    shapes = goods.parts()
+    for boxes in shapes.values():
+        for b in boxes:
+            for f in b.tex.values(): sheet.add(f)
     if sheet.items:
         out['textures/' + SHEET + '.png'] = png(sheet.pack())
     for dev in devices.values():
@@ -323,13 +329,15 @@ def files():
             t['parts'] = NS + SHEET
         for a in sorted(anims):
             t[a] = NS + 'block/works/' + a
-        out[f'models/block/{dev.id}.json'] = dumps({'parent': 'minecraft:block/block', **({'loader': NS + 'machine'} if rig or dev.joint else {}), **({'joint': NS + 'block/works/' + dev.joint} if dev.joint else {}), 'textures': t, 'elements': els, **({'rig': rig} if rig else {})})
+        out[f'models/block/{dev.id}.json'] = dumps({'parent': 'minecraft:block/block', 'loader': NS + 'machine', **({'joint': NS + 'block/works/' + dev.joint} if dev.joint else {}), 'textures': t, 'elements': els, **({'rig': rig} if rig else {})})
         if dev.on_suffix:   # the running machine: the same shape, other pictures
             lit = {f: NS + tex.add(p, short + '_' + f + '_on') for f, p in dev.on.items()}
             out[f'models/block/{dev.id}{dev.on_suffix}.json'] = dumps({'parent': NS + 'block/' + dev.id, 'textures': {**{f: r for f, r in lit.items() if r != t[f]}, **({'running': '#particle'} if rig else {})}})
         # the data generation writes the block states of the registry's machine blocks: those are not written twice (audit.py compares them)
         if dev.states is not None and not os.path.exists(os.path.join(ROOT, 'src/generated/resources/assets/mio_icif/blockstates', dev.id + '.json')):
             out[f'blockstates/{dev.id}.json'] = dumps({'variants': variants(dev)})
+    out['models/block/works/goods.json'] = dumps({'loader': NS + 'machine', 'textures': {'parts': NS + SHEET, 'particle': NS + SHEET}, 'elements': [], 'rig': {
+        'parts': [{'name': n, 'still': False, 'elements': part_elements(boxes, sheet, set())} for n, boxes in shapes.items()]}})
     for a in Anim.all.values():
         out[f'textures/block/works/{a.name}.png'] = png(np.concatenate([f.a for f in a.frames]))
         out[f'textures/block/works/{a.name}.png.mcmeta'] = dumps({'animation': {'frametime': a.ticks, **({'height': a.h, 'width': a.w} if a.h != a.w else {}),

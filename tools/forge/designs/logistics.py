@@ -37,13 +37,13 @@ for id, hull in (('fluid_distributor_elc', 'basic'), ('weighted_fluid_distributo
             f = d.draw(s)
             for i in range(8):
                 f.rect(9 + i * 2 - 1, 28, 9 + i * 2, 29, ('graphite', 2))
-    d.part('water', [nbox(4, 4, 12, 12, 2.6, 2.7, pool('water', 16, 16))], show='run')
+    d.part('water', [nbox(4, 4, 12, 12, 2.6, 2.7, pool('clear', 16, 16))], show='run', goods=real('4a92e6'))
     valve(d, r=3)
 
 d = machine('fluid_regulator_elc', up=.6, down=1)
 dial(d, 4.5, 2, 7, 'flow', zones=((1, ('blue', 3)),))
 view(d, 2.5, 10.5, 13.5, 13.5, 2, oct_(22, 6, 2))
-d.part('flow', [nbox(2.5, 10.5, 13.5, 13.5, 1.2, 1.3, pool('water', 22, 6))], show='run')
+d.part('flow', [nbox(2.5, 10.5, 13.5, 13.5, 1.2, 1.3, pool('clear', 22, 6))], show='run', goods=real('4a92e6'))
 d.fix(*[nbar(u, 10.5, u + .7, 13.5, .3, .9, 'steel', 5, sides=('north', 'west', 'east')) for u in (5.5, 9.8)])
 for s in ('west', 'east'): mouth(d, s, 'blue')
 wheel_ = disc(16, lambda r, a, x, y: None if r > 1 else ('red', 5 if x + y < 15 else 3) if r > .76 else ('steel', 6) if r < .22 else ('red', 4) if abs((a * 4) % 1 - .5) < .1 else None)

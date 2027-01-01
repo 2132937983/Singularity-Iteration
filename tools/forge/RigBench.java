@@ -13,6 +13,8 @@ public final class RigBench {
     private record Kind(RigDef rig, RigMesh[] meshes, int quads) {}
     private static final float[] SINK = new float[1 << 20];
     private static int at;
+    /** Quads of real goods: the most that a shape of goods.py has, all its tones together. */
+    private static final int SHAPE = 50;
 
     public static void main(String[] args) throws Exception {
         List<Kind> kinds = new ArrayList<>();
@@ -26,7 +28,8 @@ public final class RigBench {
                 int all = 0;
                 for (int i = 0; i < meshes.length; i++) {
                     int n = 0;
-                    for (JsonElement e : rig.parts().get(i).elements()) n += e.getAsJsonObject().getAsJsonObject("faces").size();
+                    if (rig.parts().get(i).shaped()) n = SHAPE;
+                    else for (JsonElement e : rig.parts().get(i).elements()) n += e.getAsJsonObject().getAsJsonObject("faces").size();
                     float[] normal = new float[n * 3], place = new float[n * 12];
                     for (int q = 0; q < n; q++) normal[q * 3 + q % 3] = 1;
                     for (int k = 0; k < place.length; k++) place[k] = (k * 7 % 16) / 16f;
@@ -43,6 +46,7 @@ public final class RigBench {
             for (int i = 0; i < n; i++) {
                 bodies[i] = new RigBody(kinds.get(i % kinds.size()).rig, i * 7919L);
                 bodies[i].tell(true, RigBody.Fault.NONE, 1, 1, 1, 1, 0.7);
+                bodies[i].tellGoods(Goods.UNKNOWN, null, Goods.UNKNOWN, 0.5);
             }
             double t = 0;
             double[] times = new double[400];

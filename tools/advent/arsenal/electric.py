@@ -102,7 +102,7 @@ def iron_driller():
         t.rod((0, 0, -11), (0, 0, -12.8), 1.5, 'graphite', 1.2, n=6, g='bit', d=[('flutes',)])
         auger(t, -12.8, -19.5, 1.75, 1.0)
         reamers(t, -11.6, 2.2)
-    return centred(t, bit)
+    return centred(t, bit).at('bit', 0, 3.1, -20.4, 'bit')
 
 
 def diamond_driller():
@@ -117,7 +117,7 @@ def diamond_driller():
             t.box(-.5, 1.35, -17.8, .5, 2.25, -16.5, 'diamond', g='bit', axis='z', rot=(0, 0, a), about=(0, 0, -14), taper=(.7, .6), lv=5)
         auger(t, -12.8, -18.6, .95, .6, edge='diamond', n=7)
         reamers(t, -11.6, 2.3, tip='diamond')
-    return centred(t, bit)
+    return centred(t, bit).at('bit', 0, 3.1, -19.5, 'bit')
 
 
 def iridium_driller():
@@ -139,7 +139,7 @@ def iridium_driller():
             for k in range(6):
                 t.box(x - .3, y + 1.25, z - .1, x + .3, y + 1.9, z + .7, 'diamond', g=g, axis='y', rot=(0, 0, k * 60), about=(x, y, z), lv=6)
         reamers(t, -11.6, 2.6, m='iridium', tip='diamond')
-    t = centred(t, bit)
+    t = centred(t, bit).at('bit', 0, 3.1, -16.8, 'bit')
     t.lamp(-.45, 6.1, -5.2, .45, 6.45, -.2, 'speed', 'FFC45A', '3A2A12')
     return t
 

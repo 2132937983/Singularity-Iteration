@@ -54,6 +54,9 @@ public final class HandheldRenderer extends BlockEntityWithoutLevelRenderer {
 
     public static void holder(@Nullable LivingEntity body) { holder = body; }
 
+    /** The ends of things whose place in the world is kept ({@link Points}). */
+    private static final String[] ENDS = {"muzzle", "line", "blade1", "bit"}, ROOTS = {"exhaust", "blade0"};
+
     /** The own arms are being drawn, straight ({@code PlayerManeuverPoseMixin}). */
     private static boolean arms;
 
@@ -87,9 +90,10 @@ public final class HandheldRenderer extends BlockEntityWithoutLevelRenderer {
         else if (base == null && held != null) pose.mulPose(rig.hold.first(held.motion(), 0, side));     // someone else holds it up to the eye
         draw(rig, ch, at, stack, pose, buffers, light, overlay);
         if (held != null) {
-            Vector3f end = rig.socket("muzzle", at);
-            if (end == null) end = rig.socket("line", at);
-            if (end != null) held.points.mark(pose.last(), end, first);
+            boolean seen = false;
+            for (String name : ENDS) if (rig.socket(name, at) instanceof Vector3f p) { seen = held.end.mark(pose.last(), p, first); break; }
+            for (String name : ROOTS) if (rig.socket(name, at) instanceof Vector3f p) { held.root.mark(pose.last(), p, first); break; }
+            if (seen && body != null) HandFx.drawn(body, held, rig, stack, first);
             if (base != null && body instanceof AbstractClientPlayer player) arms(player, held, rig, base, at, side, buffers, light);
         }
         pose.popPose();

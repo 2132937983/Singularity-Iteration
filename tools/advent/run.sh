@@ -10,6 +10,14 @@ OUT=build/advent/classes
 mkdir -p "$OUT"
 javac -nowarn -d "$OUT" -cp "$JOML:$GSON" src/main/java/com/miophas/singularity_iteration/common/advent/*.java src/main/java/com/miophas/singularity_iteration/common/advent/hand/*.java tools/advent/src/*.java
 [ "$1" = classes ] && exit 0
+# the light of the weapons is drawn by the classes of the mod, when they have been compiled (./gradlew compileJava)
+GAME=build/moddev/artifacts/neoforge-21.1.218-merged.jar
+LIBS=build/moddev/dataCheckLegacyClasspath.txt
+if [ -f "$GAME" ] && [ -f "$LIBS" ] && [ -d build/classes/java/main ]; then
+  FX="build/classes/java/main:build/classes/java/core:$GAME:$(tr '\n' ':' < "$LIBS")"
+  mkdir -p build/advent/fx
+  if javac -proc:none -nowarn -d build/advent/fx -cp "$FX$GSON" tools/advent/fx/*.java; then FX=":build/advent/fx:$FX"; else FX=; fi
+fi
 [ -f build/advent/data/suits.js ] || python3 -B tools/advent/export.py
-if [ "$1" = frames ]; then shift; exec java -cp "$OUT:$JOML:$GSON" Lab "$@"; fi
-exec java -Xmx512m -cp "$OUT:$JOML:$GSON" Lab
+if [ "$1" = frames ]; then shift; exec java -cp "$OUT:$JOML:$GSON$FX" Lab "$@"; fi
+exec java -Xmx512m -cp "$OUT:$JOML:$GSON$FX" Lab

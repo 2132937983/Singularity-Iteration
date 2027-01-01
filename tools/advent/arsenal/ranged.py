@@ -168,8 +168,8 @@ def air_cannon():
 
 
 def rocket_launcher():
-    """A tube on the shoulder. The breech swings open behind the shot, and the next round slides in."""
-    t = Thing('item_tool_rocket_launcher', gun(mass=2.1, scale=.58, scale3=.9, first=(8.2, -6.2, -7.5, 0, 3, 0)), snap=1.1, mass=2.1)
+    """A tube on the shoulder, open behind: what flies forward is paid for by what is blown out of the back, and it hardly kicks. The breech swings open behind the shot, and the next round slides in."""
+    t = Thing('item_tool_rocket_launcher', gun(mass=2.1, push=.3, scale=.58, scale3=.9, first=(8.2, -6.2, -7.5, 0, 3, 0)), snap=1.1, mass=2.1)
     power_grip(t, 0, 4.2)
     y = 4.2
     t.rod((0, y, 8), (0, y, -15), 2.5, 'plain', d=[('seam', .2), ('seam', .5), ('seam', .78)], lv=6)

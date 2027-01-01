@@ -17,8 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 
 @SuppressWarnings("null")
@@ -152,21 +151,7 @@ public class mio_icif_plasma_air_cannon extends mio_icif_tool_elc implements IAi
                 mio_icif_sounds.AIR_CANNON_BLAST.get(), SoundSource.PLAYERS, 
                 Math.min(3.0F, 1.0F + expandSize / 60.0F), 1.05F - Math.min(0.3F, expandSize / 600.0F));
 
-            for (int i = 0; i < 15; i++) {
-                float newYaw = yaw + (level.random.nextFloat() - 0.5F) * 16.0F;
-                float newPitch = pitch + (level.random.nextFloat() - 0.5F) * 16.0F;
-                Vec3 shootDirection = new Vec3(
-                    -Mth.sin(newYaw * 0.0174F) * Mth.cos(newPitch * 0.0174F),
-                    -Mth.sin(newPitch * 0.0174F),
-                    Mth.cos(newYaw * 0.0174F) * Mth.cos(newPitch * 0.0174F)
-                );
-                // server side: sendParticles reaches every client (addParticle on the server is a no-op)
-                if (level instanceof ServerLevel server) {
-                    server.sendParticles(ParticleTypes.CLOUD,
-                        player.getX() + lookDirection.x, player.getEyeY() - 0.2, player.getZ() + lookDirection.z, 0,
-                        shootDirection.x, shootDirection.y, shootDirection.z, Math.min(2.0, 0.3 + velocity * 0.1));
-                }
-            }
+            if (player instanceof ServerPlayer shooter) WeaponChargeFx.blast(shooter, player.getUsedItemHand(), expandSize / MAX_CHARGE);   // 0.1.11.465: fronts of air in the real cone
         }
     }
 

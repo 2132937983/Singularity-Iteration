@@ -3,17 +3,11 @@ package com.miophas.singularity_iteration.common.client.render;
 
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.client.armory.WingmanBurstFx;
-import com.miophas.singularity_iteration.common.client.state.ClientState;
+import com.miophas.singularity_iteration.common.client.handheld.HandFx;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.item.tools.WeaponChargeFx;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -24,26 +18,16 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ViewportEvent;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import com.miophas.singularity_iteration.common.client.item.LaserGunPose;
 import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
 import com.miophas.singularity_iteration.common.item.tools.GunImpact;
 import net.minecraft.world.entity.HumanoidArm;
 
 /**
- * Client side of {@link WeaponChargeFx} (0.1.8.0): converging spark ring, compressed core and
- * release at the muzzle; since 0.1.8.3 also the muzzle flash and the camera kick.
- *
- * <p><b>0.1.8.3 screen flash fix.</b> Shots of 7 500 EU and more (power 0.75: the tactical laser
- * rifle, the tachyon disruptor and the strong modes of the plasma gun and mining laser) spawned
- * the vanilla {@code FLASH} particle at the muzzle. That particle is the firework flash: a
- * camera-facing quad about 7 blocks across. In first person the muzzle is under a block from the
- * eye, so it covered the whole screen in white, every shot (every 3 ticks with the tactical
- * rifle). It is replaced by a muzzle flash of the right size: a short star flare and bloom in the
- * gun colour at the muzzle (0.1 to 0.26 blocks, 90 ms), drawn additive in the world, which
- * follows the gun while it lives. The client options {@code muzzle_flash} and
- * {@code reduced_flashes} control it.
+ * Client side of {@link WeaponChargeFx} (0.1.8.0): what the client does when it hears of a shot. 0.1.11.465: the flash at the muzzle is drawn by
+ * {@link HandFx}: torn flames in the gun's colour where the barrel ends, small for the own eye. It was a star and a ball of light turned to
+ * the eye, with a ring of sparks that gathered after the bolt had left. The client options {@code muzzle_flash} and {@code reduced_flashes}
+ * control it as before.
  *
  * <p><b>Camera kick.</b> The own shots tip the view up by 0.5, 1 or 1.5 degrees (light, medium, heavy; 0.1.11.327, it
  * was 0.5 to 2.4 with a roll), then it settles in about 150 ms. Only the rendered camera moves; the aim and the
@@ -53,12 +37,6 @@ import net.minecraft.world.entity.HumanoidArm;
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
 public final class WeaponChargeFxClient {
     private WeaponChargeFxClient() {}
-
-    private static final long FLASH_NANOS = 90_000_000L;
-    private static final int MAX_FLASHES = 32;
-
-    private record Flash(int entityId, boolean mainHand, int color, float power, long start) { }
-    private static final List<Flash> FLASHES = ClientState.perLevel(new ArrayList<>());
 
     private static float kick, kickRoll;
     private static long kickStart;
@@ -74,8 +52,12 @@ public final class WeaponChargeFxClient {
         Vec3 upv = right.cross(look).normalize();
         boolean firstPerson = shooter == mc.player && mc.options.getCameraType().isFirstPerson();
         Vec3 muzzle = BeamFx.muzzle(shooter, shot.mainHand(), 1.0F);
-        // 0.1.11.326 (G-13): a spool gathers the ring and the core only; the shot that ends it skips the ring
-        boolean spool = shot.kind() == WeaponChargeFx.SPOOL, spooled = shot.kind() == WeaponChargeFx.SPOOLED;
+        if (shot.kind() == WeaponChargeFx.BLAST) {   // 0.1.11.465
+            LaserGunPose.fired(shooter);
+            HandFx.blast(shooter, shot.power());
+            return;
+        }
+        boolean spool = shot.kind() == WeaponChargeFx.SPOOL;
         if (!spool) {
             LaserGunPose.fired(shooter);   // 0.1.11.325 (G-01)
             // 0.1.10.31 (S-9): the fist light of a suit gauntlet flashes with the shot
@@ -86,33 +68,8 @@ public final class WeaponChargeFxClient {
             }
         }
         float p = shot.power();
-        int c = shot.color();
-        Vector3f rgb = new Vector3f((c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F);
-        // converging ring: particles start on a ring around the muzzle and fly into it in about 4 ticks
-        int ring = (6 + Math.round(18 * p)) / (firstPerson ? 2 : 1);
-        double radius = (0.25 + 0.45 * p) * (firstPerson ? 0.6 : 1.0);
-        for (int i = 0; i < (spooled ? 0 : ring); i++) {
-            double a = i * Math.PI * 2 / ring;
-            Vec3 off = right.scale(Math.cos(a) * radius).add(upv.scale(Math.sin(a) * radius)).add(look.scale(-0.1 * p));
-            Vec3 at = muzzle.add(off);
-            Vec3 v = off.scale(-0.25);
-            mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, v.x, v.y, v.z);
-        }
-        // compressed core: coloured dust packed at the muzzle, larger with power
-        for (int i = 0; i < 2 + Math.round(5 * p); i++) {
-            mc.level.addParticle(new DustParticleOptions(rgb, 0.6F + 1.2F * p), muzzle.x, muzzle.y, muzzle.z,
-                (mc.level.random.nextDouble() - 0.5) * 0.02, (mc.level.random.nextDouble() - 0.5) * 0.02, (mc.level.random.nextDouble() - 0.5) * 0.02);
-        }
+        HandFx.shot(shooter, shot.mainHand(), p, shot.color(), spool);
         if (spool) return;
-        // release: a forward burst along the bolt
-        for (int i = 0; i < 3 + Math.round(3 * p); i++) {
-            Vec3 v = look.scale(0.3 + 0.4 * mc.level.random.nextDouble());
-            mc.level.addParticle(ParticleTypes.END_ROD, muzzle.x, muzzle.y, muzzle.z, v.x, v.y, v.z);
-        }
-        if (FcsClientConfig.muzzleFlash()) {
-            if (FLASHES.size() >= MAX_FLASHES) FLASHES.remove(0);
-            FLASHES.add(new Flash(shot.entityId(), shot.mainHand(), c, p, System.nanoTime()));
-        }
         int tier = GunImpact.tier(p);
         // 0.1.11.327 (style C, the user's choice): a heavy gun vents a puff of steam from its side after each shot
         if (tier == GunImpact.HEAVY) {
@@ -136,37 +93,6 @@ public final class WeaponChargeFxClient {
         }
     }
 
-    /** Muzzle flashes: a 4-point star and a bloom in the gun colour, additive, at the live muzzle position. */
-    @SubscribeEvent
-    static void onRenderLevel(WorldFxEvent event) {
-        if (FLASHES.isEmpty()) return;
-        Minecraft mc = Minecraft.getInstance();
-        long now = System.nanoTime();
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        Vec3 cam = event.getCamera().getPosition();
-        Vector3f left = new Vector3f(event.getCamera().getLeftVector()), upv = new Vector3f(event.getCamera().getUpVector());
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = null;
-        Matrix4f m = event.getPoseStack().last().pose();
-        float scale = FcsClientConfig.flashScale();
-        for (Iterator<Flash> it = FLASHES.iterator(); it.hasNext(); ) {
-            Flash f = it.next();
-            float t = (now - f.start) / (float) FLASH_NANOS;
-            if (t >= 1 || !(mc.level.getEntity(f.entityId) instanceof LivingEntity shooter)) { it.remove(); continue; }
-            Vec3 at = BeamFx.muzzle(shooter, f.mainHand, partial).subtract(cam);
-            boolean own = shooter == mc.player && mc.options.getCameraType().isFirstPerson();
-            float size = (0.10F + 0.16F * f.power) * (own ? 0.75F : 1.0F) * (1.0F + 0.35F * t);
-            float a = (1 - t) * (1 - t) * scale;
-            int r = f.color >> 16 & 255, g = f.color >> 8 & 255, b = f.color & 255;
-            if (vc == null) vc = SiFxBuffers.beam(buffers);
-            float spin = (f.entityId * 0.7F + f.start % 1000 * 0.0063F);
-            star(vc, m, at, left, upv, size * 1.9F, spin, r, g, b, (int) (170 * a));
-            glow(vc, m, at, left, upv, size, r, g, b, (int) (150 * a));
-            glow(vc, m, at, left, upv, size * 0.42F, 255, 250, 240, (int) (255 * a));
-        }
-        if (vc != null) SiFxBuffers.endBeam(buffers);
-    }
-
     /** Camera kick of the own shots: quick rise (20 ms), exponential settle (about 150 ms). */
     @SubscribeEvent
     static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
@@ -176,33 +102,5 @@ public final class WeaponChargeFxClient {
         float env = Mth.clamp(t / 0.02F, 0, 1) * (float) Math.exp(-t / 0.05F);
         event.setPitch(event.getPitch() - kick * env);
         event.setRoll(event.getRoll() + kickRoll * env);
-    }
-
-    private static void glow(VertexConsumer vc, Matrix4f m, Vec3 c, Vector3f l, Vector3f u, float w, int r, int g, int b, int a) {
-        if (a <= 2) return;
-        int n = 12;
-        for (int i = 0; i < n; i++) {
-            float a0 = i * Mth.TWO_PI / n, a1 = (i + 1) * Mth.TWO_PI / n;
-            float c0 = Mth.cos(a0) * w, s0 = Mth.sin(a0) * w, c1 = Mth.cos(a1) * w, s1 = Mth.sin(a1) * w;
-            vc.addVertex(m, (float) c.x, (float) c.y, (float) c.z).setColor(r, g, b, a);
-            vc.addVertex(m, (float) c.x + l.x * c0 + u.x * s0, (float) c.y + l.y * c0 + u.y * s0, (float) c.z + l.z * c0 + u.z * s0).setColor(r, g, b, 0);
-            vc.addVertex(m, (float) c.x + l.x * c1 + u.x * s1, (float) c.y + l.y * c1 + u.y * s1, (float) c.z + l.z * c1 + u.z * s1).setColor(r, g, b, 0);
-            vc.addVertex(m, (float) c.x, (float) c.y, (float) c.z).setColor(r, g, b, a);
-        }
-    }
-
-    /** Four thin rays from the centre, turned by {@code spin} radians. */
-    private static void star(VertexConsumer vc, Matrix4f m, Vec3 c, Vector3f l, Vector3f u, float len, float spin, int r, int g, int b, int a) {
-        if (a <= 2) return;
-        for (int i = 0; i < 4; i++) {
-            float ang = spin + i * Mth.HALF_PI;
-            float dx = Mth.cos(ang), dy = Mth.sin(ang);
-            float px = -dy * len * 0.09F, py = dx * len * 0.09F;      // ray half width
-            float tx = dx * len, ty = dy * len;
-            vc.addVertex(m, (float) c.x + l.x * px + u.x * py, (float) c.y + l.y * px + u.y * py, (float) c.z + l.z * px + u.z * py).setColor(r, g, b, a);
-            vc.addVertex(m, (float) c.x - l.x * px - u.x * py, (float) c.y - l.y * px - u.y * py, (float) c.z - l.z * px - u.z * py).setColor(r, g, b, a);
-            vc.addVertex(m, (float) c.x + l.x * tx + u.x * ty, (float) c.y + l.y * tx + u.y * ty, (float) c.z + l.z * tx + u.z * ty).setColor(r, g, b, 0);
-            vc.addVertex(m, (float) c.x + l.x * tx + u.x * ty, (float) c.y + l.y * tx + u.y * ty, (float) c.z + l.z * tx + u.z * ty).setColor(r, g, b, 0);
-        }
     }
 }

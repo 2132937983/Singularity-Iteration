@@ -67,12 +67,13 @@ def turnkey(**kw):
                 fm=[T('snap', 'z', -2.5, e='bump'), T('snap', 'a', -34, e='bump'), T('snap', 'c', 24, e='bump')], **kw)
 
 
-def gun(hands=2, scale=.56, scale3=.72, mass=1., first=(7.0, -6.0, -9.5, 0, 2.5, 0), **kw):
-    """Long arms: across the chest, the muzzle low and to the side of the other hand; to the shoulder when they fire; the shot drives them back into it."""
+def gun(hands=2, scale=.56, scale3=.72, mass=1., push=None, first=(7.0, -6.0, -9.5, 0, 2.5, 0), **kw):
+    """Long arms: across the chest, the muzzle low and to the side of the other hand; to the shoulder when they fire; the shot drives them back into it: by push, for most by their weight."""
     kw.setdefault('stance', STANCE)
+    push = min(mass, 1.4) if push is None else push
     return hold(hands, scale, scale3, first, (-52, -28, 0), (24, 12, 0), .5, True,
-                [T('kick', 'z', 1.3 * mass), T('kick', 'y', .45 * mass), T('kick', 'a', 4.5 * mass), T('kick', 'c', -1.5), T('aim', 'x', -.5), T('aim', 'y', .25)],
-                [T('aim', 'a', -38), T('kick', 'a', -17 * mass)], [T('aim', 'b', -40), T('aim', 'a', -24)], **kw)
+                [T('kick', 'z', 1.3 * push), T('kick', 'y', .45 * push), T('kick', 'a', 4.5 * push), T('kick', 'c', -1.5 * min(1, push)), T('aim', 'x', -.5), T('aim', 'y', .25)],
+                [T('aim', 'a', -38), T('kick', 'a', -8 * push)], [T('aim', 'b', -40), T('aim', 'a', -24)], **kw)
 
 
 def scanner(hands=1, scale=.62, first=(6.6, -6.2, -10.5, 32, 4, 0), **kw):

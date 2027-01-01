@@ -220,4 +220,47 @@ class HandheldTest {
         }
         assertFalse(rigs().get("item_tool_nanosaber").hold.steady);
     }
+
+    /** 0.1.11.465: what a blade hits holds it up for a moment, as long at every rate of pictures; the next blow is free of it. */
+    @Test
+    void aHitHoldsTheBladeUp() throws Exception {
+        Rig.Motor m = rigs().get("item_tool_nanosaber").motor;
+        float[] ends = new float[3];
+        int[] rates = {30, 144, 1000};
+        for (int k = 0; k < rates.length; k++) {
+            Motion free = new Motion(), held = new Motion();
+            Motion.Input in = new Motion.Input();
+            in.crosses = true;
+            free.step(0, m, in);
+            held.step(0, m, in);
+            in.strokes = 1;
+            free.step(0, m, in);
+            held.step(0, m, in);
+            assertTrue(held.struck(m, false) > 0.05F, "the edge is not there yet");
+            float dt = 1F / rates[k], t = 0;
+            for (; t < 0.2F; t += dt) { free.step(Math.min(dt, 0.2F - t), m, in); held.step(Math.min(dt, 0.2F - t), m, in); }
+            float a = free.ch[Channel.SWING.ordinal()], b = held.ch[Channel.SWING.ordinal()];
+            assertTrue(a - b > 0.08F && a - b < 0.14F, "held up by " + (a - b) * m.blow());
+            ends[k] = b;
+        }
+        assertEquals(ends[0], ends[2], 0.004F);
+        assertEquals(ends[1], ends[2], 0.004F);
+    }
+
+    /** The word of a hit by someone else may come before the word of the blow: then it counts for the blow that begins. */
+    @Test
+    void aHitThatIsToldFirstCountsForTheNextBlow() throws Exception {
+        Rig.Motor m = rigs().get("item_tool_nanosaber").motor;
+        Motion told = new Motion();
+        Motion.Input in = new Motion.Input();
+        in.crosses = true;
+        told.step(0, m, in);
+        assertEquals(0, told.struck(m, false), 1.0E-6F);
+        assertTrue(told.struck(m, true) > 0.05F);
+        in.strokes = 1;
+        told.step(0, m, in);
+        told.step(0.2F, m, in);
+        assertTrue(told.ch[Channel.SWING.ordinal()] < 0.2F / m.blow() - 0.08F);
+        assertTrue(told.blows() == 1 && !told.backhand());
+    }
 }

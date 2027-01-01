@@ -20,6 +20,8 @@ public final class Motion {
         public float yawRate, pitchRate;
     }
 
+    /** Where in a blow of a blade the edge goes through its target (a part of its time), and how the target holds it up: for how long (seconds), and how slow it is meanwhile. */
+    private static final float CUT = 0.2F, STOP = 0.055F, STOPPED = 0.12F;
     private static final float KICK_RISE = 0.03F, KICK_FALL = 0.11F, COMES = 0.42F;
     public final float[] ch = rest();
     /** How far it hangs behind the view, degrees: a heavy thing more. */
@@ -28,6 +30,11 @@ public final class Motion {
     private float kickAge = 9, snapAge = 9, yawSpeed, pitchSpeed;
     private int shots, strokes;
     private boolean first = true, back, nextSnap, nextBlow;
+    /** Blows since ever. */
+    private int blows;
+    /** The edge is in something: how long that still holds it up, seconds. */
+    private float stop;
+    private boolean due;
     /** Since the blow from its own side and the one back began, seconds. */
     private float fore = 9, cross = 9;
 
@@ -70,13 +77,47 @@ public final class Motion {
         snapAge += dt;
         nextSnap |= in.strokes != strokes;
         if (nextSnap && snapAge >= m.snap()) { snapAge = snapAge - dt < m.snap() ? snapAge - m.snap() : 0; nextSnap = false; }
-        blow(dt, in, m.blow());
+        blow(through(dt, m.blow()), in, m.blow());
         shots = in.shots;
         strokes = in.strokes;
         set(KICK, kick(kickAge, m.mass()));
         set(SNAP, snapAge >= m.snap() ? 0 : snapAge / m.snap());
         set(TIME, (ch[TIME.ordinal()] + dt) % 3600);
         sway(dt, m.mass(), in);
+    }
+
+    /** Blows since ever: a number for each. */
+    public int blows() { return blows; }
+
+    /** The edge goes across now: not the short way back before it, nor the way home. */
+    public boolean cuts(Rig.Motor m) {
+        float u = Math.min(fore, cross) / m.blow();
+        return u > 0.09F && u < 0.46F;
+    }
+
+    /** The last blow came back from the other side. */
+    public boolean backhand() { return cross < fore; }
+
+    /**
+     * 0.1.11.465: the blow hit something. Returns in how many seconds the edge is there; 0: it has been. {@code ahead}: the word of the hit
+     * may come before the word of the blow (who strikes is someone else): it is kept for the blow that begins now.
+     */
+    public float struck(Rig.Motor m, boolean ahead) {
+        float age = Math.min(fore, cross);
+        if (age < 0.6F * m.blow()) {
+            stop = STOP;
+            return Math.max(0, CUT * m.blow() - age);
+        }
+        due = ahead;
+        return ahead ? CUT * m.blow() : 0;
+    }
+
+    /** How far a blow goes on in {@code dt}: in what it hits it nearly stands still for a moment. */
+    private float through(float dt, float time) {
+        if (stop <= 0) return dt;
+        float free = Math.min(dt, Math.max(0, CUT * time - Math.min(fore, cross))), held = Math.min(dt - free, stop);
+        stop -= held;
+        return dt - held * (1 - STOPPED);
     }
 
     /** A shot: back in a blink, home by the weight of the thing. */
@@ -100,6 +141,9 @@ public final class Motion {
             boolean other = last < 2.5F * time && !back;
             if ((other ? cross : fore) >= 0.6F * time) {
                 back = other;
+                blows++;
+                stop = due ? STOP : 0;
+                due = false;
                 if (back) cross = 0; else fore = 0;
                 nextBlow = false;
             }

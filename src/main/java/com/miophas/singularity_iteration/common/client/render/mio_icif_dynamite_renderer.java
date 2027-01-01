@@ -31,6 +31,10 @@ public class mio_icif_dynamite_renderer extends EntityRenderer<mio_icif_dynamite
 
     @Override
     public void render(mio_icif_dynamite_entity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (Tumble.render(entity, this.dynamiteStack, entity.onGround(), partialTicks, poseStack, buffer, packedLight)) {   // 0.1.11.465
+            super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+            return;
+        }
         poseStack.pushPose();
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
         poseStack.scale(0.5F, 0.5F, 0.5F);

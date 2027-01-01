@@ -60,10 +60,22 @@ public final class Held {
     private int tick = Integer.MIN_VALUE, dug = -99, bit = -99, swingTime;
     private boolean swung;
     private float yaw = Float.NaN, pitch;
-    /** A point of it as it was drawn last: the muzzle, the end of a rod. */
-    final Points points = new Points();
+    /** Points of it as it was drawn last: the working end (a muzzle, the end of a rod, a tip, a bit), and the other. */
+    final Points end = new Points(), root = new Points();
+    private boolean hard;
+    private int blocks;
+
+    /** 0.1.11.465: {@code body} has stopped a blow with what it holds up: that drives it back. */
+    public static void blocked(LivingEntity body) {
+        Held h = body.isUsingItem() ? last(body, body.getUsedItemHand()) : null;
+        if (h != null) h.blocks++;
+    }
 
     public Motion motion() { return motion; }
+
+    /** A tool that turns is in rock or metal. */
+    boolean grinds() { return hard && in.bites && in.works; }
+
     public float[] channels() { return motion.ch; }
     Matrix4f[] at() { return at; }
 
@@ -97,7 +109,8 @@ public final class Held {
             time = Double.NaN;
             clicked = -99;
             dug = bit = -99;
-            points.clear();
+            end.clear();
+            root.clear();
         } else if (t == time) return;
         float dt = time != time || t < time - 20 ? 0 : (float) Math.max(0, (t - time) / 20);
         read(body, hand, stack, partial, dt);
@@ -130,6 +143,7 @@ public final class Held {
             BlockState block = electric && !gun && hand == InteractionHand.MAIN_HAND && body instanceof Player p ? Digging.block(p, arm) : null;
             if (block != null) {
                 dug = tick;
+                hard = block.requiresCorrectToolForDrops();
                 if (item.getDestroySpeed(stack, block) > 1) bit = tick;
             }
         }
@@ -137,6 +151,7 @@ public final class Held {
         in.draw = 0;
         in.aims = gun && (uses || LaserGunPose.aim(body) > 0);
         in.works = electric && in.energy > 0 && (gun ? in.aims : tick - dug <= Digging.HOLD || body.tickCount + partial - clicked < CLICK * 20);
+        in.shots = blocks;
         if (gun) {
             int shots = LaserGunPose.shots(body);
             in.shots = shots;

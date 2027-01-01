@@ -55,9 +55,9 @@ def quantum_sword():
 
 
 def steel_shield():
-    """A door for one: it is carried folded; raised, its wings swing out and lock, and the window is before the eyes."""
-    t = Thing('item_tool_steel_shield', hold(1, .7, .92, (9.6, -9.5, -11, 4, -22, 0), None, (-90, 180, 0, 0, 0, -1), fm=[T('use', 'x', -4.6, e='smooth'), T('use', 'y', 4.2, e='smooth'), T('use', 'b', 20, e='smooth'), T('snap', 'z', 1.8, e='bump')],
-              am=[T('use', 'a', -70), T('use', 'b', -36)], wm=[T('use', 'a', 90), T('use', 'b', -216), T('use', 'a', 20)]), open=.22, snap=.35, mass=1.8)
+    """A door for one: it is carried folded; raised, its wings swing out and lock, and the window is before the eyes; what it stops drives it back."""
+    t = Thing('item_tool_steel_shield', hold(1, .7, .92, (9.6, -9.5, -11, 4, -22, 0), None, (-90, 180, 0, 0, 0, -1), fm=[T('use', 'x', -4.6, e='smooth'), T('use', 'y', 4.2, e='smooth'), T('use', 'b', 20, e='smooth'), T('snap', 'z', 1.8, e='bump'), T('kick', 'z', 2.6), T('kick', 'a', 7), T('kick', 'c', -2)],
+              am=[T('use', 'a', -70), T('use', 'b', -36), T('kick', 'a', 13), T('kick', 'b', -6)], wm=[T('use', 'a', 90), T('use', 'b', -216), T('use', 'a', 20)]), open=.22, snap=.35, mass=1.8)
     t.slab(-.8, -2.4, -.8, .8, 2.4, .8, 'rubber', .35, axis='y', d=[('ribs', 3)])
     for y in (-2.9, 2.4):
         t.box(-.6, y, -2.6, .6, y + .6, .8, 'steel', axis='z')

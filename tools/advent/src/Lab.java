@@ -233,7 +233,9 @@ public final class Lab {
             byte[] body;
             int code = 200;
             try {
-                if (x.getRequestMethod().equals("POST")) {
+                if (path.equals("/fx")) {
+                    body = light(new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
+                } else if (x.getRequestMethod().equals("POST")) {
                     Files.createDirectories(OUT);
                     Files.write(OUT.resolve(Path.of(path).getFileName().toString()), x.getRequestBody().readAllBytes());
                     body = new byte[0];
@@ -244,7 +246,7 @@ public final class Lab {
                 } else if (path.equals("/hands")) {
                     try (var all = Files.list(HandLab.HELD)) { body = new Gson().toJson(all.map(f -> f.getFileName().toString().replace(".json", "")).sorted().toList()).getBytes(StandardCharsets.UTF_8); }
                 } else {
-                    Path home = path.startsWith("/data/") ? OUT : path.startsWith("/textures/") ? MODELS.getParent() : PAGE, file = home.resolve(path.equals("/") ? "index.html" : path.substring(1)).normalize();
+                    Path home = path.startsWith("/data/") ? OUT : path.startsWith("/textures/") || path.startsWith("/shaders/") ? MODELS.getParent() : PAGE, file = home.resolve(path.equals("/") ? "index.html" : path.substring(1)).normalize();
                     if (!file.startsWith(home) || !Files.isRegularFile(file)) { code = 404; body = new byte[0]; } else {
                         body = Files.readAllBytes(file);
                         x.getResponseHeaders().set("Content-Type", path.endsWith(".js") ? "text/javascript; charset=utf-8" : path.endsWith(".png") ? "image/png" : "text/html; charset=utf-8");
@@ -262,6 +264,17 @@ public final class Lab {
         });
         server.start();
         System.out.println("http://127.0.0.1:8463/");
+    }
+
+    /** The light of the weapons, drawn by the mod (tools/advent/fx); nothing, when the mod has not been compiled. */
+    private static String light(String asked) {
+        try {
+            return (String) Class.forName("FxLab").getMethod("draw", String.class).invoke(null, asked);
+        } catch (ClassNotFoundException e) {
+            return "[]";
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException(e.getCause() == null ? e : e.getCause());
+        }
     }
 
     static Map<String, String> query(String q) {

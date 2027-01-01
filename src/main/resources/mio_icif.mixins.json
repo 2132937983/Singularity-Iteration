@@ -32,6 +32,8 @@
     "client.ClientLevelBlocksMixin",
     "client.ItemHolderMixin",
     "client.OwnBlowMixin",
-    "client.FishingLineMixin"
+    "client.FishingLineMixin",
+    "client.BladeHitMixin",
+    "client.SweepMixin"
   ]
 }

@@ -35,17 +35,27 @@ public final class Points {
     private Vec3 at;
     private long when;
 
+    /** What is drawn now is drawn into the world, and for the eye. */
+    static boolean inWorld() { return world; }
+
     void clear() { eye = null; at = null; }
 
     /** Where {@code body} has the end of what it holds; null: nothing of ours, or not drawn. */
     @Nullable
     public static Vec3 of(LivingEntity body, InteractionHand hand) {
         Held h = Held.last(body, hand);
-        return h == null || Handhelds.rig(body.getItemInHand(hand)) == null ? null : h.points.get(body);
+        return h == null || Handhelds.rig(body.getItemInHand(hand)) == null ? null : h.end.get(body);
+    }
+
+    /** 0.1.11.465: the same of its other end: the back of a launcher, the foot of a blade. */
+    @Nullable
+    public static Vec3 root(LivingEntity body, InteractionHand hand) {
+        Held h = Held.last(body, hand);
+        return h == null || Handhelds.rig(body.getItemInHand(hand)) == null ? null : h.root.get(body);
     }
 
     @Nullable
-    private Vec3 get(LivingEntity body) {
+    Vec3 get(LivingEntity body) {
         if (Util.getMillis() - when > FRESH) return null;
         Minecraft mc = Minecraft.getInstance();
         boolean own = body == mc.player && mc.options.getCameraType().isFirstPerson();
@@ -56,17 +66,17 @@ public final class Points {
         return camera.getPosition().add(v.x, v.y, v.z);
     }
 
-    /** {@code p}: in the space of {@code pose}, which was used to draw it. */
-    void mark(PoseStack.Pose pose, Vector3f p, boolean own) {
+    /** {@code p}: in the space of {@code pose}, which was used to draw it; false: that was no picture of the world. */
+    boolean mark(PoseStack.Pose pose, Vector3f p, boolean own) {
         Vector3f v = pose.pose().transformPosition(p);
         if (!own) {
-            if (!world) return;                       // a picture of the body in a window, or its shadow
+            if (!world) return false;                 // a picture of the body in a window, or its shadow
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             at = cam.add(v.x, v.y, v.z);
             when = Util.getMillis();
-            return;
+            return true;
         }
-        if (!known) return;
+        if (!known) return false;
         RenderSystem.getModelViewMatrix().transformPosition(v);
         float far = v.length();
         Vector3f screen = RenderSystem.getProjectionMatrix().transformProject(new Vector3f(v));
@@ -74,6 +84,7 @@ public final class Points {
         Vector3f near = back.transformProject(new Vector3f(screen.x, screen.y, -1)), beyond = back.transformProject(new Vector3f(screen.x, screen.y, 0.5F));
         eye = near.add(beyond.sub(near).normalize(Math.max(0, far - near.length())));
         when = Util.getMillis();
+        return true;
     }
 
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)

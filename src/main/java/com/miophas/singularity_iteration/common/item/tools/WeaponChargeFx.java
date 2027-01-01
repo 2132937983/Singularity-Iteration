@@ -94,8 +94,17 @@ public final class WeaponChargeFx {
         }
     }
 
-    /** Kinds of {@link Shot}: a shot with its gathering ring, a spool (the ring and the whine), the shot that ends a spool. */
-    public static final int SHOT = 0, SPOOL = 1, SPOOLED = 2;
+    /** Kinds of {@link Shot}: a shot, a spool (light runs into the muzzle, and a whine), the shot that ends a spool; 0.1.11.465: a blast of the air cannon, its power the charge. */
+    public static final int SHOT = 0, SPOOL = 1, SPOOLED = 2, BLAST = 3;
+
+    /** 0.1.11.465: server: the air cannon of {@code player} went off, {@code charge} 0..1 full: its reach is that of the blast. */
+    public static void blast(ServerPlayer player, InteractionHand hand, float charge) {
+        try {
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new Shot(player.getId(), hand == InteractionHand.MAIN_HAND, charge, 0xFFFFFF, BLAST));
+        } catch (RuntimeException ignored) {
+            // fake players have no connection
+        }
+    }
 
     /** Server: the effect of a shot by any living shooter (0.1.8.4: Wingman drones). */
     public static void emit(LivingEntity shooter, boolean mainHand, long eu, int color) {
@@ -118,7 +127,7 @@ public final class WeaponChargeFx {
             float power = f.readFloat();
             int color = f.readInt();
             int kind = f.readByte();
-            return new Shot(id, main, Float.isFinite(power) ? Math.max(0, Math.min(1, power)) : 0.5F, color, kind < SHOT || kind > SPOOLED ? SHOT : kind);
+            return new Shot(id, main, Float.isFinite(power) ? Math.max(0, Math.min(1, power)) : 0.5F, color, kind < SHOT || kind > BLAST ? SHOT : kind);
         });
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 

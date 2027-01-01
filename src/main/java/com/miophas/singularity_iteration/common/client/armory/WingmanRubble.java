@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.armory.WingmanStrikeFx.Pen;
 import com.miophas.singularity_iteration.common.armory.WingmanDebris;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
@@ -37,7 +38,7 @@ import org.joml.Vector3f;
  * {@link #MOST_DUST}, whatever the number of Wingmen; the particles option reduces both, and far away neither is made. With a
  * shader pack the dust is the game's own.
  */
-final class WingmanRubble {
+public final class WingmanRubble {
     private WingmanRubble() {}
 
     private static final int MOST_BLOCKS = 72, MOST_DUST = 140;
@@ -155,7 +156,7 @@ final class WingmanRubble {
      * 0.1.11.436: a boost blows the dust at {@code at} away along {@code way}, more of it the nearer the soles are ({@code near} 0..1),
      * lit for a moment by its fire. As much as {@link #MOST_DUST} allows; none with a shader pack.
      */
-    static void gust(Level level, Vec3 at, Vec3 way, float near, float[] rgb, RandomSource r) {
+    public static void gust(Level level, Vec3 at, Vec3 way, float near, float[] rgb, RandomSource r) {
         float amount = WingmanStrikeFx.lightShader() == null || IrisCompat.shaderPackInUse() ? 0 : amount(at);
         BlockPos on = BlockPos.containing(at.add(0, -0.05, 0));
         BlockState state = level.getBlockState(on);
@@ -274,7 +275,7 @@ final class WingmanRubble {
     private record Seen(Vec3 at, float size, float age, float seed, float alpha, float lit, float ground, float[] colour, float[] rgb) { }
 
     /** The dust, the farthest first, and under each block its shadow. */
-    static void dust(WingmanStrikeFx.Pen pen, Level level, float now, float partial, Vec3 cam, float strength) {
+    static void dust(Pen pen, Level level, float now, float partial, Vec3 cam, float strength) {
         if (HEAPS.isEmpty() || pen.plain) return;
         List<Seen> all = new ArrayList<>();
         for (Heap h : HEAPS) {
@@ -300,10 +301,10 @@ final class WingmanRubble {
             }
         }
         all.sort(Comparator.comparingDouble(s -> -s.at.lengthSqr()));
-        for (Seen s : all) pen.dust(s.at, s.size, WingmanStrikeFx.mix(s.colour, s.rgb, s.lit * 0.3F), WingmanStrikeFx.mix(s.colour, s.rgb, Math.min(0.85F, s.lit)), s.alpha, s.age, (int) s.seed, s.ground);
+        for (Seen s : all) pen.dust(s.at, s.size, Pen.mix(s.colour, s.rgb, s.lit * 0.3F), Pen.mix(s.colour, s.rgb, Math.min(0.85F, s.lit)), s.alpha, s.age, (int) s.seed, s.ground);
     }
 
-    private static void shadow(WingmanStrikeFx.Pen pen, Heap h, Chunk c, float age, float partial, Vec3 cam) {
+    private static void shadow(Pen pen, Heap h, Chunk c, float age, float partial, Vec3 cam) {
         Vec3 at = c.body.was.lerp(c.body.at, partial);
         float high = (float) (at.y - h.at.y), left = Mth.clamp((c.life - age) / 5, 0, 1);
         if (high < 0 || high > 1.2F) return;

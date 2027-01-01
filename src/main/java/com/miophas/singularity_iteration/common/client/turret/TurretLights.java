@@ -86,7 +86,7 @@ final class TurretLights {
                 float u = (float) age / lasts[i];
                 if (u >= 1) continue;
                 Vec3 p = at.add(fly(v[i], age, floor)).subtract(cam), q = at.add(fly(v[i], Math.max(0, age - 1.1), floor)).subtract(cam);
-                pen.line(Pen.LINE, p, wide(p, 0.011 * (1 - 0.5 * u)), WingmanStrikeFx.heat(c, u), 1 - u * u, q, 0.002F, c, 0, null);
+                pen.line(Pen.LINE, p, wide(p, 0.011 * (1 - 0.5 * u)), Pen.heat(c, u), 1 - u * u, q, 0.002F, c, 0, null);
                 if (i % 3 == 0) pen.line(Pen.HALO | Pen.ADD, p, 0.05F * (1 - u), c, 0.5F * (1 - u), q, 0.015F, c, 0, null);
             }
         });

@@ -23,7 +23,8 @@ final class HandLab {
     private HandLab() {}
 
     static final Path HELD = Path.of("").toAbsolutePath().resolve("src/main/resources/assets/mio_icif/handheld");
-    static final int RATE = 30;
+    /** Pictures a second; a blow needs more than the rest. */
+    private static int rate(Map<String, String> q) { return Integer.parseInt(q.getOrDefault("rate", "30")); }
 
     static Rig rig(String name) throws IOException {
         return new Rig(name, JsonParser.parseString(Files.readString(HELD.resolve(name + ".json"))).getAsJsonObject());
@@ -53,6 +54,7 @@ final class HandLab {
         Rig rig = rig(q.getOrDefault("name", "item_tool_iron_driller"));
         String scene = q.getOrDefault("scene", "idle");
         boolean right = !"left".equals(q.get("side")), drawn = "1".equals(q.get("draw"));
+        int rate = rate(q);
         float length = Float.parseFloat(q.getOrDefault("length", "3.6"));
         JsonObject out = new JsonObject();
         Gson gson = new Gson();
@@ -70,7 +72,7 @@ final class HandLab {
         out.add("groups", groups);
         out.add("lo", gson.toJsonTree(rig.lo));
         out.add("hi", gson.toJsonTree(rig.hi));
-        out.addProperty("rate", RATE);
+        out.addProperty("rate", rate);
         out.addProperty("hands", rig.hold.hands);
         out.addProperty("right", right);
         Motion m = new Motion();
@@ -79,10 +81,10 @@ final class HandLab {
         JsonArray frames = new JsonArray();
         Matrix4f[] at = null;
         Matrix4f link = new Matrix4f();
-        for (int f = 0; f <= length * RATE; f++) {
-            play(scene, f / (float) RATE, in);
+        for (int f = 0; f <= length * rate; f++) {
+            play(scene, f / (float) rate, in);
             in.crosses = rig.hold.strikes;
-            m.step(f == 0 ? 0 : 1F / RATE, rig.motor, in);
+            m.step(f == 0 ? 0 : 1F / rate, rig.motor, in);
             at = rig.pose(m.ch, at);
             JsonObject o = new JsonObject();
             JsonArray g = new JsonArray(), lamps = new JsonArray();
@@ -104,6 +106,10 @@ final class HandLab {
             Matrix4f first = rig.hold.first(m, 0, right ? 1 : -1);
             o.add("first", mat(first));
             int side = right ? 1 : -1;
+            JsonObject ends = new JsonObject();
+            for (String end : rig.sockets.keySet()) { Vector3f p = rig.socket(end, at); ends.add(end, gson.toJsonTree(new float[]{p.x, p.y, p.z})); }
+            o.add("ends", ends);
+            o.addProperty("cuts", m.cuts(rig.motor));
             o.add("main", mat(rig.hold.reach(first.transformPosition(rig.hold.palm(side)), right, true, false)));
             Vector3f fore = rig.hold.fore(rig, at, side);
             float grips = rig.hold.grips(m.ch);

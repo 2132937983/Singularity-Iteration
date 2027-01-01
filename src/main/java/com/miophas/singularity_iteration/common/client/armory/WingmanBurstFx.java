@@ -133,11 +133,7 @@ public final class WingmanBurstFx {
 
     private static void fire(Burst b, float now, float power, int colour) {
         b.barrel.fired(now, power);
-        // its colour as a flame has it: what all three parts share is taken off, so that the edges are not pale
-        float[] c = {(colour >> 16 & 255) / 255F, (colour >> 8 & 255) / 255F, (colour & 255) / 255F};
-        float grey = Math.min(c[0], Math.min(c[1], c[2])) * 0.55F;
-        for (int i = 0; i < 3; i++) c[i] = (c[i] - grey) / (1 - grey);
-        b.shots.addLast(new Shot(now, ++b.seed, power, c));
+        b.shots.addLast(new Shot(now, ++b.seed, power, GunFlash.flame(colour)));
         while (b.shots.size() > 8) b.shots.removeFirst();
     }
 
@@ -168,7 +164,7 @@ public final class WingmanBurstFx {
         }
         if (age >= 0 && age < WingmanBursts.LIT && !b.path.isEmpty()) {
             Vec3[] p = b.path.getLast().ports;
-            b.light = new Light(p[0].lerp(p[1], 0.5).subtract(b.dir.scale(0.22)), 1.9F * glow(age, 1, 0.6F), 0.95F, bright(trail(w), 0.55F + 0.45F * Math.min(1, age / 2)));
+            b.light = new Light(p[0].lerp(p[1], 0.5).subtract(b.dir.scale(0.22)), 1.9F * glow(age, 1, 0.6F), 0.95F, GunFlash.bright(trail(w), 0.55F + 0.45F * Math.min(1, age / 2)));
         }
         while (!b.shots.isEmpty() && now - b.shots.peekFirst().at > 9) b.shots.removeFirst();
         Shot s = b.shots.peekLast();
@@ -176,18 +172,11 @@ public final class WingmanBurstFx {
         float power = (0.7F + 0.95F * s.power) * glow(now - s.at, 0.6F, 0.95F);
         if (power < 0.05F || b.light != null && b.light.power > power) return;
         WingmanMotion.Barrel barrel = WingmanMotion.barrel(w, partial);
-        if (barrel != null) b.light = new Light(barrel.end().add(barrel.way().scale(0.1)).add(0, 0.05, 0), power, 0.6F + 0.35F * s.power, bright(s.rgb, 0.7F));
+        if (barrel != null) b.light = new Light(barrel.end().add(barrel.way().scale(0.1)).add(0, 0.05, 0), power, 0.6F + 0.35F * s.power, GunFlash.bright(s.rgb, 0.7F));
     }
 
     /** 1 for {@code full} ticks, then falling by {@code rate}. */
     private static float glow(float age, float full, float rate) { return age < full ? 1 : (float) Math.exp((full - age) * rate); }
-
-    /** The colour of a light: more than 1, the faces take only a part of it. */
-    private static float[] bright(float[] rgb, float own) {
-        float[] c = WingmanStrikeFx.mix(WHITE, rgb, own);
-        for (int i = 0; i < 3; i++) c[i] *= 1.7F;
-        return c;
-    }
 
     /** The light on {@code w} in this frame, or null. */
     @Nullable
@@ -250,21 +239,6 @@ public final class WingmanBurstFx {
         }
     }
 
-    private static RandomSource random(int seed) {
-        RandomSource r = RandomSource.create(seed * 7919L + 13);
-        r.nextFloat();
-        return r;
-    }
-
-    /** Two directions across {@code d}. */
-    private static Vec3[] across(Vec3 d) {
-        Vec3 x = new Vec3(0, 1, 0).cross(d);
-        x = x.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : x.normalize();
-        return new Vec3[]{x, d.cross(x).normalize()};
-    }
-
-    private static Vec3 aside(Vec3 d, Vec3[] xy, double x, double y) { return d.add(xy[0].scale(x)).add(xy[1].scale(y)).normalize(); }
-
     private static void boost(Pen pen, WingmanEntity w, Burst b, float now, Vec3 cam, boolean close) {
         float age = now - b.boostAt;
         float[] rgb = trail(w);
@@ -277,7 +251,7 @@ public final class WingmanBurstFx {
             for (Step s : b.path) {
                 float q = s.at - b.boostAt, g = (now - s.at) / WingmanBursts.COOLS * (1.12F - 0.12F * q / WingmanBursts.PATH), z = (1 - Mth.square(Math.min(1, q / WingmanBursts.PATH))) * (k < 2 ? 1 : 0.7F);
                 if (g >= 1) continue;
-                way.add(new P(s.ports[k].subtract(cam), (0.042F * (float) Math.pow(1 - g, 1.3) + 0.002F) * z, WingmanStrikeFx.heat(rgb, g), Math.min(1, (1 - g) * 1.6F) * Math.min(1, z * 2)));
+                way.add(new P(s.ports[k].subtract(cam), (0.042F * (float) Math.pow(1 - g, 1.3) + 0.002F) * z, Pen.heat(rgb, g), Math.min(1, (1 - g) * 1.6F) * Math.min(1, z * 2)));
                 if (k == 0) ages.add(new float[]{g, q});
             }
             strip(pen, Pen.HALO | Pen.ADD, way.stream().map(p -> new P(p.at, p.w, rgb, p.a * p.a)).toList(), 5.5F, 0.5F);
@@ -292,16 +266,16 @@ public final class WingmanBurstFx {
                     p1.at, p1.at.lerp(ways.get(k + 2).get(j + 1).at, 0.62 * (1 - 0.4 * g1[0])), Math.min(1, g1[0] * 1.1F + 0.12F), veil(g1), g1[1] * 1.05F + k * 5, rgb);
             }
         Vec3 back = b.dir.scale(-1);
-        Vec3[] xy = across(back);
+        Vec3[] xy = GunFlash.across(back);
         if (age < 3) {   // the flames out of the ports
-            RandomSource r = random(b.seed * 31 + 7);
+            RandomSource r = GunFlash.random(b.seed * 31 + 7);
             float left = 1 - age / 3;
             for (int k = 0; k < PORTS; k++) {
                 boolean sole = k < 2;
                 Vec3 from = first[k].lerp(last[k], Math.min(0.75, age * 0.3)).subtract(cam);
                 for (int q = 0; q < (sole ? 4 : 2); q++) {
                     float wide = q == 0 ? 0.12F : 0.55F;
-                    Vec3 d = aside(back, xy, (r.nextFloat() - 0.5) * wide * 2, (r.nextFloat() - 0.5) * wide * 2 - (sole ? 0.12 : 0));
+                    Vec3 d = GunFlash.aside(back, xy, (r.nextFloat() - 0.5) * wide * 2, (r.nextFloat() - 0.5) * wide * 2 - (sole ? 0.12 : 0));
                     float l = (sole ? 1.05F : 0.5F) * (q == 0 ? 1.25F : 0.45F + 0.6F * r.nextFloat()) * Math.min(1, 0.45F + age * 0.9F);
                     pen.flame(from, d, l, (sole ? 0.12F : 0.06F) * (1 - 0.4F * age / 3), rgb, Math.min(1, left * 1.9F), 0.02F + 0.95F * (float) Math.pow(age / 3, 1.3), b.seed * 3 + k * 5 + q,
                         xy[0].scale((r.nextFloat() - 0.5) * 0.35));
@@ -310,7 +284,7 @@ public final class WingmanBurstFx {
         }
         if (age < 1.8F) for (int k = 0; k < 2; k++) {
             Vec3 at = last[k].subtract(cam);
-            pen.glow(at.subtract(at.normalize().scale(0.05)), 0.15F * (1 - age * 0.3F), WingmanStrikeFx.mix(WHITE, rgb, age / 1.8F), 0.9F * (1 - age / 1.8F), false);
+            pen.glow(at.subtract(at.normalize().scale(0.05)), 0.15F * (1 - age * 0.3F), Pen.mix(WHITE, rgb, age / 1.8F), 0.9F * (1 - age / 1.8F), false);
         }
         if (b.ground != null) {
             float far = (float) (first[0].lerp(first[1], 0.5).y - b.ground.y);
@@ -318,51 +292,34 @@ public final class WingmanBurstFx {
         }
         if (!close) return;
         if (age < 3.4F) {   // arcs, a new set every two thirds of a tick
-            RandomSource r = random(b.seed * 50 + (int) (age * 1.5F) + 3);
+            RandomSource r = GunFlash.random(b.seed * 50 + (int) (age * 1.5F) + 3);
             float left = 1 - age / 3.4F;
             for (int k = 0; k < PORTS; k++)
                 for (int q = 0; q < (k < 2 ? 3 : 1); q++) {
-                    Vec3 d = aside(back, xy, (r.nextFloat() - 0.5) * 1.7, (r.nextFloat() - 0.5) * 1.7);
+                    Vec3 d = GunFlash.aside(back, xy, (r.nextFloat() - 0.5) * 1.7, (r.nextFloat() - 0.5) * 1.7);
                     float l = (0.6F + r.nextFloat()) * (k < 2 ? 1 : 0.6F) * (0.55F + 0.45F * Math.min(1, age * 2));
                     Vec3 fork = arc(pen, first[k].subtract(cam), d, l, r, 0.014F * (0.5F + 0.5F * left), rgb, Math.min(1, left * 1.7F));
-                    if (r.nextFloat() < 0.55F) arc(pen, fork, aside(d, xy, (r.nextFloat() - 0.5) * 2.4, (r.nextFloat() - 0.5) * 2.4), l * 0.45F, r, 0.007F, rgb, left);
+                    if (r.nextFloat() < 0.55F) arc(pen, fork, GunFlash.aside(d, xy, (r.nextFloat() - 0.5) * 2.4, (r.nextFloat() - 0.5) * 2.4), l * 0.45F, r, 0.007F, rgb, left);
                 }
         }
         if (age < 9) for (int k = 0; k < 2; k++)
-            sparks(pen, first[k].subtract(cam), back, xy, 9, age, 0.22F, 0.3F, rgb, b.seed * 2 + k, b.ground == null ? -1000 : (float) (b.ground.y - cam.y));
+            GunFlash.sparks(pen, first[k].subtract(cam), back, xy, 9, age, 0.22F, 0.3F, rgb, b.seed * 2 + k, b.ground == null ? -1000 : (float) (b.ground.y - cam.y), 1);
     }
 
     private static float veil(float[] g) { return 0.8F * (float) Math.pow(1 - g[0], 0.8) * Mth.clamp((1 - g[1] / WingmanBursts.PATH) * 1.6F, 0, 1); }
 
     /** A jagged arc; returns a point on it where it may fork. */
     private static Vec3 arc(Pen pen, Vec3 from, Vec3 d, float length, RandomSource r, float wide, float[] rgb, float a) {
-        Vec3[] xy = across(d);
+        Vec3[] xy = GunFlash.across(d);
         List<P> ps = new ArrayList<>(List.of(new P(from, wide, WHITE, a)));
         for (int i = 1; i <= 5; i++) {
             float u = i / 5F, off = (i < 5 ? 0.4F : 0.2F) * length;
             ps.add(new P(from.add(d.scale(length * u)).add(xy[0].scale((r.nextFloat() - 0.5) * off)).add(xy[1].scale((r.nextFloat() - 0.5) * off)), wide * (1 - u * 0.8F),
-                WingmanStrikeFx.mix(WHITE, rgb, u), a * (1 - u * 0.55F)));
+                Pen.mix(WHITE, rgb, u), a * (1 - u * 0.55F)));
         }
         strip(pen, Pen.LINE, ps, 1, 1);
         strip(pen, Pen.HALO | Pen.ADD, ps.stream().map(p -> new P(p.at, p.w, rgb, p.a)).toList(), 6, 0.4F);
         return ps.get(2).at;
-    }
-
-    /** Sparks thrown along {@code d}: slowed by the air, falling, lying on the {@code floor}. */
-    private static void sparks(Pen pen, Vec3 from, Vec3 d, Vec3[] xy, int n, float age, float fast, float wide, float[] rgb, int seed, float floor) {
-        RandomSource r = random(seed * 131 + 500);
-        for (int i = 0; i < n; i++) {
-            Vec3 v = d.scale(fast * (0.35 + 0.9 * r.nextFloat())).add(xy[0].scale((r.nextFloat() - 0.5) * wide)).add(xy[1].scale((r.nextFloat() - 0.5) * wide));
-            float size = r.nextFloat(), u = age / (3.5F + 6 * r.nextFloat());
-            if (u >= 1) continue;
-            pen.line(Pen.LINE, thrown(from, v, age, floor), (0.006F + 0.008F * size) * (1 - u * 0.5F), WingmanStrikeFx.heat(rgb, u * 0.9F), 1 - u * u,
-                thrown(from, v, Math.max(0, age - 0.9F * (1 - u * 0.5F)), floor), 0.001F, rgb, 0, null);
-        }
-    }
-
-    private static Vec3 thrown(Vec3 from, Vec3 v, float t, float floor) {
-        Vec3 p = from.add(v.scale((1 - Math.exp(-0.3 * t)) / 0.3));
-        return new Vec3(p.x, Math.max(floor + 0.015, p.y - 0.02 * t * t), p.z);
     }
 
     private static void gun(Pen pen, WingmanEntity w, Burst b, float now, float partial, Vec3 cam, boolean close) {
@@ -372,16 +329,16 @@ public final class WingmanBurstFx {
         WingmanMotion.Barrel barrel = WingmanMotion.barrel(w, partial);
         if (barrel == null) return;
         Vec3 end = barrel.end().subtract(cam), way = barrel.way();
-        Vec3[] xy = across(way);
-        for (Shot s : b.shots) shot(pen, s, now - s.at, end, way, xy, close);
+        Vec3[] xy = GunFlash.across(way);
+        for (Shot s : b.shots) GunFlash.shot(pen, s.seed, s.power, s.rgb, now - s.at, end, way, 1, close);
         if (heat < 0.03F) return;
         // the barrel glows, its end the most, on the side the eye sees
         Vec3 eye = end.scale(-1), out = eye.subtract(way.scale(eye.dot(way))).normalize().scale(barrel.thick() + 0.012);
         List<P> ps = new ArrayList<>();
         for (int i = 0; i <= 6; i++) {
             float u = i / 6F, k = Mth.clamp(heat * 1.3F - (1 - u) * 1.05F, 0, 0.82F);
-            ps.add(new P(end.add(way.scale((u - 1) * 0.4)).add(out), Math.min(0.045F, barrel.thick() * 0.8F), k > 0.75F ? WingmanStrikeFx.mix(ORANGE, PALE, (k - 0.75F) * 4)
-                : WingmanStrikeFx.mix(DULL, ORANGE, k / 0.75F), 0.8F * Math.min(1, k * 1.8F)));
+            ps.add(new P(end.add(way.scale((u - 1) * 0.4)).add(out), Math.min(0.045F, barrel.thick() * 0.8F), k > 0.75F ? Pen.mix(ORANGE, PALE, (k - 0.75F) * 4)
+                : Pen.mix(DULL, ORANGE, k / 0.75F), 0.8F * Math.min(1, k * 1.8F)));
         }
         strip(pen, Pen.HALO | Pen.ADD, ps.stream().map(p -> new P(p.at, p.w, ORANGE, p.a)).toList(), 2.7F, 0.35F);
         strip(pen, Pen.LINE | Pen.ADD, ps, 1, 1);
@@ -397,7 +354,7 @@ public final class WingmanBurstFx {
         float[] c = {0.92F * bright, 0.93F * bright, 0.94F * bright};
         for (int i = 0; i < 5; i++) {
             float t = now / 14 + i * 0.2F, u = t - Mth.floor(t);
-            RandomSource r = random(Mth.floor(t) * 5 + i);
+            RandomSource r = GunFlash.random(Mth.floor(t) * 5 + i);
             pen.dust(end.add(way.scale(-0.12 * r.nextFloat())).add(Mth.sin(u * 5 + i) * 0.05 * u, 0.55 * u * (1.3 - 0.3 * u), Mth.cos(u * 4 + i * 2) * 0.05 * u), 0.04F + 0.1F * u, c, c,
                 0.34F * Math.min(1, heat * 1.6F) * (1 - u) * Math.min(1, u * 7), 0.15F + 0.8F * u, i * 3, (float) end.y - 1);
         }
@@ -407,39 +364,6 @@ public final class WingmanBurstFx {
     private static float bright(Level level, BlockPos at, float partial) {
         int light = LevelRenderer.getLightColor(level, at);
         return 0.14F + 0.86F * Math.max(LightTexture.block(light), LightTexture.sky(light) * ((ClientLevel) level).getSkyDarken(partial)) / 15;
-    }
-
-    private static void shot(Pen pen, Shot s, float a, Vec3 end, Vec3 way, Vec3[] xy, boolean close) {
-        if (a < 0) return;
-        float p = s.power, stands = WingmanBursts.flame(p);
-        RandomSource r = random(s.seed);
-        if (a < 1.7F) {   // the line the bolt left
-            float k = 1 - a / 1.7F, l = (1 + 1.7F * p) * Math.min(1, 0.55F + a);
-            Vec3 from = end.add(way.scale(0.9 * a * a)), to = end.add(way.scale(l + 0.9 * a)), mid = from.lerp(to, 0.45);
-            pen.line(Pen.HALO | Pen.ADD, from, 0.1F * p * k + 0.03F, s.rgb, 0.65F * k, to, 0.01F, s.rgb, 0, null);
-            pen.line(Pen.LINE, from, (0.012F + 0.014F * p) * k + 0.003F, WHITE, Math.min(1, k * 1.6F), mid, (0.008F + 0.009F * p) * k + 0.002F, WingmanStrikeFx.mix(WHITE, s.rgb, 0.35F), k, null);
-            pen.line(Pen.LINE, mid, (0.008F + 0.009F * p) * k + 0.002F, WingmanStrikeFx.mix(WHITE, s.rgb, 0.35F), k, to, 0.001F, s.rgb, 0, null);
-        }
-        if (a < stands) {
-            float k = 1 - a / stands, grown = Math.min(1, 0.5F + a * 1.1F), tear = 0.02F + 0.95F * (float) Math.pow(a / stands, 1.3), turn = r.nextFloat() * Mth.TWO_PI;
-            int n = WingmanBursts.tongues(p);
-            Vec3 from = end.add(way.scale(0.04 * a - 0.05));
-            for (int i = 0; i < n; i++) {   // the first goes straight on, the others open round it
-                float round = turn + i * Mth.TWO_PI / n + (r.nextFloat() - 0.5F) * 1.3F, open = i == 0 ? 0.05F : 0.22F + 0.75F * r.nextFloat(), bend = i == 0 ? 0.12F : 0.5F,
-                    l = grown * (i == 0 ? 0.62F + 0.5F * p : (0.34F + 0.36F * p) * (0.5F + 0.7F * r.nextFloat()) * (1 - 0.62F * open)), wide = (0.03F + 0.03F * p) * (1 - 0.35F * a / stands) * (i == 0 ? 1.5F : 1);
-                Vec3 d = way.scale(Mth.cos(open)).add(xy[0].scale(Mth.cos(round) * Mth.sin(open))).add(xy[1].scale(Mth.sin(round) * Mth.sin(open))).normalize();
-                pen.flame(from, d, l, wide, s.rgb, Math.min(1, k * 1.9F), tear, s.seed * 9 + i, xy[0].scale((r.nextFloat() - 0.5) * bend).add(xy[1].scale((r.nextFloat() - 0.5) * bend)));
-                float halo = (0.075F + 0.06F * p) * (i == 0 ? 1.3F : 1);
-                Vec3 mid = from.add(d.scale(l * 0.55));
-                pen.line(Pen.HALO | Pen.ADD, from, 0.05F + 0.05F * p, s.rgb, 0.5F * k, mid, halo, s.rgb, 0.42F * k, null);
-                pen.line(Pen.HALO | Pen.ADD, mid, halo, s.rgb, 0.42F * k, from.add(d.scale(l * 1.05)), 0.012F, s.rgb, 0, null);
-            }
-            if (WingmanBursts.vents(p)) for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 2; i++)
-                pen.flame(end.add(way.scale(-0.19)), xy[0].scale(side).add(way.scale(-0.55)).add(xy[1].scale(i == 0 ? 0.15 : -0.5)).normalize(), (0.4F + 0.2F * r.nextFloat()) * grown, 0.045F, s.rgb,
-                    Math.min(1, k * 1.8F), Math.min(1, tear + 0.03F), s.seed * 9 + 20 + side + i, way.scale(-0.25));
-            pen.glow(end.subtract(end.normalize().scale(0.02)), (0.05F + 0.06F * p) * (1 + 0.5F * a), WingmanStrikeFx.mix(WHITE, s.rgb, 0.3F), 0.85F * k * k, false);
-        }
-        if (close) sparks(pen, end, way, xy, Math.round(2 + 9 * p * p), a, 0.2F + 0.12F * p, 0.24F, s.rgb, s.seed, -1000);
     }
 
     /** The string trembles after the arrow has left it. */

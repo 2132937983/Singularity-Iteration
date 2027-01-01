@@ -136,8 +136,8 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
         }
 
         if (this.level().isClientSide) {
-            // 0.1.11.325 (gun audit G-02): the smoke stays where the rocket passed, a few puffs along this tick's step, and a
-            // flame at the nozzle. It was one puff flung back at the speed squared (12 blocks a tick): no trail to be seen.
+            // 0.1.11.325 (gun audit G-02): the smoke stays where the rocket passed, a few puffs along this tick's step (the
+            // flame is drawn with the rocket, HandFx.tail). It was one puff flung back at the speed squared (12 blocks a tick): no trail to be seen.
             for (int i = 0; i < SMOKE_PUFFS; i++) {
                 double t = (double) i / SMOKE_PUFFS;
                 this.level().addParticle(ParticleTypes.SMOKE,
@@ -146,7 +146,6 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
                     (this.random.nextDouble() - 0.5) * SMOKE_DRIFT, (this.random.nextDouble() - 0.5) * SMOKE_DRIFT + 0.01,
                     (this.random.nextDouble() - 0.5) * SMOKE_DRIFT);
             }
-            this.level().addParticle(ParticleTypes.SMALL_FLAME, this.getX(), this.getY(), this.getZ(), 0, 0, 0);
         }
     }
 

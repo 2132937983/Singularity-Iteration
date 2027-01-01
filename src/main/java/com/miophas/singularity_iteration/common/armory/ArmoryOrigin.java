@@ -31,14 +31,22 @@ public record ArmoryOrigin(Optional<GlobalPos> projector, Optional<GlobalPos> ar
         return new ArmoryOrigin(Optional.empty(), Optional.of(from), armory.isPresent() && armory.get().equals(from) ? homes : HomeLedger.EMPTY);
     }
 
-    /** The suit of the Armory at {@code of} that {@code stack} at {@code piece} belongs to, or -1. */
-    public int home(@Nullable GlobalPos of, ArmoryPiece piece, ItemStack stack) {
-        return of == null || armory.isEmpty() || !armory.get().equals(of) ? -1 : homes.of(piece.ordinal(), id(stack));
+    /** The place of {@code stack}, which is at {@code piece} now, in the Armory at {@code of}; null: it is not from there. */
+    @Nullable
+    public HomeLedger.Home home(@Nullable GlobalPos of, ArmoryPiece piece, ItemStack stack) {
+        return of == null || stack.isEmpty() || armory.isEmpty() || !armory.get().equals(of) ? null : homes.find(piece.ordinal(), id(stack), HomeTag.of(stack));
     }
 
-    ArmoryOrigin came(ArmoryPiece piece, int set, ItemStack stack) { return new ArmoryOrigin(projector, armory, homes.came(piece.ordinal(), set, id(stack))); }
+    /** {@code stack} of suit {@code set} is at {@code piece} now. It gets a number of its own (0.1.12, KINESIS: {@link HomeTag}). */
+    ArmoryOrigin came(ArmoryPiece piece, int set, ItemStack stack) { return with(homes.came(piece.ordinal(), set, id(stack), HomeTag.put(stack))); }
 
-    ArmoryOrigin gone(ArmoryPiece piece, ItemStack stack) { return new ArmoryOrigin(projector, armory, homes.gone(piece.ordinal(), id(stack))); }
+    /** {@code stack} went home, or to somebody else. */
+    ArmoryOrigin gone(ArmoryPiece piece, ItemStack stack) { return stack.isEmpty() ? this : with(homes.gone(piece.ordinal(), id(stack), HomeTag.of(stack))); }
+
+    /** 0.1.12 (KINESIS): there was no room for it at home: it stays with the player and keeps its place. */
+    ArmoryOrigin kept(HomeLedger.Home home) { return with(homes.came(home.piece(), home.set(), home.item(), home.number())); }
+
+    private ArmoryOrigin with(HomeLedger next) { return next == homes ? this : new ArmoryOrigin(projector, armory, next); }
 
     private static String id(ItemStack stack) { return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(); }
 }

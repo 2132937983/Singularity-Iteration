@@ -85,9 +85,10 @@ final class ArmoryDispatch {
             if (!item.isEmpty()) taken.put(p, item);
         }
         boolean eclipse = SuitCall.eclipse(taken.getOrDefault(ArmoryPiece.CHEST, wearer.getItemBySlot(EquipmentSlot.CHEST)));
-        Plan plan = SuitCall.plan(owner, wearer, SuitCall.leading(List.copyOf(taken.values()), eclipse), same ? from.top.distanceTo(wearer.position()) : Double.POSITIVE_INFINITY);
+        SuitCall.Call call = SuitCall.plan(owner, wearer, SuitCall.leading(List.copyOf(taken.values()), eclipse), same ? from.top.distanceTo(wearer.position()) : Double.POSITIVE_INFINITY);
+        Plan plan = call.plan();
         Tempo tempo = plan.tempo();
-        int lead = from.hall == null ? tempo.lead : Math.max(tempo.lead, tempo == Tempo.EMERGENCY || tempo == Tempo.COMBAT ? 6 : ArmoryFlight.SEQUENCE_LEAD);      // the ring of the hall has to open
+        int lead = tempo.lead(from.hall == null ? 0 : ArmoryFlight.SEQUENCE_LEAD, call.danger());      // the ring of the hall has to open
         Body body = new Body().standing((float) Math.toRadians(wearer.yBodyRot));
         Vec3 feet = wearer.position(), forward = ArmoryFlight.forward(wearer.yBodyRot);
         List<ArmoryPiece> order = new ArrayList<>();

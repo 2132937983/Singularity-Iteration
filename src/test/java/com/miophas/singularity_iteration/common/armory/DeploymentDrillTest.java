@@ -7,7 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.miophas.singularity_iteration.common.advent.Custody;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
@@ -37,14 +40,35 @@ final class DeploymentDrillTest {
         final List<String> ground = new ArrayList<>();
         final List<Flight> flights = new ArrayList<>();
         HomeLedger ledger = HomeLedger.EMPTY;
+        /** 0.1.12 (KINESIS): all six suits are of the same model; the numbers that the things carry ({@link HomeTag}) tell them apart. */
+        final boolean alike;
+        final Map<String, Long> numbers = new HashMap<>();
+        long drawn;
         int selected;
         long busy;
         int calls, refused;
 
-        Camp(String name) {
+        Camp(String name) { this(name, false); }
+
+        Camp(String name, boolean alike) {
             this.name = name;
+            this.alike = alike;
             for (int s = 0; s < SETS; s++) for (int p = 0; p < PIECES; p++) rack[s][p] = name + ":" + s + "/" + p;
             pack[0] = name + ":stone";
+        }
+
+        /** What the game calls it. */
+        private String kind(String item) { return alike && item.indexOf('/') > 0 ? name + ":" + item.substring(item.indexOf('/')) : item; }
+
+        private long number(String item) { return numbers.getOrDefault(item, 0L); }
+
+        private HomeLedger.Home home(int piece, String item) { return ledger.find(piece, kind(item), number(item)); }
+
+        private void gone(int piece, String item) { ledger = ledger.gone(piece, kind(item), number(item)); }
+
+        private void came(int piece, int set, String item) {
+            numbers.put(item, ++drawn);
+            ledger = ledger.came(piece, set, kind(item), drawn);
         }
 
         List<String> all() {
@@ -75,18 +99,18 @@ final class DeploymentDrillTest {
         void sendHome(long now) {
             if (now < busy) { refused++; return; }
             for (int p = 0; p < HAND; p++) if (worn[p] != null) { String i = worn[p]; worn[p] = null; leave(p, i); }
-            if (pack[selected] != null && ledger.of(HAND, pack[selected]) >= 0) { String i = pack[selected]; pack[selected] = null; leave(HAND, i); }
+            if (pack[selected] != null && home(HAND, pack[selected]) != null) { String i = pack[selected]; pack[selected] = null; leave(HAND, i); }
         }
 
         private void leave(int piece, String item) {
-            int home = ledger.of(piece, item);
-            ledger = ledger.gone(piece, item);
-            store(piece, item, home, -1);
+            HomeLedger.Home home = home(piece, item);
+            gone(piece, item);
+            store(piece, item, home == null ? -1 : home.set(), -1);
         }
 
         /** Its own place, else the place left for it, else any; at the worst the ground. */
         void store(int piece, String item, int home, int exchange) {
-            for (int s : new int[]{home, exchange, 0, 1, 2, 3, 4, 5}) if (s >= 0 && rack[s][piece] == null) { rack[s][piece] = item; return; }
+            for (int s : new int[]{home, exchange, 0, 1, 2, 3, 4, 5}) if (s >= 0 && rack[s][piece] == null) { rack[s][piece] = item; numbers.remove(item); return; }
             ground.add(item);
         }
 
@@ -102,9 +126,10 @@ final class DeploymentDrillTest {
             if (!f.custody.pass(Custody.Holder.WEARER)) return;
             String old = place >= 0 ? pack[place] : worn[f.piece];
             if (place >= 0) pack[place] = f.item; else worn[f.piece] = f.item;
-            int from = old == null ? -1 : ledger.of(f.piece, old);
-            if (old != null) ledger = ledger.gone(f.piece, old);
-            ledger = ledger.came(f.piece, f.set, f.item);      // as ArmoryPieceEntity.noted: first where the old one belongs, then the new one
+            HomeLedger.Home known = old == null ? null : home(f.piece, old);
+            int from = known == null ? -1 : known.set();
+            if (old != null) gone(f.piece, old);
+            came(f.piece, f.set, f.item);      // as ArmoryPieceEntity.noted: first where the old one belongs, then the new one
             if (old == null) return;
             if (from < 0 && f.piece == HAND) for (int i = 0; i < PACK; i++) if (i != selected && pack[i] == null) { pack[i] = old; return; }
             store(f.piece, old, from, f.set);
@@ -118,7 +143,7 @@ final class DeploymentDrillTest {
             else if (what < 12) sendHome(now);
             else if (what < 14) for (Flight f : flights) home(f);                                           // logged out, or the Armory is broken
             else if (what < 15) {                                                                            // dead: what is worn falls, what flies goes home
-                for (int i = 0; i < HAND; i++) if (worn[i] != null) { ground.add(worn[i]); ledger = ledger.gone(i, worn[i]); worn[i] = null; }
+                for (int i = 0; i < HAND; i++) if (worn[i] != null) { ground.add(worn[i]); gone(i, worn[i]); worn[i] = null; }
                 for (Flight f : flights) home(f);
             } else if (what < 25) selected = r.nextInt(9);
             else if (what < 30) { int a = r.nextInt(PACK), b = r.nextInt(PACK); String t = pack[a]; pack[a] = pack[b]; pack[b] = t; }
@@ -139,7 +164,7 @@ final class DeploymentDrillTest {
         int calls = 0, refused = 0;
         for (int seed = 0; seed < 300; seed++) {
             Random r = new Random(seed);
-            Camp camp = new Camp("a");
+            Camp camp = new Camp("a", seed % 2 == 1);
             List<String> before = camp.all();
             for (long now = 0; now < 2000; now++) {
                 camp.step(now, r);
@@ -164,9 +189,36 @@ final class DeploymentDrillTest {
 
     /** With nobody in between, a hundred changes leave every suit whole in its own row. */
     @Test
-    void aHundredChangesLeaveEverySuitInItsRow() {
+    void aHundredChangesLeaveEverySuitInItsRow() { hundredChanges(false); }
+
+    /** 0.1.12 (KINESIS): six suits of one model, each with its own enchantments, modules and charge. */
+    @Test
+    void sixSuitsOfOneModelStayApart() { hundredChanges(true); }
+
+    /** 0.1.12 (KINESIS): six tools of one model lie in the pack together, and are sent home in any order: each one goes to its own suit. */
+    @Test
+    void sixToolsOfOneModelFindHome() {
+        for (int seed = 0; seed < 200; seed++) {
+            Random r = new Random(seed);
+            Camp camp = new Camp("a", true);
+            long now = 0;
+            List<Integer> places = new ArrayList<>(List.of(1, 2, 3, 4, 5, 6));
+            for (boolean out : new boolean[] {true, false}) {
+                Collections.shuffle(places, r);
+                for (int i = 0; i < SETS; i++) {
+                    camp.selected = places.get(i);      // each tool comes into a place of its own, so none is put away
+                    if (out) camp.call(i, now, r); else camp.sendHome(now);
+                    for (long end = now + 80; now < end; now++) for (Flight f : new ArrayList<>(camp.flights)) if (now >= f.contact) camp.seat(f);
+                    camp.flights.removeIf(f -> !f.custody.carries());
+                }
+            }
+            for (int s = 0; s < SETS; s++) for (int p = 0; p < PIECES; p++) assertEquals("a:" + s + "/" + p, camp.rack[s][p], "seed " + seed);
+        }
+    }
+
+    private static void hundredChanges(boolean alike) {
         Random r = new Random(3);
-        Camp camp = new Camp("a");
+        Camp camp = new Camp("a", alike);
         camp.selected = 8;
         long now = 0;
         for (int i = 0; i < 100; i++) {

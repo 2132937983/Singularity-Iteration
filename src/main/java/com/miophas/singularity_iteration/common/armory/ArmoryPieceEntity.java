@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -104,6 +105,8 @@ public class ArmoryPieceEntity extends Entity {
     /** 0.1.11.463: a piece for the main hand: the place of the pack it was called into, and what lay there then. */
     private int hand = -1;
     private Item held = Items.AIR;
+    /** 0.1.12 (KINESIS): the stack itself that lay there, and how it was then. Null after a restart: only {@link #held} is saved. */
+    @Nullable private ItemStack lay, was;
     /** 0.1.11.466: it came with a whole suit: the chestplate brings the scheme with it in which the suit was worn last. */
     private boolean whole;
     /** Where the wearer stood in the last tick (a teleport takes the piece along). */
@@ -140,7 +143,9 @@ public class ArmoryPieceEntity extends Entity {
         e.setup(item, piece, MODE_DELIVER, owner.getId(), start, start, level.getGameTime() + delayTicks, durationTicks);
         if (piece == ArmoryPiece.MAINHAND) {
             e.hand = owner.getInventory().selected;
-            e.held = owner.getInventory().getSelected().getItem();
+            e.lay = owner.getInventory().getSelected();
+            e.was = e.lay.copy();
+            e.held = e.lay.getItem();
         }
         return e;
     }
@@ -154,6 +159,7 @@ public class ArmoryPieceEntity extends Entity {
         ArmoryPieceEntity e = deliver(level, owner, item, piece, start, armory, suit, delayTicks, durationTicks);
         e.companion = wearer.getUUID();
         e.hand = -1;
+        e.lay = e.was = null;
         e.entityData.set(DATA_TARGET, wearer.getId());
         return e;
     }
@@ -443,22 +449,34 @@ public class ArmoryPieceEntity extends Entity {
     /** The place of the pack a piece for the main hand goes to: where it was called into as long as nobody put something else there, else a free one; -1: none. */
     private int place(ServerPlayer player) {
         var inv = player.getInventory();
-        return Custody.grasp(hand, hand >= 0 && hand < 9 && inv.items.get(hand).getItem() == held, inv.selected, inv.getSelected().isEmpty(), inv.getFreeSlot());
+        return Custody.grasp(hand, hand >= 0 && hand < 9 && untouched(inv), inv.selected, inv.getSelected().isEmpty(), inv.getFreeSlot());
     }
 
-    /** What was in the hand is not from the Armory, and there is room for it in the pack. */
-    private static final int STAYS = -2;
+    /** What lay at {@link #hand} when this piece was called lies there still. 0.1.12 (KINESIS): another tool of the same kind is another tool. */
+    private boolean untouched(Inventory inv) {
+        ItemStack lies = inv.items.get(hand);
+        if (lay == null || was == null) return lies.getItem() == held;
+        if (lies.isEmpty() || was.isEmpty()) return lies.isEmpty() && was.isEmpty();
+        boolean elsewhere = false;
+        for (int i = 0; i < inv.getContainerSize() && !elsewhere; i++) elsewhere = i != hand && !lay.isEmpty() && inv.getItem(i) == lay;
+        return Custody.same(lies == lay, ItemStack.isSameItemSameComponents(lies, was), elsewhere);
+    }
 
     /**
-     * 0.1.11.466: notes that {@code incoming} is worn and where it belongs, and says where {@code old} goes: to the suit it came from, -1
-     * when it came from elsewhere, or {@link #STAYS}.
+     * 0.1.11.466: notes that {@code incoming} is worn and where it belongs, and says where {@code old} came from: its place in the Armory,
+     * or null when it is from elsewhere. Without the ledger of this Armory {@code old} goes to the place that is free now.
      */
-    private int noted(ServerPlayer player, ArmoryPiece piece, ItemStack old, ItemStack incoming) {
+    @Nullable
+    private HomeLedger.Home noted(ServerPlayer player, ArmoryPiece piece, ItemStack old, ItemStack incoming) {
         ArmoryOrigin origin = player.getData(ArmoryRegistry.ORIGIN);
-        if (box() == null || origin.armory().isEmpty() || !origin.armory().get().equals(armory)) return suit;
-        int back = old.isEmpty() ? -1 : origin.home(armory, piece, old);
+        HomeLedger.Home back = origin.home(armory, piece, old);
         player.setData(ArmoryRegistry.ORIGIN, origin.gone(piece, old).came(piece, suit, incoming));
-        return back < 0 && !piece.isArmor() && spare(player) >= 0 ? STAYS : back;
+        return back;
+    }
+
+    /** The ledger of {@code player} is that of the Armory this piece came from. */
+    private boolean ledger(ServerPlayer player) {
+        return box() != null && player.getData(ArmoryRegistry.ORIGIN).armory().filter(at -> at.equals(armory)).isPresent();
     }
 
     /**
@@ -503,33 +521,36 @@ public class ArmoryPieceEntity extends Entity {
 
     /** What was worn goes: into the pack, home into the Armory, or at the worst to the feet of the wearer. */
     private void putAway(LivingEntity wearer, @Nullable ServerPlayer player, ArmoryPiece piece, ItemStack old, ItemStack incoming) {
-        int back = player != null && wearer == player ? noted(player, piece, old, incoming) : suit;
+        boolean mine = player != null && wearer == player && ledger(player);
+        HomeLedger.Home back = mine ? noted(player, piece, old, incoming) : null;
         // the remote stays with its owner: it moves to a free inventory slot instead of flying home
         if (old.getItem() instanceof ArmoryRemoteItem && wearer instanceof ServerPlayer sp) {
             stash(sp, old);
             return;
         }
         if (old.isEmpty()) return;
-        if (back == STAYS) {
+        if (mine && back == null && !piece.isArmor() && spare(player) >= 0) {      // it was in the hand and is not from the Armory: there is room for it in the pack
             stash(player, old);
             return;
         }
+        int set = suit;
         ItemStack rest = old;
         mio_icif_armory box = box();
         if (ArmoryRules.isSummonable(old)) {
             if (box == null) rest = storeHome(old.copy(), piece);
             else {
                 var kept = box.keep(back, suit, piece, old.copy());
-                back = kept.set();
+                set = kept.set();
                 rest = kept.rest();
             }
         }
         if (!rest.isEmpty()) {
+            if (back != null) player.setData(ArmoryRegistry.ORIGIN, player.getData(ArmoryRegistry.ORIGIN).kept(back));      // no room for it at home: it stays with the player, and is still from there
             ArmoryDispatch.hand(rest, player, wearer);
             return;
         }
         ServerLevel level = (ServerLevel) level();
-        ArmoryPieceEntity away = echoHome(level, wearer, old, piece, ArmoryFlight.dockPoint(wearer, 1.0F, piece), armory, back);
+        ArmoryPieceEntity away = echoHome(level, wearer, old, piece, ArmoryFlight.dockPoint(wearer, 1.0F, piece), armory, set);
         level.addFreshEntity(away.as(new Plan(away.plan().route(), away.plan().formation(), plan.tempo(), away.plan().seed(), plan.tempo().settle)));
     }
 

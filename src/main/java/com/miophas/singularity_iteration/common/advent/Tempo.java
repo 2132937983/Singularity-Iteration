@@ -33,6 +33,18 @@ public enum Tempo {
 
     public static Tempo of(int i) { return VALUES[Math.floorMod(i, VALUES.length)]; }
 
+    /** Ticks in which a hatch lets the first piece out when somebody needs it at once. */
+    public static final int HATCH = 6;
+
+    /**
+     * 0.1.12 (KINESIS): the warning before the first piece leaves a hall whose ring opens in {@code hatch} ticks (0: nothing has to open).
+     * {@code danger}: the wearer falls. A call that was chosen for the time that is left must not wait behind a door until it is too late.
+     */
+    public int lead(int hatch, boolean danger) {
+        if (hatch <= 0) return lead;
+        return Math.max(lead, danger || this == EMERGENCY || this == COMBAT ? Math.min(hatch, HATCH) : hatch);
+    }
+
     /** Flight ticks for a way of {@code length} blocks. */
     public int flight(double length) {
         return (int) Math.max(shortest, Math.min(longest, Math.round(shortest + Math.max(0, length - 6) * (longest - shortest) / 58.0)));

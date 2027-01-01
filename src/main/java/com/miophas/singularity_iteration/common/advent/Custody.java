@@ -31,6 +31,13 @@ public final class Custody {
     }
 
     /**
+     * 0.1.12 (KINESIS): whether what lies somewhere is what lay there before. {@code itself}: it is the very stack; {@code alike}: it has
+     * everything that stack had then (put down and taken up again it is another stack of the game, and the same thing);
+     * {@code elsewhere}: that very stack lies somewhere else, so this one is its double.
+     */
+    public static boolean same(boolean itself, boolean alike, boolean elsewhere) { return itself || alike && !elsewhere; }
+
+    /**
      * The place in the pack for something that comes into the main hand, or -1 when there is none. {@code called}: the place that was in the
      * hand when it was called, -1 unknown; {@code same}: what lay there then lies there still. Nothing that the player put into his hand
      * in the meantime is pushed away.

@@ -48,4 +48,14 @@ class CustodyTest {
         assertEquals(-1, Custody.grasp(3, false, 3, false, -1), "no room: it goes home");
         assertEquals(0, Custody.grasp(-1, false, 0, true, 0), "a save from before");
     }
+
+    /** 0.1.12 (KINESIS): a second pickaxe of the same kind is not the one that lay there. */
+    @Test
+    void aDoubleIsNotTheSame() {
+        assertTrue(Custody.same(true, true, false), "nobody touched it");
+        assertTrue(Custody.same(true, false, false), "the same tool, used meanwhile: its charge is another one");
+        assertTrue(Custody.same(false, true, false), "put down and taken up again");
+        assertFalse(Custody.same(false, true, true), "the old one lies elsewhere: this is its double");
+        assertFalse(Custody.same(false, false, false), "the same kind with other enchantments");
+    }
 }

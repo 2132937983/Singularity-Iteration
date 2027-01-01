@@ -14,12 +14,24 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -37,7 +49,15 @@ public final class SuitCall {
         /** 0.1.11.466: server ticks until the last piece of a suit that came in peace is on. */
         long until;
         boolean calm;
+        /** 0.1.12 (KINESIS): the server tick of the last call that a dangerous fall made an emergency. */
+        long alarm = Long.MIN_VALUE / 2;
     }
+
+    /** 0.1.12 (KINESIS): how a suit comes, and whether the wearer is falling to a hard landing. */
+    record Call(Plan plan, boolean danger) { }
+
+    /** Ticks in which a fall that was an emergency is still the same fall: an emergency begins less than this long before the ground. */
+    private static final int SAME_FALL = 40;
 
     private static final Map<UUID, Memory> MEMORY = ServerState.byPlayer();
     private static final float ROOM = 4;
@@ -49,14 +69,16 @@ public final class SuitCall {
     }
 
     /** How a suit comes to {@code wearer} now, and the note that it did. {@code distance}: blocks to where it stands. */
-    static Plan plan(ServerPlayer owner, LivingEntity wearer, Route route, double distance) {
+    static Call plan(ServerPlayer owner, LivingEntity wearer, Route route, double distance) {
         Memory m = MEMORY.computeIfAbsent(owner.getUUID(), k -> new Memory());
         long now = owner.server.getTickCount();
-        Situation s = look(wearer, distance, (int) Math.min(1_000_000, now - m.last));
+        Situation s = look(wearer, distance, (int) Math.min(1_000_000, now - m.last), owner == wearer && now - m.alarm <= SAME_FALL);
         m.last = now;
         Plan plan = Director.plan(s, m.wish, route, m.past, wearer.getRandom().nextInt());
         m.calm = owner == wearer && plan.tempo() != Tempo.COMBAT && plan.tempo() != Tempo.EMERGENCY;
-        return plan;
+        boolean danger = s.endangered();
+        if (owner == wearer && danger && plan.tempo() == Tempo.EMERGENCY) m.alarm = now;
+        return new Call(plan, danger);
     }
 
     /** 0.1.11.466: the suit that {@link #plan} was made for is on its way; the last piece closes in {@code ticks}. */
@@ -77,20 +99,61 @@ public final class SuitCall {
         return new Plan(p.route(), p.formation(), p.tempo(), wearer.getRandom().nextInt(), p.settle());
     }
 
-    static Situation look(LivingEntity e, double distance, int since) {
+    /** {@code alarmed}: a fall was an emergency a moment ago; it is the same one as long as the wearer is in the air. */
+    static Situation look(LivingEntity e, double distance, int since, boolean alarmed) {
         Vec3 v = e.getKnownMovement();
         boolean water = e.isUnderWater(), airborne = !e.onGround() && !e.isInWater() && !e.isPassenger();
         int hurt = e.getLastHurtByMob() == null ? 10_000 : e.tickCount - e.getLastHurtByMobTimestamp();
         int hit = e.getLastHurtMob() == null ? 10_000 : e.tickCount - e.getLastHurtMobTimestamp();
-        return new Situation((float) v.length(), (float) -v.y, airborne ? air(e) : 0, airborne, room(e), water, Math.max(0, Math.min(hurt, hit)),
-            e.getHealth() / Math.max(1, e.getMaxHealth()), distance, since);
+        Ground ground = airborne ? below(e) : Ground.HERE;
+        float speed = (float) v.length(), fall = (float) -v.y;
+        return new Situation(speed, fall, ground.height, airborne, room(e), water, Math.max(0, Math.min(hurt, hit)),
+            e.getHealth() / Math.max(1, e.getMaxHealth()), distance, since, held(e, speed, fall, ground.height) ? 0 : ground.blow, airborne && alarmed);
     }
 
-    /** Blocks of air below the feet, at most 256. */
-    private static float air(LivingEntity e) {
-        Vec3 from = e.position();
-        HitResult hit = e.level().clip(new ClipContext(from, from.add(0, -256, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, e));
-        return hit.getType() == HitResult.Type.MISS ? 256 : (float) (from.y - hit.getLocation().y);
+    /** 0.1.12 (KINESIS): what the wearer comes down on: blocks of air to it, at most {@link #DEEP}, and how much of the blow it gives back. */
+    private record Ground(float height, float blow) {
+        static final Ground HERE = new Ground(0, 1);
+    }
+
+    private static final int DEEP = 256;
+
+    /** What is under the middle and the corners of the feet: whoever comes down on an edge stands on it, whatever lies beside it. */
+    private static Ground below(LivingEntity e) {
+        double half = Math.max(0, e.getBbWidth() / 2 - 0.01);
+        Ground best = new Ground(DEEP, 1);
+        for (int i = 0; i < 5; i++) {
+            Vec3 from = i == 0 ? e.position() : e.position().add((i & 1) == 0 ? half : -half, 0, i < 3 ? half : -half);
+            BlockHitResult hit = e.level().clip(new ClipContext(from, from.add(0, -DEEP, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, e));
+            if (hit.getType() == HitResult.Type.MISS) continue;
+            float height = (float) (from.y - hit.getLocation().y);
+            if (height < best.height) best = new Ground(height, blow(e, hit));
+        }
+        return best;
+    }
+
+    /** The share of the blow of a landing that the game lets through there. */
+    private static float blow(LivingEntity e, BlockHitResult hit) {
+        BlockPos at = hit.getBlockPos();
+        FluidState fluid = e.level().getFluidState(at);
+        if (fluid.is(FluidTags.WATER) && hit.getLocation().y <= at.getY() + fluid.getHeight(e.level(), at) + 1e-3) return 0;
+        BlockState s = e.level().getBlockState(at);
+        if (s.is(Blocks.SLIME_BLOCK)) return e.isSuppressingBounce() ? 1 : 0;
+        if (s.is(Blocks.POWDER_SNOW)) return 0;
+        if (s.is(Blocks.HAY_BLOCK) || s.is(Blocks.HONEY_BLOCK)) return 0.2F;
+        return s.getBlock() instanceof BedBlock ? 0.5F : 1;
+    }
+
+    /**
+     * The rules of the game let this one down unhurt: flying, or on wings that carry, or with a Slow Falling that lasts to the ground. What
+     * a piece of armour would do about the fall does not count: it may be the very piece that comes off in the air.
+     */
+    private static boolean held(LivingEntity e, float speed, float fall, float height) {
+        if (e instanceof Player p && (p.getAbilities().flying || p.getAbilities().invulnerable || p.isSpectator() || !p.level().getGameRules().getBoolean(GameRules.RULE_FALL_DAMAGE))) return true;
+        if (e.getType().is(EntityTypeTags.FALL_DAMAGE_IMMUNE) || e.hasEffect(MobEffects.LEVITATION)) return true;
+        if (e.isFallFlying() && (fall <= 0.5F || fall < 0.7F * speed)) return true;      // a steep dive is a fall with wings on
+        MobEffectInstance slow = e.getEffect(MobEffects.SLOW_FALLING);
+        return slow != null && (slow.isInfiniteDuration() || slow.getDuration() * Math.max(0.4F, fall) >= height);
     }
 
     /** Free blocks to both sides: a wall on one side is no lack of room, a corridor or a corner is. */

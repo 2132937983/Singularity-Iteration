@@ -286,7 +286,7 @@ public final class ArmoryRemoteService {
         int own = bay >= 0 ? -1 : ownPlace(origin, place, player, worn);
         if (own >= 0) {      // 0.1.11.466: the suit goes back to where it was called from; what is in the hand and not from there stays
             set = own;
-            worn.removeIf(p -> !p.isArmor() && origin.home(place, p, player.getItemBySlot(p.slot)) < 0);
+            worn.removeIf(p -> !p.isArmor() && origin.home(place, p, player.getItemBySlot(p.slot)) == null);
         }
         else if (projector != null) return returnToProjector(player, armory, projector, worn);
         if (set < 0) set = 0;
@@ -298,8 +298,10 @@ public final class ArmoryRemoteService {
         payment.commit();
         int target = set;
         int n = ArmoryPieceEntity.burstPurge(player, worn, place, (p, stack) -> {
-            player.setData(ArmoryRegistry.ORIGIN, player.getData(ArmoryRegistry.ORIGIN).gone(p, stack));
-            return armory.keep(bay >= 0 ? bay : origin.home(place, p, stack), target, p, stack);
+            ArmoryOrigin now = player.getData(ArmoryRegistry.ORIGIN), after = now.gone(p, stack);
+            var kept = armory.keep(bay >= 0 ? null : now.home(place, p, stack), target, p, stack);
+            if (kept.rest().isEmpty()) player.setData(ArmoryRegistry.ORIGIN, after);      // 0.1.12 (KINESIS): with no room for it there it stays with the player, and is still from there
+            return kept;
         });
         return Component.translatable("message.mio_icif.armory.returned", n, armory.setName(set));
     }
@@ -309,7 +311,8 @@ public final class ArmoryRemoteService {
         int[] n = new int[mio_icif_armory.SETS];
         int best = -1;
         for (ArmoryPiece p : worn) {
-            int set = origin.home(place, p, player.getItemBySlot(p.slot));
+            HomeLedger.Home home = origin.home(place, p, player.getItemBySlot(p.slot));
+            int set = home == null ? -1 : home.set();
             if (set < 0 || set >= n.length) continue;
             n[set] += p.isArmor() ? 2 : 1;
             if (best < 0 || n[set] > n[best]) best = set;

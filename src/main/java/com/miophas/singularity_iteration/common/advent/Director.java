@@ -34,14 +34,19 @@ public final class Director {
         }
     }
 
+    /** Ticks to a hard landing below which only the shortest call is in time, and below which a long one is too late. */
+    static final int AT_ONCE = 34, SOON = 75;
+
+    /** 0.1.12 (KINESIS): the danger and the time left decide, not the height: whoever is nearer to the ground never gets a longer call. */
     public static Tempo tempo(Situation s, Wish wish) {
-        if (s.desperate() || s.falling() && s.landing() < 34) return Tempo.EMERGENCY;       // whatever the player likes: first of all it has to be on
+        boolean danger = s.endangered();
+        if (s.desperate() || danger && (s.alarmed() || s.landing() < AT_ONCE)) return Tempo.EMERGENCY;       // whatever the player likes: first of all it has to be on
         return switch (wish) {
             case COMPLETE -> Tempo.FULL;
             case STANDARD -> Tempo.STANDARD;
             case QUICK -> Tempo.QUICK;
             case MINIMAL -> Tempo.MINIMAL;
-            case ADAPTIVE -> s.fighting() ? Tempo.COMBAT : s.falling() && s.landing() < 75 ? Tempo.QUICK : s.since() < 600 ? Tempo.QUICK
+            case ADAPTIVE -> s.fighting() ? Tempo.COMBAT : danger && s.landing() < SOON ? Tempo.QUICK : s.since() < 600 ? Tempo.QUICK
                 : !s.airborne() && s.distance() < 14 && s.since() > 12000 ? Tempo.FULL : Tempo.STANDARD;
         };
     }
@@ -69,17 +74,19 @@ public final class Director {
     /** How well a way fits what goes on: 0 not at all. */
     static float fits(Formation f, Situation s, Tempo tempo) {
         boolean hurry = tempo == Tempo.EMERGENCY, calm = !s.fighting() && !s.airborne(), tight = s.space() < 1.9F;
+        // 0.1.12 (KINESIS): who is on the ground again before the first piece comes has no air below the feet for it to come from
+        boolean aloft = s.aloft(tempo), falls = aloft && s.falling(), flies = aloft && s.flying();
         if (tight) return f == Formation.CLOSE ? 3 : f == Formation.GROW || f == Formation.PHASE || f == Formation.UNFOLD ? 1.6F : 0;      // nothing that needs room
         return switch (f) {
-            case FLIGHT -> hurry ? 0.2F : s.falling() || s.flying() ? 0.25F : 1;
+            case FLIGHT -> hurry ? 0.2F : falls || flies ? 0.25F : 1;
             case ORBIT -> calm && s.space() >= 3 && s.speed() < 0.15F && (tempo == Tempo.FULL || tempo == Tempo.STANDARD) ? 1.05F : 0;
-            case INTERCEPT -> s.falling() ? 3 : 0;
-            case ESCORT -> s.flying() ? 3 : s.speed() > 0.4F && !hurry ? 0.9F : 0;
+            case INTERCEPT -> falls ? 3 : 0;
+            case ESCORT -> flies ? 3 : s.along() > 0.4F && !hurry ? 0.9F : 0;
             case RACK -> s.distance() < 7 && !s.airborne() ? 2.2F : 0;
             case CLOSE -> s.water() ? 1.2F : 0.1F;
-            case EMERGENCY -> hurry && !s.falling() ? 4 : s.fighting() ? 1.1F : 0;
-            case GROW -> s.falling() ? 0.4F : 1.5F;
-            case PHASE -> s.falling() || s.flying() ? 0.5F : hurry ? 0.6F : 1.05F;
+            case EMERGENCY -> hurry && !falls ? 4 : s.fighting() ? 1.1F : 0;
+            case GROW -> falls ? 0.4F : 1.5F;
+            case PHASE -> falls || flies ? 0.5F : hurry ? 0.6F : 1.05F;
             case UNFOLD -> 2.2F;
         };
     }

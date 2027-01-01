@@ -198,8 +198,12 @@ public final class WingmanSuitSwap {
             ArmoryPieceEntity.shut(player);
             // 0.1.11.466: the two suits change their places too: the Wingman brings this one home to where it set out from
             ArmoryOrigin origin = player.getData(ArmoryRegistry.ORIGIN);
-            int place = origin.home(origin.armory().orElse(null), p, theirs);
-            if (place >= 0) player.setData(ArmoryRegistry.ORIGIN, origin.gone(p, theirs).came(p, place, swapOut[i]));
+            HomeLedger.Home place = origin.home(origin.armory().orElse(null), p, theirs);
+            if (place != null) {
+                origin = origin.gone(p, theirs);
+                if (!swapOut[i].isEmpty()) origin = origin.came(place.at(), place.set(), swapOut[i]);      // 0.1.12 (KINESIS): nothing has no place
+                player.setData(ArmoryRegistry.ORIGIN, origin);
+            }
             swapOut[i] = ItemStack.EMPTY;
             if (theirs.isEmpty()) continue;
             if (givesToWingman(theirs, p)) {

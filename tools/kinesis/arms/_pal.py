@@ -21,10 +21,12 @@ NEW = {
     'lead':    '1a1c20 292d33 3a4048 4f5761 69727d 8b959f',      # thick, soft, and dull
     'foam':    '8a8678 aaa698 c6c2b4 dcd9cc ece9df faf8f2',      # what sets in the air
     'dye':     '6c6c6c 8e8e8e b0b0b0 cecece e4e4e4 ffffff',      # takes the colour of the item
+    'rubber':  '5e4e06 857009 ab930f d0b41a e8cf3c f6e682',      # a coat that nothing gets through
+    'lapis':   '0a1a7a 1b38c9 3f66ff 7d9bff b7c8ff e8eeff',      # glow: charge kept in a crystal
     'violet':  '3a1a7a 5f35b8 8d5fe6 b893ff dcc6ff ffffff',      # glow: a crystal that answers
     'resin':   '4a2206 7c400b ad6512 d98d22 f2b84c fbe09a',      # what runs out of a rubber tree
 }
-GLOWS = {'ice', 'ruby', 'amber', 'night', 'violet'}
+GLOWS = {'ice', 'ruby', 'amber', 'night', 'violet', 'lapis'}
 block.PAL.update({k: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in v.split()], np.uint8) for k, v in NEW.items()})
 block.GLOW.update(GLOWS)
 block.MATS.update({k: block.Look(k in GLOWS) for k in NEW})

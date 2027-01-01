@@ -23,8 +23,13 @@ MORE = {
 }
 
 
+WEAR = (('suit_bronze', '青铜甲'), ('suit_hazmat', '防化服'), ('pack_battery', '充电背包'), ('pack_battery_x', '高级充电背包'), ('pack_crystal', '能量背包'), ('pack_lapotron', '蓝波顿背包'), ('pack_jet', '电力喷气背包'), ('pack_jet_x', '进阶电力超频喷气背包'), ('gear_goggles', '夜视镜'), ('gear_mask', '潜水面具'), ('gear_earmuffs', '隔音耳罩'))
+
+
 def stills():
     P = {}
+    P['before_after_wear'] = ('Sheet', 300, 380, 8, ['player+%s%s;yaw=%d;pitch=8;size=22;at=0,18,0;ENERGY=1;label=%s %s' % (o, n, y, l, t) for n, l in WEAR for o, t in (('old_', '旧'), ('', '新')) for y in (30, 205)]
+                             + ['player+%s;yaw=%d;pitch=8;size=22;at=0,18,0;ENERGY=.5;%s;label=%s' % (n, y, g, l) for n, g, l in (('pack_jet', 'FLIGHT=.7', '半格电，往前飞'), ('pack_jet_x', 'POWER=1', '四个风扇，悬停')) for y in (30, 205)])
     for k, v in MORE.items():
         P['before_after_' + k] = ('Sheet', 400, 300, 4, [x for n in v for x in ('old_%s;yaw=-52;pitch=14;label=%s 旧' % n[:2], '%s;yaw=%d;pitch=14;label=%s 新' % (n[0], {'bronze_sword': -100, 'trader': 150}.get(n[0], -52), n[1]))])
         P['held_' + k] = ('Reel', 400, 320, 4, [x for n in v for sc in (n[3] if len(n) > 3 else n[0],) for x in ('%s;t=%s;yaw=52;pitch=10;size=%d;at=0,17,5;floor=stone;label=%s' % (sc, n[2], 42 if n[0] == 'rod' else 29, n[1]), '%s;t=%s;first=1;floor=stone;label=第一人称' % (sc, n[2]))])

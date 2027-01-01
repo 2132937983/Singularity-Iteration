@@ -83,7 +83,7 @@ class ShellsTest {
                 Matrix4f[] local = new Matrix4f[m.parts.size()];
                 m.pose(gear, local);
                 for (EquipmentSlot slot : Worn.SLOTS) {
-                    Map<String, float[][]> faces = Shells.faces(s, slot, body, gear, moves);
+                    Map<String, float[][]> faces = Shells.faces(s.file, slot, body, gear, moves);
                     int[] next = new int[6];
                     for (ArmsModel.Part p : m.parts) {
                         if (Arms.slot(p) != slot) continue;

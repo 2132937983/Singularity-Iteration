@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.armament.Actor;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.armament.Gear;
 import com.miophas.singularity_iteration.common.armament.Issue;
+import com.miophas.singularity_iteration.common.armament.Wear;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -117,6 +118,19 @@ public final class Arms {
             default -> null;
         };
         return s == null || model(s.file) == null ? null : s;
+    }
+
+    private static final Map<Item, Optional<Wear>> WEARS = ClientState.perReload(new IdentityHashMap<>());
+
+    /** What {@code stack} is on a body, when it is not of the three suits; null: nothing of ours. */
+    @Nullable
+    public static Wear wear(ItemStack stack) {
+        if (stack.isEmpty() || !wanted()) return null;
+        return WEARS.computeIfAbsent(stack.getItem(), item -> {
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            Wear w = Singularity_Iteration.MOD_ID.equals(id.getNamespace()) ? Wear.of(id.getPath()) : null;
+            return w == null || model(w.file) == null ? Optional.empty() : Optional.of(w);
+        }).orElse(null);
     }
 
     /** Which piece of a suit a component comes with. */

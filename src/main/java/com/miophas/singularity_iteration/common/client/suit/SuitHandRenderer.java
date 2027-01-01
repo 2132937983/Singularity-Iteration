@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.armament.Wear;
 import com.miophas.singularity_iteration.common.client.armament.Worn;
 import com.miophas.singularity_iteration.common.client.armament.Shells;
 import com.miophas.singularity_iteration.common.client.armament.Arms;
@@ -74,8 +75,10 @@ public final class SuitHandRenderer {
         ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
         if (chest.isEmpty()) return;
         String name = BAKED_CHESTS.get(BuiltInRegistries.ITEM.getKey(chest.getItem()));
-        if (name == null) return;
+        Wear wear = name == null ? Worn.wear(player, EquipmentSlot.CHEST) : null;
+        if (name == null && (wear == null || !wear.closed)) return;
         if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return;
+        if (wear != null) { sleeve(event, player, renderer, wear, chest); return; }
         BakedArmorModel baked = MODELS.computeIfAbsent(name, n -> new BakedArmorModel(id("armor_models/" + n + ".json")));
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         var geometry = baked.wornGeometry(player, partial);
@@ -127,6 +130,18 @@ public final class SuitHandRenderer {
             QuantumWornMounts.drawArm(model, pose, buffers, light, player, partial, right);
             SelfRepairClient.drawArm(pose, buffers, player, arm, right, hand);
         }
+        event.setCanceled(true);
+    }
+
+    /** 0.1.12: the sleeve of a coat or the bracer of plain armour; the arm in it stays that of the skin. */
+    private static void sleeve(RenderArmEvent event, AbstractClientPlayer player, PlayerRenderer renderer, Wear wear, ItemStack chest) {
+        boolean right = event.getArm() == HumanoidArm.RIGHT;
+        PlayerModel<AbstractClientPlayer> model = renderer.getModel();
+        ModelPart arm = right ? model.rightArm : model.leftArm;
+        poseFirstPersonArm(model, player, right);
+        PoseStack pose = event.getPoseStack();
+        arm.render(pose, event.getMultiBufferSource().getBuffer(RenderType.entitySolid(player.getSkin().texture())), event.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        Shells.drawArm(wear, arm, right, chest, pose.last(), event.getMultiBufferSource(), event.getPackedLight());
         event.setCanceled(true);
     }
 

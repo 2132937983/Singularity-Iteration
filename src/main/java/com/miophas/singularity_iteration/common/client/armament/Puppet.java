@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armament;
 
+import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient;
+import com.miophas.singularity_iteration.common.armament.Wear;
 import com.miophas.singularity_iteration.common.armament.Actor;
 import com.miophas.singularity_iteration.common.armament.Gear;
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity;
@@ -48,7 +50,7 @@ import org.joml.Vector3f;
  * it. The game poses its model first; then the two poses are mixed. A flight in maneuver mode, a keyframe of the suit and the putting on of armour have poses of their own:
  * then it goes over into that one within a quarter of a second, and back, and only the elbows and knees of that one are bent here.
  *
- * <p>Only who wears a piece of the three suits or holds one of the new things is moved like this. Everybody else is left to the game.
+ * <p>Only who wears a piece of the three suits, other armour or a pack of ours, or holds one of the new things is moved like this. Everybody else is left to the game.
  */
 final class Puppet {
     /** In the world; in a window; the own right hand before the eye; the own left. */
@@ -65,7 +67,7 @@ final class Puppet {
     private final float[] gear = Shells.still();
     private double time = Double.NaN;
     /** How much of the picture is its own movement; how much of a pose from before a jump is gone. */
-    private float mine, loose, over = 1, flight, power;
+    private float mine, loose, over = 1, flight, power, push;
     /** How much each arm is left to the game: left, right. */
     private final float[] lent = new float[2];
     /** The thing in front is led by the left hand: the whole body is its own mirror image. */
@@ -98,7 +100,7 @@ final class Puppet {
         if (!Arms.wanted()) return false;
         for (EquipmentSlot s : Worn.SLOTS) {
             String name = SuitGlowLayer.modelOf(p.getItemBySlot(s));
-            if (name != null && Arms.suit(name, false) != null) return true;
+            if (name != null && Arms.suit(name, false) != null || s != EquipmentSlot.HEAD && Worn.wear(p, s) != null) return true;
         }
         return false;
     }
@@ -311,7 +313,7 @@ final class Puppet {
         in.height = up ? ground : 0;
         in.turning = -s * turns;
         // whether another player flies is not told; who stands in the air does
-        in.flying = up && way == Way.NONE && (p.getAbilities().flying || p != Minecraft.getInstance().player && air > 8 && Math.abs(goes.y) < .03 && Math.abs(went.y) < .03);
+        in.flying = up && way == Way.NONE && (p.getAbilities().flying || push > .05F || p != Minecraft.getInstance().player && air > 8 && Math.abs(goes.y) < .03 && Math.abs(went.y) < .03);
     }
 
     /** Pixels to the ground, as far as it matters. */
@@ -323,10 +325,24 @@ final class Puppet {
 
     private boolean thingIsWrench() { return wield.thing() != null && wield.thing().hold().equals("wrench"); }
 
-    /** What the suit does with itself: swept back in fast flight, open at full power. */
+    float[] gear() { return gear; }
+
+    /** What the suit does with itself: swept back in fast flight, open at full power. What a pack does: turn. */
     private void swept(Player p, float partial, float dt) {
         Intent in = actor.in;
         float total = (float) Math.sqrt(in.ahead * in.ahead + in.left * in.left + in.up * in.up);
+        Wear pack = Worn.wear(p, EquipmentSlot.CHEST);
+        if (pack != null && pack.flies()) {                                       // fans: they turn as hard as they push, and lean the way they have to go
+            push += (JetpackSoundClient.throttle(p) - push) * (1 - (float) Math.exp(-dt * 7));
+            flight += ((push > .05F ? Math.max(0, Math.min(1, in.ahead / 130)) : 0) - flight) * (1 - (float) Math.exp(-dt * 6));
+            power += ((push > .05F ? 1 : 0) - power) * (1 - (float) Math.exp(-dt * 6));
+            gear[Gear.SPIN.ordinal()] = (gear[Gear.SPIN.ordinal()] + dt * push * 4.3F) % 1;
+            gear[Gear.FLIGHT.ordinal()] = flight;
+            gear[Gear.POWER.ordinal()] = power;
+            gear[Gear.FOLD.ordinal()] = 1 - power;
+            return;
+        }
+        push = 0;
         float to = in.way == Way.GLIDE || in.way == Way.SPIN ? 1 : in.way == Way.SWIM ? .5F : Flyers.inManeuver(p) ? Math.max(.35F, Math.min(1, Flyers.throttleOf(p, partial))) : in.flying && !in.ground ? Math.max(.35F, Math.min(1, total / 260)) : 0;
         flight += (to - flight) * (1 - (float) Math.exp(-dt * 6));
         power += (Math.max(mine > 0 ? in.work : 0, flight > .7F ? 1 : 0) - power) * (1 - (float) Math.exp(-dt * 5));

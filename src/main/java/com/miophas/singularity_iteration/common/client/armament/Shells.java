@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.client.armament;
 import com.miophas.singularity_iteration.common.advent.Assembly;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.armament.Gear;
+import com.miophas.singularity_iteration.common.armament.Wear;
 import com.miophas.singularity_iteration.common.client.advent.Fittings;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
@@ -83,19 +84,36 @@ public final class Shells {
         to.end();
     }
 
+    /** One piece of what is worn without a suit. {@code charge}: what its battery holds, 0..1; its lamps live on that. */
+    static void draw(Wear wear, Predicate<ArmsModel.Part> what, Frame body, float[] gear, float charge, boolean foil, PoseStack.Pose pose, MultiBufferSource buffers, int light) {
+        ArmsModel m = Arms.model(wear.file);
+        if (m == null) return;
+        float[] now = gear.clone();
+        now[Gear.ENERGY.ordinal()] = charge;
+        Brush to = new Brush(pose, Frame.TO_GAME, buffers, light, OverlayTexture.NO_OVERLAY, wear.file, true, foil);
+        Matrix4f[] local = new Matrix4f[m.parts.size()];
+        m.pose(now, local);
+        Matrix4f bone = new Matrix4f();
+        for (ArmsModel.Part p : m.parts) if (what.test(p)) to.part(m, p, body.matrix(Bone.of(p.bone), bone).mul(local[p.index]), charge <= 0 ? 0 : .35F + .65F * charge, 1, 0);
+        to.end();
+    }
+
     // ---------------------------------------------------------------- the older form: faces on the six parts of the game's model, pixels from the pivot of each
-    private record Key(Arms.Suit suit, EquipmentSlot slot) { }
+    private record Key(String file, EquipmentSlot slot) { }
 
     private static final Map<Key, Map<String, float[][]>> REST = ClientState.perReload(new HashMap<>());
     private static final Map<Key, Assembly> BUILT = ClientState.perReload(new HashMap<>());
 
     /** As it was built; always the same map. */
-    public static Map<String, float[][]> rest(Arms.Suit suit, EquipmentSlot slot) { return REST.computeIfAbsent(new Key(suit, slot), k -> faces(suit, slot, new Frame(), still(), false)); }
+    public static Map<String, float[][]> rest(Arms.Suit suit, EquipmentSlot slot) { return rest(suit.file, slot); }
+
+    /** The same by the name of a file, for what is no suit. */
+    public static Map<String, float[][]> rest(String file, EquipmentSlot slot) { return REST.computeIfAbsent(new Key(file, slot), k -> faces(file, slot, new Frame(), still(), false)); }
 
     /** What a piece comes in, when it flies to its wearer. */
-    public static Assembly assembly(Arms.Suit suit, EquipmentSlot slot) {
-        return BUILT.computeIfAbsent(new Key(suit, slot), k -> {
-            var faces = rest(suit, slot);
+    public static Assembly assembly(String file, EquipmentSlot slot) {
+        return BUILT.computeIfAbsent(new Key(file, slot), k -> {
+            var faces = rest(file, slot);
             Assembly a = Assembly.plain(faces);
             BakedArmorModel.own(a, faces);
             return a;
@@ -107,7 +125,7 @@ public final class Shells {
     public static Map<String, float[][]> live(Arms.Suit suit, EquipmentSlot slot, LivingEntity wearer) {
         Stage now = Stage.of(wearer);
         if (now == null || !now.bent) return null;
-        Map<String, float[][]> out = faces(suit, slot, now.frame, now.gear, true);
+        Map<String, float[][]> out = faces(suit.file, slot, now.frame, now.gear, true);
         Sockets.faces(suit, slot, wearer, now).forEach((joint, more) -> out.merge(joint, more, (a, b) -> {
             float[][] both = Arrays.copyOf(a, a.length + b.length);
             System.arraycopy(b, 0, both, a.length, b.length);
@@ -116,8 +134,8 @@ public final class Shells {
         return out;
     }
 
-    static Map<String, float[][]> faces(Arms.Suit suit, EquipmentSlot slot, Frame body, float[] gear, boolean moved) {
-        ArmsModel m = Arms.model(suit.file);
+    static Map<String, float[][]> faces(String file, EquipmentSlot slot, Frame body, float[] gear, boolean moved) {
+        ArmsModel m = Arms.model(file);
         return m == null ? Map.of() : faces(m, p -> Arms.slot(p) == slot, new Vector3f(), body, gear, moved);
     }
 
@@ -167,7 +185,7 @@ public final class Shells {
 
     /** Only the lamps of {@link #rest}. */
     public static Map<String, float[][]> lamps(Arms.Suit suit, EquipmentSlot slot) {
-        return LIT.computeIfAbsent(new Key(suit, slot), k -> {
+        return LIT.computeIfAbsent(new Key(suit.file, slot), k -> {
             Map<String, float[][]> out = new HashMap<>();
             rest(suit, slot).forEach((joint, faces) -> {
                 float[][] lit = Arrays.stream(faces).filter(LAMPS::contains).toArray(float[][]::new);
@@ -178,6 +196,8 @@ public final class Shells {
     }
 
     public static ResourceLocation skin(Arms.Suit suit) { return Arms.skin(suit.file); }
+
+    public static ResourceLocation skin(String file) { return Arms.skin(file); }
 
     public static RenderType light(Arms.Suit suit) { return SiRenderTypes.WORN_LIGHT.apply(Arms.grey(suit.file)); }
 
@@ -231,6 +251,13 @@ public final class Shells {
             }
             return both;
         })[right ? 0 : 1];
+    }
+
+    /** The sleeve of what is worn without a suit, before the eye of its wearer. */
+    public static void drawArm(Wear wear, ModelPart arm, boolean right, ItemStack chest, PoseStack.Pose pose, MultiBufferSource buffers, int light) {
+        Frame f = new Frame();
+        f.read(right ? Frame.Joint.RIGHT_ARM : Frame.Joint.LEFT_ARM, arm.x, arm.y, arm.z, arm.xRot, arm.yRot, arm.zRot);
+        draw(wear, p -> onArm(p, right), f, still(), 1, chest.hasFoil(), pose, buffers, light);
     }
 
     /** One arm of the chestplate before the eye of its wearer, on the {@code arm} of the game's model as it is posed. {@code hand}: with the cover of the hand. */

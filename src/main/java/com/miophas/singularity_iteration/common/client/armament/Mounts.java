@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armament;
 
+import net.minecraft.world.entity.player.Player;
+import com.miophas.singularity_iteration.common.armament.Wear;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
@@ -142,6 +144,19 @@ public final class Mounts {
     }
 
     // ---------------------------------------------------------------- the engines
+    /** Where the fans of a pack blow, in blocks from the feet of who stands (x to the left, y up, z ahead). Empty: there is none on. */
+    public static java.util.List<Vector3f> fans(Player who) {
+        Wear pack = Worn.wear(who, EquipmentSlot.CHEST);
+        ArmsModel m = pack == null || !pack.flies() ? null : Arms.model(pack.file);
+        if (m == null) return java.util.List.of();
+        Puppet p = Puppet.last(who, Puppet.WORLD);
+        Matrix4f[] local = new Matrix4f[m.parts.size()];
+        m.pose(p != null ? p.gear() : Shells.still(), local);
+        java.util.List<Vector3f> out = new java.util.ArrayList<>();
+        for (var e : m.sockets.entrySet()) if (e.getKey().startsWith("jet")) out.add(local[e.getValue().part()].transformPosition(new Vector3f(e.getValue().at())).mul(.9375F / 16));
+        return out;
+    }
+
     /** Where a flame of the older suits comes out of the ones worn now, into {@code out} (the space {@code pose} begins in, blocks); false: these do not have it. */
     public static boolean jet(LivingEntity who, String nozzle, Vector3f out) {
         Stage now = Stage.of(who);

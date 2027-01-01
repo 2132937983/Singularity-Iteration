@@ -16,6 +16,46 @@ public final class Legacy {
         Files.createDirectories(OUT);
         for (com.miophas.singularity_iteration.common.armament.Issue i : com.miophas.singularity_iteration.common.armament.Issue.all().values()) item(i.file(), i.item());
         for (String[] s : new String[][]{{"nano", "nano"}, {"quantum", "quantum"}, {"eclipse", "quantum_apex"}}) suit(s[0], s[1]);
+        flat("suit_bronze", "bronze_1", "bronze_2", "bronze_1", "head body arm boot leg");
+        flat("suit_hazmat", "hazmat_1", "hazmat_2", "rubber_1", "head body arm boot leg");
+        for (String[] s : new String[][]{{"jet", "jetpack_1"}, {"jet_x", "advanced_jetpack_1"}, {"battery", "batpack_1"}, {"battery_x", "advbatpack_1"}, {"crystal", "energypack_1"}, {"lapotron", "lappack_1"}}) flat("pack_" + s[0], s[1], null, null, "body arm");
+        flat("gear_goggles", "nightvision_1", null, null, "head");
+        flat("gear_mask", "diving_mask_1", null, null, "head");
+        BufferedImage icon = ImageIO.read(A.resolve("textures/item/armor/item_soundproof_earmuffs.png").toFile());      // no armour for the game: it hung the picture of the item behind the head
+        write("old_gear_earmuffs", icon, Map.of("head|head", List.of(new Q(new float[]{-5, 31.1F, -4.4F, 0, 1, 5, 31.1F, -4.4F, 1, 1, 5, 41.1F, -4.4F, 1, 0, -5, 41.1F, -4.4F, 0, 0, 0, 0, 1}, 0), new Q(new float[]{5, 31.1F, -4.4F, 1, 1, -5, 31.1F, -4.4F, 0, 1, -5, 41.1F, -4.4F, 0, 0, 5, 41.1F, -4.4F, 1, 0, 0, 0, -1}, 0))));
+    }
+
+    /** Armour that is only a picture on the boxes of the game. */
+    static void flat(String name, String outer, String inner, String boots, String what) throws IOException {
+        BufferedImage im = new BufferedImage(128, 192, BufferedImage.TYPE_INT_ARGB);
+        String[] from = {outer, inner, boots};
+        for (int i = 0; i < 3; i++) if (from[i] != null) im.createGraphics().drawImage(ImageIO.read(A.resolve("textures/armor/" + from[i] + ".png").toFile()), 0, i * 64, 128, 64, null);
+        Map<String, List<Q>> parts = new LinkedHashMap<>();
+        for (String w : what.split(" ")) switch (w) {
+            case "head" -> { box(parts, "head|head", 0, 0, 0, 0, -4, -8, -4, 8, 8, 8, 1, false); box(parts, "head|hat", 32, 0, 0, 0, -4, -8, -4, 8, 8, 8, 1.5F, false); }
+            case "body" -> box(parts, "chest|body", 16, 16, 0, 0, -4, 0, -2, 8, 12, 4, 1, false);
+            case "arm" -> { box(parts, "upperarm_r|arm_r", 40, 16, -5, 2, -3, -2, -2, 4, 12, 4, 1, false); box(parts, "upperarm_l|arm_l", 40, 16, -5, 2, -3, -2, -2, 4, 12, 4, 1, true); }
+            case "boot" -> { box(parts, "thigh_r|boot_r", 0, 144, -1.9F, 12, -2, 0, -2, 4, 12, 4, 1, false); box(parts, "thigh_l|boot_l", 0, 144, -1.9F, 12, -2, 0, -2, 4, 12, 4, 1, true); }
+            default -> { box(parts, "chest|waist", 16, 80, 0, 0, -4, 0, -2, 8, 12, 4, .5F, false); box(parts, "thigh_r|leg_r", 0, 80, -1.9F, 12, -2, 0, -2, 4, 12, 4, .5F, false); box(parts, "thigh_l|leg_l", 0, 80, -1.9F, 12, -2, 0, -2, 4, 12, 4, .5F, true); }
+        }
+        write("old_" + name, im, parts);
+    }
+
+    /** A box of the game's model (y down, -z ahead) with its picture at u, v of a sheet 64 wide; the sheets lie 32 apart. mirror: the left one is the right one in a mirror. */
+    static void box(Map<String, List<Q>> to, String part, int u, int v, float px, float py, float x, float y, float z, int w, int h, int d, float more, boolean mirror) {
+        int sheet = part.contains("boot") ? 64 : part.contains("leg") || part.contains("waist") ? 32 : 0;
+        v = v % 32 + sheet;
+        float x0 = px + x - more, x1 = px + x + w + more, y0 = 24 - py - y + more, y1 = 24 - py - y - h - more, z0 = -z + more, z1 = -z - d - more;
+        float[][] c = {{x1, y0, z1}, {x0, y0, z1}, {x0, y0, z0}, {x1, y0, z0}, {x1, y1, z0}, {x0, y1, z0}, {x0, y1, z1}, {x1, y1, z1}};
+        int[][] f = {{0, 1, 2, 3, u + d, v, u + d + w, v + d}, {4, 5, 6, 7, u + d + w, v + d, u + d + w + w, v}, {2, 1, 6, 5, u, v + d, u + d, v + d + h}, {3, 2, 5, 4, u + d, v + d, u + d + w, v + d + h}, {0, 3, 4, 7, u + d + w, v + d, u + d + w + d, v + d + h}, {1, 0, 7, 6, u + d + w + d, v + d, u + d + w + d + w, v + d + h}};
+        List<Q> out = to.computeIfAbsent(part, k -> new ArrayList<>());
+        for (int[] q : f) {
+            float[] a = new float[23];
+            float[] uv = {q[6], q[5], q[4], q[5], q[4], q[7], q[6], q[7]};
+            for (int i = 0; i < 4; i++) { float[] p = c[q[i]]; a[i * 5] = mirror ? -p[0] : p[0]; a[i * 5 + 1] = p[1]; a[i * 5 + 2] = p[2]; a[i * 5 + 3] = uv[i * 2] / 64; a[i * 5 + 4] = uv[i * 2 + 1] / 96; }
+            if (!mirror) for (int i = 0; i < 2; i++) for (int k = 0; k < 5; k++) { float t = a[i * 5 + k]; a[i * 5 + k] = a[(3 - i) * 5 + k]; a[(3 - i) * 5 + k] = t; }
+            out.add(new Q(a, 0));
+        }
     }
 
     static void item(String name, String id) throws IOException {

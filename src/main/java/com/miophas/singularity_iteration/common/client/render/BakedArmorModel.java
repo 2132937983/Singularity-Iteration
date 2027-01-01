@@ -166,7 +166,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     @Nullable
     public Assembly assembly(boolean eclipse) {
         Arms.Suit forged = forged(eclipse);
-        if (forged != null) return Shells.assembly(forged, slot);
+        if (forged != null) return Shells.assembly(forged.file, slot);
         ResourceLocation id = eclipse && apexSource != null && !geometry(apexSource).isEmpty() ? apexSource : source;
         geometry(id);
         return ASSEMBLIES.get(id);

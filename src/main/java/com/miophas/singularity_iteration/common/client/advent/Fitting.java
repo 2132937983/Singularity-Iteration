@@ -7,7 +7,10 @@ import com.miophas.singularity_iteration.common.advent.Body;
 import com.miophas.singularity_iteration.common.advent.Choreography;
 import com.miophas.singularity_iteration.common.advent.Plan;
 import com.miophas.singularity_iteration.common.advent.Route;
+import com.miophas.singularity_iteration.common.armament.Wear;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
+import com.miophas.singularity_iteration.common.client.armament.Arms;
+import com.miophas.singularity_iteration.common.client.armament.Shells;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.HashMap;
@@ -30,6 +33,8 @@ public final class Fitting {
     /** Null: armour without parts of its own; then {@link #shell} has its faces. */
     @Nullable BakedArmorModel baked;
     Map<String, float[][]> shell = Map.of();
+    /** 0.1.12: what it is, when it is ours and not of the three suits. */
+    @Nullable Wear worn;
     /** For a piece that nobody is there to wear. */
     final Body alone = new Body();
     Choreography.Place[] places = {};
@@ -64,7 +69,11 @@ public final class Fitting {
         Assembly a = null;
         baked = null;
         HumanoidModel<LivingEntity> base = Fittings.base(piece.piece().slot);
-        if (ClientHooks.getArmorModel(wearer, stack, piece.piece().slot, base) instanceof HumanoidModel<?> m) {
+        worn = Arms.wear(stack);
+        if (worn != null) {                                                       // 0.1.12: it has parts after all
+            shell = Shells.rest(worn.file, piece.piece().slot);
+            a = Shells.assembly(worn.file, piece.piece().slot);
+        } else if (ClientHooks.getArmorModel(wearer, stack, piece.piece().slot, base) instanceof HumanoidModel<?> m) {
             if (m instanceof BakedArmorModel b) {
                 a = b.assembly(eclipse());
                 baked = b;

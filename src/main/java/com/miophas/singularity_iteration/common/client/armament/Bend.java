@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armament;
 
+import com.miophas.singularity_iteration.common.armament.Wear;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.common.kinesis.Frame;
@@ -241,10 +242,12 @@ public final class Bend {
         return true;
     }
 
-    /** One of the three chestplates is on, with its engines where a cloak would hang: as with the wings of the game, there is no cloak then. */
+    /** One of the three chestplates is on, with its engines where a cloak would hang, or a pack: as with the wings of the game, there is no cloak then. */
     public static boolean laden(HumanoidModel<?> m) {
         LivingEntity who = Stage.wearer(m);
-        return who != null && Worn.suit(who, EquipmentSlot.CHEST) != null;
+        if (who == null) return false;
+        Wear pack = Worn.wear(who, EquipmentSlot.CHEST);
+        return pack != null ? pack.pack() : Worn.suit(who, EquipmentSlot.CHEST) != null;
     }
 
     /** What hangs on the back goes with the chest. {@code down}, {@code back}: how far the game has already moved it for who sneaks, pixels. Every call is followed by a {@code popPose}. */

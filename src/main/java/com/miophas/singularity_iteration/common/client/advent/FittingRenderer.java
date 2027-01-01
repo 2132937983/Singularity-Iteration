@@ -118,19 +118,20 @@ public final class FittingRenderer {
         if (forged != null) {      // 0.1.12
             SuitPalette dye = SuitPalette.of(stack);
             bodies(f, faces, pose, buffers.getBuffer(RenderType.armorCutoutNoCull(Shells.skin(forged))), light, dye == null ? -1 : 0xFF000000 | dye.primary());
-        } else for (int i = 0; i < material.layers().size(); i++) {
+        } else if (f.worn != null) bodies(f, faces, pose, buffers.getBuffer(RenderType.armorCutoutNoCull(Shells.skin(f.worn.file))), light, -1);
+        else for (int i = 0; i < material.layers().size(); i++) {
             ArmorMaterial.Layer layer = material.layers().get(i);
             int color = ext.getArmorLayerTintColor(stack, wearer, layer, i, fallback);
             if (color == 0) continue;
             ResourceLocation texture = ClientHooks.getArmorTexture(wearer, stack, layer, innerLayer, e.piece().slot);
             bodies(f, faces, pose, buffers.getBuffer(RenderType.armorCutoutNoCull(texture)), light, color);
         }
-        ArmorTrim trim = f.baked == null ? stack.get(DataComponents.TRIM) : null;      // 0.1.11.467: it was not there before the armour was whole
+        ArmorTrim trim = f.baked == null && f.worn == null ? stack.get(DataComponents.TRIM) : null;      // 0.1.11.467: it was not there before the armour was whole
         if (trim != null) {
             var sprite = mc.getModelManager().getAtlas(Sheets.ARMOR_TRIMS_SHEET).getSprite(innerLayer ? trim.innerTexture(armor.getMaterial()) : trim.outerTexture(armor.getMaterial()));
             bodies(f, faces, pose, sprite.wrap(buffers.getBuffer(Sheets.armorTrimsSheet(trim.pattern().value().decal()))), light, -1);
         }
-        if (stack.hasFoil()) bodies(f, faces, pose, buffers.getBuffer(f.baked != null ? SiRenderTypes.SUIT_ARMOR_GLINT : RenderType.armorEntityGlint()), light, -1);
+        if (stack.hasFoil()) bodies(f, faces, pose, buffers.getBuffer(f.baked != null || f.worn != null ? SiRenderTypes.SUIT_ARMOR_GLINT : RenderType.armorEntityGlint()), light, -1);
         if (!IrisCompat.isShadowPass()) {
             float[] tone = tone(f.way.plan.route(), stack);
             lamps(f, faces, stack, pose, buffers, tone, back, since);

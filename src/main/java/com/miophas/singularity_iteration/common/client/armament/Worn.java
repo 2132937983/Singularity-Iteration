@@ -3,13 +3,18 @@ package com.miophas.singularity_iteration.common.client.armament;
 
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.armament.Gear;
+import com.miophas.singularity_iteration.common.armament.Wear;
 import com.miophas.singularity_iteration.common.client.advent.Fittings;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
 import com.miophas.singularity_iteration.common.client.suit.SuitShell;
 import com.miophas.singularity_iteration.common.kinesis.Frame;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
+import com.miophas.singularity_iteration.common.suit.core.LegacyArmor;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.HumanoidModel;
@@ -20,23 +25,35 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** 0.1.12 (FORGE): a piece of the three suits on whoever wears it: a player on all its bones, anybody else (an armour stand, a Wingman, a monster) on the six parts of its model. */
+/** 0.1.12 (FORGE): a piece of the three suits, or of {@link Wear}, on whoever wears it: a player on all its bones, anybody else (an armour stand, a Wingman, a monster) on the six parts of its model. */
 public final class Worn {
     private Worn() {}
 
     static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
+    private static final Map<ItemStack, ItemStack> TURNED = ClientState.perLevel(new WeakHashMap<>());
+
+    /** What is in {@code slot}. A piece that is retired (on an armour stand it stays what it was) looks like the one it becomes as soon as somebody puts it on. */
+    static ItemStack worn(LivingEntity wearer, EquipmentSlot slot) {
+        ItemStack stack = wearer.getItemBySlot(slot);
+        if (!(stack.getItem() instanceof LegacyArmor.Shell)) return stack;
+        return TURNED.computeIfAbsent(stack, old -> {
+            var now = LegacyArmor.convert(old);
+            return now == null || SuitGlowLayer.modelOf(now.stack()) == null ? old : now.stack();
+        });
+    }
+
     /** The suit that the piece in {@code slot} shows on its wearer; null: none of the three. */
     @Nullable
     public static Arms.Suit suit(LivingEntity wearer, EquipmentSlot slot) {
-        String name = Arms.wanted() ? SuitGlowLayer.modelOf(wearer.getItemBySlot(slot)) : null;
+        String name = Arms.wanted() ? SuitGlowLayer.modelOf(worn(wearer, slot)) : null;
         return name == null ? null : Arms.suit(name, name.startsWith("quantum") && Fittings.eclipse(wearer, slot, SuitShell.apex(wearer)));
     }
 
     /** In the place of the armour layer of the game. False: it has to draw this piece itself. */
     public static boolean draw(HumanoidModel<?> parent, PoseStack pose, MultiBufferSource buffers, LivingEntity wearer, EquipmentSlot slot, int light, float partial) {
         Arms.Suit suit = suit(wearer, slot);
-        if (suit == null) return false;
+        if (suit == null) return wears(parent, pose, buffers, wearer, slot, light, partial);
         if (Fittings.closing(wearer, slot, partial)) { Shells.home(suit, slot, parent, pose, buffers, wearer, light, partial); return true; }
         Stage now = Stage.of(wearer);
         boolean here = now != null && now.model == parent;
@@ -50,13 +67,9 @@ public final class Worn {
         }
         boolean hands = FcsClientConfig.handArmorThirdPerson();
         Predicate<ArmsModel.Part> what = p -> Arms.slot(p) == slot && (hands || !p.bone.startsWith("hand"));
-        ItemStack stack = wearer.getItemBySlot(slot);
+        ItemStack stack = worn(wearer, slot);
         pose.pushPose();
-        if (parent.young) {                                                       // a small one: as the game makes its armour smaller
-            float s = slot == EquipmentSlot.HEAD ? .75F : .5F;
-            pose.scale(s, s, s);
-            pose.translate(0, slot == EquipmentSlot.HEAD ? 1 : 1.5F, 0);
-        }
+        small(parent, pose, slot);
         SuitGlowLayer.Lamp lamp = SuitGlowLayer.lamp(wearer, slot, partial);
         Shells.draw(suit, what, body, gear, stack, lamp, pose.last(), Frame.TO_GAME, buffers, light);
         Sockets.draw(suit, slot, body, gear, wearer, stack, lamp, pose.last(), buffers, light, partial);
@@ -64,11 +77,40 @@ public final class Worn {
         return true;
     }
 
+    private static void small(HumanoidModel<?> parent, PoseStack pose, EquipmentSlot slot) {
+        if (!parent.young) return;                                                // as the game makes its armour smaller
+        float s = slot == EquipmentSlot.HEAD ? .75F : .5F;
+        pose.scale(s, s, s);
+        pose.translate(0, slot == EquipmentSlot.HEAD ? 1 : 1.5F, 0);
+    }
+
+    /** What is worn in {@code slot} without being of the three suits; null: none of ours. */
+    @Nullable
+    public static Wear wear(LivingEntity wearer, EquipmentSlot slot) { return Arms.wear(wearer.getItemBySlot(slot)); }
+
+    private static boolean wears(HumanoidModel<?> parent, PoseStack pose, MultiBufferSource buffers, LivingEntity wearer, EquipmentSlot slot, int light, float partial) {
+        Wear wear = wear(wearer, slot);
+        if (wear == null || Fittings.hides(wearer, slot, partial)) return false;
+        Stage now = Stage.of(wearer);
+        boolean here = now != null && now.model == parent;
+        ItemStack stack = wearer.getItemBySlot(slot);
+        pose.pushPose();
+        small(parent, pose, slot);
+        Shells.draw(wear, p -> Arms.slot(p) == slot, here ? now.frame : Stage.read(parent, new Frame()), here ? now.gear : Shells.still(), SuitGlowLayer.charge(stack), stack.hasFoil(), pose.last(), buffers, light);
+        pose.popPose();
+        return true;
+    }
+
+    /** What sits on the head and is no armour for the game: it would put the picture of the item there. */
+    public static boolean onHead(LivingEntity wearer) { return wear(wearer, EquipmentSlot.HEAD) != null; }
+
     /** The second layer of a skin stands out through plates that lie close: it is under them. */
     static void covers(HumanoidModel<?> model, Player p) {
         if (!(model instanceof PlayerModel<?> m)) return;
         for (EquipmentSlot slot : SLOTS) {
-            if (suit(p, slot) == null || Fittings.closing(p, slot, 0)) continue;
+            Wear w = wear(p, slot);
+            if (w == null ? suit(p, slot) == null : !w.closed) continue;
+            if (Fittings.closing(p, slot, 0)) continue;
             switch (slot) {
                 case HEAD -> m.hat.visible = false;
                 case CHEST -> m.jacket.visible = m.leftSleeve.visible = m.rightSleeve.visible = false;

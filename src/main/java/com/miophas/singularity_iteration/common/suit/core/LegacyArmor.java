@@ -68,14 +68,14 @@ public final class LegacyArmor {
         }
 
         /**
-         * The worn texture of the retired piece (a shell on an armour stand keeps its look; players
-         * convert it at once): {@code textures/models/armor/<name>.png}, name from the item id.
+         * Only an armour stand can wear a retired piece; it shows the piece it becomes (0.1.12). This is the flat
+         * texture for whoever draws it by the armour of the game: {@code textures/armor/<name>_1.png}.
          */
         @Override
         public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel) {
             String path = BuiltInRegistries.ITEM.getKey(this).getPath();
-            String name = path.substring(path.lastIndexOf('/') + 1).replaceFirst("^item_(armor_)?", "");
-            return ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/models/armor/" + name + ".png");
+            String name = path.substring(path.lastIndexOf('/') + 1).replaceFirst("^item_(armor_)?", "").replaceFirst("_quantum_chestplate$", "_quantum");
+            return ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/armor/" + name + "_1.png");
         }
 
         @Override

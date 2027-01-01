@@ -38,6 +38,7 @@
     "client.BentModelMixin",
     "client.BentPlayerMixin",
     "client.BentWingsMixin",
-    "client.LedItemMixin"
+    "client.LedItemMixin",
+    "client.HeadItemMixin"
   ]
 }

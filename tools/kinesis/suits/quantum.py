@@ -66,7 +66,7 @@ def chest(a, v):
     w = a.part('belt', 'pelvis', level=1, pivot=(0, 12, 0))
     w.add(cube(-4.5, 11, -2.5, 4.5, 13, 2.5, N, base=3), cube(-1.5, 9.5, 2.5, 1.5, 13, 4, W, base=3), cube(-1, 7.5, 2.25, 1, 9.5, 3.25, C, base=3), cube(-2, 10.5, -4, 2, 13, -2.5, C, base=3))
     s = a.part('tasset_l', 'hip_l', level=2, pivot=(4.5, 12.5, 0))                  # the skirts sweep back
-    s.add(rot(cube(4.5, 6.5, -4, 5.5, 13, 1.5, W, base=3) + cube(4.75, 4.5, -5.5, 5.25, 9, -2, C, base=3), 'z', 22.5, (4.5, 12.5, 0)))
+    s.add(rot(cube(4.5, 9, -4, 5.5, 13, 1.5, W, base=3) + cube(4.75, 7.5, -5.5, 5.25, 11, -2, C, base=3), 'z', 22.5, (4.5, 12.5, 0)))
 
 
 def gauntlet(a, blade=True):
@@ -135,9 +135,9 @@ def leg(a, v):
     t = a.part('cuisse_l', 'thigh_l', level=1, pivot=(2, 10, 0))
     t.add(cube(1, 7.5, 2, 4.25, 11.5, 3.25, W, base=3), cube(4, 7.5, -1.5, 4.75, 11, 2, C, base=3))
     k = a.part('knee_l', 'shin_l', level=2, pivot=(2, 6, 2))
-    k.add(cube(.5, 5.5, 2, 3.5, 8.25, 4.25, C, base=3), cube(1.25, 4.5, 4.25, 2.75, 9, 5, W, base=3))
-    g = a.part('greave_l', 'shin_l', level=1, pivot=(2, 4, 0))
-    g.add(cube(0, 1.5, -2.5, 4.25, 5.5, 2.5, N, base=3), cube(.25, 1, 2.5, 3.75, 5.5, 3.75, W, base=3), cube(4.25, 1.5, -2, 5, 6.5, 2, W, base=3))
+    k.add(cube(.75, 5.75, 2, 3.25, 8, 3.75, C, base=3), cube(1.25, 5.25, 3.75, 2.75, 9, 4.5, W, base=3))
+    g = a.part('greave_l', 'shin_l', level=1, pivot=(2, 4, 0))                         # one plate from the knee down, a step wider at the ground, as the mouth of a nozzle
+    g.add(cube(0, 1.5, -2.5, 4.25, 5.5, 2.5, N, base=3), cube(.25, 1, 2.5, 3.75, 6, 3.5, W, base=3), cube(.05, 1, 3.5, 4.25, 2.75, 4.25, W, base=3), cube(4.25, 1, -2.5, 5, 6.75, 2.5, W, base=3), cube(5, 1, -3.25, 5.5, 3, 2.75, W, base=3))
     c = a.part('vane_l', 'shin_l', 'greave_l', level=2, pivot=(2, 6, -2.5))         # the calf is a nozzle with a flap
     c.add(cube(.5, 2, -3.75, 3.5, 6, -2.5, C, base=3), cube(1, 1.75, -3.5, 3, 2, -2.5, L))
     f = a.part('flap_l', 'shin_l', 'vane_l', level=2, pivot=(2, 7, -4))
@@ -145,4 +145,4 @@ def leg(a, v):
     f.drive('FLIGHT', 'turn', (1, 0, 0), 33.75)
     f.drive('SHUT', 'turn', (1, 0, 0), 45)
     o = a.part('boot_l', 'foot_l', level=1, pivot=(2, 1, 0))
-    o.add(cube(.05, 0, -3.25, 4.5, 1.75, 2.75, C, base=3), cube(.5, 0, 2.75, 4, 1.25, 4.5, W, base=3), cube(1.25, 0, 4.5, 3.25, .75, 6, W, base=3))
+    o.add(cube(.25, 0, -3, 4, 1, 3, C, base=3), cube(.75, 0, 3, 3.5, 1, 5.5, W, base=3))

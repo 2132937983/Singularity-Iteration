@@ -55,19 +55,19 @@ final class Act {
             in.ahead = 560 * over(t, 1.5F, 5.6F, 1.1F, .9F); in.turning = 95 * over(t, 3, 4.6F, .5F, .5F); in.up = 60 * over(t, 2, 3, .4F, .4F);
         });
         bore("drill", "采矿钻头：端起、开矿、收回", "drill"); bore("iridium", "铱钻头：开爪、开矿、收回", "iridium_drill");
-        add("drillwalk", "端着钻头走和跑", 5, "drill", "drill", .92, (a, t, dt) -> { Intent in = a.actor.in; in.ahead = (69 + 21 * soft(2.2F, 2.8F, t)) * over(t, .4F, 4.5F, .3F, .2F); });
-        add("saw", "链锯", 5, "chainsaw", "saw", .92, "ref_log", (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 4.6F, .3F, .4F); in.work = over(t, 1.2F, 4, .25F, .4F); });
-        add("wrench", "电动扳手", 5, "wrench", "wrench", .92, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 4.6F, .3F, .4F); in.work = over(t, 1.2F, 4, .25F, .4F); });
-        add("scan", "扫描仪", 6, "scanner", "scanner", .92, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.6F, .3F, .4F); in.work = over(t, 1.2F, 4.9F, .35F, .4F); a.actor.itemGear[Gear.OPEN.ordinal()] = Ease.of(3, over(t, 1, 5, .45F, .4F), true); });
+        add("drillwalk", "端着钻头走和跑", 5, "drill", "drill", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ahead = (69 + 21 * soft(2.2F, 2.8F, t)) * over(t, .4F, 4.5F, .3F, .2F); });
+        add("saw", "链锯", 5, "chainsaw", "saw", 1, "ref_log", (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 4.6F, .3F, .4F); in.work = over(t, 1.2F, 4, .25F, .4F); });
+        add("wrench", "电动扳手", 5, "wrench", "wrench", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 4.6F, .3F, .4F); in.work = over(t, 1.2F, 4, .25F, .4F); });
+        add("scan", "扫描仪", 6, "scanner", "scanner", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.6F, .3F, .4F); in.work = over(t, 1.2F, 4.9F, .35F, .4F); a.actor.itemGear[Gear.OPEN.ordinal()] = Ease.of(3, over(t, 1, 5, .45F, .4F), true); });
         blade("nano", "纳米剑三连", "nano_saber"); blade("quantum", "量子剑三连", "quantum_saber");
-        add("laser", "采矿镭射：架起、射击", 6, "laser", "rifle", .92, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.5F, .3F, .5F); a.actor.itemGear[Gear.OPEN.ordinal()] = over(t, .8F, 5.1F, .4F, .4F); for (int i = 0; i < 3; i++) if (a.once(i, 2 + i * .9F)) { a.actor.body.kick(46); a.shot = 1; a.fire(900, 0xFF5A3C); } a.recoil(dt); });
-        add("bow", "复合弓", 6, "bow", "bow", .92, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.6F, .35F, .5F); in.draw = t < 3.1F ? soft(1.5F, 2.5F, t) : t < 3.15F ? 1 - (t - 3.1F) * 20 : 0; a.actor.itemGear[Gear.DRAW.ordinal()] = in.draw; a.actor.itemGear[Gear.OPEN.ordinal()] = over(t, .6F, 5.3F, .35F, .4F); if (a.once(0, 3.1F)) { a.actor.body.kick(24); a.fire(900, 0x62EE74); } });
-        add("shield", "防爆盾：举起、受击", 6, "shield", "shield", .92, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.5F, .25F, .5F); in.work = over(t, 1, 5, .2F, .4F); a.actor.itemGear[Gear.OPEN.ordinal()] = Ease.of(2, over(t, .9F, 5.1F, .35F, .4F), true); for (int i = 0; i < 3; i++) if (a.once(i, 2 + i * .8F)) { a.actor.body.kick(38 + i * 16); a.actor.body.knock(Bone.CHEST, .5F + i * .25F, 1); Vector3f p = a.actor.tip(); a.line(new Vector3f(p).add(40 - i * 50, 30, 500), p, 0xFFB45A); a.chip("steel", new Vector3f(p).add(0, 0, 1), 8 + i * 5, -70, 60, 60); } });
+        add("laser", "采矿镭射：架起、射击", 6, "laser", "rifle", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.5F, .3F, .5F); a.actor.itemGear[Gear.OPEN.ordinal()] = over(t, .8F, 5.1F, .4F, .4F); for (int i = 0; i < 3; i++) if (a.once(i, 2 + i * .9F)) { a.actor.body.kick(46); a.shot = 1; a.fire(900, 0xFF5A3C); } a.recoil(dt); });
+        add("bow", "复合弓", 6, "bow", "bow", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.6F, .35F, .5F); in.draw = t < 3.1F ? soft(1.5F, 2.5F, t) : t < 3.15F ? 1 - (t - 3.1F) * 20 : 0; a.actor.itemGear[Gear.DRAW.ordinal()] = in.draw; a.actor.itemGear[Gear.OPEN.ordinal()] = over(t, .6F, 5.3F, .35F, .4F); if (a.once(0, 3.1F)) { a.actor.body.kick(24); a.fire(900, 0x62EE74); } });
+        add("shield", "防爆盾：举起、受击", 6, "shield", "shield", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.5F, .25F, .5F); in.work = over(t, 1, 5, .2F, .4F); a.actor.itemGear[Gear.OPEN.ordinal()] = Ease.of(2, over(t, .9F, 5.1F, .35F, .4F), true); for (int i = 0; i < 3; i++) if (a.once(i, 2 + i * .8F)) { a.actor.body.kick(38 + i * 16); a.actor.body.knock(Bone.CHEST, .5F + i * .25F, 1); Vector3f p = a.actor.tip(); a.line(new Vector3f(p).add(40 - i * 50, 30, 500), p, 0xFFB45A); a.chip("steel", new Vector3f(p).add(0, 0, 1), 8 + i * 5, -70, 60, 60); } });
         add("take", "召唤、接住、端起、送回", 9, null, "empty", 1, (a, t, dt) -> {
             Intent in = a.actor.in;
-            if (a.once(0, .3F)) a.actor.call(a.models.get("drill"), "drill", .92F);
+            if (a.once(0, .3F)) a.actor.call(a.models.get("drill"), "drill", 1);
             if (a.once(1, 3.6F)) a.actor.send();
-            if (a.once(2, 4.7F)) a.actor.call(a.models.get("quantum_saber"), "saber", .92F);
+            if (a.once(2, 4.7F)) a.actor.call(a.models.get("quantum_saber"), "saber", 1);
             if (a.once(3, 8)) a.actor.send();
             in.ready = Math.max(over(t, 1.75F, 3.5F, .35F, .35F), over(t, 5.95F, 7.8F, .3F, .3F));
             in.work = over(t, 2.2F, 3.2F, .25F, .3F) * .6F;
@@ -105,6 +105,9 @@ final class Act {
         chips.removeIf(c -> c[8] > 1.1F);
     }
 
+    /** How far off the work stands: where the tool, leaned into it, goes in by a few pixels. */
+    private float wall() { return switch (scene.item) { case "drill" -> 27; case "iridium_drill" -> 30; default -> 26; }; }
+
     /** What the tool works on, in front of the body; the rock and the trunk stand still while the body moves. */
     private void work(float dt) {
         if (scene.work == null || actor.tip() == null) return;
@@ -113,17 +116,20 @@ final class Act {
         if (w < .6F) return;
         face += dt;
         if (scene.work.equals("ref_rock")) {
-            boolean in = tip.z + travelZ > 40 + 16 * dug;
+            boolean in = tip.z + travelZ > wall() + 16 * dug;
             if (in && Math.round(t * 60) % 2 == 0) chip("stone", new Vector3f(tip).sub(0, 0, 2), 2, 90, 34, 70);
-        } else if (Math.round(t * 60) % 2 == 0) chip("wood", new Vector3f(tip.x, tip.y - 2, 36), 2, 110, 14, 30);
+        } else if (Math.round(t * 60) % 2 == 0) chip("wood", new Vector3f(tip.x, tip.y - 2, wall()), 2, 110, 14, 30);
     }
 
+    /** Seen through the eyes, the game draws the hands over the world: what the tool goes into does not hide it. */
+    Runnable hands = () -> { };
+
     void draw(Actor.Painter p) {
-        actor.draw(p);
+        if (!actor.first) actor.draw(p);
         if (scene.work != null) {
             ArmsModel m = models.get(scene.work);
             boolean rock = scene.work.equals("ref_rock");
-            Matrix4f at = new Matrix4f().translation(-travelX, -height, (rock ? 40 : 36) - travelZ);
+            Matrix4f at = new Matrix4f().translation(-travelX, -height, wall() - travelZ);
             for (ArmsModel.Part q : m.parts) {
                 boolean on = q.name.equals("wall") || q.name.equals("trunk");
                 if (rock) for (int b = dug; b < 2; b++) on |= q.name.equals("core" + b + "_" + (b > dug ? 0 : Math.min(3, (int) (face / 1.05F * 4))));
@@ -133,6 +139,7 @@ final class Act {
         }
         ArmsModel c = chips.isEmpty() ? null : models.get("ref_chips");
         for (float[] f : chips) p.part(c, c.parts.get((int) f[9]), new Matrix4f().translation(f[0] - travelX, f[1] - height, f[2] - travelZ).rotateXYZ(f[6], f[6] * .7F, 0).scale(Math.min(1, (1.1F - f[8]) * 5)), 1, 1, 0);
+        if (actor.first) { hands.run(); actor.draw(p); }
         if (beam > 0 && from != null) for (int i = 0; i < 30; i++) p.ray(new Vector3f(from).lerp(to, i / 30F), new Vector3f(from).lerp(to, (i + 1) / 30F), 2.6F * beam, hue, beam);
     }
 
@@ -148,10 +155,10 @@ final class Act {
     private void recoil(float dt) { shot = Math.max(0, shot - dt * 5); actor.itemGear[Gear.KICK.ordinal()] = shot * shot; }
 
     private static void bore(String id, String title, String item) {
-        add(id, title, 6.4, item, "drill", .92, "ref_rock", (a, t, dt) -> {
+        add(id, title, 6.4, item, "drill", 1, "ref_rock", (a, t, dt) -> {
             Intent in = a.actor.in; in.ready = over(t, .5F, 5.8F, .3F, .5F); in.work = over(t, 1.4F, 5, .25F, .4F);
             a.actor.itemGear[Gear.OPEN.ordinal()] = Ease.of(2, over(t, .9F, 5.3F, .35F, .4F), true);
-            if (a.face > 1.05F && a.dug < 2) { a.chip("stone", new Vector3f(-1, 9, 46 + 16 * a.dug - a.travelZ), 34, 70, 60, 120); a.dug++; a.face = 0; a.actor.body.kick(-26); a.stepAt = t; }
+            if (a.face > 1.05F && a.dug < 2) { a.chip("stone", new Vector3f(-1, 9, a.wall() + 6 + 16 * a.dug - a.travelZ), 34, 70, 60, 120); a.dug++; a.face = 0; a.actor.body.kick(-26); a.stepAt = t; }
             in.ahead = a.dug == 1 && a.stepAt > 0 && t > a.stepAt + .12F && a.travelZ < 16 ? Math.min(60, Math.max(14, (16 - a.travelZ) * 9)) : 0;
         });
     }
@@ -159,7 +166,7 @@ final class Act {
     private float stepAt;
 
     private static void blade(String id, String title, String item) {
-        add(id, title, 5, item, "saber", .92, (a, t, dt) -> {
+        add(id, title, 5, item, "saber", 1, (a, t, dt) -> {
             Intent in = a.actor.in; in.ready = over(t, .5F, 4.6F, .25F, .4F);
             a.actor.itemGear[Gear.OPEN.ordinal()] = t < 4 ? Ease.of(3, (t - .6F) / .3F, true) : 1 - soft(4.1F, 4.5F, t);
             if (a.once(0, 1.5F)) a.actor.body.strike(0); if (a.once(1, 2)) a.actor.body.strike(1); if (a.once(2, 2.5F)) a.actor.body.strike(2);

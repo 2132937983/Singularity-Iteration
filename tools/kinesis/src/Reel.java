@@ -10,7 +10,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * PROJECT KINESIS: pictures of a scene. Reel OUT.png CELLW CELLH COLUMNS spec... with a spec scene;suit=..;t=..[;yaw][;pitch][;size][;at=x,y,z][;floor=grass|stone|none][;label][;look]
+ * PROJECT KINESIS: pictures of a scene. Reel OUT.png CELLW CELLH COLUMNS spec... with a spec scene;suit=..;t=..[;yaw][;pitch][;size][;at=x,y,z][;floor=grass|stone|none][;label][;look][;item=another blade]
  * or Reel OUTDIR W H FPS spec from=.. to=.. : the frames of a film. The camera may move: yaw=a>b.
  */
 public final class Reel {
@@ -57,7 +57,7 @@ public final class Reel {
     static BufferedImage frame(String spec, int w, int h, int ss, float u, Float time) {
         Map<String, String> q = parse(spec);
         float t = time == null ? num(q, "t", 0, 1) : time;
-        Act act = new Act(spec.split(";")[0], q.getOrDefault("suit", "suit_nano").replace("suit_none", "").replace("none", ""), Sheet::model).to(t);
+        Act act = new Act(spec.split(";")[0], q.getOrDefault("suit", "suit_nano").replace("suit_none", "").replace("none", ""), n -> Sheet.model(q.containsKey("item") && n.endsWith("_saber") ? q.get("item") : n)).to(t);
         Raster r = new Raster(w, h, ss);
         r.look = Raster.Look.valueOf(q.getOrDefault("look", "GAME"));
         int bg = (int) Long.parseLong(q.getOrDefault("bg", "8d97a2"), 16);
@@ -79,6 +79,7 @@ public final class Reel {
         r.haze = 0;
         java.util.List<Runnable> late = new ArrayList<>();
         if (r.look != Raster.Look.GAME) { r.light(at, size * 1.5F); act.draw((m, p, mat, l, g, gh) -> { if (gh == 0) r.cast(ArmsModel.grown(p, g), mat); }); }
+        act.hands = () -> Arrays.fill(r.z, Float.MAX_VALUE);
         act.draw(new Actor.Painter() {
             @Override public void part(ArmsModel m, ArmsModel.Part p, Matrix4f mat, float light, float grown, float ghost) {
                 float[][] f = ArmsModel.grown(p, grown);

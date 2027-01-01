@@ -29,7 +29,7 @@ class BodyTest {
         in.hold = Hold.of(hold);
         in.gripR.set(0, 0, -6);
         in.gripL.set(0, 2, 2);
-        in.scale = 0.92F;
+        in.scale = 1;
         return in;
     }
 
@@ -42,7 +42,7 @@ class BodyTest {
             Vector3f way = new Vector3f((float) r.nextGaussian(), (float) r.nextGaussian(), (float) r.nextGaussian()).normalize();
             float full = 9.25F, far = 2.9F + r.nextFloat() * 9;
             Vector3f to = new Vector3f(Bone.UPPERARM_L.pivot).add(way.mul(far));
-            float miss = Limb.solve(pose, m, Bone.UPPERARM_L, Bone.FOREARM_L, Bone.HAND_L.pivot, 1, to, new Vector3f(.4F, -1, -.6F));
+            float miss = Limb.solve(pose, m, Bone.UPPERARM_L, Bone.FOREARM_L, Bone.HAND_L.pivot, 1, to, new Vector3f(.4F, -1, -.6F), 0);
             Quaternionf q = pose.at(Bone.FOREARM_L);
             assertTrue(q.x * Math.signum(q.w == 0 ? 1 : q.w) <= 1e-4F, "the elbow bends backwards");
             assertEquals(0, q.y, 1e-4F);
@@ -51,6 +51,22 @@ class BodyTest {
             assertTrue(hand.isFinite());
             if (far > 4.2F && far < full * .90F) assertTrue(hand.distance(to) < .05F, far + " px off by " + hand.distance(to));
             assertEquals(hand.distance(to), miss, .05F);
+        }
+    }
+
+    @Test
+    void whoStandsStandsStraight() {
+        for (Hold h : Hold.all()) {
+            Body b = new Body();
+            Intent in = new Intent();
+            in.hold = h;
+            for (int i = 0; i < 240; i++) b.update(1 / 60F, in);
+            for (Bone o : new Bone[]{Bone.SHIN_L, Bone.SHIN_R}) {
+                double bend = Math.toDegrees(2 * Math.acos(Math.min(1, Math.abs(b.pose.at(o).w))));
+                assertTrue(bend < 8, h.name() + ": a knee bends by " + bend + " degrees while nothing happens");
+            }
+            float top = at(b, Bone.HEAD, 0, 32, 0).y;
+            assertTrue(top > 31.8F, h.name() + ": the head is at " + top + " px of 32");
         }
     }
 

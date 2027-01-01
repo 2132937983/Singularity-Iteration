@@ -70,7 +70,7 @@ class ArmamentTest {
             assertTrue(m.sockets.containsKey("grip_r"), THINGS[k] + " has no grip");
             for (float look = -75; look <= 75; look += 25) for (int work = 0; work < 2; work++) for (float walk : new float[]{0, 69}) {
                 Actor a = new Actor();
-                a.take(m, how[k], .92F);
+                a.take(m, how[k], 1);
                 a.in.ready = 1;
                 a.in.work = work;
                 a.in.lookDown = look;
@@ -181,7 +181,7 @@ class ArmamentTest {
             ArmsModel m = model(THINGS[k]);
             Actor a = new Actor();
             for (int i = 0; i < 60; i++) a.step(1 / 60F, 0);
-            a.call(m, how[k], .92F);
+            a.call(m, how[k], 1);
             Vector3f[] was = {null, null}, now = {null};
             boolean caught = false;
             for (int i = 0; i < 300; i++) {

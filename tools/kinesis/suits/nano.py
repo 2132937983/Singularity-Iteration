@@ -130,13 +130,13 @@ def arm(a, v='a'):
 def leg(a):
     t = a.part('cuisse_l', 'thigh_l', level=1, pivot=(2, 10, 0))
     t.add(cube(.25, 7.75, 2, 4.25, 11.5, 3.25, G, base=3), cube(1, 8.25, 3.25, 3.25, 11, 4, G, base=2), cube(.75, 7, -2.75, 3.5, 11, -2, D, base=3))
-    s = a.part('tasset_l', 'hip_l', level=2, pivot=(4.5, 12.5, 0))
-    s.add(rot(cube(4.5, 7, -2.5, 5.75, 13, 2.5, G, base=3) + cube(5.75, 8, -1.5, 6.25, 11, 1.5, T), 'z', 22.5, (4.5, 12.5, 0)))
-    k = a.part('knee_l', 'shin_l', level=2, pivot=(2, 6, 2))           # a beak over the knee
-    k.add(cube(.5, 5.5, 2, 3.5, 8, 4.25, T, base=3), cube(1, 7.5, 3.25, 3, 9.5, 5, T, base=3), cube(4, 5, -1.5, 5, 8, 1.5, T, base=2))
-    g = a.part('greave_l', 'shin_l', level=1, pivot=(2, 4, 0))         # the shin: a light between two rails, as on the breast
-    g.add(cube(0, 1.5, -2.5, 4.25, 5.5, 2.5, G, base=2), cube(.25, 1.25, 2.5, 1.5, 5.5, 4, G, base=3), cube(2.5, 1.25, 2.5, 3.75, 5.5, 4, G, base=3), cube(1.5, 1.75, 2.5, 2.5, 5.25, 3, E), cube(4.25, 1.5, -1.5, 5, 5, 1.5, G, base=3))
-    f = a.part('spur_l', 'shin_l', 'greave_l', level=2, pivot=(2, 4, -3))
-    f.add(cube(1, 2, -4, 3, 6, -2.5, T, base=2), cube(1.5, 4.5, -5.5, 2.5, 8, -4, T, base=3))
-    o = a.part('boot_l', 'foot_l', level=1, pivot=(2, 1, 0))
-    o.add(cube(.05, 0, -3.25, 4.5, 2, 2.75, G, base=3), cube(.5, 0, 2.75, 4, 1.25, 5.25, T, base=1), cube(1.25, 1.25, 2.75, 3.25, 2, 4.25, G, base=3))
+    s = a.part('tasset_l', 'hip_l', level=2, pivot=(4.5, 12.5, 0))     # short: it leaves the leg its length
+    s.add(rot(cube(4.5, 9, -2.5, 5.75, 13, 2.5, G, base=3) + cube(5.75, 9.5, -1.5, 6.25, 12, 1.5, T), 'z', 22.5, (4.5, 12.5, 0)))
+    k = a.part('knee_l', 'shin_l', level=2, pivot=(2, 6, 2))           # a thorn that stands before the thigh
+    k.add(cube(.75, 5.5, 2, 3.25, 8, 4, T, base=3), cube(1.25, 6.5, 4, 2.75, 11, 5.25, T, base=3))
+    g = a.part('greave_l', 'shin_l', level=1, pivot=(2, 4, 0))         # lean: the plates sit at the calf, the ankle stays thin
+    g.add(cube(0, 3.5, -3, 4.25, 6, 2.25, G, base=2), cube(4.25, 3, -2, 5, 6.75, 1.5, G, base=3), cube(.5, 1.25, 2, 1.5, 5.5, 3.5, G, base=3), cube(2.5, 1.25, 2, 3.5, 5.5, 3.5, G, base=3), cube(1.5, 1.75, 2, 2.5, 5.25, 2.5, E))
+    f = a.part('spur_l', 'shin_l', 'greave_l', level=2, pivot=(2, 4, -3))      # a claw that points at the ground behind the heel
+    f.add(cube(1, 3, -4.5, 3, 6.5, -3, T, base=2), cube(1.5, 1, -6, 2.5, 5, -4.5, T, base=3))
+    o = a.part('boot_l', 'foot_l', level=1, pivot=(2, 1, 0))                   # two toes
+    o.add(cube(.05, 0, -2.75, 4.25, 1.5, 2.75, G, base=3), cube(.25, 0, 2.75, 1.75, 1.25, 5.25, T, base=2), cube(2.5, 0, 2.75, 4, 1.25, 5.25, T, base=2))

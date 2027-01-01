@@ -10,28 +10,28 @@ A, D, T, F, C, E, B = 'plate', 'dark', 'titan', 'steel', 'copper', 'ruby', 'brig
 def make():
     a = Asset('laser', 1, '采矿镭射枪')
     b = a.part('body', pivot=(0, 0, 0))
-    b.add(cube(-3.5, -3, -10, 3.5, 5, 5, D, base=3), cube(-4, 0, -9, 4, 6, 3, A, base=3))
-    b.add(cube(-5, -4.5, -17, 5, 7, -8, A, base=3), cube(-4, -5, -18.5, 4, 7.5, -17, D, base=3))
-    for z in (-15.5, -12.75, -10):
-        b.add(cube(-5.5, -2.5, z, 5.5, 5, z + 1.5, C, base=3))
-    b.add(cube(-1.5, 0, 5, 1.5, 3, 7, B, base=3), cube(-1, .5, 7, 1, 2.5, 21, E), cube(-1.5, 0, 21, 1.5, 3, 24, B, base=3))     # mirror, crystal, mirror
-    g = a.part('grip', parent='body', level=2, pivot=(0, -4, -12))                # under the capacitors: the weight lies over the hand
-    g.add(rot(cube(-1.5, -12.5, -14.5, 1.5, -4, -11, D, base=3) + cube(-1.75, -13.5, -15, 1.75, -12, -10.5, T, base=2), 'x', 22.5, (0, -4, -12)))
-    g = a.part('foregrip', parent='body', level=2, pivot=(0, -3, -4))               # behind the fins: the hand stays cool
-    g.add(cube(-1.5, -10, -5.5, 1.5, -3, -2.5, D, base=3), cube(-2, -5, -6.5, 2, -2.75, -1.5, T, base=2))
-    u = a.part('rail_up', parent='body', level=2, pivot=(0, 5, 5))
-    u.add(cube(-3, 3, 4, 3, 7, 26, A, base=3), cube(-2, 7, 2, 2, 8.5, 18, T, base=3), cube(-2, 3, 26, 2, 5.5, 31, F, base=3))
-    u.drive('OPEN', 'move', (0, 1, 0), 1.5, 0, .6, 'glide')
+    b.add(cube(-2.5, -2, -6, 2.5, 3.25, 3, D, base=3), cube(-3, 0, -5.5, 3, 4, 2, A, base=3))
+    b.add(cube(-3.5, -3, -11, 3.5, 4.5, -5, A, base=3), cube(-3, -3.5, -12, 3, 5, -11, D, base=3))
+    for z in (-10, -8.25, -6.5):
+        b.add(cube(-4, -1.5, z, 4, 3.25, z + 1, C, base=3))
+    b.add(cube(-1, 0, 3, 1, 2, 4.5, B, base=3), cube(-.75, .25, 4.5, .75, 1.75, 13, E), cube(-1, 0, 13, 1, 2, 15, B, base=3))       # mirror, crystal, mirror
+    g = a.part('grip', parent='body', level=2, pivot=(0, -2.5, -7.5))             # under the capacitors: the weight lies over the hand
+    g.add(rot(cube(-1, -8, -9.25, 1, -2.5, -7, D, base=3) + cube(-1.25, -8.75, -9.75, 1.25, -7.75, -6.5, T, base=2), 'x', 22.5, (0, -2.5, -7.5)))
+    g = a.part('foregrip', parent='body', level=2, pivot=(0, -2, -2))               # behind the fins: the hand stays cool
+    g.add(cube(-1, -6.5, -2.75, 1, -2, -.75, D, base=3), cube(-1.25, -3.25, -3.25, 1.25, -1.75, -.25, T, base=2))
+    u = a.part('rail_up', parent='body', level=2, pivot=(0, 3, 3))
+    u.add(cube(-2, 2, 2.5, 2, 4.75, 16, A, base=3), cube(-1.25, 4.75, 1.5, 1.25, 5.75, 11, T, base=3), cube(-1.25, 2, 16, 1.25, 3.75, 20, F, base=3))
+    u.drive('OPEN', 'move', (0, 1, 0), 1, 0, .6, 'glide')
     u.drive('KICK', 'move', (0, 0, -1), 2, 0, 1, 'line')
-    l = a.part('rail_low', parent='body', level=2, pivot=(0, -2, 5))
-    l.add(cube(-3, -4, 4, 3, 0, 24, A, base=2), cube(-2, -2.5, 24, 2, 0, 31, F, base=3))
-    l.drive('OPEN', 'move', (0, -1, 0), 1.5, 0, .6, 'glide')
+    l = a.part('rail_low', parent='body', level=2, pivot=(0, -1, 3))
+    l.add(cube(-2, -2.75, 2.5, 2, 0, 15, A, base=2), cube(-1.25, -1.75, 15, 1.25, 0, 20, F, base=3))
+    l.drive('OPEN', 'move', (0, -1, 0), 1, 0, .6, 'glide')
     l.drive('KICK', 'move', (0, 0, -1), 2, 0, 1, 'line')
-    for n, z in (('a', 5.5), ('b', 14.5)):
-        c = a.part('cover_%s_l' % n, parent='rail_low', level=2, pivot=(3.75, -3, z))
-        c.add(lit(cube(3, -3.5, z, 4.5, 6, z + 8.5, T, base=2)), *[cube(1.75, -1.5, z + k, 3, 5, z + k + 1, C, base=3) for k in (.75, 2.75, 4.75, 6.75)])
+    for n, z in (('a', 3.25), ('b', 9)):
+        c = a.part('cover_%s_l' % n, parent='rail_low', level=2, pivot=(2.75, -2, z))
+        c.add(lit(cube(2, -2.25, z, 3, 4, z + 5.25, T, base=2)), *[cube(1.25, -1, z + k, 2, 3.25, z + k + .75, C, base=3) for k in (.5, 2, 3.5)])
         c.drive('OPEN', 'turn', (0, 0, 1), -67.5, .2, 1, 'glide')
-    a.socket('grip_r', 'grip', (0, -7.75, -14))
-    a.socket('grip_l', 'foregrip', (0, -7.25, -4))
-    a.socket('tip', 'body', (0, 1.5, 31))
+    a.socket('grip_r', 'grip', (0, -5, -8.75))
+    a.socket('grip_l', 'foregrip', (0, -4.75, -1.75))
+    a.socket('tip', 'body', (0, 1, 20))
     return done(a)

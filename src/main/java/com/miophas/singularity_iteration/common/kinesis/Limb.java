@@ -8,20 +8,21 @@ import org.joml.Vector3f;
 
 /**
  * 0.1.12 prototype (KINESIS): an arm or a leg that finds its way to a point. The elbow and the knee are hinges: they bend one way, and never further than
- * they can; a limb that is asked too far reaches softly and stays a little bent, because a limb that locks straight pops.
+ * they can; a limb that is asked too far reaches softly and stays a little bent, because a limb that locks straight pops. Only who stands still stands on straight legs.
  */
 public final class Limb {
     private Limb() { }
 
-    /** How far the end of the limb was from where it should be: pixels. */
-    public static float solve(Pose pose, Matrix4f[] m, Bone upper, Bone lower, Vector3f end, int bend, Vector3f target, Vector3f pole) {
+    /** straight: 1 lets the limb stretch out, 0 keeps it bent. Returns how far the end of the limb was from where it should be: pixels. */
+    public static float solve(Pose pose, Matrix4f[] m, Bone upper, Bone lower, Vector3f end, int bend, Vector3f target, Vector3f pole, float straight) {
         Matrix4f carry = m[upper.parent.ordinal()];
         Matrix4f back = new Matrix4f(carry).invert();
         Vector3f to = back.transformPosition(new Vector3f(target)).sub(upper.pivot), side = back.transformDirection(new Vector3f(pole));
         Vector3f a = new Vector3f(lower.pivot).sub(upper.pivot), b = new Vector3f(end).sub(lower.pivot);
         float want = to.length(), lb = b.length(), full = new Vector3f(a).add(b).length();
-        // soft reach: from 92 % of the full length on, more asking brings less
-        float soft = full * 0.92F, d = want <= soft ? want : soft + (full * 0.995F - soft) * (1 - (float) Math.exp(-(want - soft) / (full * 0.995F - soft)));
+        // soft reach: near the full length more asking brings less
+        float soft = full * (0.92F + 0.065F * straight), most = full * (0.995F + 0.0047F * straight);
+        float d = want <= soft ? want : soft + (most - soft) * (1 - (float) Math.exp(-(want - soft) / (most - soft) * (1 + 3 * straight)));
         // |a + R b|^2 = d^2 with R a turn about x by the bend f
         float ab = -a.y * lb, c = (d * d - a.lengthSquared() - lb * lb) / (2 * ab);
         float f = (float) Math.acos(Math.max(-0.87F, Math.min(1, c)));

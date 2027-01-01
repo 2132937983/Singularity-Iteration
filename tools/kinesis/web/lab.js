@@ -117,7 +117,8 @@ function paint() {
   for (const g of grounds) { gl.bindTexture(gl.TEXTURE_2D, fm.tex); gl.uniformMatrix4fv(u.M, false, g); gl.bindVertexArray(fm.a); gl.drawElements(gl.TRIANGLES, fm.n * 6, gl.UNSIGNED_INT, 0); }
   cost = { calls: 0, faces: 0 };
   const sel = S.tab === 'gear' && S.pick >= 0 ? S.pick : -1;
-  for (const d of list) { gl.bindTexture(gl.TEXTURE_2D, d.m.tex); gl.uniformMatrix4fv(u.M, false, d.at); gl.uniform1f(u.lit, d.lit); gl.uniform1f(u.pick, sel === d.i && d.m.name.startsWith(S.model) ? .45 : 0); tri(d); cost.calls++; cost.faces += d.own ? d.own.n : d.p.faces; }
+  let hands = S.first && S.tab !== 'gear';                                         // as the game does it: the hands are drawn over the world
+  for (const d of list) { if (hands && !d.m.name.startsWith('ref_')) { hands = false; gl.clear(gl.DEPTH_BUFFER_BIT); } gl.bindTexture(gl.TEXTURE_2D, d.m.tex); gl.uniformMatrix4fv(u.M, false, d.at); gl.uniform1f(u.lit, d.lit); gl.uniform1f(u.pick, sel === d.i && d.m.name.startsWith(S.model) ? .45 : 0); tri(d); cost.calls++; cost.faces += d.own ? d.own.n : d.p.faces; }
   gl.uniform1f(u.pick, 0);
   if (S.wire) { gl.uniform4f(u.flatc, .05, .9, 1, 1); gl.disable(gl.DEPTH_TEST); for (const d of list) if (d.m.name !== 'player' && !d.own) { gl.uniformMatrix4fv(u.M, false, d.at); gl.bindVertexArray(d.m.a); gl.drawElements(gl.LINES, d.p.faces * 8, gl.UNSIGNED_INT, (d.m.n * 6 + d.p.from * 8) * 4); } gl.enable(gl.DEPTH_TEST); gl.uniform4f(u.flatc, 0, 0, 0, 0); }
   gl.enable(gl.BLEND); gl.depthMask(false);

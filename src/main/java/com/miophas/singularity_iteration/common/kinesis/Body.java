@@ -164,13 +164,14 @@ public final class Body {
             footWas[s].set(foot[s]).add(0, Math.min(1.5F, gone * .7F) * g * (1 - w), 0);
             footPitch[s] += (ang - footPitch[s]) * k;
             float flat = (float) Math.hypot(footWas[s].x - side * 2, footWas[s].z);
-            need[s] = 12 - footWas[s].y - (float) Math.sqrt(Math.max(9, mix(10.42F, 9.82F, w) * mix(10.42F, 9.82F, w) - flat * flat));
+            float leg = mix(10.49F, 9.82F, w);                            // who stands, stands straight; who walks keeps a bend to walk with
+            need[s] = 12 - footWas[s].y - (float) Math.sqrt(Math.max(9, leg * leg - flat * flat));
         }
         float apart = need[0] - need[1];                                    // as low as the longer leg needs, and no corner where they change over
-        low = Math.max(0, (need[0] + need[1] + (float) Math.sqrt(apart * apart + .36F)) / 2) * g;
+        low = Math.max(0, (need[0] + need[1] + (float) Math.sqrt(apart * apart + .36F * w + 1e-4F)) / 2) * g;
         float hop = w * r * Math.max(0, sin((phase - .30F) * 4 * Math.PI) - .25F) * 1.5F, breath = sin(time * 1.55) * (1 - w);
         Vector3f root = pose.root;
-        root.set(0, (-low + hop - sn * 2.2F - Math.max(-1, crouch.x) - wk * (hold.act() == Hold.Act.BORE || hold.act() == Hold.Act.SAW ? .9F : .3F) - st * .5F + breath * .09F) * g, wk * 1.1F * hold.stance() * g + step * blow * .5F * g + push.to(0, 2.4F, .6F, dt) * g);
+        root.set(0, (-low + hop - sn * 2.2F - Math.max(-1, crouch.x) - wk * (hold.act() == Hold.Act.BORE || hold.act() == Hold.Act.SAW ? .9F : .05F) - st * .25F) * g, wk * 1.1F * hold.stance() * g + step * blow * .5F * g + push.to(0, 2.4F, .6F, dt) * g);
         root.y += (1 - g) * f * sin(time * 1.7) * .5F * (1 - q);
 
         // ---------------------------------------------------------------- hips, chest, head
@@ -212,7 +213,7 @@ public final class Body {
             Vector3f knee = new Vector3f(side * mix(.16F, .3F, st), .1F, 1);
             knee.lerp(hips.transform(new Vector3f(knee)), 1 - g);
             goal[2 + s].set(to);
-            miss[2 + s] = Limb.solve(pose, bones, thigh, shin, ft.pivot, -1, to, knee);
+            miss[2 + s] = Limb.solve(pose, bones, thigh, shin, ft.pivot, -1, to, knee, (1 - r) * g);
             Quaternionf sole = new Quaternionf().rotationYXZ(Pose.rad(side * (4 + 14 * st) * (1 - w)), Pose.rad(footPitch[s]), 0);
             sole.slerp(new Quaternionf(hips).mul(sole), 1 - g);
             pose.at(ft).set(turnOf(shin).conjugate().mul(sole));
@@ -241,7 +242,12 @@ public final class Body {
         switch (hold.act()) {
             case BORE -> { at.add(sin(buzz) * .10F * wk, sin(buzz * 1.31) * .12F * wk, sin(buzz * .73) * .2F * wk + wk * .6F); lies.rotateZ(Pose.rad(sin(buzz * .9) * .8F * wk)); }
             case SAW -> { at.add(sin(buzz * 1.2) * .08F * wk, sin(time * 4.2) * .9F * wk, sin(buzz) * .1F * wk); lies.rotateX(Pose.rad(sin(time * 4.2 + .6) * 9 * wk)); }
-            case TWIST -> { float u = (time * 1.15F) % 1, pull = u < .55F ? soft(0, .55F, u) : 1 - soft(.55F, 1, u); lies.rotateZ(Pose.rad((pull * 62 - 31) * wk)); at.add(pull * 1.2F * wk, (.5F - pull) * 1.6F * wk, 0); }
+            case TWIST -> {                                                 // a pull at the long end: the jaw stays on the nut, the hand goes down with the weight and comes back up
+                float u = (time * 1.05F) % 1, pull = u < .5F ? soft(0, .5F, u) : 1 - soft(.5F, 1, u), by = Pose.rad((18 - pull * 40) * wk), reach = 19 * in.scale;
+                at.add(lies.transform(new Vector3f(0, 0, reach)));
+                lies.rotateX(by);
+                at.sub(lies.transform(new Vector3f(0, 0, reach)));
+            }
             case LOOK -> lies.rotateY(Pose.rad(sin(time * 1.5 + .4) * 10 * wk));
             case SHOOT -> { at.z -= kick.x; lies.rotateX(Pose.rad(-rise.x)); }
             case DRAW -> { at.z += in.draw * .6F - kick.x * .5F; lies.rotateX(Pose.rad(-rise.x * .4F)); }
@@ -360,7 +366,7 @@ public final class Body {
         pose.set(sh, 0, -side * Math.max(-10, Math.min(22, (in.z - 3) * 3.2F)), side * Math.max(0, Math.min(18, (in.y + 1) * 3)));
         pose.solve(sh, bones);
         Vector3f way = bones[Bone.PELVIS.ordinal()].transformDirection(pole);
-        return Limb.solve(pose, bones, ua, Bone.side(Bone.FOREARM_L, side), Bone.side(Bone.HAND_L, side).pivot, 1, to, way);
+        return Limb.solve(pose, bones, ua, Bone.side(Bone.FOREARM_L, side), Bone.side(Bone.HAND_L, side).pivot, 1, to, way, 0);
     }
 
     private Quaternionf turnOf(Bone b) {

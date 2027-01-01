@@ -199,7 +199,7 @@ public final class Actor {
     /** From the body to the picture of the wearer: each kind of thing has its place in it. */
     private Matrix4f lifted() {
         float[] v = seat != null ? seat : switch (in.hold.name()) {
-            case "drill", "saw" -> new float[]{-13, .5F, 14, -10, 29, 0}; case "rifle" -> new float[]{-13, -5, 16, -8, 20, 0}; case "bow" -> new float[]{-12, -1, 18, 0, 10, 8};
+            case "drill" -> new float[]{-13, .5F, 14, -10, 29, 0}; case "saw" -> new float[]{-14, -1, 15, -6, 42, 0}; case "rifle" -> new float[]{-13, -5, 16, -8, 20, 0}; case "bow" -> new float[]{-9, -1, 24, 0, 6, 14};
             case "saber" -> new float[]{-6, -2, 17, 0, 6, 0}; case "wrench" -> new float[]{-4, 1, 14, 0, 6, 0}; case "scanner" -> new float[]{-7, 1, 17, 0, 12, 0}; case "shield" -> new float[]{-4, -12, 16, 6, 0, 0}; default -> new float[]{0, 3, 12, -48, 0, 0};
         };
         if (seat == null && in.hold.act() == Hold.Act.SLASH) {                   // the blade is drawn back under the middle of the picture, not across it
@@ -207,10 +207,15 @@ public final class Actor {
             v[1] -= 5.5F * blow * (2 - blow);
         }
         Vector3f e = eye();
-        return new Matrix4f().translate(e).rotateX((float) Math.toRadians(in.lookDown)).translate(v[0], v[1] - 10, v[2]).rotateYXZ((float) Math.toRadians(v[4]), (float) Math.toRadians(v[3]), (float) Math.toRadians(v[5])).translate(-e.x, 10 - e.y, -e.z);
+        // the wearer sees arms and thing from close by: larger, and both by the same, so a pixel of the one stays a pixel of the other
+        float near = switch (in.hold.name()) { case "drill", "saw", "rifle" -> 1.4F; case "scanner" -> 1.3F; case "wrench" -> 1.2F; default -> 1; };
+        Vector3f p = new Vector3f(body.palm);
+        return new Matrix4f().translate(e).rotateX((float) Math.toRadians(in.lookDown)).translate(v[0], v[1] - 10, v[2]).rotateYXZ((float) Math.toRadians(v[4]), (float) Math.toRadians(v[3]), (float) Math.toRadians(v[5])).translate(-e.x, 10 - e.y, -e.z)
+            .translate(p).scale(near).translate(p.negate());
     }
 
-    private static boolean arm(String bone) { return bone.startsWith("forearm") || bone.startsWith("hand"); }
+    /** The arms that the wearer sees. The one that steadies a drill or a saw from the near side would hide the very thing that works: it is left out, as the game does it. */
+    private boolean arm(String bone) { return (bone.startsWith("forearm") || bone.startsWith("hand")) && !(bone.endsWith("_l") && (in.hold.act() == Hold.Act.BORE || in.hold.act() == Hold.Act.SAW)); }
 
     public void draw(Painter paint) {
         Painter to = paint;

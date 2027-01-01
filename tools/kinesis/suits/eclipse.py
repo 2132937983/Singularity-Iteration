@@ -43,9 +43,9 @@ def chest(a):
     w = a.part('belt', 'pelvis', level=1, pivot=(0, 12, 0))
     w.add(cube(-4.5, 11, -2.5, 4.5, 13, 2.5, M, base=3), cube(-1, 10.5, 2.5, 1, 13, 3.75, Y, base=3), cube(-2, 10.5, -4, 2, 13, -2.5, M, base=3))
     f = a.part('tabard', 'pelvis', 'belt', level=2, pivot=(0, 11, 3))               # long slabs that hang free: they make it stand still
-    f.add(cube(-1.75, 3.5, 3.25, 1.75, 10.5, 4.25, M, base=3))
+    f.add(cube(-1.75, 6, 3.25, 1.75, 10.5, 4.25, M, base=3))
     s = a.part('tasset_l', 'hip_l', level=2, pivot=(5, 12.5, 0))
-    s.add(cube(5.5, 3.5, -3, 6.5, 12.5, 3, M, base=3), cube(4.5, 10.5, -.5, 5.5, 11.5, .5, L))
+    s.add(cube(5.5, 8, -3, 6.5, 13, 3, M, base=3), cube(4.5, 10.5, -.5, 5.5, 11.5, .5, L))
     s.drive('POWER', 'move', (1, 0, 0), 1.5)
 
 
@@ -96,9 +96,11 @@ def crown(a):
 def leg(a):
     t = a.part('cuisse_l', 'thigh_l', level=1, pivot=(2, 10, 0))
     t.add(cube(.25, 7.5, 2, 4.25, 11.5, 3, M, base=3))
-    k = a.part('knee_l', 'shin_l', level=2, pivot=(2, 6, 2))
-    k.add(cube(.5, 5.25, 2, 3.5, 8.5, 4.25, M, base=3), cube(1.5, 5.5, 4.25, 2.5, 8, 4.75, M, base=3))
+    k = a.part('knee_l', 'shin_l', level=2, pivot=(2, 6, 2))                       # one slab from the instep to over the knee; it stands off the leg
+    k.add(cube(.25, 1.5, 3.75, 3.75, 9, 5, M, base=3), cube(.25, 9, 3.75, 3.75, 9.5, 5, Y, base=2))
     g = a.part('greave_l', 'shin_l', level=1, pivot=(2, 4, 0))
-    g.add(cube(0, 1.5, -2.5, 4.25, 5.5, 2.5, M, base=2), cube(.25, 1, 2.5, 3.75, 5, 3.75, M, base=3), cube(4.25, 1.5, -2, 5, 7, 2, M, base=3), cube(.75, 1.5, -4, 3.25, 7, -2.5, M, base=3))
-    o = a.part('boot_l', 'foot_l', level=1, pivot=(2, 1, 0))
-    o.add(cube(.05, 0, -3.25, 4.5, 2, 2.75, M, base=3), cube(.5, 0, 2.75, 4, 1.25, 4.75, M, base=3))
+    g.add(cube(0, 1.5, -2.5, 4.25, 6, 2.5, M, base=2), cube(1.5, 4, 2.5, 2.5, 5, 3.75, L), cube(4.25, 4, -.5, 5.5, 5, .5, L), cube(.5, 1.5, -4, 3.5, 6.5, -2.5, M, base=3))
+    b = a.part('wall_l', 'shin_l', 'greave_l', level=2, pivot=(6, 4, 0))
+    b.add(cube(5.25, 1.5, -2.5, 6.25, 7.5, 2.5, M, base=3))
+    o = a.part('boot_l', 'foot_l', level=1, pivot=(2, 1, 0))                       # a plinth
+    o.add(cube(.05, 0, -3.5, 4.75, 2, 3, M, base=3), cube(.25, 0, 3, 4.5, 1.25, 5.5, M, base=3))

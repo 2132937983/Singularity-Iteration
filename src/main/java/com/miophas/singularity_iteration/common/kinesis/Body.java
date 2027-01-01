@@ -31,7 +31,7 @@ public final class Body {
     private final Vector3f[] wanted = {new Vector3f(), new Vector3f()};
     private final float[] footPitch = new float[2], need = new float[2];
     private float lastUp, lastAhead, lastLeft, strikeAt = -1, strikeTime;
-    private int strike;
+    private int strike, struck;
     private float stuck;
     private boolean was = true;
     // continuity: when the plan jumps, the body does not; the difference is carried over and dies out
@@ -44,26 +44,27 @@ public final class Body {
     private Hold hold = Hold.of("empty");
     private final Ways ways = new Ways();
 
-    private static final float[][] STRIKE = {
-        // time, palm x y z, pitch yaw roll, chest yaw, chest pitch, step
-        {0, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0, .34F, -8, 13, -2.5F, -128, -18, 0, -46, -8, -1.2F, .50F, -1.5F, 8, 9, -8, -6, -20, 4, 8, 2, .66F, 5, 4, 6, 20, 84, -40, 40, 12, 2.4F, 1, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0},
-        {0, 4, 5, 5, 10, 70, -30, 30, 6, 1, .30F, 6, 10, 2, -12, 128, 80, 44, 0, 0, .46F, 0, 9.5F, 9, -4, 14, 85, 0, 6, 2, .64F, -8.5F, 9, 2.5F, 0, -92, 90, -44, 4, 2.4F, 1, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0},
-        {0, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0, .40F, -2.5F, 17, -1, -152, 0, 0, -12, -16, -1.5F, .54F, -2, 9, 9.5F, -6, 0, 0, -4, 16, 3, .68F, -2, 3, 7.5F, 24, 0, 0, 2, 26, 3.6F, 1, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0}};
-    private static final float[] LONG = {.46F, .44F, .62F};
-
     public Body() { for (int i = 0; i < rest.length; i++) { rest[i] = new Quaternionf(); plan[i] = new Quaternionf(); } }
 
-    /** A blow with what is held: 0, 1, 2 follow each other. */
-    public void strike(int n) { strike = n % 3; strikeAt = 0; cut = true; }
+    /** One stroke of what is held ({@link Stroke}): of a blade 0, 1, 2 follow each other, the last one is the heavy one. */
+    public void strike(int n) {
+        if (hold.strokes() == 0) return;
+        strike = n % hold.strokes();
+        strikeAt = 0;
+        cut = true;
+        struck++;
+    }
 
-    /** Which of the three it is. The last one is the heavy one. */
+    /** Which of them it is, and how many there were. */
     public int blow() { return strike; }
+
+    int struck() { return struck; }
 
     /** The edge has met something: for so long the blow stands still, and then it goes on. */
     public void stick(float seconds) { stuck = seconds; }
 
     /** How far the blow is: 0..1, -1 when there is none. */
-    public float striking() { return strikeAt < 0 ? -1 : strikeAt / LONG[strike]; }
+    public float striking() { return strikeAt < 0 ? -1 : strikeAt / hold.seconds(strike); }
 
     /** A shot, or a block that gives way: back (positive) or forward, pixels a second. */
     public void kick(float power) { kick.hit(power); chestHit.hit(-power * .9F); rise.hit(power * 2.2F); }
@@ -84,7 +85,7 @@ public final class Body {
 
     private static float sin(double x) { return (float) Math.sin(x); }
 
-    private float hands(Intent in) { return hold.both() && (!in.taken || hold.act() == Hold.Act.DRAW) && !(in.way.frees() && Math.max(ready.x, work.x) < .8F) && ways.leads * ways.much < .05F ? 1 : 0; }
+    private float hands(Intent in) { return hold.both() && (hold.hauled() || Math.max(ready.x, strikeAt < 0 ? 0 : 1) > .3F) && (!in.taken || hold.act() == Hold.Act.DRAW) && !(in.way.frees() && Math.max(ready.x, work.x) < .8F) && ways.leads * ways.much < .05F ? 1 : 0; }
 
     public void update(float dt, Intent in) {
         time += dt;
@@ -114,10 +115,10 @@ public final class Body {
             float still = Math.min(stuck, dt);
             stuck -= still;
             strikeAt += dt - still;
-            float t = strikeAt / LONG[strike];
+            float t = strikeAt / hold.seconds(strike);
             if (t >= 1) { strikeAt = -1; cut = true; }
             else {
-                key = sample(STRIKE[strike], t);
+                key = sample(Stroke.of(hold)[strike].keys(), t);
                 blow = soft(0, .12F, t) * (1 - soft(.86F, 1, t));
                 hitYaw = key[6]; hitPitch = key[7]; step = key[8];
             }

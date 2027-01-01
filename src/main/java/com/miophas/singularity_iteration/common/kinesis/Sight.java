@@ -8,28 +8,21 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import static com.miophas.singularity_iteration.common.kinesis.Stroke.Place;
+import static com.miophas.singularity_iteration.common.kinesis.Stroke.blade;
+import static com.miophas.singularity_iteration.common.kinesis.Stroke.way;
+
 /**
  * 0.1.12 prototype (KINESIS): what the player sees of the own arms and of the thing in them. It is not the body seen from inside: a body is posed for who looks at it
  * from outside. Here the thing is put where the eye can read it, the arms come in from outside of the picture, and a blow is a path across the picture.
  * It answers to the same springs as the body, so it has the same weight. Frame of the seats: from the eyes, x to the left, y up, z ahead; pixels.
  */
 public final class Sight {
-    /** Where the palm is and how the thing lies: ahead is where it points, up is its upper side. */
-    record Way(Vector3f at, Quaternionf lie) { }
-
     /** near: how much larger thing and arms are. right, left: where the arms come from; no left: that hand is not in the picture. */
-    record Seat(Way idle, Way ready, Way work, float near, Vector3f right, Vector3f left) { }
+    record Seat(Place idle, Place ready, Place work, float near, Vector3f right, Vector3f left) { }
 
     private static final Map<String, Seat> SEATS = new HashMap<>();
     private static final Vector3f RIGHT = new Vector3f(-13, -14, 0), LEFT = new Vector3f(13, -14, 0);
-
-    private static Way way(float x, float y, float z, float pitch, float yaw, float roll) { return new Way(new Vector3f(x, y, z), new Quaternionf().rotationYXZ(Pose.rad(yaw), Pose.rad(pitch), Pose.rad(roll))); }
-
-    /** A blade: where it points, and where its edge looks. */
-    private static Way blade(float x, float y, float z, float px, float py, float pz, float ex, float ey, float ez) {
-        Vector3f d = new Vector3f(px, py, pz).normalize(), e = new Vector3f(ex, ey, ez), up = e.fma(-e.dot(d), d).normalize().negate();
-        return new Way(new Vector3f(x, y, z), new Quaternionf().setFromNormalized(new Matrix3f(new Vector3f(up).cross(d), up, d)));
-    }
 
     static {
         SEATS.put("empty", new Seat(way(-8.5F, -7.5F, 13, 0, 0, 0), way(-8.5F, -7.5F, 13, 0, 0, 0), way(-5, -4, 15, 0, 0, 0), 1, RIGHT, null));
@@ -39,20 +32,16 @@ public final class Sight {
         SEATS.put("scanner", new Seat(way(-9, -11, 15, 18, 22, 0), way(-8.5F, -9.8F, 15.6F, 8, 20, 0), way(-7.5F, -9.3F, 16, 4, 8, 0), 1.1F, RIGHT, new Vector3f(9, -24, 8)));
         SEATS.put("saber", new Seat(blade(-10, -9, 15.5F, .10F, .62F, .78F, .85F, -.3F, .1F), blade(-9, -7.5F, 15.5F, .16F, .66F, .73F, .85F, -.3F, .1F), blade(-6, -6, 16, .1F, .3F, .95F, .85F, -.4F, .1F), 1, new Vector3f(-13, -18, 1), null));
         SEATS.put("rifle", new Seat(way(-14.5F, -14, 17, 4, 22, 0), way(-14.5F, -13, 18, -3, 11, 0), way(-14.3F, -12.8F, 19, -3, 10, 0), 1.15F, RIGHT, new Vector3f(7, -26, 8)));
+        SEATS.put("axe", new Seat(blade(-11, -12, 17.5F, .14F, .76F, .63F, .12F, -.6F, .8F), blade(-10, -11, 17.5F, .14F, .80F, .58F, .12F, -.5F, .85F), blade(-10, -11, 17.5F, .14F, .80F, .58F, .12F, -.5F, .85F), 1, new Vector3f(-13, -18, 1), null));
+        SEATS.put("shovel", new Seat(way(-9.5F, -11.5F, 15.5F, -20, 22, 0), way(-9, -10, 16, -8, 20, 0), way(-9, -10, 16, -8, 20, 0), 1, RIGHT, null));
+        SEATS.put("push", new Seat(way(-9, -11.5F, 16, -4, 24, 0), way(-8.5F, -10, 16, -3, 23, 0), way(-7.8F, -8.8F, 19.5F, -5, 23, 0), 1, RIGHT, null));
+        SEATS.put("turn", new Seat(way(-9, -12, 17, -8, 24, 0), way(-8.5F, -10, 17, -2, 20, 0), way(-8.5F, -10, 17, -2, 20, 0), 1, RIGHT, null));
+        SEATS.put("shears", new Seat(way(-10, -11.5F, 16, -18, 26, 62), way(-9, -9.5F, 16.5F, -12, 24, 62), way(-9, -9.5F, 16.5F, -12, 24, 62), 1, RIGHT, null));
+        SEATS.put("till", new Seat(way(-13.5F, -13, 15, 0, 28, 0), way(-13, -12, 16, 5, 26, 0), way(-12.5F, -13, 19, 13, 26, 0), 1.1F, new Vector3f(-20, -22, 0), null));
+        SEATS.put("rod", new Seat(blade(-10, -12, 16, .10F, .62F, .78F, 0, -1, 0), blade(-9, -10, 16.5F, .12F, .44F, .89F, 0, -1, 0), blade(-9, -10, 16.5F, .12F, .44F, .89F, 0, -1, 0), 1, RIGHT, null));
         SEATS.put("bow", new Seat(way(-8, -9.5F, 21.5F, 4, 14, 40), way(-6, -7.5F, 21.8F, 0, 7, 35), way(-5.5F, -7.2F, 22, 0, 6, 35), 1, new Vector3f(-13, -24, 6), null));
         SEATS.put("shield", new Seat(way(-9, -21, 21, 6, -6, 0), way(-7.5F, -18.5F, 21, 6, -4, 0), way(-4.5F, -16.5F, 22.5F, 4, 0, 0), 1, RIGHT, null));
     }
-
-    /** Three blows, as long as those of the body, and they meet what is ahead at the same moment. */
-    private static final float[][] WHEN = {{0, .30F, .39F, .50F, .58F, .70F, 1}, {0, .28F, .37F, .475F, .56F, .68F, 1}, {0, .32F, .45F, .545F, .62F, .74F, 1}};
-    // the blade never points straight ahead: it would hide behind its own grip
-    private static final Way[][] BLOWS = {
-        {null, blade(-13, -6.5F, 17, -.42F, .80F, .42F, .9F, .1F, .4F), blade(-13.5F, -6, 16.5F, -.50F, .78F, .36F, .9F, .1F, .4F), blade(-5.5F, -9, 18.5F, .14F, .50F, .85F, 1, -.35F, 0),
-            blade(2, -10, 17.5F, .72F, .26F, .64F, .8F, -.45F, -.6F), blade(4, -11, 16, .88F, .10F, .46F, .5F, -.45F, -.8F), null},
-        {null, blade(1, -9.5F, 17.5F, .66F, .60F, .44F, -.9F, .1F, .5F), blade(1.5F, -9.5F, 17, .72F, .58F, .36F, -.9F, .1F, .5F), blade(-4.5F, -9.5F, 18.5F, .06F, .46F, .88F, -1, -.30F, 0),
-            blade(-11, -9.5F, 17.5F, -.62F, .36F, .69F, -.8F, -.3F, -.6F), blade(-13, -9.5F, 16, -.80F, .32F, .50F, -.6F, -.25F, -.8F), null},
-        {null, blade(-9, -6.5F, 18.5F, -.12F, .98F, .06F, .5F, .1F, .9F), blade(-9.5F, -5.5F, 18, -.20F, .97F, -.10F, .5F, .1F, .9F), blade(-6, -9, 19.5F, .14F, .46F, .88F, .55F, -.85F, .3F),
-            blade(-3.5F, -11.5F, 18.5F, .28F, .08F, .95F, .55F, -.9F, 0), blade(-3, -12, 17.5F, .32F, 0, .95F, .55F, -.9F, 0), null}};
 
     /** The thing, in the space of the body; the bones of the two arms; where the right palm is. */
     public final Matrix4f item = new Matrix4f();
@@ -62,7 +51,8 @@ public final class Sight {
     private final Spring raised = new Spring(1), side = new Spring(), nod = new Spring(), meetL = new Spring(), meetR = new Spring();
     private Hold hold = Hold.of("empty");
     private float since = 9, lastLook;
-    private int blow = -1;
+    /** Which stroke since ever; 0: none now. */
+    private int blow;
     private boolean first = true;
     private final Vector3f rest = new Vector3f(), last = new Vector3f();
     private final Quaternionf restLie = new Quaternionf(), lastLie = new Quaternionf();
@@ -88,30 +78,30 @@ public final class Sight {
     public void raise() { raised.set(0); since = 9; }
 
     /** From one way to another: where it points goes the short way round, and it rolls about itself meanwhile. One turn for both would throw the point about. */
-    private static Way mix(Way a, Way b, float t) {
-        Quaternionf to = new Quaternionf().rotationTo(a.lie.transform(new Vector3f(0, 0, 1)), b.lie.transform(new Vector3f(0, 0, 1)));
-        Quaternionf roll = new Quaternionf(to).mul(a.lie).conjugate().mul(b.lie);
+    private static Place mix(Place a, Place b, float t) {
+        Quaternionf to = new Quaternionf().rotationTo(a.lie().transform(new Vector3f(0, 0, 1)), b.lie().transform(new Vector3f(0, 0, 1)));
+        Quaternionf roll = new Quaternionf(to).mul(a.lie()).conjugate().mul(b.lie());
         double turn = 2 * Math.atan2(roll.z, roll.w);
         if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
-        return new Way(new Vector3f(a.at).lerp(b.at, t), new Quaternionf().slerp(to, t).mul(a.lie).rotateZ((float) (turn * t)));
+        return new Place(new Vector3f(a.at()).lerp(b.at(), t), new Quaternionf().slerp(to, t).mul(a.lie()).rotateZ((float) (turn * t)));
     }
 
     /** After the body, with the same time. eye: in the space of the body. */
     public void update(float dt, Body b, Intent in, Vector3f eye) {
-        if (in.hold != hold) { hold = in.hold; blow = -1; }
+        if (in.hold != hold) { hold = in.hold; blow = 0; }
         alone = in.taken;
         Seat s = seat(hold);
         float heavy = hold.mass(), wk = b.work.x;
-        Way plan = mix(mix(s.idle, s.ready, Math.min(1.1F, b.ready.x)), s.work, wk);
+        Place plan = mix(mix(s.idle, s.ready, Math.min(1.1F, b.ready.x)), s.work, wk);
         float t = b.striking();
-        int now = t < 0 || hold.act() != Hold.Act.SLASH ? -1 : b.blow();
-        if (now >= 0) plan = across(now, t, plan);
-        if (now != blow && !first) { since = 0; rest.set(last).sub(plan.at); restLie.set(lastLie).mul(new Quaternionf(plan.lie).conjugate()); }       // one blow runs into the next
+        int now = t < 0 ? 0 : b.struck();
+        if (now > 0) plan = across(Stroke.of(hold)[b.blow()], t, plan);
+        if (now != blow && !first) { since = 0; rest.set(last).sub(plan.at()); restLie.set(lastLie).mul(new Quaternionf(plan.lie()).conjugate()); }       // one blow runs into the next
         blow = now;
         since += dt;
         float left = since > .5F ? 0 : (1 + 16 * since) * (float) Math.exp(-16 * since);
-        Vector3f at = new Vector3f(plan.at).fma(left, rest);
-        Quaternionf lies = left < .002F ? new Quaternionf(plan.lie) : new Quaternionf().slerp(restLie, left).mul(plan.lie);
+        Vector3f at = new Vector3f(plan.at()).fma(left, rest);
+        Quaternionf lies = left < .002F ? new Quaternionf(plan.lie()) : new Quaternionf().slerp(restLie, left).mul(plan.lie());
         last.set(at);
         lastLie.set(lies);
 
@@ -174,13 +164,13 @@ public final class Sight {
     private static final float LENGTH = 8.25F, THICK = 5;
 
     /** It is drawn back, it waits for a moment, it goes through what is ahead at full speed, and it swings out. */
-    private static Way across(int blow, float t, Way rest) {
-        float[] w = WHEN[blow];
+    private static Place across(Stroke of, float t, Place rest) {
+        float[] w = of.when();
         int i = 0;
         while (i < w.length - 2 && t > w[i + 1]) i++;
         float u = (t - w[i]) / (w[i + 1] - w[i]);
         u = switch (i) { case 1, 3 -> u; case 2 -> u * u; case 4 -> 1 - (1 - u) * (1 - u); default -> u * u * (3 - 2 * u); };
-        Way a = BLOWS[blow][i], b = BLOWS[blow][i + 1];
+        Place a = of.ways()[i], b = of.ways()[i + 1];
         return mix(a == null ? rest : a, b == null ? rest : b, u);
     }
 }

@@ -10,14 +10,11 @@ import org.joml.*;
 /** PROJECT FORGE: what the mod has today (0.1.11.468), turned into the same format, so that old and new can stand side by side in one light. It reads; it changes nothing. */
 public final class Legacy {
     static final Path A = Path.of("src/main/resources/assets/mio_icif"), OUT = Path.of("build/kinesis/assets");
-    static final String[][] ITEMS = {{"drill", "item_tool_iron_driller"}, {"iridium_drill", "item_tool_iridium_driller"}, {"chainsaw", "item_tool_iron_chainsaw"}, {"wrench", "item_tool_wrench_elc"}, {"scanner", "item_tool_ov_scanner"},
-        {"nano_saber", "item_tool_nanosaber"}, {"quantum_saber", "item_tool_quantum_sword"}, {"laser", "item_tool_laser_miner"}, {"bow", "item_tool_nano_bow"}, {"shield", "item_tool_steel_shield"}};
-
     record Q(float[] f, int flag) { }
 
     public static void main(String[] a) throws IOException {
         Files.createDirectories(OUT);
-        for (String[] i : ITEMS) item(i[0], i[1]);
+        for (com.miophas.singularity_iteration.common.armament.Issue i : com.miophas.singularity_iteration.common.armament.Issue.all().values()) item(i.file(), i.item());
         for (String[] s : new String[][]{{"nano", "nano"}, {"quantum", "quantum"}, {"eclipse", "quantum_apex"}}) suit(s[0], s[1]);
     }
 

@@ -78,6 +78,19 @@ final class Act {
         add("laser", "采矿镭射：架起、射击", 6, "laser", "rifle", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.5F, .3F, .5F); a.actor.itemGear[Gear.OPEN.ordinal()] = over(t, .8F, 5.1F, .4F, .4F); for (int i = 0; i < 3; i++) if (a.once(i, 2 + i * .9F)) { a.actor.body.kick(46); a.shot = 1; a.fire(900, 0xFF5A3C); } a.recoil(dt); });
         add("bow", "复合弓", 6, "bow", "bow", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.6F, .35F, .5F); in.draw = t < 3.1F ? soft(1.5F, 2.5F, t) : t < 3.15F ? 1 - (t - 3.1F) * 20 : 0; a.actor.itemGear[Gear.DRAW.ordinal()] = in.draw; a.actor.itemGear[Gear.OPEN.ordinal()] = over(t, .6F, 5.3F, .35F, .4F); if (a.once(0, 3.1F)) { a.actor.body.kick(24); a.fire(900, 0x62EE74); } });
         add("shield", "防爆盾：举起、受击", 6, "shield", "shield", 1, (a, t, dt) -> { Intent in = a.actor.in; in.ready = over(t, .4F, 5.5F, .25F, .5F); in.work = over(t, 1, 5, .2F, .4F); a.actor.itemGear[Gear.OPEN.ordinal()] = Ease.of(2, over(t, .9F, 5.1F, .35F, .4F), true); for (int i = 0; i < 3; i++) if (a.once(i, 2 + i * .8F)) { a.actor.body.kick(38 + i * 16); a.actor.body.knock(Bone.CHEST, .5F + i * .25F, 1); Vector3f p = a.actor.tip(); a.line(new Vector3f(p).add(40 - i * 50, 30, 500), p, 0xFFB45A); a.chip("steel", new Vector3f(p).add(0, 0, 1), 8 + i * 5, -70, 60, 60); } });
+        stroke("pickaxe", "青铜镐：连续挖", "axe", .30F);
+        stroke("axe", "青铜斧：连续砍", "axe", .30F);
+        stroke("hammer", "锻造锤", "axe", .42F);
+        stroke("hoe", "青铜锄", "axe", .55F);
+        stroke("shovel", "青铜铲：连续挖", "shovel", .36F);
+        stroke("treetap", "木龙头", "push", .9F);
+        stroke("trowel", "除草铲", "push", .6F);
+        stroke("sap_pump", "电动树脂提取器", "push", .9F);
+        stroke("hand_wrench", "扳手", "turn", .8F);
+        stroke("cutter", "板材剪", "shears", .7F);
+        stroke("tiller", "电动锄", "till", .8F);
+        stroke("rod", "电动鱼竿：甩出、咬钩、收回", "rod", 2.6F);
+        bore("diamond", "钻石钻头：破一格，往前一步", "diamond_drill");
         add("take", "召唤、接住、端起、送回", 9, null, "empty", 1, (a, t, dt) -> {
             Intent in = a.actor.in;
             if (a.once(0, .3F)) a.actor.call(a.models.get("drill"), "drill", 1);
@@ -188,6 +201,25 @@ final class Act {
     private void fire(float far, int colour) { Vector3f a = actor.tip(); line(a, new Vector3f(a).add(0, 0, far), colour); }
 
     private void recoil(float dt) { shot = Math.max(0, shot - dt * 5); actor.itemGear[Gear.KICK.ordinal()] = shot * shot; }
+
+    /** Clicks of the same kind, one after the other, every so many seconds. */
+    private static void stroke(String item, String title, String hold, float every) {
+        add(item, title, 4.6, item, hold, 1, (a, t, dt) -> {
+            Intent in = a.actor.in;
+            float[] g = a.actor.itemGear;
+            in.ready = over(t, .4F, 4.3F, .3F, .3F);
+            int n = (int) Math.floor((t - 1) / every);
+            if (n >= 0 && t < 3.4F && n >= a.clicks) { a.clicks = n + 1; a.actor.body.strike(n); a.clickAt = 1 + n * every; }
+            float u = a.clicks == 0 ? 1 : Math.min(1, (t - a.clickAt) / .45F);
+            g[Gear.SNAP.ordinal()] = u < 1 ? u : 0;
+            g[Gear.SPEED.ordinal()] = a.clicks == 0 ? 0 : over(t, a.clickAt, a.clickAt + .8F, .1F, .4F);
+            if (item.equals("rod")) g[Gear.OPEN.ordinal()] = over(t, 1.5F, 3.9F, .3F, .4F);
+            if (item.equals("tiller")) g[Gear.WIDE.ordinal()] = over(t, 1.7F, 4, .3F, .3F);
+        });
+    }
+
+    private int clicks;
+    private float clickAt;
 
     private static void bore(String id, String title, String item) {
         add(id, title, 6.4, item, "drill", 1, "ref_rock", (a, t, dt) -> {

@@ -4,6 +4,8 @@ package com.miophas.singularity_iteration.common.armament;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.miophas.singularity_iteration.common.kinesis.Body;
@@ -22,7 +24,7 @@ import org.junit.jupiter.api.Test;
 /** 0.1.12 prototype (FORGE): the files are whole, and a suit that was put on is the suit that was built, however it came. */
 class ArmamentTest {
     private static final String[] SUITS = {"suit_nano", "suit_quantum", "suit_eclipse"};
-    private static final String[] THINGS = {"drill", "iridium_drill", "chainsaw", "wrench", "scanner", "nano_saber", "quantum_saber", "laser", "bow", "shield"};
+    private static final String[] THINGS = Issue.all().values().stream().map(Issue::file).toArray(String[]::new), HOW = Issue.all().values().stream().map(Issue::hold).toArray(String[]::new);
     private static final String AT = "/assets/mio_icif/armament/";
 
     private static ArmsModel model(String name) throws Exception {
@@ -50,7 +52,7 @@ class ArmamentTest {
                 assertEquals(m.width, im.getWidth(), n);
                 assertEquals(m.height, im.getHeight(), n);
             }
-            assertTrue(m.faces() > 80 && m.faces() < 900, n + " has " + m.faces() + " faces");
+            assertTrue(m.faces() > 20 && m.faces() < 900, n + " has " + m.faces() + " faces");
             for (ArmsModel.Part p : m.parts) {
                 assertTrue(p.parent < p.index, n + "." + p.name + " comes before what carries it");
                 if (n.startsWith("suit_")) assertNotNull(Bone.of(p.bone), n + "." + p.name + " hangs on no bone");
@@ -65,14 +67,45 @@ class ArmamentTest {
     }
 
     @Test
+    void everyThingIsHeldInAWayThatThereIs() {
+        for (Issue i : Issue.all().values()) assertEquals(i.hold(), Hold.of(i.hold()).name(), i.item());
+        assertSame(Issue.of("tools/item_tool_bronze_axe"), Issue.of("item_tool_bronze_axe"));
+        assertNull(Issue.of("item_tool_of_nobody"));
+    }
+
+    /** A stroke takes the thing far back and far ahead; the hands stay where its grips are, and nothing of it is thrown about. */
+    @Test
+    void noHandLetsGoInAStroke() throws Exception {
+        for (int k = 0; k < THINGS.length; k++) {
+            int n = Hold.of(HOW[k]).strokes();
+            for (int of = 0; of < n; of++) {
+                Actor a = new Actor();
+                a.take(model(THINGS[k]), HOW[k], 1);
+                a.in.ready = 1;
+                for (int i = 0; i < 90; i++) a.step(1 / 60F, 0);
+                a.body.strike(of);
+                assertEquals(0, a.body.striking(), 1e-6F);
+                Vector3f last = new Vector3f(a.body.palm);
+                int steps = 0;
+                for (; a.body.striking() >= 0; steps++) {
+                    a.step(1 / 120F, 0);
+                    assertTrue(a.body.miss[0] < 1.2F && a.body.miss[1] < .6F, THINGS[k] + " stroke " + of + " leaves the hands by " + a.body.miss[0] + ", " + a.body.miss[1] + " at " + a.body.striking());
+                    assertTrue(last.distance(a.body.palm) < 4, THINGS[k] + " jumps");
+                    last.set(a.body.palm);
+                }
+                assertEquals(Hold.of(HOW[k]).seconds(of), steps / 120F, .03F);
+            }
+        }
+    }
+
+    @Test
     void bothHandsAreAtTheGripsWhereverThePlayerLooks() throws Exception {
-        String[] how = {"drill", "drill", "saw", "wrench", "scanner", "saber", "saber", "rifle", "bow", "shield"};
         for (int k = 0; k < THINGS.length; k++) {
             ArmsModel m = model(THINGS[k]);
             assertTrue(m.sockets.containsKey("grip_r"), THINGS[k] + " has no grip");
             for (float look = -75; look <= 75; look += 25) for (int work = 0; work < 2; work++) for (float walk : new float[]{0, 69}) {
                 Actor a = new Actor();
-                a.take(m, how[k], 1);
+                a.take(m, HOW[k], 1);
                 a.in.ready = 1;
                 a.in.work = work;
                 a.in.lookDown = look;
@@ -178,12 +211,11 @@ class ArmamentTest {
     /** What is called is caught where the hand is: it neither jumps into the hand nor out of it, and then both hands are on it. */
     @Test
     void whatIsCalledIsCaughtAndSentBackWithoutAJump() throws Exception {
-        String[] how = {"drill", "drill", "saw", "wrench", "scanner", "saber", "saber", "rifle", "bow", "shield"};
         for (int k = 0; k < THINGS.length; k++) {
             ArmsModel m = model(THINGS[k]);
             Actor a = new Actor();
             for (int i = 0; i < 60; i++) a.step(1 / 60F, 0);
-            a.call(m, how[k], 1);
+            a.call(m, HOW[k], 1);
             Vector3f[] was = {null, null}, now = {null};
             boolean caught = false;
             for (int i = 0; i < 300; i++) {
@@ -283,7 +315,7 @@ class ArmamentTest {
     private interface Look { void at(Actor a, int tick, Matrix4f eyes); }
 
     private static void look(String name, Look look) throws Exception {
-        String hold = switch (name) { case "drill", "iridium_drill" -> "drill"; case "chainsaw" -> "saw"; case "nano_saber", "quantum_saber" -> "saber"; case "laser" -> "rifle"; default -> name; };
+        String hold = HOW[List.of(THINGS).indexOf(name)];
         Actor a = new Actor();
         a.first = true;
         a.take(model(name), hold, 1);
@@ -295,7 +327,7 @@ class ArmamentTest {
             a.in.ahead = i > 330 && i < 430 ? 90 : 0;
             a.in.lookDown = i > 430 && i < 500 ? 60 : 0;
             a.in.turning = i > 500 && i < 530 ? 200 : 0;
-            if (hold.equals("saber") && i >= 600 && i % 50 == 0 && i < 750) a.body.strike((i - 600) / 50);
+            if (i >= 600 && i % 50 == 0 && i < 750) a.body.strike((i - 600) / 50);
             a.step(1 / 60F, 0);
             look.at(a, i, new Matrix4f().translation(a.eye()).rotateX((float) Math.toRadians(a.in.lookDown)).invert());
         }

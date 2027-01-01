@@ -1,6 +1,7 @@
 """Colours that only the things in the hand need, added to the ramps of block.py. Dark to light, six steps."""
 import numpy as np
 import block
+from block import cube
 
 NEW = {
     'iridium': '333c49 556272 8191a1 aebdc9 d3dee6 f6fbfd',      # a cold white alloy: cutters and hulls of the best tools
@@ -12,6 +13,11 @@ NEW = {
     'ruby':    '7a0d12 b31a1c ea3327 ff6a4a ffab8c ffe4d6',      # glow: pumped crystal
     'amber':   '7a3a04 bd6a0c f09a1e ffc14d ffe08f fff6d2',      # glow: readout
     'night':   '000000 000000 010102 010102 030306 06060c',      # no light comes back from it, whatever shines on it
+    'bronze':  '3d1d0b 66340f 96541a c67a2c e59a46 f4b76c',      # cast, for what is swung by hand
+    'haft':    '2a1a0d 46301b 644727 826037 a27d4c c19d6a',      # ash wood, oiled: no grain, the grain is smaller than a pixel
+    'hide':    '20100a 381d10 52301b 6c4226 885937 a5744c',      # leather round a grip
+    'gem':     '0a4a4c 158083 2cb9b4 6ce4d8 b6f7ee ffffff',      # cut diamond: it mirrors, it does not glow
+    'resin':   '4a2206 7c400b ad6512 d98d22 f2b84c fbe09a',      # what runs out of a rubber tree
 }
 GLOWS = {'ice', 'ruby', 'amber', 'night'}
 block.PAL.update({k: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in v.split()], np.uint8) for k, v in NEW.items()})
@@ -66,3 +72,11 @@ def done(a, most=5):
         calm(p.faces, most)
     a.shy = True                                         # what opens takes its glow with it: no part is stained by the light of another
     return a.mirror()
+
+
+def haft(z0, z1, wrap=None, r=1, mat='haft'):
+    """A wooden haft along z. wrap: from where to where it is bound with leather."""
+    q = cube(-r, -r - .25, z0, r, r + .25, z1, mat, base=3)
+    if wrap:
+        q += cube(-r - .25, -r - .5, wrap[0], r + .25, r + .5, wrap[1], 'hide', base=3)
+    return q

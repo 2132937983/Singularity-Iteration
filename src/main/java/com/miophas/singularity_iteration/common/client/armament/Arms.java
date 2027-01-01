@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armament.Actor;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.armament.Gear;
+import com.miophas.singularity_iteration.common.armament.Issue;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -26,18 +27,11 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 (FORGE): which items are drawn as the new equipment, and from what: {@code armament/<name>.arms} and {@code armament/<name>.png}. Ten things in the hand and
+ * 0.1.12 (FORGE): which items are drawn as the new equipment, and from what: {@code armament/<name>.arms} and {@code armament/<name>.png}. The things in {@link Issue} and
  * the three suits; everything else is as it was. Without the setting, or when a pack breaks a file, the older model of that item is drawn in the older way.
  */
 public final class Arms {
     private Arms() {}
-
-    /** The last part of the item id, the file, and how it is held ({@code Hold}). */
-    private static final Map<String, String[]> THINGS = Map.of(
-        "item_tool_iron_driller", new String[]{"drill", "drill"}, "item_tool_iridium_driller", new String[]{"iridium_drill", "drill"}, "item_tool_iron_chainsaw", new String[]{"chainsaw", "saw"},
-        "item_tool_wrench_elc", new String[]{"wrench", "wrench"}, "item_tool_ov_scanner", new String[]{"scanner", "scanner"}, "item_tool_nanosaber", new String[]{"nano_saber", "saber"},
-        "item_tool_quantum_sword", new String[]{"quantum_saber", "saber"}, "item_tool_laser_miner", new String[]{"laser", "rifle"}, "item_tool_nano_bow", new String[]{"bow", "bow"},
-        "item_tool_steel_shield", new String[]{"shield", "shield"});
 
     /** A suit, and the colour of its light. */
     public enum Suit {
@@ -84,10 +78,10 @@ public final class Arms {
 
     private static Optional<Thing> make(Item item) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-        String[] what = Singularity_Iteration.MOD_ID.equals(id.getNamespace()) ? THINGS.get(id.getPath().substring(id.getPath().lastIndexOf('/') + 1)) : null;
-        ArmsModel m = what == null ? null : model(what[0]);
+        Issue what = Singularity_Iteration.MOD_ID.equals(id.getNamespace()) ? Issue.of(id.getPath()) : null;
+        ArmsModel m = what == null ? null : model(what.file());
         if (m == null) return Optional.empty();
-        Matrix4f older = older(m, what[1]), at = new Matrix4f();
+        Matrix4f older = older(m, what.hold()), at = new Matrix4f();
         Matrix4f[] parts = new Matrix4f[m.parts.size()];
         m.pose(new float[Gear.COUNT], parts);
         Vector3f lo = new Vector3f(1e9F), hi = new Vector3f(-1e9F), v = new Vector3f();
@@ -100,7 +94,7 @@ public final class Arms {
                 hi.max(v);
             }
         }
-        return Optional.of(new Thing(what[0], m, what[1], skin(what[0]), older, new float[]{lo.x, lo.y, lo.z}, new float[]{hi.x, hi.y, hi.z}));
+        return Optional.of(new Thing(what.file(), m, what.hold(), skin(what.file()), older, new float[]{lo.x, lo.y, lo.z}, new float[]{hi.x, hi.y, hi.z}));
     }
 
     /** As it is held: it points ahead, and the palm is at the origin. */

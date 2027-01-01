@@ -11,9 +11,18 @@ ARMS = (('drill', '采矿钻头'), ('iridium_drill', '铱钻头'), ('chainsaw', 
 SCENE = {'iridium_drill': 'iridium', 'chainsaw': 'saw', 'scanner': 'scan', 'nano_saber': 'nano', 'quantum_saber': 'quantum'}
 AT = {'drill': 2.2, 'iridium_drill': 2.2, 'chainsaw': 2.4, 'wrench': 2.5, 'scanner': 3, 'nano_saber': 1.8, 'quantum_saber': 1.7, 'laser': 1.7, 'bow': 2.9, 'shield': 1.8}
 
+# what came after the first ten: the file, its name, its scene where that has another one, and when it is at its most telling there
+MORE = {
+    'gather': (('pickaxe', '青铜镐', 1.24), ('axe', '青铜斧', 1.24), ('shovel', '青铜铲', 1.36), ('hoe', '青铜锄', 1.24), ('treetap', '木龙头', 1.25), ('trowel', '除草铲', 1.25), ('hammer', '锻造锤', 1.15), ('cutter', '板材剪', 1.14),
+               ('hand_wrench', '扳手', 1.32), ('diamond_drill', '钻石钻头', 2.2, 'diamond'), ('tiller', '电动锄', 2.2), ('sap_pump', '电动树脂提取器', 1.25), ('rod', '电动鱼竿', 1.9)),
+}
+
 
 def stills():
     P = {}
+    for k, v in MORE.items():
+        P['before_after_' + k] = ('Sheet', 400, 300, 4, [x for n in v for x in ('old_%s;yaw=-52;pitch=14;label=%s 旧' % n[:2], '%s;yaw=-52;pitch=14;label=%s 新' % n[:2])])
+        P['held_' + k] = ('Reel', 400, 320, 4, [x for n in v for sc in (n[3] if len(n) > 3 else n[0],) for x in ('%s;t=%s;yaw=52;pitch=10;size=%d;at=0,17,5;floor=stone;label=%s' % (sc, n[2], 42 if n[0] == 'rod' else 29, n[1]), '%s;t=%s;first=1;floor=stone;label=第一人称' % (sc, n[2]))])
     f = 'FOLD=1'
     P['family'] = ('Reel', 480, 640, 4, ['stand;suit=%s;t=.9;yaw=%d;pitch=%d;size=21;at=0,18,0;floor=stone;label=%s' % (s, y, p, l) for y, p in ((28, 6), (208, 8)) for s, l in (('none', '玩家'), ('suit_nano', '墨脉'), ('suit_quantum', '白弧'), ('suit_eclipse', '日蚀'))])
     P['suits_before_after'] = ('Sheet', 400, 480, 6, [x for s, l in SUITS for y in (0, 35, 205) for x in ('player+old_suit_%s;yaw=%d;pitch=6;size=21;at=0,18,0;%s;label=%s 旧' % (s, y, f, l), 'player+suit_%s;yaw=%d;pitch=6;size=21;at=0,18,0;%s;label=%s 新' % (s, y, f, l))])

@@ -179,7 +179,7 @@ public final class Actor {
         suitGear[Gear.FLIGHT.ordinal()] = flight;
         suitGear[Gear.POWER.ordinal()] = power += ((Math.max(in.work, flight > .7F ? 1 : 0)) - power) * (1 - (float) Math.exp(-dt * 5));
         suitGear[Gear.FOLD.ordinal()] = 1 - power;
-        spin += dt * switch (in.hold.act()) { case BORE -> .15F + in.work * 2.6F; case SAW -> .4F + in.work * 13; case TWIST -> in.work * 1.6F; default -> 0; };
+        spin += dt * switch (in.hold.act()) { case BORE -> .15F + in.work * 2.6F; case SAW -> .4F + in.work * 13; case TWIST -> in.work * 1.6F; default -> itemGear[Gear.SPEED.ordinal()] * 2.6F; };
         itemGear[Gear.SPIN.ordinal()] = spin % 1;
         itemGear[Gear.TIME.ordinal()] = (itemGear[Gear.TIME.ordinal()] + dt * 7.3F) % 1;
         itemGear[Gear.READY.ordinal()] = in.ready;

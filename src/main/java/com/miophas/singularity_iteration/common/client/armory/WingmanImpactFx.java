@@ -421,7 +421,6 @@ public final class WingmanImpactFx {
             if (glint != null) glint(vc, w, now - glint[0], glint[1], partial, cam, flash);
         }
         FieldGlow.end(buffers);
-        WingmanStrikeFx.render(event);
     }
 
     private static final Vec3 UP = new Vec3(0, 1, 0);

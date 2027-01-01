@@ -158,6 +158,8 @@ def body(dev):
     """The elements of the block: whole faces in one box, faces with recesses in strips, plates and walls. A recess may lie in the
     bottom of a larger one."""
     els = []
+    if dev.bare:
+        return els
     plain = {d: {'uv': [0, 0, 16, 16], 'texture': '#joint' if dev.joint else '#' + d, 'cullface': d} for d in FACES if d not in dev.recesses}
     if plain:
         els.append({'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': plain})
@@ -211,6 +213,7 @@ def part_elements(boxes, sheet, anims, cull=None):
         e = {'from': [num(v) for v in b.f], 'to': [num(v) for v in b.t]}
         if b.r:
             e['rotation'] = {'origin': [num(v) for v in b.r[2]], 'axis': b.r[0], 'angle': num(b.r[1])}
+        if b.turn % 360: e['turn'] = num(b.turn % 360)
         e['faces'] = faces
         out.append(e)
     return out
@@ -320,7 +323,7 @@ def files():
         short = dev.id.split('/', 1)[-1].replace('block_', '')
         anims = set()
         rig = make_rig(dev, sheet, anims)
-        t = {f: NS + tex.add(dev.faces[f], short + '_' + f) for f in ('north', 'south', 'west', 'east', 'up', 'down') if not dev.joint or f in dev.recesses}
+        t = {f: NS + tex.add(dev.faces[f], short + '_' + f) for f in ('north', 'south', 'west', 'east', 'up', 'down') if not dev.bare and (not dev.joint or f in dev.recesses)}
         if dev.joint:
             t['joint'] = NS + f'block/works/{dev.joint}_side_15'
             for i in range(32):

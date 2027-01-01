@@ -5,7 +5,7 @@ import com.miophas.singularity_iteration.common.network.ODScannerResultPacket;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
-import com.miophas.singularity_iteration.common.client.render.LaserBeamRenderer;
+import com.miophas.singularity_iteration.common.client.turret.Turrets;
 import com.miophas.singularity_iteration.common.client.screen.ReactorAuditScreen;
 import com.miophas.singularity_iteration.common.client.terminal.TerminalSounds;
 import com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu;
@@ -42,7 +42,7 @@ public class ClientPacketHandlers {
 
 
     public static void handleLaserTowerBeams(LaserTowerBeamPacket packet) {
-        LaserBeamRenderer.accept(packet);
+        Turrets.accept(packet);
     }
 
     public static void handleLaserTowerSync(LaserTowerSyncPacket packet) {

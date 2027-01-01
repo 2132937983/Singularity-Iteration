@@ -96,6 +96,8 @@ final class WingmanRubble {
 
     private static final List<Heap> HEAPS = ClientState.perLevel(new ArrayList<>());
 
+    static boolean any() { return !HEAPS.isEmpty(); }
+
     /** How much of it the player wants to see (the particles option), and none far away. */
     private static float amount(Vec3 at) {
         Minecraft mc = Minecraft.getInstance();

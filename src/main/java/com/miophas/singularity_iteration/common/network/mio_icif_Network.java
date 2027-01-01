@@ -179,6 +179,7 @@ public class mio_icif_Network {
         registrar.playToClient(AreaPreviewPacket.TYPE, AreaPreviewPacket.CODEC, AreaPreviewPacket::handle);   // work areas of machines for the Area Preview
         registrar.playToServer(AreaPreviewRequestPacket.TYPE, AreaPreviewRequestPacket.CODEC, AreaPreviewRequestPacket::handle);   // asks for the work area of the machine of the open menu
         registrar.playToClient(LaserTowerBeamPacket.TYPE, LaserTowerBeamPacket.CODEC, LaserTowerBeamPacket::handle);   // laser tower state change or volley, for visuals
+        registrar.playToClient(CoilStrikePacket.TYPE, CoilStrikePacket.CODEC, CoilStrikePacket::handle);   // a Tesla coil started or struck, for visuals
         registrar.playToServer(EquipmentConsolePacket.TYPE, EquipmentConsolePacket.CODEC, EquipmentConsolePacket::handle);   // Equipment Console edit of one item (priority, mode, tuning)
         // C2S (0.1.8.0): suit palette of one worn piece.
         registrar.playToServer(SuitPalettePacket.TYPE, SuitPalettePacket.CODEC, SuitPalettePacket::handle);

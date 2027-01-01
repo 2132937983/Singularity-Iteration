@@ -33,6 +33,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
@@ -98,28 +99,55 @@ public final class MachineModel {
         @Override
         public Geometry read(JsonObject json, JsonDeserializationContext context) throws JsonParseException {
             RigDef rig = RigDef.parse(GsonHelper.getAsJsonObject(json, "rig", null));
-            List<List<BlockElement>> parts = new ArrayList<>();
+            List<List<Piece>> parts = new ArrayList<>();
             for (RigDef.Part part : rig.parts()) parts.add(elements(part.elements(), context));
             return new Geometry(elements(GsonHelper.getAsJsonArray(json, "elements"), context), rig, parts, GsonHelper.getAsString(json, "joint", ""));
         }
 
-        private static List<BlockElement> elements(Iterable<JsonElement> json, JsonDeserializationContext context) {
-            List<BlockElement> out = new ArrayList<>();
-            for (JsonElement e : json) out.add(context.deserialize(e, BlockElement.class));
+        private static List<Piece> elements(Iterable<JsonElement> json, JsonDeserializationContext context) {
+            List<Piece> out = new ArrayList<>();
+            for (JsonElement e : json) out.add(new Piece(context.deserialize(e, BlockElement.class), GsonHelper.getAsFloat(e.getAsJsonObject(), "turn", 0)));
             return out;
+        }
+    }
+
+    /**
+     * An element of the file. 0.1.11.461: {@code "turn"} turns it, on top of its own {@code "rotation"}, by any angle (degrees) about the
+     * upright line through the middle of the block: round rings are made of such pieces. Only for blocks that stand upright.
+     */
+    private record Piece(BlockElement box, float turn) {
+        /** The turned face, lit as its own slope is. */
+        BakedQuad turned(BakedQuad quad) {
+            int[] v = quad.getVertices().clone();
+            int size = v.length / 4;
+            float c = Mth.cos(turn * Mth.DEG_TO_RAD), s = Mth.sin(turn * Mth.DEG_TO_RAD);
+            Vector3f[] at = new Vector3f[4];
+            for (int k = 0; k < 4; k++) {
+                float x = Float.intBitsToFloat(v[k * size]) - 0.5f, z = Float.intBitsToFloat(v[k * size + 2]) - 0.5f;
+                at[k] = new Vector3f(0.5f + c * x + s * z, Float.intBitsToFloat(v[k * size + 1]), 0.5f - s * x + c * z);
+            }
+            Vector3f n = new Vector3f(at[2]).sub(at[0]).cross(new Vector3f(at[3]).sub(at[1])).normalize();
+            int shade = Math.round(RigMesh.shade(n.x, n.y, n.z) * 255);
+            for (int k = 0; k < 4; k++) {
+                v[k * size] = Float.floatToRawIntBits(at[k].x);
+                v[k * size + 2] = Float.floatToRawIntBits(at[k].z);
+                v[k * size + 3] = 0xFF000000 | shade << 16 | shade << 8 | shade;
+                v[k * size + 7] = (Math.round(n.x * 127) & 255) | (Math.round(n.y * 127) & 255) << 8 | (Math.round(n.z * 127) & 255) << 16;
+            }
+            return new BakedQuad(v, quad.getTintIndex(), Direction.getNearest(n.x, n.y, n.z), quad.getSprite(), false, quad.hasAmbientOcclusion());
         }
     }
 
     /** One for all facings, and for the running model too, which is a child of the resting one with other textures. */
     public static final class Geometry implements IUnbakedGeometry<Geometry> {
         private static final FaceBakery BAKERY = new FaceBakery();
-        private final List<BlockElement> body;
+        private final List<Piece> body;
         private final RigDef rig;
-        private final List<List<BlockElement>> parts;
+        private final List<List<Piece>> parts;
         private final String joint;
         private RigMesh[] meshes;
 
-        Geometry(List<BlockElement> body, RigDef rig, List<List<BlockElement>> parts, String joint) {
+        Geometry(List<Piece> body, RigDef rig, List<List<Piece>> parts, String joint) {
             this.body = body;
             this.rig = rig;
             this.parts = parts;
@@ -131,15 +159,16 @@ public final class MachineModel {
             Matrix4f turn = state.getRotation().getMatrix();
             List<BakedQuad>[] outside = lists(), inside = lists(), still = lists();
             List<Joint> joints = new ArrayList<>();
-            for (BlockElement e : body)
-                for (var f : e.faces.entrySet()) {
+            for (Piece piece : body)
+                for (var f : piece.box.faces.entrySet()) {
+                    BlockElement e = piece.box;
                     BlockElementFace face = f.getValue();
                     Direction cull = face.cullForDirection() == null ? null : Direction.rotate(turn, face.cullForDirection());
                     if (face.texture().equals("#joint")) {
                         joints.add(joint(sprites, e, f.getKey(), face, state, slot(cull)));
                         continue;
                     }
-                    (cull != null && atEdge(e, f.getKey()) ? outside : inside)[slot(cull)].add(quad(context, sprites, e, f.getKey(), face, state));
+                    (cull != null && atEdge(e, f.getKey()) ? outside : inside)[slot(cull)].add(quad(context, sprites, piece, f.getKey(), face, state));
                 }
             synchronized (this) {
                 if (meshes == null) meshes = meshes(context, sprites);
@@ -166,8 +195,10 @@ public final class MachineModel {
             return new Joint(slot, new Direction[] {Direction.rotate(turn, around[0]), Direction.rotate(turn, around[3]), Direction.rotate(turn, around[1]), Direction.rotate(turn, around[2])}, quads);
         }
 
-        private static BakedQuad quad(IGeometryBakingContext context, Function<Material, TextureAtlasSprite> sprites, BlockElement e, Direction d, BlockElementFace face, ModelState state) {
-            return soft(BAKERY.bakeQuad(e.from, e.to, face, sprites.apply(context.getMaterial(face.texture())), d, state, e.rotation, e.shade));
+        private static BakedQuad quad(IGeometryBakingContext context, Function<Material, TextureAtlasSprite> sprites, Piece piece, Direction d, BlockElementFace face, ModelState state) {
+            BlockElement e = piece.box;
+            BakedQuad quad = BAKERY.bakeQuad(e.from, e.to, face, sprites.apply(context.getMaterial(face.texture())), d, state, e.rotation, e.shade);
+            return piece.turn == 0 ? soft(quad) : piece.turned(quad);
         }
 
         private static boolean atEdge(BlockElement e, Direction d) {
@@ -183,7 +214,7 @@ public final class MachineModel {
         }
 
         private TextureAtlasSprite sprite(IGeometryBakingContext context, Function<Material, TextureAtlasSprite> sprites, int part) {
-            for (BlockElement e : parts.get(part)) for (var face : e.faces.values()) return sprites.apply(context.getMaterial(face.texture()));
+            for (Piece e : parts.get(part)) for (var face : e.box.faces.values()) return sprites.apply(context.getMaterial(face.texture()));
             return sprites.apply(context.getMaterial("particle"));
         }
 
@@ -191,7 +222,7 @@ public final class MachineModel {
             RigMesh[] out = new RigMesh[parts.size()];
             for (int p = 0; p < out.length; p++) {
                 List<BakedQuad> quads = new ArrayList<>();
-                for (BlockElement e : parts.get(p)) for (var f : e.faces.entrySet()) quads.add(quad(context, sprites, e, f.getKey(), f.getValue(), BlockModelRotation.X0_Y0));
+                for (Piece e : parts.get(p)) for (var f : e.box.faces.entrySet()) quads.add(quad(context, sprites, e, f.getKey(), f.getValue(), BlockModelRotation.X0_Y0));
                 float[] place = new float[quads.size() * 12], texture = new float[quads.size() * 8], normal = new float[quads.size() * 3];
                 Vector3f a = new Vector3f(), b = new Vector3f();
                 for (int q = 0; q < quads.size(); q++) {
@@ -295,6 +326,16 @@ public final class MachineModel {
         private final boolean gui3d, blockLight;
         private final List<Joint> joints;
 
+        /** 0.1.11.461: the part of this name, for a renderer of its own; null when the model (of a resource pack, say) has none. */
+        @Nullable
+        public RigMesh mesh(String part) {
+            for (int i = 0; i < meshes.length; i++) if (rig.parts().get(i).name().equals(part)) return meshes[i];
+            return null;
+        }
+
+        /** How the block is turned, 3 x 4 rows. */
+        public float[] orient() { return orient; }
+
         Baked(IGeometryBakingContext context, ItemOverrides overrides, TextureAtlasSprite particle, RigDef rig, RigMesh[] meshes, float[] orient, Direction[] sides,
               List<BakedQuad>[] outside, List<BakedQuad>[] inside, List<BakedQuad>[] still, List<Joint> joints) {
             this.rig = rig;
@@ -383,7 +424,7 @@ public final class MachineModel {
     }
 
     /** The light a part is drawn with: that of the place, or its own where that is more. */
-    static int glow(int light, float self) {
+    public static int glow(int light, float self) {
         if (self <= 0) return light;
         if (self >= 0.95f) return LightTexture.FULL_BRIGHT;
         return LightTexture.pack(Math.max(LightTexture.block(light), Math.round(self * 15)), LightTexture.sky(light));

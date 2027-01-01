@@ -184,10 +184,11 @@ def drawer(s, x0, y0, x1, y1, m='iron', b=5):
 
 # ------------------------------------------------------------------------------------------------ solids
 class Box:
-    """from, to in pixels of the block; a picture for each side that is seen; r = (axis, angle, origin)."""
+    """from, to in pixels of the block; a picture for each side that is seen; r = (axis, angle, origin); turn: degrees about the upright
+    line through the middle of the block, after r."""
 
-    def __init__(self, f, t, tex, r=None):
-        self.f, self.t, self.tex, self.r = tuple(f), tuple(t), tex, r
+    def __init__(self, f, t, tex, r=None, turn=0):
+        self.f, self.t, self.tex, self.r, self.turn = tuple(f), tuple(t), tex, r, turn
 
 
 def extent(f, t, d):
@@ -409,6 +410,7 @@ class Device:
         self.faces = {'north': h['front'](), 'south': side, 'west': side, 'east': side, 'up': h['top'](), 'down': h['bottom']()}
         self.on, self.recesses, self.parts, self.air, self.extra = {}, {}, [], [], []
         self.spin, self.joint = None, None
+        self.bare = False       # no casing of its own: it is made of its fixed boxes
         self.modes, self.of = None, None        # (property, {value: id of the device that shows it}); of: the block whose mode this is
         Device.all[id] = self
 

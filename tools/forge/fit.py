@@ -23,6 +23,10 @@ def corners(b):
         p = q.copy()
         p[:, i], p[:, j] = c * q[:, i] - s * q[:, j], s * q[:, i] + c * q[:, j]
         p += origin
+    if b.turn:
+        c, s = np.cos(np.radians(b.turn)), np.sin(np.radians(b.turn))
+        x, z = p[:, 0] - 8, p[:, 2] - 8
+        p[:, 0], p[:, 2] = 8 + c * x + s * z, 8 - s * x + c * z
     return p
 
 

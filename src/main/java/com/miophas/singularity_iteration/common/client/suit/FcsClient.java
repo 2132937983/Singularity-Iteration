@@ -37,6 +37,7 @@ import com.miophas.singularity_iteration.common.client.armory.GateFx;
 import com.miophas.singularity_iteration.common.client.armory.HoloTable;
 import com.miophas.singularity_iteration.common.client.armory.WingmanFx;
 import com.miophas.singularity_iteration.common.client.armory.WingmanImpactFx;
+import com.miophas.singularity_iteration.common.client.armory.WingmanStrikeFx;
 import com.miophas.singularity_iteration.common.client.mio_icif_ClientEvents;
 import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
 import com.miophas.singularity_iteration.common.fcs.Intercept;
@@ -382,6 +383,7 @@ public final class FcsClient {
         GateFx.render(event);            // 0.1.10.32 transfer gates
         WingmanFx.render(event);         // 0.1.9.1 Wingman lock-on, flashes, jets
         WingmanImpactFx.render(event);   // 0.1.11.302 hits, kills, wind-ups
+        WingmanStrikeFx.render(event);   // 0.1.11.461 also the marks of the turrets, with the Wingmen effects off too
         BladeFxRenderer.render(event);   // collab SlashBlade 3D FX
         CommandFx.render(event);         // 0.1.10.2 orders, markers, recall
         HoloTable.render(event);         // 0.1.10.2 3D holo table

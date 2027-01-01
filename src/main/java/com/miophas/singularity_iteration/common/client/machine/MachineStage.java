@@ -78,8 +78,9 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
     private static final double DETAIL = 18;
     /** A machine leaves the stage only when it is this much farther away than where it came on. */
     private static final double SLACK = 1.2;
-    /** Ticks: how often distances are looked at, how long a machine stays after it came to rest, how long both draw the parts. */
-    private static final int LOOK = 10, STAY = 100, OVERLAP = 14;
+    /** Ticks: how often distances are looked at, how long a machine stays after it came to rest; and how long both draw the parts. */
+    private static final int LOOK = 10, STAY = 100;
+    public static final int OVERLAP = 14;
     /** Ticks: a machine that was seen standing so shortly ago has just been started, and gathers speed. */
     private static final int JUST = 20;
     /** What a store holds is read, not watched: its cells are drawn at every quality, this far away (blocks) and for so many stores. */
@@ -215,6 +216,14 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
     private static void mesh(BlockPos at) {
         Minecraft.getInstance().levelRenderer.setSectionDirty(SectionPos.blockToSectionCoord(at.getX()), SectionPos.blockToSectionCoord(at.getY()), SectionPos.blockToSectionCoord(at.getZ()));
     }
+
+    // 0.1.11.461: machines with a renderer of their own that take their parts out of the chunk mesh while they move them (the turrets)
+
+    /** The chunk leaves the parts of the machine at this place to the caller. */
+    public static void take(BlockPos at) { if (MOVING.add(at.asLong())) mesh(at); }
+
+    /** The chunk takes them back. Draw them as they stand at rest for {@link #OVERLAP} more ticks: it is meshed in the meantime. */
+    public static void giveBack(BlockPos at) { if (MOVING.remove(at.asLong())) mesh(at); }
 
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
     static final class Ticks {

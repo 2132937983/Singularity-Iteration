@@ -106,20 +106,6 @@ for s in FACES:
     d.part('pearl_' + s, on_side(s, [nbox(5.5, 5.5, 10.5, 10.5, 1.4, 1.5, disc(10, lambda r, a, x, y: None if r > 1 else 'ffffff' if (x - 3) ** 2 + (y - 3) ** 2 < 3 else 'd0d0d0' if r < .7 else '989898'))]), side=s, light={'by': 'speed', 'ramp': ['0e382d', '217a5e', '7dd4b5'], 'glow': 1, 'beat': .4, 'floor': .7})
     rotor(d, 'ring_' + s, 8, 8, 4.5, .9, lambda r, a, x, y: ('blue', 5 if x + y < 17 else 3) if .8 < r <= 1 and (a * 4) % 1 < .74 else None, .1, 4, side=s)
 
-# ------------------------------------------------------------------------------------------------ tesla coil
-d = machine('tesla', 'basic', ('facing4', 'active'), up=.8, down=1.4)
-wind = Sheet(32, 4).rect(0, 0, 32, 1, ('copper', 6)).rect(0, 1, 32, 2, ('copper', 4)).rect(0, 2, 32, 3, ('copper', 2)).rect(0, 3, 32, 4, ('graphite', 1))
-for s in SIDES:
-    f = d.draw(s)
-    f.rect(0, 0, 32, 32, ('graphite', 1))
-    for i in range(7): f.paste(wind, 0, 2 + i * 4)
-    f.rect(0, 0, 32, 2, ('graphite', 4)).rect(0, 0, 32, 1, ('graphite', 6)).rect(0, 30, 32, 32, ('graphite', 3)).rect(0, 31, 32, 32, ('graphite', 2))
-for s in ('up', 'down'):
-    d.draw(s).a[:] = quarters('graphite', 4).a
-d.fix(*on_side('up', [nbox(4, 4, 12, 12, -.4, 0, {'north': disc(16, lambda r, a, x, y: None if r > 1 else ('copper', 7 if x + y < 12 else 5 if r < .8 else 3))})]), side='up')
-d.part('corona', on_side('up', [nbox(2, 2, 14, 14, -.05, -.02, disc(24, lambda r, a, x, y: 'ffffff' if .74 < r <= 1 and (a * 9 + r * 3) % 1 < .3 else None))]), show='run', still=False, side='up', light={'glow': 1, 'beat': 3, 'floor': .1, 'by': 'speed', 'ramp': ['5a80d0', 'e8f0fc']})
-d.puff('glint', (4, 16.4, 4), (12, 16.8, 12), rate=2, by='speed')
-
 # ------------------------------------------------------------------------------------------------ quantum generator; what only creative players have
 VI = ['28143f', '5b3085', 'b990e2']
 

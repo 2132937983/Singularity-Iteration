@@ -18,8 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Laser defence towers: multi-target volleys capped per tier, exact EU cost per target,
- * hostile-only targeting and the adjustable scan box.
+ * The turrets: multi-target volleys capped per tier, exact EU cost per target, hostile-only targeting and the adjustable scan box.
+ * 0.1.11.461: the rail gun (laser_defense_tower) takes the targets of a volley one after another, the star array all at once.
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
@@ -156,6 +156,114 @@ public final class LaserTowerGameTests {
         });
     }
 
+    private static long hits(GameTestHelper h, AbstractEnergyBlockEntity tower) {
+        return tower.saveWithoutMetadata(h.getLevel().registryAccess()).getCompound("TowerStats").getLong("Hits");
+    }
+
+    /** 0.1.11.461: notes the tick of each hit of a turret, until {@code n} hits are known. */
+    private static void watch(GameTestHelper h, AbstractEnergyBlockEntity tower, List<Long> at, int n, Runnable then) {
+        boolean[] done = {false};
+        h.onEachTick(() -> {
+            if (done[0]) return;
+            long hits = hits(h, tower);
+            while (at.size() < hits) at.add(h.getTick());
+            if (at.size() < n) return;
+            done[0] = true;
+            then.run();
+        });
+    }
+
+    /** 0.1.11.461: five shots within five ticks, and the volleys as far apart as ever: no target is hit less often. */
+    @GameTest(template = "reactor_loop", batch = "tower_sweep", timeoutTicks = 120)
+    public static void railGunTakesItsTargetsOneAfterAnother(GameTestHelper h) {
+        var tower = place(h, "producer/block_laser_defense_tower", 250_000);
+        for (Husk z : zombies(h, 5)) { z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); z.setHealth(1000); }
+        var player = h.makeMockServerPlayerInLevel();     // somebody sees it, so the clients are told of each step
+        player.teleportTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 1.5)).x, h.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 1.5)).y, h.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 1.5)).z);
+        List<Long> at = new ArrayList<>();
+        watch(h, tower, at, 11, () -> {
+            long first = at.get(0);
+            h.assertTrue(at.subList(0, 5).stream().distinct().count() == 5, "Each shot has a tick of its own: " + at);
+            h.assertTrue(at.get(4) - first == 5, "The fifth shot comes five ticks after the first: " + at);
+            h.assertTrue(at.get(5) - first == 15 && at.get(10) - first == 30, "The volleys stay 15 ticks apart: " + at);
+            h.assertTrue(250_000 - tower.getEnergyStorageInternal().getAmount() == hits(h, tower) * 800, "Each hit is paid as it is made");
+            h.succeed();
+        });
+    }
+
+    /** 0.1.11.461: with overclockers too each target is hit as often as with all shots at once: every 11 ticks with one, every third volley of 4 ticks with four. */
+    @GameTest(template = "reactor_loop", batch = "tower_pace_one", timeoutTicks = 120)
+    public static void railGunKeepsThePaceWithOneOverclocker(GameTestHelper h) { pace(h, 1, 11); }
+
+    @GameTest(template = "reactor_loop", batch = "tower_pace_four", timeoutTicks = 120)
+    public static void railGunKeepsThePaceWithFourOverclockers(GameTestHelper h) { pace(h, 4, 12); }
+
+    private static void pace(GameTestHelper h, int overclockers, int ticks) {
+        var tower = place(h, "producer/block_laser_defense_tower", 250_000);
+        ((com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity) tower).getItemHandler()
+            .insertItem(1, item("upgrade/overclocker_upgrade", overclockers), false);
+        for (Husk z : zombies(h, 5)) { z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); z.setHealth(1000); }
+        List<Long> at = new ArrayList<>();
+        watch(h, tower, at, 21, () -> {
+            for (int volley = 1; volley <= 4; volley++)
+                h.assertTrue(at.get(volley * 5) - at.get(0) == (long) volley * ticks, "Volley " + volley + " begins " + volley * ticks + " ticks after the first, hits at " + at);
+            h.succeed();
+        });
+    }
+
+    /** 0.1.11.461: the new hull has a new outline, but what stops the sight of the turret is as it was: it hits the same places below it. */
+    @GameTest(template = "reactor_loop", batch = "tower_shape", timeoutTicks = 40)
+    public static void turretsSeeAsMuchAsBefore(GameTestHelper h) {
+        for (String id : new String[] {"producer/block_laser_defense_tower", "producer/block_sky_patrol_laser_tower"}) {
+            BlockPos pos = new BlockPos(2, 2, 2);
+            h.setBlock(pos, block(id));
+            var shape = h.getBlockState(pos).getCollisionShape(h.getLevel(), h.absolutePos(pos));
+            h.assertTrue(shape.min(net.minecraft.core.Direction.Axis.X, 0.5, 0.5) == 1 / 16.0 && shape.max(net.minecraft.core.Direction.Axis.Y, 0.2, 0.2) == 15 / 16.0, id + " stands in its own way: " + shape);
+        }
+        h.succeed();
+    }
+
+    /** 0.1.11.461: the energy ends in the middle of a volley: what it could pay for has been hit, and nothing more. */
+    @GameTest(template = "reactor_loop", batch = "tower_dry", timeoutTicks = 120)
+    public static void railGunStopsWhenItsEnergyEnds(GameTestHelper h) {
+        var tower = place(h, "producer/block_laser_defense_tower", 3 * 800 + 100);
+        var targets = zombies(h, 5);
+        List<Long> at = new ArrayList<>();
+        watch(h, tower, at, 3, () -> h.runAfterDelay(25, () -> {
+            h.assertTrue(hits(h, tower) == 3, "Three shots were paid for, hits " + hits(h, tower));
+            h.assertTrue(hurt(targets) == 3, "Three of five are hurt, not " + hurt(targets));
+            h.assertTrue(tower.getEnergyStorageInternal().getAmount() == 100, "What is left is not spent: " + tower.getEnergyStorageInternal().getAmount());
+            h.succeed();
+        }));
+    }
+
+    /** 0.1.11.461: the coil is drawn in the open, but what stands on it or beside it still finds a whole block. */
+    @GameTest(template = "reactor_loop", batch = "tower_coil_block", timeoutTicks = 40)
+    public static void teslaCoilStaysAWholeBlockForItsNeighbours(GameTestHelper h) {
+        BlockPos pos = new BlockPos(2, 2, 2);
+        h.setBlock(pos, block("producer/block_tesla"));
+        var state = h.getBlockState(pos);
+        BlockPos at = h.absolutePos(pos);
+        for (var side : net.minecraft.core.Direction.values()) h.assertTrue(state.isFaceSturdy(h.getLevel(), at, side), "A lever holds on the " + side);
+        h.assertTrue(state.isRedstoneConductor(h.getLevel(), at), "It passes a signal on as before");
+        h.assertFalse(state.canOcclude(), "What lies behind it is seen");
+        h.assertTrue(state.getShape(h.getLevel(), at).bounds().maxY < 1, "It is outlined as it looks");
+        h.succeed();
+    }
+
+    /** 0.1.11.461: the array fires all its beams in one tick. */
+    @GameTest(template = "reactor_loop", batch = "tower_salvo", timeoutTicks = 120)
+    public static void starArrayFiresAllAtOnce(GameTestHelper h) {
+        var tower = place(h, "producer/block_sky_patrol_laser_tower", 400_000);
+        setRange(h, tower, 8, 4);
+        zombies(h, 8);
+        List<Long> at = new ArrayList<>();
+        watch(h, tower, at, 8, () -> {
+            h.assertTrue(at.subList(0, 8).stream().distinct().count() == 1, "All eight in one tick: " + at);
+            h.succeed();
+        });
+    }
+
     private static net.minecraft.world.item.ItemStack item(String path, int count) {
         return new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", path)), count);
     }
@@ -185,9 +293,11 @@ public final class LaserTowerGameTests {
         long[] first = {0, 0, 0};   // EU spent, the tower's hits, tick
         h.succeedWhen(() -> {
             long spent = start - tower.getEnergyStorageInternal().getAmount();
-            if (first[0] == 0 && spent > 0) {
+            // 0.1.11.461: the five shots of a volley follow each other; it is complete when the fifth has hit
+            long hits = hits(h, tower);
+            if (first[0] == 0 && hits >= 5) {
                 first[0] = spent;
-                first[1] = tower.saveWithoutMetadata(h.getLevel().registryAccess()).getCompound("TowerStats").getLong("Hits");
+                first[1] = hits;
                 first[2] = h.getTick();
             }
             h.assertTrue(first[0] > 0, "Tower has not fired yet");

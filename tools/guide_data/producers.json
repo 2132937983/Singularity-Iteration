@@ -166,17 +166,20 @@
     "function": {
       "en": [
         "The Tesla Coil uses EU to damage every living entity within 9 blocks of the coil.",
-        "The coil attacks at a fixed interval while it receives a redstone signal and holds enough EU.",
+        "The coil attacks every 20 ticks while it receives a redstone signal and holds enough EU.",
+        "The thick copper ring carries a large current, and the fine winding turns it into a very high voltage at the top ring. There the charge jumps to the targets.",
         "The first hit on a target does more damage. Each hit also damages armor."
       ],
       "zh": [
         "特斯拉线圈消耗EU，伤害周围9格内的所有生物。",
-        "收到红石信号且储能足够时，线圈按固定间隔攻击。",
+        "收到红石信号且储能足够时，线圈每20刻攻击一次。",
+        "粗铜圈通过大电流，细绕组把它变成极高的电压，送到顶上的圆环。电荷从圆环跳向目标。",
         "对目标的首次攻击伤害更高。每次攻击也会损坏护甲。"
       ],
       "ja": [
         "テスラコイルはEUを使い、周囲9ブロック以内の全生物にダメージを与える。",
-        "レッドストーン信号を受け、EUが十分な間、コイルは一定間隔で攻撃する。",
+        "レッドストーン信号を受け、EUが十分な間、コイルは20 tickごとに攻撃する。",
+        "太い銅の輪に大きな電流が流れ、細い巻線がそれを非常に高い電圧に変えて上の輪へ送る。電荷は輪から目標へ飛ぶ。",
         "目標への最初の攻撃は大きなダメージを与える。各攻撃は防具も傷める。"
       ]
     },
@@ -219,36 +222,42 @@
     "kind": "utility",
     "function": {
       "en": [
-        "The Laser Defense Tower fires laser beams at up to 5 targets in line of sight. Each hit costs EU.",
+        "The Rail Gun Turret is a closed block while no target is near. It opens when it finds a target, and fires 10 ticks later.",
+        "A current in the two rails pushes a pulse of plasma out of the muzzle. The turret makes the plasma from air, so it uses no ammunition.",
+        "One volley hits up to 5 targets in line of sight, one after another. Each hit costs EU.",
         "The default scan box reaches 16 blocks in each direction. The GUI extends the box up to 32 blocks.",
         "Blacklist mode attacks hostile mobs except listed ones. Whitelist mode attacks only listed mobs, tags and players."
       ],
       "zh": [
-        "镭射激光防御塔向视线内最多5个目标发射激光。每次命中消耗EU。",
+        "附近没有目标时，轨道炮塔是一块合拢的方块。发现目标后它会展开，10刻后开火。",
+        "两根导轨里的电流把一团等离子体推出炮口。等离子体由空气制成，所以不消耗弹药。",
+        "一轮齐射依次命中视线内最多5个目标。每次命中消耗EU。",
         "默认扫描范围为各方向16格。可在界面中扩大到32格。",
         "黑名单模式攻击未列出的敌对生物。白名单模式只攻击列出的生物、标签和玩家。"
       ],
       "ja": [
-        "レーザー防衛塔は視線内の最大5体の目標にレーザーを撃つ。命中ごとにEUを使う。",
+        "近くに目標がない間、レールガンタレットは閉じたブロックだ。目標を見つけると展開し、10 tick後に撃つ。",
+        "2本のレールの電流がプラズマを砲口から押し出す。プラズマは空気から作るので、弾薬を使わない。",
+        "一斉射は視線内の最大5体に順に当たる。命中ごとにEUを使う。",
         "標準の索敵範囲は各方向16ブロックだ。GUIで最大32ブロックまで広げる。",
         "ブラックリストモードはリスト外の敵対モブを攻撃する。ホワイトリストモードはリストのモブ、タグ、プレイヤーだけを攻撃する。"
       ]
     },
     "usage": {
       "en": [
-        "Place the tower at a position with a clear view of the area.",
+        "Place the turret at a position with a clear view of the area.",
         "Connect an MV cable to the machine.",
         "Open the GUI and set the horizontal and vertical range.",
         "Select the targeting mode and add entries to the list."
       ],
       "zh": [
-        "把防御塔放在视野开阔的位置。",
+        "把炮塔放在视野开阔的位置。",
         "将MV导线连接到机器。",
         "打开界面，设置水平和垂直范围。",
         "选择目标模式，并向列表添加条目。"
       ],
       "ja": [
-        "見通しのよい場所に塔を置く。",
+        "見通しのよい場所にタレットを置く。",
         "MVケーブルを機械に接続する。",
         "GUIを開き、水平と垂直の範囲を設定する。",
         "目標モードを選び、リストに項目を追加する。"
@@ -257,17 +266,17 @@
     "notes": {
       "en": [
         "The upgrade bay accepts Overclocker, Transformer, Energy Storage and Redstone Signal Inverter Upgrades.",
-        "A redstone signal switches the tower off.",
+        "A redstone signal switches the turret off.",
         "WARNING: The machine explodes on overvoltage above MV. Install a Transformer Upgrade for a higher voltage tier."
       ],
       "zh": [
         "升级舱接受超频、变压、储能和红石信号反转升级。",
-        "红石信号使防御塔关闭。",
+        "红石信号使炮塔关闭。",
         "警告：电压高于MV时，机器因过压爆炸。安装变压升级可提高电压等级。"
       ],
       "ja": [
         "アップグレードベイはオーバークロッカー、変圧、蓄電、レッドストーン信号反転のアップグレードを受け付ける。",
-        "レッドストーン信号は塔を停止する。",
+        "レッドストーン信号はタレットを停止する。",
         "警告：MVを超える過電圧で機械は爆発する。上位の電圧Tierには変圧アップグレードを入れる。"
       ]
     }
@@ -276,36 +285,42 @@
     "kind": "utility",
     "function": {
       "en": [
-        "The Sky Patrol Laser Defense Station fires laser beams at up to 10 targets in line of sight. Each hit costs EU.",
+        "Ten crystals lie in the deck of the Sky Patrol Star Array. They rise when the array finds a target, and fire 10 ticks later.",
+        "The light of the ten crystals has the same phase. All crystals fire at the same time, and with one target all beams meet in one point.",
+        "One volley hits up to 10 targets in line of sight. Each hit costs EU.",
         "The default scan box reaches 32 blocks in each direction. The GUI extends the box up to 64 blocks.",
         "Blacklist mode attacks hostile mobs except listed ones. Whitelist mode attacks only listed mobs, tags and players."
       ],
       "zh": [
-        "巡天镭射激光防御站向视线内最多10个目标发射激光。每次命中消耗EU。",
+        "巡天星阵的顶面放着十枚晶体。发现目标后晶体升空，10刻后开火。",
+        "十枚晶体的光步调一致。所有晶体同时开火，只有一个目标时，十束光汇到同一点。",
+        "一轮齐射命中视线内最多10个目标。每次命中消耗EU。",
         "默认扫描范围为各方向32格。可在界面中扩大到64格。",
         "黑名单模式攻击未列出的敌对生物。白名单模式只攻击列出的生物、标签和玩家。"
       ],
       "ja": [
-        "スカイパトロール防衛ステーションは視線内の最大10体の目標にレーザーを撃つ。命中ごとにEUを使う。",
+        "天空哨戒スターアレイの上面には10個の結晶がある。目標を見つけると結晶が浮かび、10 tick後に撃つ。",
+        "10個の結晶の光は位相がそろっている。全ての結晶が同時に撃ち、目標が1体なら全ての光が一点に集まる。",
+        "一斉射は視線内の最大10体に当たる。命中ごとにEUを使う。",
         "標準の索敵範囲は各方向32ブロックだ。GUIで最大64ブロックまで広げる。",
         "ブラックリストモードはリスト外の敵対モブを攻撃する。ホワイトリストモードはリストのモブ、タグ、プレイヤーだけを攻撃する。"
       ]
     },
     "usage": {
       "en": [
-        "Place the tower at a position with a clear view of the area.",
+        "Place the array at a position with a clear view of the area.",
         "Connect an HV cable to the machine.",
         "Open the GUI and set the horizontal and vertical range.",
         "Select the targeting mode and add entries to the list."
       ],
       "zh": [
-        "把防御塔放在视野开阔的位置。",
+        "把星阵放在视野开阔的位置。",
         "将HV导线连接到机器。",
         "打开界面，设置水平和垂直范围。",
         "选择目标模式，并向列表添加条目。"
       ],
       "ja": [
-        "見通しのよい場所に塔を置く。",
+        "見通しのよい場所にアレイを置く。",
         "HVケーブルを機械に接続する。",
         "GUIを開き、水平と垂直の範囲を設定する。",
         "目標モードを選び、リストに項目を追加する。"
@@ -314,17 +329,20 @@
     "notes": {
       "en": [
         "The upgrade bay accepts Overclocker, Transformer, Energy Storage and Redstone Signal Inverter Upgrades.",
-        "A redstone signal switches the tower off.",
+        "A redstone signal switches the array off.",
+        "The crystals need 2 blocks of free space above the array. With less space they stay lower or fire from the deck.",
         "WARNING: The machine explodes on overvoltage above HV. Install a Transformer Upgrade for a higher voltage tier."
       ],
       "zh": [
         "升级舱接受超频、变压、储能和红石信号反转升级。",
-        "红石信号使防御塔关闭。",
+        "红石信号使星阵关闭。",
+        "晶体需要上方2格空间。空间不够时，晶体会降低高度，或者留在槽里开火。",
         "警告：电压高于HV时，机器因过压爆炸。安装变压升级可提高电压等级。"
       ],
       "ja": [
         "アップグレードベイはオーバークロッカー、変圧、蓄電、レッドストーン信号反転のアップグレードを受け付ける。",
-        "レッドストーン信号は塔を停止する。",
+        "レッドストーン信号はアレイを停止する。",
+        "結晶は上に2ブロックの空間を要する。足りない場合は低く浮かぶか、上面から撃つ。",
         "警告：HVを超える過電圧で機械は爆発する。上位の電圧Tierには変圧アップグレードを入れる。"
       ]
     }

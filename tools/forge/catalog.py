@@ -18,8 +18,8 @@ import show as S
 
 FONT = '/System/Library/Fonts/Hiragino Sans GB.ttc'
 BACK = (112, 128, 146)
-GROUPS = {'processing': ('first', 'process'), 'power': ('power',), 'storage': ('storage',), 'logistics': ('logistics',), 'quantum': ('quantum',), 'plants': ('plants',)}
-TITLES = {'processing': '加工、冶炼和火力发电', 'power': '发电、供热和动能', 'storage': '储能和变压', 'logistics': '物流、田间和工作台', 'quantum': '物质、空间和先进设备', 'plants': '大型设备的部件'}
+GROUPS = {'processing': ('first', 'process'), 'power': ('power',), 'storage': ('storage',), 'logistics': ('logistics',), 'quantum': ('quantum',), 'turrets': ('turrets',), 'plants': ('plants',)}
+TITLES = {'processing': '加工、冶炼和火力发电', 'power': '发电、供热和动能', 'storage': '储能和变压', 'logistics': '物流、田间和工作台', 'quantum': '物质、空间和先进设备', 'turrets': '炮台', 'plants': '大型设备的部件'}
 MOVING = '''producer/block_powder_elc producer/block_compressor_elc producer/block_furnace_elc generator/block_thermal_generator producer/block_powder_advanced_elc producer/block_extractor_elc
 producer/block_recycler_elc producer/block_metal_former producer/block_washer_elc producer/block_centrifuge_elc producer/block_block_cutter producer/block_pump_elc
 producer/block_induction_elc producer/block_blast_furnace_elc producer/block_electrolyzer_elc producer/block_steam_generator generator/block_diesel_generator generator/block_stirling_generator

@@ -39,6 +39,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
+import com.miophas.singularity_iteration.common.network.CoilStrikePacket;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * 特斯拉线圈方块实体类
@@ -159,6 +161,8 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
         boolean shouldBeActive = hasRedstoneSignal && blockEntity.getEnergyStorage().getAmount() >= MIN_WORKING_ENERGY;
         if (shouldBeActive != isActive) {
             level.setBlock(pos, state.setValue(StandardMachineBlock.ACTIVE, shouldBeActive), 3);
+            // 0.1.11.461：线圈一启动就告诉附近的玩家蓄力走到哪了，第一次放电前也看得到蓄力
+            if (shouldBeActive) blockEntity.show(level, pos, new CoilStrikePacket(pos, blockEntity.workTimer, 0, 0, new int[0]));
         }
 
         // 如果没有红石信号或能量不足，停止工作
@@ -214,9 +218,13 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
         else if (signal && lastAttackedEntities.isEmpty()) out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET));
     }
 
-    /**
-     * 执行电击攻击
-     */
+    /** 0.1.11.461：攻击范围，客户端画蓄力时也用它。 */
+    public static AABB reach(BlockPos pos) { return new AABB(pos).inflate(ATTACK_RANGE); }
+
+    /** 全套防化服不会被电到。 */
+    public static boolean spares(LivingEntity entity) { return RadiationProtectionUtil.isWearingFullHazmat(entity); }
+
+    /** 执行电击攻击 */
     private void performAttack(Level level, BlockPos pos) {
         if (scexAttackInProgress || !scexCurrentAttackOwner(level, pos)) return;
         // 检查能量是否足够
@@ -224,11 +232,7 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
             return;
         }
 
-        // 计算攻击范围的AABB
-        AABB attackArea = new AABB(
-            pos.getX() - ATTACK_RANGE, pos.getY() - ATTACK_RANGE, pos.getZ() - ATTACK_RANGE,
-            pos.getX() + ATTACK_RANGE + 1, pos.getY() + ATTACK_RANGE + 1, pos.getZ() + ATTACK_RANGE + 1
-        );
+        AABB attackArea = reach(pos);
 
         List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, attackArea);
         Vec3 damagePos = new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
@@ -241,6 +245,9 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
         
         // 记录本次攻击的实体UUID
         Set<UUID> currentAttackedEntities = new HashSet<>();
+        // 0.1.11.461：打中了谁、是不是第一下、有没有打死，给客户端画电弧
+        int[] struck = new int[CoilStrikePacket.MOST];
+        int strikes = 0, firsts = 0, kills = 0;
 
         try {
             for (LivingEntity entity : entities) {
@@ -264,7 +271,7 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
                 }
 
                 // 检查防化服 - 穿全套防化服的免疫伤害
-                if (RadiationProtectionUtil.isWearingFullHazmat(entity)) {
+                if (spares(entity)) {
                     continue; // 防化服免疫，不造成伤害
                 }
 
@@ -284,6 +291,11 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
 
                 // 记录本次攻击的实体UUID
                 currentAttackedEntities.add(entityId);
+                if (strikes < struck.length) {
+                    if (isFirstAttack) firsts |= 1 << strikes;
+                    if (entity.isDeadOrDying()) kills |= 1 << strikes;
+                    struck[strikes++] = entity.getId();
+                }
             }
         } finally {
             try {
@@ -296,7 +308,11 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
         // 更新上次攻击记录
         lastAttackedEntities.clear();
         lastAttackedEntities.addAll(currentAttackedEntities);
+        if (strikes > 0) show(level, pos, new CoilStrikePacket(pos, 0, firsts, kills, java.util.Arrays.copyOf(struck, strikes)));
+    }
 
+    private void show(Level level, BlockPos pos, CoilStrikePacket packet) {
+        if (level instanceof ServerLevel server) PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(pos), packet);
     }
 
     private boolean scexCurrentAttackOwner(Level level, BlockPos pos) {

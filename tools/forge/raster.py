@@ -74,6 +74,10 @@ def element_quads(els, tex, pick=None, joint=None):
             if R is not None:
                 p = (p - o) @ R.T + o
                 n = R @ n
+            if e.get('turn'):       # of our own loader: about the upright line through the middle
+                T = axis_rot('y', e['turn'])
+                p = (p - 8) @ T.T + 8
+                n = T @ n
             u0, v0, u1, v1 = fd.get('uv') or default_uv(f, t, d)
             uv = np.array([(u0, v0), (u1, v0), (u1, v1), (u0, v1)], float) / 16
             k = (fd.get('rotation', 0) // 90) % 4

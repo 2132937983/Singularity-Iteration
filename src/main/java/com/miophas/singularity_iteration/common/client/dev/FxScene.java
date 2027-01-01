@@ -5,8 +5,8 @@ import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
 import com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessBeams;
 import com.miophas.singularity_iteration.common.client.LaserBlastFx;
 import com.miophas.singularity_iteration.common.client.render.GunImpactClient;
-import com.miophas.singularity_iteration.common.client.render.LaserBeamRenderer;
 import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
+import com.miophas.singularity_iteration.common.client.turret.Turrets;
 import com.miophas.singularity_iteration.common.client.render.WeaponChargeFxClient;
 import com.miophas.singularity_iteration.common.item.tools.GunImpact;
 import com.miophas.singularity_iteration.common.item.tools.WeaponChargeFx;
@@ -48,7 +48,7 @@ final class FxScene {
     private static final Vec3 MIDDLE = new Vec3(0.5, Y + 1, 8.5);
 
     /** The classes whose static tables hold effects under way. */
-    private static final String[] OWNERS = {"LaserBlastFx", "suit.flight.FlightLight", "render.LaserBeamRenderer", "render.WeaponChargeFxClient",
+    private static final String[] OWNERS = {"LaserBlastFx", "suit.flight.FlightLight", "turret.Turrets", "turret.TurretLights", "turret.CoilFx", "render.WeaponChargeFxClient",
         "render.GunImpactClient", "render.TesuBeamClient", "armory.CommandFx", "armory.NanoBladeFx", "armory.QuantumBladeFx",
         "armory.SingularityBladeFx", "suit.nano.NanoFx", "suit.nano.QuantumActionFx", "suit.ShockGelFx", "split.EntityTides"};
 
@@ -109,7 +109,7 @@ final class FxScene {
 
     private static void guns() {
         int[] ids = stands();
-        LaserBeamRenderer.accept(new LaserTowerBeamPacket(new BlockPos(-8, Y + 3, 9), LaserTowerBeamPacket.STYLE_GROUND, LaserTowerBeamPacket.KIND_FIRE, ids));
+        Turrets.accept(new LaserTowerBeamPacket(new BlockPos(-8, Y + 3, 9), LaserTowerBeamPacket.STYLE_GROUND, LaserTowerBeamPacket.KIND_FIRE, 15, 0, 0, ids));
         for (int id : ids) WeaponChargeFxClient.play(new WeaponChargeFx.Shot(id, true, 1F, 0x40C8FF));
         var back = new org.joml.Vector3f(0, 0, 1);
         for (int i = -1; i <= 1; i++)

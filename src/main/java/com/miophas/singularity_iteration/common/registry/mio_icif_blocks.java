@@ -145,6 +145,7 @@ import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_mi
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_molecular_transformer;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_pattern_storage;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_replicator_elc;
+import com.miophas.singularity_iteration.common.block.producer.TeslaCoilBlock;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_scanner_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_trade_box;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_trade_terminal;
@@ -415,7 +416,7 @@ public class mio_icif_blocks {
     public static final DeferredBlock<mio_icif_block_wire_splitter> WIRE_SPLITTER = registerBlock("wiring/block_eu_splitter_cable", () -> new mio_icif_block_wire_splitter(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion()));
     public static final DeferredBlock<StandardMachineBlock> CHECKER = registerBlock("checker/block_checker", () -> new StandardMachineBlock(StandardMachines.CHECKER, Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getMachineSoundType()).noOcclusion()));
     public static final DeferredBlock<StandardMachineBlock> MAGNETIZER = registerMachine("producer/block_magnetizer", () -> StandardMachines.MAGNETIZER);
-    public static final DeferredBlock<StandardMachineBlock> TESLA = registerMachine("producer/block_tesla", () -> StandardMachines.TESLA_COIL);
+    public static final DeferredBlock<StandardMachineBlock> TESLA = registerBlock("producer/block_tesla", () -> new TeslaCoilBlock(StandardMachines.TESLA_COIL, machine(3.0f, 3.0f)));
 
     // Energy management terminal (network monitor and remote switchboard)
     public static final DeferredBlock<mio_icif_block_energy_terminal> ENERGY_TERMINAL = registerBlock("wiring/block_energy_terminal", () -> new mio_icif_block_energy_terminal(machine(3.0f, 6.0f).noOcclusion().lightLevel(state -> state.getValue(mio_icif_block_energy_terminal.ACTIVE) ? 7 : 0)));

@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.block.producer;
 
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower;
+import com.miophas.singularity_iteration.common.network.LaserTowerBeamPacket;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
@@ -30,10 +31,14 @@ import java.util.function.Supplier;
 public class mio_icif_block_laser_tower extends mio_icif_entity_block {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
-    private static final VoxelShape SHAPE = Shapes.or(
+    /** What stops bodies, and the sight of the tower itself: unchanged, so that it hits what it always hit. */
+    private static final VoxelShape SOLID = Shapes.or(
         Block.box(0, 0, 0, 16, 3, 16),
         Block.box(1, 3, 1, 15, 15, 15),
         Block.box(7, 15, 7, 9, 16, 9));
+    /** 0.1.11.461: the outline, closed. What opens has no shape. */
+    private static final VoxelShape GUN = Block.box(0, 0, 0, 16, 15.99, 16);
+    private static final VoxelShape ARRAY = Shapes.or(Block.box(0, 0, 0, 16, 7.6, 16), Block.box(1, 7.6, 1, 15, 15.99, 15));
 
     private final mio_icif_laser_tower.Spec spec;
     private final Supplier<? extends BlockEntityType<mio_icif_laser_tower>> type;
@@ -65,7 +70,12 @@ public class mio_icif_block_laser_tower extends mio_icif_entity_block {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return spec.beamStyle() == LaserTowerBeamPacket.STYLE_GROUND ? GUN : ARRAY;
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SOLID;
     }
 
     @Override

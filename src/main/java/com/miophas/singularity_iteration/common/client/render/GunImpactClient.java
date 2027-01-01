@@ -83,6 +83,9 @@ public final class GunImpactClient {
     private record Scorch(Vec3 at, Vec3 normal, double start, float size) { }
 
     private static final Map<Integer, Stop> STOPS = ClientState.perLevel(new HashMap<>());
+    /** 0.1.11.461: who a discharge runs through: when it struck (ticks), and for how long it shakes them. */
+    private record Shock(double start, int life) { }
+    private static final Map<Integer, Shock> SHOCKS = ClientState.perLevel(new HashMap<>());
     private static final List<Burst> BURSTS = ClientState.perLevel(new ArrayList<>());
     private static final List<Scorch> SCORCHES = ClientState.perLevel(new ArrayList<>());
     private static final Set<Integer> PUSHED = ClientState.perLevel(new HashSet<>());
@@ -124,6 +127,21 @@ public final class GunImpactClient {
             if (heavy) level.playLocalSound(at.x, at.y, at.z, mio_icif_sounds.COMBAT_BLAST_SMALL.get(), SoundSource.PLAYERS, 0.5F, 1.15F, false);
         }
         if (hold == 0) release(level, hit, normal);
+    }
+
+    /** 0.1.11.461: only what the blow of a gun does to a body: the hit-stop, the stagger and the end of it. The turrets draw the rest themselves. */
+    public static void strike(Entity victim, Vec3 dir, int tier, boolean kill, int color) {
+        Minecraft mc = Minecraft.getInstance();
+        if (victim == null || victim == mc.player || mc.level == null) return;
+        Stop old = STOPS.get(victim.getId());
+        if (old != null && old.kill) return;
+        STOPS.put(victim.getId(), new Stop(victim.getId(), mc.level.getGameTime(), GunImpact.hold(tier, kill), victim.position(), dir, tier, kill, color));
+    }
+
+    /** 0.1.11.461: a current runs through the body: it twitches for {@code life} ticks. */
+    public static void shock(Entity victim, int life) {
+        Minecraft mc = Minecraft.getInstance();
+        if (victim != mc.player && mc.level != null) SHOCKS.put(victim.getId(), new Shock(mc.level.getGameTime(), life));
     }
 
     /** The burst particles, the shake and the scorch, when the hit-stop lets go. */
@@ -187,6 +205,7 @@ public final class GunImpactClient {
         for (Burst b : BURSTS) if (b.hold > 0 && time - (long) b.start == b.hold) release(level, b.hit, b.normal);
         BURSTS.removeIf(b -> time - b.start > b.hold + 20);
         SCORCHES.removeIf(s -> time - s.start > SCORCH_TICKS);
+        SHOCKS.values().removeIf(s -> time - s.start > s.life);
         RandomSource r = level.random;
         for (Iterator<Stop> it = STOPS.values().iterator(); it.hasNext(); ) {
             Stop s = it.next();
@@ -219,6 +238,9 @@ public final class GunImpactClient {
         return h.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 0) : h.normalize();
     }
 
+    /** The axis about which a body tips over along {@code h}. 0.1.11.461: a blow from straight above has no such direction, and a zero axis would make the body vanish. */
+    private static Axis over(Vec3 h) { return h.lengthSqr() < 1.0E-4 ? Axis.XP : Axis.of(new Vector3f((float) h.z, 0, (float) -h.x)); }
+
     private static float ease(float t) {
         t = Mth.clamp(t, 0, 1);
         return t * t * (3 - 2 * t);
@@ -229,18 +251,28 @@ public final class GunImpactClient {
     // last, so that no listener cancels the render after the pose was pushed (Post would not come to pop it)
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onRenderPre(RenderLivingEvent.Pre<?, ?> event) {
-        if (STOPS.isEmpty()) return;
+        if (STOPS.isEmpty() && SHOCKS.isEmpty()) return;
         LivingEntity e = event.getEntity();
         Stop s = STOPS.get(e.getId());
-        if (s == null) return;
         float partial = event.getPartialTick();
+        Shock shock = SHOCKS.get(e.getId());
+        float left = shock == null ? 0 : (float) (1 - (now(partial) - shock.start) / shock.life);
+        if (left > 0 && !(s != null && s.kill && now(partial) - s.start - s.hold >= DISSOLVE)) {
+            RandomSource r = RandomSource.create((long) Math.floor(now(partial) * 3) * 7919 + e.getId());
+            PoseStack pose = event.getPoseStack();
+            pose.pushPose();
+            PUSHED.add(e.getId());
+            pose.translate((r.nextFloat() - 0.5F) * 0.07F * left, 0, (r.nextFloat() - 0.5F) * 0.07F * left);
+            pose.mulPose(Axis.ZP.rotationDegrees((r.nextFloat() - 0.5F) * 14 * left));
+            pose.mulPose(Axis.XP.rotationDegrees((r.nextFloat() - 0.5F) * 10 * left));
+        }
+        if (s == null) return;
         double t = now(partial) - s.start;
         if (t < 0) return;
         double u = t - s.hold;
         if (s.kill && u >= DISSOLVE) { event.setCanceled(true); return; }
         PoseStack pose = event.getPoseStack();
-        pose.pushPose();
-        PUSHED.add(e.getId());
+        if (PUSHED.add(e.getId())) pose.pushPose();
         Vec3 drawn = e.getPosition(partial);
         // hold: drawn where it was struck; then it eases into place over 3 ticks
         Vec3 back = s.pos.subtract(drawn).scale(u < 0 ? 1 : Math.max(0, 1 - u / 3));
@@ -253,7 +285,7 @@ public final class GunImpactClient {
             float shrink = 1 - 0.8F * ease((float) u / DISSOLVE);
             float half = e.getBbHeight() / 2;
             pose.translate(0, half, 0);
-            pose.mulPose(Axis.of(new Vector3f((float) h.z, 0, (float) -h.x)).rotationDegrees(40F * ease((float) u / 6F)));
+            pose.mulPose(over(h).rotationDegrees(40F * ease((float) u / 6F)));
             pose.scale(shrink, shrink, shrink);
             pose.translate(0, -half, 0);
             return;
@@ -263,7 +295,7 @@ public final class GunImpactClient {
         Vec3 push = h.scale(PUSH[s.tier] * env);
         double lift = s.tier == GunImpact.HEAVY ? Math.sin(Mth.clamp(u / 8, 0, 1) * Math.PI) * 0.12 : 0;
         pose.translate(push.x, lift, push.z);
-        pose.mulPose(Axis.of(new Vector3f((float) h.z, 0, (float) -h.x)).rotationDegrees(TILT[s.tier] * env));
+        pose.mulPose(over(h).rotationDegrees(TILT[s.tier] * env));
     }
 
     @SubscribeEvent

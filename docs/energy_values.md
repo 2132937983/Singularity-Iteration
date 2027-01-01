@@ -156,9 +156,9 @@ GESU 是多方块结构（核心加 6 个模块）：核心储能，输入和输
 |---|---|---|---|---|---|---|---|
 | 分子重组仪 | `producer/block_molecular_transformer` | MAX | 不限 | 32,768 | 100 | 3,276,800 | 120,000,000 |
 | 电力纳米高炉 | `producer/block_blast_furnace_elc` | IV | 8,192 | 8,000 | 25 | 200,000 | 320,000 |
-| 巡天激光防御站 | `producer/block_sky_patrol_laser_tower` | HV | 512 | 1,600 | 100 | 160,000 | 500,000 |
+| 巡天星阵 | `producer/block_sky_patrol_laser_tower` | HV | 512 | 1,600 | 100 | 160,000 | 500,000 |
 | 粒子聚合发生器 | `producer/block_neutron_polymerizer` | EV | 2,048 | 1,536 | 1,000 | 1,536,000 | 2,304,000 |
-| 激光防御塔 | `producer/block_laser_defense_tower` | MV | 128 | 800 | 100 | 80,000 | 250,000 |
+| 轨道炮塔 | `producer/block_laser_defense_tower` | MV | 128 | 800 | 100 | 80,000 | 250,000 |
 | 反应堆冷却液注入器(LZH) | `producer/block_lapis_reactor_coolant_injector` | MV | 128 | 600 | 1 | 600 | 48,000 |
 | 反应堆冷却液注入器(RSH) | `producer/block_redstone_reactor_coolant_injector` | MV | 128 | 600 | 1 | 600 | 48,000 |
 | 复制机 | `producer/block_replicator_elc` | EV | 2,048 | 512 | 10,000 | 5,120,000 | 2,000,000 |

@@ -46,29 +46,36 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import com.miophas.singularity_iteration.common.area.WorkArea;
+import com.miophas.singularity_iteration.common.machine.VolleyPlan;
 import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import java.util.Arrays;
 
 /**
- * Laser defence towers: multi-target hitscan turrets paid per target in EU.
+ * The turrets: the rail gun ({@code laser_defense_tower}) and the star array ({@code sky_patrol_laser_tower}), paid per target in EU.
  *
- * <p>Combat cycle: when targets appear the tower <i>locks on</i> (turret slews,
- * lock-on and charge sounds) and fires {@link #CHARGE_TICKS} later; while targets
+ * <p>Combat cycle: when targets appear the tower <i>locks on</i> (it opens, lock-on and
+ * charge sounds) and fires {@link #CHARGE_TICKS} later; while targets
  * remain it fires a volley every {@link Spec#volleyInterval()} ticks at up to
  * {@link Spec#maxTargets()} targets in line of sight, nearest first; when none are
  * left it returns to idle. Each hit costs {@link Spec#energyPerTarget()}, committed
  * only if the hit lands; the volley stops when the buffer runs dry.
  *
+ * <p>0.1.11.461: the rail gun has one barrel. It fires the shots of a volley one after another within about a quarter of a second, in one
+ * sweep ({@link VolleyPlan}); the array has ten crystals and hits all its targets at once, as before. What a volley costs, what it does
+ * and how often a target is hit did not change.
+ *
  * <p>Targets come from the {@link TargetFilter} (blacklist: hostiles except listed;
  * whitelist: only listed mobs/players) inside a box of &plusmn;horizontal (X/Z) and
  * &plusmn;vertical (Y) blocks. {@link LaserTowerStats} keeps totals for the GUI.
  *
- * <p>Network cost: one small packet per state change or volley to players tracking
- * the chunk; turret animation and beams are client side. A redstone signal switches
+ * <p>Network cost: one small packet per state change, volley (rail gun: per tick of it with a shot) and aim to players tracking
+ * the chunk; what moves and shines is client side. A redstone signal switches
  * the tower off (the redstone-inverter upgrade flips it).
  */
 @SuppressWarnings("null")
@@ -80,16 +87,18 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
                        int defaultHorizontal, int defaultVertical, int maxHorizontal, int maxVertical,
                        int beamStyle) { }
 
-    /** Sky Patrol Laser Defense Station: Tier 3 (HV), 500 000 EU, up to 10 targets, 2 500 EU each. */
+    /** The Sky Patrol star array: Tier 3 (HV), 500 000 EU, up to 10 targets, 1 600 EU each. */
     public static final Spec SKY_PATROL = new Spec("sky_patrol_laser_tower", 500_000L, 512L, CableTier.HV,
         10, 1_600L, 20.0F, 15, 32, 32, 64, 64, LaserTowerBeamPacket.STYLE_SKY);
-    /** Laser Defense Tower: half of the Sky Patrol station. Tier 2 (MV). */
+    /** The rail gun: half of the star array. Tier 2 (MV), up to 5 targets, 800 EU each. */
     public static final Spec GROUND = new Spec("laser_defense_tower", 250_000L, 128L, CableTier.MV,
         5, 800L, 10.0F, 15, 16, 16, 32, 32, LaserTowerBeamPacket.STYLE_GROUND);
 
     /** Delay between lock-on and the first volley (turret slew + charge-up). */
     public static final int CHARGE_TICKS = 10;
     private static final int MAX_HIT_SOUNDS = 3;
+    /** Below this interval (ticks) a tower does not tell anew whom it will take next: the targets of the last volley say it well enough. */
+    private static final int SLOW_ENOUGH_TO_AIM = 8;
 
     /** Battery first so saves from before the upgrade bay keep their battery in slot 0. */
     private static final SlotLayout LAYOUT = SlotLayout.builder().battery().upgrade(4).build();
@@ -111,6 +120,15 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     private int lastVolley;       // targets hit by the latest volley (GUI read-out)
     private boolean engaged;      // locked on / firing (client turret tracks targets)
     private boolean firing;
+    /** 0.1.11.461: the volley that is being fired: its targets in their order, who is next, ticks since the first shot, hits so far. Not
+     *  saved: a tower that is loaded anew begins with its next volley, and nobody has paid for the shots that were left. */
+    private List<Shot> volley = List.of();
+    private int next, volleyAge, volleyHits;
+    /** When the volley began (game time), and whether the players were told whom the next one will take. */
+    private long began;
+    private boolean aimed;
+    /** The last hit of the rail gun on each of its targets, by entity id. */
+    private final Map<Integer, Hit> struck = new HashMap<>();
 
     public mio_icif_laser_tower(BlockEntityType<?> type, BlockPos pos, BlockState state, Spec spec) {
         super(pos, state, type, spec.capacity(), spec.maxReceive(), 0L, 100, LAYOUT, spec.energyPerTarget(), spec.tier());
@@ -301,10 +319,19 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
             level.setBlock(pos, state.setValue(mio_icif_block_laser_tower.ACTIVE, armed), 3);
         }
         if (!armed) {
+            if (!tower.volley.isEmpty()) tower.lastVolley = tower.volleyHits;
+            tower.volley = List.of();
             tower.disengage(server, pos);
             return;
         }
-        if (tower.cooldown > 0 && --tower.cooldown > 0) return;
+        if (!tower.volley.isEmpty()) {
+            tower.volleyAge++;
+            tower.shoot(server, pos);
+        }
+        if (tower.cooldown > 0 && --tower.cooldown > 0) {
+            tower.aim(server, pos);
+            return;
+        }
         tower.engage(server, pos);
     }
 
@@ -318,36 +345,108 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
         }
         if (!engaged) {
             // Lock-on: turret slews and charges, the first volley follows CHARGE_TICKS later.
-            engaged = true;
+            engaged = aimed = true;
             cooldown = CHARGE_TICKS;
-            broadcast(level, pos, LaserTowerBeamPacket.KIND_LOCK, ids(targets, targets.size()));
+            inOrder(targets);
+            broadcast(level, pos, LaserTowerBeamPacket.KIND_LOCK, 0, 0, ids(targets));
             Vec3 m = muzzle();
             level.playSound(null, m.x, m.y, m.z, mio_icif_sounds.TOWER_LOCK.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
             level.playSound(null, m.x, m.y, m.z, mio_icif_sounds.TOWER_CHARGE.get(), SoundSource.BLOCKS, 0.7F,
                 spec.beamStyle() == LaserTowerBeamPacket.STYLE_SKY ? 0.9F : 1.15F);
             return;
         }
-        volley(level, pos, targets);
+        cooldown = volleyInterval();
+        long now = level.getGameTime();
+        struck.values().removeIf(hit -> now - hit.volley > 4L * VolleyPlan.IMMUNE);
+        List<Shot> shots = plan(targets, now);
+        if (shots.isEmpty()) {      // all of them were hit a moment ago and cannot be hit yet: it aims at them
+            tellAim(level, pos, targets);
+            return;
+        }
+        volley = shots;
+        began = now;
+        aimed = false;
+        next = volleyAge = volleyHits = 0;
+        shoot(level, pos);
+    }
+
+    /** One barrel sweeps over the targets; ten crystals take them as they come. */
+    private void inOrder(List<LivingEntity> targets) {
+        Vec3 m = muzzle();
+        if (oneBarrel()) VolleyPlan.sweep(targets, e -> Math.atan2(e.getX() - m.x, e.getZ() - m.z));
+    }
+
+    /** One shot of a volley: at whom, and how many ticks after the volley began. */
+    private record Shot(LivingEntity target, int due) { }
+
+    /** A hit of the rail gun: when its volley began, and how many ticks later it was. */
+    private record Hit(long volley, int offset) { }
+
+    /** The shots of the volley that begins at {@code start}. The array fires them all at once. */
+    private List<Shot> plan(List<LivingEntity> targets, long start) {
+        inOrder(targets);
+        if (!oneBarrel()) return targets.stream().map(e -> new Shot(e, 0)).toList();
+        int interval = volleyInterval();
+        List<LivingEntity> open = targets.stream().filter(e -> !struck.containsKey(e.getId()) || start - struck.get(e.getId()).volley >= VolleyPlan.IMMUNE).toList();
+        List<Shot> shots = new ArrayList<>(open.size());
+        for (LivingEntity e : open) {
+            int tick = VolleyPlan.tickOf(shots.size(), open.size(), interval);
+            Hit hit = struck.get(e.getId());
+            shots.add(new Shot(e, hit == null ? tick : VolleyPlan.due(tick, start - hit.volley, hit.offset, interval)));
+        }
+        shots.sort(Comparator.comparingInt(Shot::due));
+        return shots;
+    }
+
+    /** True for the rail gun: its shots come one after another. */
+    public boolean oneBarrel() { return spec.beamStyle() == LaserTowerBeamPacket.STYLE_GROUND; }
+
+    /** Half way to the next volley the players near it are told whom it will take, so that one sees it aim. Nobody near: nobody looks. */
+    private void aim(ServerLevel level, BlockPos pos) {
+        int interval = volleyInterval();
+        if (!engaged || aimed || !volley.isEmpty() || interval < SLOW_ENOUGH_TO_AIM || cooldown > Math.round(interval * 0.6F)) return;
+        aimed = true;
+        if (level.getChunkSource().chunkMap.getPlayers(new ChunkPos(pos), false).isEmpty()) return;
+        List<LivingEntity> targets = selectTargets(level);
+        if (!targets.isEmpty()) broadcast(level, pos, LaserTowerBeamPacket.KIND_AIM, 0, 0, plan(targets, level.getGameTime() + cooldown).stream().mapToInt(s -> s.target.getId()).toArray());
+    }
+
+    /** The same between two volleys that come so fast that the targets sit one of them out. */
+    private void tellAim(ServerLevel level, BlockPos pos, List<LivingEntity> targets) {
+        if (aimed) return;
+        aimed = true;
+        broadcast(level, pos, LaserTowerBeamPacket.KIND_AIM, 0, 0, ids(targets));
     }
 
     private void disengage(ServerLevel level, BlockPos pos) {
         if (!engaged) return;
         engaged = false;
-        broadcast(level, pos, LaserTowerBeamPacket.KIND_IDLE, new int[0]);
+        broadcast(level, pos, LaserTowerBeamPacket.KIND_IDLE, 0, 0, new int[0]);
     }
 
-    private void volley(ServerLevel level, BlockPos pos, List<LivingEntity> targets) {
+    /** Fires the shots of the volley that are due: all of them for the array, one or two for the rail gun. */
+    private void shoot(ServerLevel level, BlockPos pos) {
         DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
             .getHolderOrThrow(mio_icif_DamageTypes.LASER_TOWER), muzzle());
-        int[] hitIds = new int[targets.size()];
-        int hits = 0;
+        List<Shot> targets = volley;
+        int interval = volleyInterval(), hits = 0, kills = 0;
+        int[] hitIds = new int[targets.size() - next];
         long cost = energyPerTarget();
         long now = level.getGameTime();
         firing = true;
         try {
-            for (LivingEntity target : targets) {
+            while (next < targets.size() && targets.get(next).due <= volleyAge) {
+                LivingEntity target = targets.get(next).target;
+                if (next > 0 && oneBarrel() && !(target.isAlive() && target.level() == level && hasLineOfSight(level, muzzle(), aimPoint(target)))) {
+                    next++;      // gone since the volley began: that shot is not fired and costs nothing
+                    continue;
+                }
                 var payment = reserveEnergy(cost);
-                if (payment == null) break;   // buffer exhausted: end the volley
+                if (payment == null) {   // buffer exhausted: end the volley
+                    next = targets.size();
+                    break;
+                }
+                next++;
                 try {
                     float before = target.getHealth() + target.getAbsorptionAmount();
                     boolean accepted;
@@ -359,9 +458,12 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
                     }
                     if (accepted) {
                         payment.commit();
+                        if (oneBarrel()) struck.put(target.getId(), new Hit(began, volleyAge));
+                        boolean dead = target.isDeadOrDying() || !target.isAlive();
+                        if (dead) kills |= 1 << hits;
                         hitIds[hits++] = target.getId();
                         float dealt = Math.max(0.0F, before - Math.max(0.0F, target.getHealth() + target.getAbsorptionAmount()));
-                        stats.recordHit(target, dealt, target.isDeadOrDying() || !target.isAlive(), cost, now);
+                        stats.recordHit(target, dealt, dead, cost, now);
                     }
                 } finally {
                     if (payment.isPending()) payment.cancel();
@@ -369,35 +471,38 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
             }
         } finally {
             firing = false;
+            if (next >= targets.size()) volley = List.of();
         }
-        lastVolley = hits;
-        cooldown = volleyInterval();
+        boolean opened = volleyHits == 0 && hits > 0;
+        volleyHits += hits;
+        if (volley.isEmpty()) lastVolley = volleyHits;
         if (hits == 0) return;
-        stats.recordVolley();
+        if (opened) stats.recordVolley();
         setChanged();
         int[] fired = Arrays.copyOf(hitIds, hits);
-        broadcast(level, pos, LaserTowerBeamPacket.KIND_FIRE, fired);
+        broadcast(level, pos, LaserTowerBeamPacket.KIND_FIRE, volleyHits - hits, kills, fired);
+        sound(level, interval, volleyHits - hits, fired);
+    }
+
+    /** One report for a volley of the array; one for each shot of the rail gun, every other one when it hardly stops firing. */
+    private void sound(ServerLevel level, int interval, int shot, int[] fired) {
         Vec3 m = muzzle();
-        float pitch = spec.beamStyle() == LaserTowerBeamPacket.STYLE_SKY ? 0.85F : 1.1F;
-        level.playSound(null, m.x, m.y, m.z, mio_icif_sounds.TOWER_FIRE.get(), SoundSource.BLOCKS, 1.0F,
-            pitch + level.random.nextFloat() * 0.1F);
-        for (int i = 0; i < Math.min(hits, MAX_HIT_SOUNDS); i++) {
+        if (!oneBarrel() || interval >= SLOW_ENOUGH_TO_AIM || shot % 2 == 0)
+            level.playSound(null, m.x, m.y, m.z, mio_icif_sounds.TOWER_FIRE.get(), SoundSource.BLOCKS, oneBarrel() && shot > 0 ? 0.65F : 1.0F,
+                (oneBarrel() ? 1.1F + 0.03F * shot : 0.85F) + level.random.nextFloat() * 0.1F);
+        for (int i = 0; i < fired.length && shot + i < MAX_HIT_SOUNDS; i++) {
             var t = level.getEntity(fired[i]);
             if (t != null) level.playSound(null, t.getX(), t.getY(0.5), t.getZ(), mio_icif_sounds.TOWER_HIT.get(),
                 SoundSource.BLOCKS, 0.6F, 0.9F + level.random.nextFloat() * 0.3F);
         }
     }
 
-    private void broadcast(ServerLevel level, BlockPos pos, int kind, int[] targetIds) {
+    private void broadcast(ServerLevel level, BlockPos pos, int kind, int shot, int kills, int[] targetIds) {
         PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(pos),
-            new LaserTowerBeamPacket(pos, spec.beamStyle(), kind, targetIds));
+            new LaserTowerBeamPacket(pos, spec.beamStyle(), kind, VolleyPlan.pace(volleyInterval()), shot, kills, targetIds));
     }
 
-    private static int[] ids(List<LivingEntity> list, int n) {
-        int[] out = new int[n];
-        for (int i = 0; i < n; i++) out[i] = list.get(i).getId();
-        return out;
-    }
+    private static int[] ids(List<LivingEntity> list) { return list.stream().mapToInt(LivingEntity::getId).toArray(); }
 
     /** Turret pivot in world space (the beam origin used for line-of-sight checks). */
     public Vec3 muzzle() {
@@ -442,19 +547,6 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
             CollisionContext.empty()));
         return hit.getType() == HitResult.Type.MISS;
     }
-
-    // ------------------------------------------------------------------ client-side core state
-    // Written by the beam packet handler and the block entity renderer on the client only.
-    /** Entity id of the latest locked target, or -1. */
-    public int clientAimTarget = -1;
-    /** Game time of the last lock/fire event (the core runs "alert" for a while after it). */
-    public long clientAimTime = Long.MIN_VALUE;
-    /** Game time of the last discharge (drives the flash and the omnidirectional shockwave). */
-    public long clientFireTime = Long.MIN_VALUE;
-    /** Discharge emitter points in world space, refreshed every rendered frame (x,y,z each). */
-    public final double[] clientMuzzles = new double[12];
-    public int clientMuzzleCount;
-    public long clientMuzzleFrame = -1;
 
     @Override
     protected void state(StateIO s) {

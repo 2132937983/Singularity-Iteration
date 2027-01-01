@@ -136,7 +136,7 @@ public final class Fittings {
         return f == null || f.baked == null && f.worn == null || !f.closing(e) ? all : f.home(all, f.piece.since(partial));
     }
 
-    /** 0.1.12: which components of the model in {@code slot} are home; null: all of them. */
+    /** 0.1.11.469: which components of the model in {@code slot} are home; null: all of them. */
     @Nullable
     public static IntPredicate whole(LivingEntity e, EquipmentSlot slot, float partial) {
         Fitting f = at(e, slot);
@@ -146,7 +146,7 @@ public final class Fittings {
     }
 
     /**
-     * 0.1.12: how much {@code e} goes to meet what comes ({@link Welcome#ask}), and the blows that it has felt since the last time. False: nothing of ours is on its way to it.
+     * 0.1.11.469: how much {@code e} goes to meet what comes ({@link Welcome#ask}), and the blows that it has felt since the last time. False: nothing of ours is on its way to it.
      */
     public static boolean welcome(LivingEntity e, float partial, float[] meet, @Nullable Welcome.Blow blow) {
         Fitting[] row = OPEN.isEmpty() ? null : OPEN.get(e.getId());
@@ -172,18 +172,5 @@ public final class Fittings {
     public static boolean hides(LivingEntity e, EquipmentSlot slot, float partial) {
         Fitting f = at(e, slot);
         return f != null && f.way != null && f.baked == null && f.worn == null && f.closing(e) && f.left(partial) > 0;
-    }
-
-    private static final EntityState<Long> CAUGHT = EntityState.perLife();
-
-    /** A tool or a weapon came into the hand of its wearer now. */
-    public static void caught(ArmoryPieceEntity piece) {
-        if (piece.target() != null) CAUGHT.put(piece.target(), piece.target().level().getGameTime());
-    }
-
-    /** Ticks since something flew into a hand of {@code e}; endless when it was long ago. */
-    public static float sinceCaught(Entity e, float partial) {
-        Long at = CAUGHT.get(e);
-        return at == null ? Float.POSITIVE_INFINITY : e.level().getGameTime() - at + partial;
     }
 }

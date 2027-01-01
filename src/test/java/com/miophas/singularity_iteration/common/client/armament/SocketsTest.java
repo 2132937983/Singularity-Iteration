@@ -24,7 +24,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
-/** 0.1.12: what a player puts into a suit shows on it, and the lights that were made for the older suits find their place on the new ones. */
+/** 0.1.11.469: what a player puts into a suit shows on it, and the lights that were made for the older suits find their place on the new ones. */
 class SocketsTest {
     private static ArmsModel read(String name) throws IOException {
         try (InputStream in = SocketsTest.class.getResourceAsStream("/assets/mio_icif/armament/" + name + ".arms")) {

@@ -37,7 +37,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 (FORGE): the three suits on a body. {@link #draw} puts one piece of a suit on the bones of a {@link Frame}. What else has to know the surface of worn armour
+ * 0.1.11.469 (FORGE): the three suits on a body. {@link #draw} puts one piece of a suit on the bones of a {@link Frame}. What else has to know the surface of worn armour
  * (the field, the repair light, the pieces that fly in, an item that lies on the ground) asks for it in the older form, as faces on the six parts of the game's model:
  * {@link #rest} as it was built, {@link #live} as it is on the body in this picture.
  */
@@ -68,7 +68,7 @@ public final class Shells {
         Matrix4f[] local = new Matrix4f[m.parts.size()];
         m.pose(gear, local);
         Matrix4f bone = new Matrix4f();
-        for (ArmsModel.Part p : m.parts) if (what.test(p)) to.part(m, p, body.matrix(Bone.of(p.bone), bone).mul(local[p.index]), lamp == null ? 0 : 1, 1, 0);
+        for (ArmsModel.Part p : m.parts) if (what.test(p)) to.part(m, p, body.matrix(Bone.of(p.bone), bone).mul(local[p.index]), lamp == null ? 0 : lamp.on(p.bone), 1, 0);
         to.end();
     }
 

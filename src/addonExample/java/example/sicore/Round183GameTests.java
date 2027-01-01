@@ -8,7 +8,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -19,18 +18,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
 public final class Round183GameTests {
-    /** Blockbench pieces: model name -> item path. */
-    private static final String[][] BAKED = {
-        {"nano_helmet", "armor/item_armor_nano_helmet"}, {"nano_chestplate", "armor/item_armor_nano_chestplate"},
-        {"nano_leggings", "armor/item_armor_nano_leggings"}, {"nano_boots", "armor/item_armor_nano_boots"},
-        {"quantum_helmet", "armor/item_armor_quantum_helmet"}, {"quantum_chestplate", "armor/item_armor_quantum_chestplate"},
-        {"quantum_leggings", "armor/item_armor_quantum_leggings"}, {"quantum_boots", "armor/item_armor_quantum_boots"},
-        {"advanced_quantum_chestplate", "armor/item_armor_advanced_quantum_chestplate"},
-        {"heavy_quantum_chestplate", "armor/item_armor_heavy_quantum_chestplate"},
-        {"solar_helmet", "normal/item_solar_helmet"},
-        {"advanced_solar_helmet", "armor/item_armor_advanced_solar_helmet"},
-        {"hybrid_solar_helmet", "armor/item_armor_hybrid_solar_helmet"},
-        {"ultimate_solar_helmet", "armor/item_armor_ultimate_solar_helmet"}};
+    private static final String[] RETIRED = {"armor/item_armor_advanced_quantum_chestplate", "armor/item_armor_heavy_quantum_chestplate", "normal/item_solar_helmet",
+        "armor/item_armor_advanced_solar_helmet", "armor/item_armor_hybrid_solar_helmet", "armor/item_armor_ultimate_solar_helmet"};
 
     /** Check the 3D item transforms and the flat GUI sprites of the nano and quantum suits. */
     static String bakedArmorItemModel(String itemPath) {
@@ -67,68 +56,20 @@ public final class Round183GameTests {
         return null;
     }
 
-    /** Every Blockbench piece: geometry, texture, worn texture path, the builtin/entity item model. */
+    /** 0.1.11.469: the retired pieces show the piece they become as an item, and have a flat picture for whoever draws worn armour by the way of the game. */
     @GameTest(template = "empty", batch = "round183_data")
-    public static void bakedArmorPiecesAreComplete(GameTestHelper h) {
+    public static void retiredPiecesAreComplete(GameTestHelper h) {
         List<String> problems = new ArrayList<>();
-        for (String[] piece : BAKED) {
-            String name = piece[0];
-            String json = Round33GameTests.resource("/assets/mio_icif/armor_models/" + name + ".json");
-            if (json == null) { problems.add(name + ": model missing"); continue; }
-            JsonObject parts = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("parts");
-            String main = name.endsWith("helmet") ? "head" : name.endsWith("chestplate") ? "body" : "right_leg";
-            if (!parts.has(main) || parts.getAsJsonArray(main).size() < 6) problems.add(name + ": lacks " + main);
-            if (!Round180GameTests.modResourceExists("assets/mio_icif/textures/models/armor/" + name + ".png")) problems.add(name + ": texture missing");
-            String model = bakedArmorItemModel(piece[1]);
-            if (model != null) problems.add(name + ": " + model);
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", piece[1]));
+        for (String id : RETIRED) {
+            String problem = id.startsWith("armor/") ? bakedArmorItemModel(id) : null;
+            if (problem != null) problems.add(id + ": " + problem);
+            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", id));
             ItemStack stack = new ItemStack(item);
-            if (item instanceof ArmorItem armor) {
-                var texture = item.getArmorTexture(stack, null, armor.getEquipmentSlot(), armor.getMaterial().value().layers().get(0), false);
-                if (texture == null || !texture.getPath().equals("textures/models/armor/" + name + ".png")) problems.add(name + ": worn texture " + texture);
-            } else problems.add(name + ": " + piece[1] + " is not armor");
+            if (!(item instanceof ArmorItem armor)) { problems.add(id + " is not armor"); continue; }
+            var texture = item.getArmorTexture(stack, null, armor.getEquipmentSlot(), armor.getMaterial().value().layers().get(0), false);
+            if (texture == null || !Round180GameTests.modResourceExists("assets/mio_icif/" + texture.getPath())) problems.add(id + ": worn texture " + texture);
         }
-        h.assertTrue(problems.isEmpty(), "baked armor: " + problems);
-        h.succeed();
-    }
-
-    /** A gauntlet must not lay a face over a coplanar skin or sleeve face (classic and slim arms). */
-    @GameTest(template = "empty", batch = "round183_data")
-    public static void gauntletsClearTheSkin(GameTestHelper h) {
-        List<String> problems = new ArrayList<>();
-        for (String chest : new String[]{"nano_chestplate", "quantum_chestplate", "advanced_quantum_chestplate", "heavy_quantum_chestplate"}) {
-            String json = Round33GameTests.resource("/assets/mio_icif/armor_models/" + chest + ".json");
-            if (json == null) { problems.add(chest + " missing"); continue; }
-            JsonObject parts = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("parts");
-            for (String part : new String[]{"right_arm", "left_arm", "right_hand", "left_hand"}) {
-                if (!parts.has(part)) continue;
-                boolean right = part.startsWith("right");
-                for (int width : new int[]{3, 4}) for (double inflate : new double[]{0, 0.25}) {
-                    double[] lo = {(right ? 1 - width : -1) - inflate, -2 - inflate, -2 - inflate};
-                    double[] hi = {(right ? 1 : width - 1) + inflate, 10 + inflate, 2 + inflate};
-                    for (var q : parts.getAsJsonArray(part)) {
-                        var v = q.getAsJsonObject().getAsJsonArray("v");
-                        for (int axis = 0; axis < 3; axis++) {
-                            int u = (axis + 1) % 3, w = (axis + 2) % 3;
-                            for (double plane : new double[]{lo[axis], hi[axis]}) {
-                                var polygon = new java.awt.geom.Path2D.Double();
-                                boolean coplanar = true;
-                                for (int k = 0; k < 20; k += 5) {
-                                    if (Math.abs(v.get(k + axis).getAsDouble() - plane) > 0.001) { coplanar = false; break; }
-                                    double x = v.get(k + u).getAsDouble(), y = v.get(k + w).getAsDouble();
-                                    if (k == 0) polygon.moveTo(x, y); else polygon.lineTo(x, y);
-                                }
-                                if (!coplanar) continue;
-                                polygon.closePath();
-                                if (polygon.intersects(lo[u], lo[w], hi[u] - lo[u], hi[w] - lo[w]))
-                                    problems.add(chest + "/" + part + " overlaps skin/sleeve plane " + axis + "=" + plane);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        h.assertTrue(problems.isEmpty(), "gauntlet clearance: " + problems.stream().distinct().toList());
+        h.assertTrue(problems.isEmpty(), "retired armor: " + problems);
         h.succeed();
     }
 

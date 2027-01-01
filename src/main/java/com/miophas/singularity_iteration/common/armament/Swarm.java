@@ -12,7 +12,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 prototype (FORGE): a thing that is not one piece. Its cubes (components of the kind {@code bit}) are held in their places by a field: a blow knocks some of
+ * 0.1.11.469 (FORGE): a thing that is not one piece. Its cubes (components of the kind {@code bit}) are held in their places by a field: a blow knocks some of
  * them out and the field brings them back, and without power all of them fall. Whoever draws the thing asks here where a cube is now.
  */
 public final class Swarm {

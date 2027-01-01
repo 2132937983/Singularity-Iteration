@@ -109,12 +109,12 @@ def film(name, size, shots):
         c, s = ('Dress', s[6:]) if s.startswith('Dress:') else ('Reel', s)
         r = subprocess.run(java(c) + [d, str(size[0]), str(size[1]), '30', s, str(at)], cwd=ROOT, check=True, capture_output=True, text=True)
         at += int(r.stdout.split()[-1])
-    subprocess.run(['swift', 'tools/advent/film.swift', os.path.join(OUT, name + '.mp4'), '30', d], cwd=ROOT, check=True, capture_output=True)
+    subprocess.run(['swift', 'tools/kinesis/film.swift', os.path.join(OUT, name + '.mp4'), '30', d], cwd=ROOT, check=True, capture_output=True)
     shutil.rmtree(d)
     return at
 
 
-# 0.1.12, as it is in the game: the ways of ADVENT, the components of FORGE, the body of KINESIS
+# 0.1.11.469, as it is in the game: the ways of ADVENT, the components of FORGE, the body of KINESIS
 COMES = (('suit_quantum', 'ORBIT', '白弧：环绕编队'), ('suit_nano', 'GROW', '墨脉：骨架落位，其余从骨架长出来'), ('suit_eclipse', 'UNFOLD', '日蚀：全部从一个点展开'), ('suit_bronze+gear_goggles', 'FLIGHT', '青铜甲'), ('pack_jet_x+suit_hazmat', 'FLIGHT', '喷气背包和防化服'))
 
 

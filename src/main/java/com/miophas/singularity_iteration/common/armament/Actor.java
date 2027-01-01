@@ -11,7 +11,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 prototype: a body, the suit on it and the thing in its hands, put together for one picture. The game, the offline studio and the web page all draw what this
+ * 0.1.11.469: a body, the suit on it and the thing in its hands, put together for one picture. The game, the offline studio and the web page all draw what this
  * class says; they only differ in who paints the faces.
  */
 public final class Actor {
@@ -77,6 +77,15 @@ public final class Actor {
             if (d.y > Math.abs(d.z) * 2) in.mount.rotationX((float) Math.PI / 2);
         }
         itemGear[Gear.ENERGY.ordinal()] = 1;
+    }
+
+    /** From the pixels of {@code m} to how it is held: it points to -z, y is up, and the palm of the main hand is the origin. */
+    public static Matrix4f held(ArmsModel m, String hold) {
+        Actor a = new Actor();
+        a.take(m, hold, 1);
+        ArmsModel.Socket grip = m.sockets.get("grip_r");
+        Vector3f g = grip == null ? new Vector3f() : grip.at();
+        return new Matrix4f().scaling(-1, 1, -1).rotate(a.in.mount).translate(-g.x, -g.y, -g.z);
     }
 
     /** A thing on its way to the hand, or away from it; near: 0 far off, 1 in the hand. */

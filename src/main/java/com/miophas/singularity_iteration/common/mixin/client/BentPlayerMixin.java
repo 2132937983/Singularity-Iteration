@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 0.1.12 (KINESIS): the hand is at the end of a bent arm, and a cloak hangs on the chest, unless a suit has its engines there. */
+/** 0.1.11.469 (KINESIS): the hand is at the end of a bent arm, and a cloak hangs on the chest, unless a suit has its engines there. */
 @Mixin(PlayerModel.class)
 public abstract class BentPlayerMixin {
     @Shadow @Final private boolean slim;

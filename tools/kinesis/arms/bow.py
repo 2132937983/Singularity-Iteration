@@ -65,4 +65,6 @@ def make():
     a.socket('grip_l', 'bolt', (0, 0, 3))
     a.socket('string', 'bolt', (0, 0, 3))
     a.socket('tip', 'riser', (0, 0, 7.25))
+    a.socket('string_up', 'string_up', (0, 1, 1.25))
+    a.socket('string_low', 'string_low', (0, -1, 1.25))
     return done(a)

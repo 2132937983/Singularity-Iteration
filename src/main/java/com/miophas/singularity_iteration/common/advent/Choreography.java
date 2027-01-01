@@ -269,7 +269,7 @@ public final class Choreography {
         if (plan.route() != Route.NANO || !p.slides()) return;
         float u = Curve.span(t, firstLock(), schedule.last);
         float deep = Math.abs(p.axis[0]) * p.reach[0] + Math.abs(p.axis[1]) * p.reach[1] + Math.abs(p.axis[2]) * p.reach[2];
-        out.stock = Math.min(0.9F, 1.1F / Math.max(0.1F, deep)) * (1 - u);      // 0.1.12: two pixels at most, however deep it is
+        out.stock = Math.min(0.9F, 1.1F / Math.max(0.1F, deep)) * (1 - u);      // 0.1.11.469: two pixels at most, however deep it is
     }
 
     /** The station of a part: angle round the trunk, way from the spine, height, into {@link #station}. */

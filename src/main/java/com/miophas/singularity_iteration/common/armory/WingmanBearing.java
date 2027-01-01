@@ -358,7 +358,7 @@ public final class WingmanBearing {
                 p[BODY] += 16 * pull * aim;
             }
             case BOW -> {      // side on, the bow straight out; the other arm draws from the string until the chest is open
-                float draw = ease(clamp((since - 3) / Math.max(4, all - 6)));
+                float draw = draws(since, all);
                 sight(p, aim, -34 - 16 * draw, v(-90, 0, 0), v(-88 - 4 * draw, 34 - 78 * draw, 0));
                 p[BODY] -= 6 * draw * aim;
             }
@@ -379,6 +379,9 @@ public final class WingmanBearing {
         if (s.hold == WingmanHold.RANGED || s.hold == WingmanHold.CROSSBOW || s.hold == WingmanHold.BOW) p[WRIST] = 0;
         if (s.shield) turn(p, LEFT_ARM, -62, 34, 0, aim);
     }
+
+    /** How far the string of a bow is back, {@code since} ticks after the last shot. */
+    static float draws(float since, float cooldown) { return ease(clamp((since - 3) / Math.max(4, Math.max(2, cooldown) - 6))); }
 
     private static void sight(float[] p, float aim, float body, float[] right, float[] left) {
         p[AIM] = aim;

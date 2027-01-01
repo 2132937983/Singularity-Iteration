@@ -6,7 +6,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 prototype (KINESIS): a body that moves by itself. Feet are put on the ground and stay there; the hips go as low as the legs need; the chest answers the hips;
+ * 0.1.11.469 (KINESIS): a body that moves by itself. Feet are put on the ground and stay there; the hips go as low as the legs need; the chest answers the hips;
  * what is held has a weight of its own, the hands go to its grips and the shoulders follow the hands. Nothing here is a recorded clip, so every state runs into every other.
  */
 public final class Body {

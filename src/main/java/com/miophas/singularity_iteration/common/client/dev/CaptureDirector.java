@@ -127,7 +127,7 @@ import com.miophas.singularity_iteration.common.client.suit.HoloMap;
 import com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen;
 import com.miophas.singularity_iteration.common.client.suit.NozzleDraw;
 import com.miophas.singularity_iteration.common.client.suit.OreScanner;
-import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
+import com.miophas.singularity_iteration.common.client.suit.QuantumFlight;
 import com.miophas.singularity_iteration.common.client.suit.SuitKeyframes;
 import com.miophas.singularity_iteration.common.energy.ChunkLoaderPolicy;
 import com.miophas.singularity_iteration.common.energy.GeomagPhysics;
@@ -7257,7 +7257,7 @@ public final class CaptureDirector {
             client(3, CaptureDirector::attachCaptureCamera);
             for (int f = 0; f < 2; f++) shot(f == 0 ? 10 : 8, "hover/" + pass[0] + "_side_" + f);
             client(0, () -> { Minecraft mc = Minecraft.getInstance(); Singularity_Iteration.LOGGER.info("capture hover {}: weight {}, y {}", pass[0],
-                QuantumWornMounts.hoverWeight(mc.player, 1F), mc.player.getY()); });
+                QuantumFlight.hoverWeight(mc.player, 1F), mc.player.getY()); });
             server(1, sp -> lightTrailCamera(sp, sp.getX() + 1.5, sp.getY() - 1.2, sp.getZ() + 3.2, sp.getX(), sp.getY() - 0.6, sp.getZ()));
             client(3, CaptureDirector::attachCaptureCamera);
             for (int f = 0; f < 2; f++) shot(f == 0 ? 6 : 8, "hover/" + pass[0] + "_low_" + f);

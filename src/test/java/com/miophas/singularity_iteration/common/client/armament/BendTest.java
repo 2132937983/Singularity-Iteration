@@ -9,7 +9,7 @@ import java.util.List;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
-/** 0.1.12 (KINESIS): an arm that is cut at the elbow has lost nothing, and its picture runs on over the cut. */
+/** 0.1.11.469 (KINESIS): an arm that is cut at the elbow has lost nothing, and its picture runs on over the cut. */
 class BendTest {
     /** The front of an arm: 4 wide, from -2 to 10. */
     private static float[] side() { return new float[]{1, -2, -2, .5F, .2F, -3, -2, -2, .6F, .2F, -3, 10, -2, .6F, .8F, 1, 10, -2, .5F, .8F, 0, 0, -1}; }

@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.entity.layers.ElytraLayer;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 
-/** 0.1.12 (KINESIS): folded wings lie on a back that moves. */
+/** 0.1.11.469 (KINESIS): folded wings lie on a back that moves. */
 @Mixin(ElytraLayer.class)
 public abstract class BentWingsMixin {
     @WrapMethod(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V")

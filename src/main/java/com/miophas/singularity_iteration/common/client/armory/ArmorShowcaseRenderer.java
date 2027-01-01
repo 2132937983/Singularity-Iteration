@@ -33,7 +33,6 @@ import java.util.WeakHashMap;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
-import com.miophas.singularity_iteration.common.client.suit.CoreAttachmentLayer;
 import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.ArmorStandArmorModel;
@@ -499,8 +498,6 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
     static final class MannequinRenderer extends ArmorStandRenderer {
         MannequinRenderer(EntityRendererProvider.Context context) {
             super(context);
-            // 0.1.9.0: frame core attachments are part of the projected outfit
-            addLayer(new CoreAttachmentLayer<>(this));
             // 0.1.10.30: the light of a displayed nano or quantum suit
             addLayer(new SuitGlowLayer<>(this));
             // 0.1.10.6: SlashBlade blades (their hand render contexts draw nothing on a non-player)

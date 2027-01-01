@@ -5,7 +5,7 @@ import java.util.ArrayDeque;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** 0.1.12 prototype (FORGE): what a blade leaves in the air. A loose blade of light leaves light; one whose energy is held to a line leaves a cut, black with a fine rim. */
+/** 0.1.11.469 (FORGE): what a blade leaves in the air. A loose blade of light leaves light; one whose energy is held to a line leaves a cut, black with a fine rim. */
 final class Edge {
     private static final int TRAIL = 14, CUT = 20;
     private static final float[] NEAR = {0, .05F, .13F, .25F, .42F}, FAINT = {.75F, .42F, .24F, .13F, .06F};

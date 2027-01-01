@@ -216,18 +216,12 @@ public final class SuitFieldLayer<T extends LivingEntity, M extends HumanoidMode
         BakedArmorModel model = SuitGlowLayer.model(name);
         Map<String, float[][]> parts = model.wornGeometry(e, partial);
         ((HumanoidModel) parent).copyPropertiesTo(model);
-        if (order == 2) QuantumWornMounts.skin(f, skin, model, pose, e, slot, partial);
-        boolean hands = FcsClientConfig.handArmorThirdPerson();
         switch (slot) {
             case HEAD -> part(f, skin, pose, model.head, parts.get("head"), 0, 0, 0);
             case CHEST -> {
                 part(f, skin, pose, model.body, parts.get("body"), 0, 0, 0);
                 part(f, skin, pose, model.rightArm, parts.get("right_arm"), -5, 2, 0);
                 part(f, skin, pose, model.leftArm, parts.get("left_arm"), 5, 2, 0);
-                if (hands) {
-                    part(f, skin, pose, model.rightArm, parts.get("right_hand"), -5, 2, 0);
-                    part(f, skin, pose, model.leftArm, parts.get("left_hand"), 5, 2, 0);
-                }
             }
             default -> {
                 if (slot == EquipmentSlot.LEGS) part(f, skin, pose, model.body, parts.get("body"), 0, 0, 0);
@@ -274,7 +268,7 @@ public final class SuitFieldLayer<T extends LivingEntity, M extends HumanoidMode
         pose.popPose();
     }
 
-    static void surface(FieldFrame f, FieldFrame.Skin skin, PoseStack pose, float[][] quads, float px, float py, float pz) {
+    private static void surface(FieldFrame f, FieldFrame.Skin skin, PoseStack pose, float[][] quads, float px, float py, float pz) {
         var last = pose.last();
         for (float[] q : quads) {
             last.normal().transform(q[20], q[21], q[22], POINT).normalize();

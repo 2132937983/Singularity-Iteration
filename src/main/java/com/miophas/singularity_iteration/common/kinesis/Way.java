@@ -2,7 +2,7 @@
 package com.miophas.singularity_iteration.common.kinesis;
 
 /**
- * 0.1.12 (KINESIS): what a body does when it neither stands, walks, falls nor flies. The game itself lays down who swims, crawls, glides, spins or sleeps; here such a body
+ * 0.1.11.469 (KINESIS): what a body does when it neither stands, walks, falls nor flies. The game itself lays down who swims, crawls, glides, spins or sleeps; here such a body
  * is upright, and up is where its head points.
  */
 public enum Way {

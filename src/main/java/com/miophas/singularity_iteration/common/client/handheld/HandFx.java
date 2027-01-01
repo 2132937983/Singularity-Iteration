@@ -4,8 +4,6 @@ package com.miophas.singularity_iteration.common.client.handheld;
 import com.miophas.singularity_iteration.common.client.armament.Grip;
 import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.miophas.singularity_iteration.common.advent.hand.Channel;
-import com.miophas.singularity_iteration.common.advent.hand.Rig;
-import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.client.armory.EdgeTrail;
 import com.miophas.singularity_iteration.common.client.armory.GunFlash;
 import com.miophas.singularity_iteration.common.client.armory.WingmanRubble;
@@ -14,8 +12,8 @@ import com.miophas.singularity_iteration.common.client.armory.WingmanStrikeFx.Pe
 import com.miophas.singularity_iteration.common.client.render.BeamFx;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.item.tools.AbstractDrill;
 import com.miophas.singularity_iteration.common.item.tools.GunTrigger;
-import com.miophas.singularity_iteration.common.item.tools.WeaponChargeFx;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_nanosaber;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_plasma_air_cannon;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_quantum_sword;
@@ -27,11 +25,9 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -45,8 +41,8 @@ import org.joml.Vector3f;
  * something that happened, and lies where it happened.
  *
  * <ul>
- *   <li><b>A blade</b> leaves its real path in the air, as bright as its edge is fast; where the server says it hit, it cuts
- *       ({@link #struck}).</li>
+ *   <li><b>A blade</b> leaves its real path in the air, as bright as its edge is fast (0.1.11.469: drawn by the body that swings it, and only for
+ *       arms of the game here); where the server says it hit, it cuts ({@link #struck}).</li>
  *   <li><b>A gun</b> has torn flames at the end of its barrel as drawn, in its own colour; while it spools, light runs into it. A launcher
  *       also blows out of its back.</li>
  *   <li><b>The air cannon</b> sends rings of pressed air down the same cone in which it hits, as far as it hits.</li>
@@ -76,7 +72,6 @@ public final class HandFx {
     private static final class Trace {
         final EdgeTrail trail = new EdgeTrail();
         float seen = Float.NaN;
-        boolean own;
         /** The blow whose victims are counted, and how many it has. */
         int blow = -1, victims;
         /** Since when a tool has been in the block, and until when. */
@@ -118,8 +113,11 @@ public final class HandFx {
         if (ground != null && flat.lengthSqr() > 0.05) WingmanRubble.gust(shooter.level(), ground.add(flat.normalize().scale(1.5)), flat.normalize(), 0.3F + 0.7F * charge, HandLight.AIR, shooter.level().getRandom());
     }
 
+    /** A blade whose edge is light. */
+    private static boolean burns(ItemStack stack) { return stack.getItem() instanceof mio_icif_nanosaber || stack.getItem() instanceof mio_icif_quantum_sword; }
+
     private static boolean lit(ItemStack stack, float[] ch) {
-        return ch[Channel.ENERGY.ordinal()] > 0 && (!(stack.getItem() instanceof mio_icif_nanosaber) || ch[Channel.OPEN.ordinal()] > 0.9F);
+        return burns(stack) && ch[Channel.ENERGY.ordinal()] > 0 && (!(stack.getItem() instanceof mio_icif_nanosaber) || ch[Channel.OPEN.ordinal()] > 0.9F);
     }
 
     /** The colour of its edge, as the lamps on it have it. */
@@ -134,13 +132,13 @@ public final class HandFx {
     public static void struck(LivingEntity victim, DamageSource source) {
         if (!source.is(DamageTypes.PLAYER_ATTACK) || !(source.getDirectEntity() instanceof Player by)) return;
         ItemStack stack = by.getMainHandItem();
-        Rig rig = Handhelds.rig(stack);
+        Arms.Thing thing = Arms.thing(stack);
         Held held = Held.last(by, InteractionHand.MAIN_HAND);
-        if (rig == null || held == null || !rig.hold.strikes || !rig.sockets.containsKey("blade1") || !lit(stack, held.channels())) return;
+        if (thing == null || held == null || !lit(stack, held.channels())) return;
         Minecraft mc = Minecraft.getInstance();
-        float wait = Math.min(3, held.motion().struck(rig.motor, by != mc.player) * 20);
+        float wait = Math.min(3, held.motion().struck(thing.rig().motor(), by != mc.player) * 20);
         boolean eyes = by == mc.player && mc.options.getCameraType().isFirstPerson();
-        float meets = Grip.strikes(by, eyes);                                        // 0.1.12: this body strikes in its own time
+        float meets = Grip.strikes(by, eyes);                                        // 0.1.11.469: this body strikes in its own time
         if (meets >= 0) wait = Math.min(6, meets * 20);
         if (victim == mc.player && mc.options.getCameraType().isFirstPerson()) return;
         Trace t = TRACES.getOrCreate(by, Trace::new);
@@ -166,8 +164,7 @@ public final class HandFx {
             double turn = Math.toRadians(p.getYRot());      // the game puts it one block before the one who strikes
             if (p.distanceToSqr(x + Math.sin(turn), p.getY(), z - Math.cos(turn)) > 1 || Math.abs(y - p.getY()) > 3) continue;
             ItemStack stack = p.getMainHandItem();
-            Rig rig = Handhelds.rig(stack);
-            Held held = rig == null || !rig.hold.strikes || !rig.sockets.containsKey("blade1") ? null : Held.last(p, InteractionHand.MAIN_HAND);
+            Held held = Arms.thing(stack) == null ? null : Held.last(p, InteractionHand.MAIN_HAND);
             if (held != null && lit(stack, held.channels())) return true;
         }
         return false;
@@ -187,35 +184,32 @@ public final class HandFx {
     }
 
     // ------------------------------------------------------------------------------------------------- from picture to picture
-    /** What {@code body} holds has just been drawn in the world, or before its own eye. */
-    static void drawn(LivingEntity body, Held held, Rig rig, ItemStack stack, boolean own) {
-        if (!(body instanceof Player) || !(rig.hold.strikes || rig.sockets.containsKey("bit"))) return;
+    /** What {@code body} holds has just been drawn in the world, or before its own eye ({@code own}). {@code led}: by a body that draws the path of its edge itself. */
+    public static void drawn(LivingEntity body, Held held, ItemStack stack, boolean own, boolean led) {
+        boolean drill = stack.getItem() instanceof AbstractDrill;
+        if (!(body instanceof Player) || !drill && !burns(stack) || !own && !Points.inWorld()) return;
         Trace t = TRACES.getOrCreate(body, Trace::new);
         float now = WingmanStrikeFx.time(), dt = now - t.seen;
         if (dt == 0) return;
-        if (!rig.hold.strikes) {
-            t.seen = now;
+        t.seen = now;
+        if (drill) {
             boolean in = held.grinds();
             if (in && !(now - t.bitten < 2)) t.bites = now;
             if (in) t.bitten = now;
             return;
         }
-        if (Arms.thing(stack) != null) { t.trail.clear(); t.seen = now; return; }      // 0.1.12: its edge leaves its own light
-        if (!(dt > 0 && dt < 3) || own != t.own) { t.trail.clear(); dt = 0; }
-        t.seen = now;
-        t.own = own;
+        Arms.Thing thing = Arms.thing(stack);
+        if (led || thing == null) { t.trail.clear(); return; }
+        if (!(dt > 0 && dt < 3)) { t.trail.clear(); dt = 0; }
         t.trail.age(dt);
         Vec3 tip = held.end.get(body), root = held.root.get(body);
-        if (tip == null || root == null || !held.motion().cuts(rig.motor) || !rig.sockets.containsKey("blade1") || !lit(stack, held.channels())) { t.trail.rests(); return; }
+        if (tip == null || root == null || !held.motion().cuts(thing.rig().motor()) || !lit(stack, held.channels())) { t.trail.rests(); return; }
         // the path is kept from the body that swings, so that it goes with it: who flies does not drag a banner
-        Vec3 from = origin(body, own);
+        Vec3 from = origin(body);
         t.trail.sweep(tip.subtract(from), root.subtract(from), edge(stack));
     }
 
-    private static Vec3 origin(LivingEntity body, boolean own) {
-        Minecraft mc = Minecraft.getInstance();
-        return own ? mc.gameRenderer.getMainCamera().getPosition() : body.getPosition(mc.getTimer().getGameTimeDeltaPartialTick(false));
-    }
+    private static Vec3 origin(LivingEntity body) { return body.getPosition(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)); }
 
     // ------------------------------------------------------------------------------------------------- drawing
     public static void draw(Pen pen, float now, float partial, Vec3 cam) {
@@ -226,7 +220,7 @@ public final class HandFx {
             if (t == null) continue;
             if (now - t.seen > 3) { t.trail.clear(); t.bites = t.bitten = Float.NaN; continue; }
             boolean own = p == mc.player && first;
-            if (own == t.own) t.trail.draw(pen, origin(p, own).subtract(cam), own ? 0.8F : 1, own ? 0.5F : 0.8F);
+            if (!own) t.trail.draw(pen, origin(p).subtract(cam), 1, 0.8F);
             if (now - t.bitten > 6) t.bites = t.bitten = Float.NaN;
             Vec3 bit = t.bitten == t.bitten ? Points.of(p, InteractionHand.MAIN_HAND) : null;
             if (bit != null && bit.distanceToSqr(cam) < 24 * 24) HandLight.grind(pen, bit.subtract(cam), p.getViewVector(partial), t.bites, t.bitten, p.getId(), now, own ? 0.4F : 0.8F);

@@ -4,7 +4,7 @@ package com.miophas.singularity_iteration.common.armament;
 import java.util.HashMap;
 import java.util.Map;
 
-/** 0.1.12 (FORGE): what is worn without being one of the three suits: {@code armament/<file>.arms}, and the items (the last part of their ids) that are made of it. */
+/** 0.1.11.469 (FORGE): what is worn without being one of the three suits: {@code armament/<file>.arms}, and the items (the last part of their ids) that are made of it. */
 public enum Wear {
     BRONZE("suit_bronze", true, "item_armor_bronze_helmet", "item_armor_bronze_chestplate", "item_armor_bronze_leggings", "item_armor_bronze_boots"),
     HAZMAT("suit_hazmat", true, "item_armor_hazmat_helmet", "item_armor_hazmat_chestplate", "item_armor_hazmat_leggings", "item_armor_hazmat_boots"),

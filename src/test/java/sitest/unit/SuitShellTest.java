@@ -1,54 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 package sitest.unit;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.miophas.singularity_iteration.common.client.suit.SuitFxRules;
-import com.miophas.singularity_iteration.common.client.suit.SuitShell.Piece;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
-import javax.imageio.ImageIO;
+import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
 import org.junit.jupiter.api.Test;
 
 /** Offline checks. Nothing here constructs a renderer, bootstraps registries or opens a world. */
 class SuitShellTest {
-    @Test
-    void onlyTheFourWearableQuantumMeshesChange() {
-        for (String name : List.of("helmet", "chestplate", "leggings", "boots")) {
-            Piece piece = Piece.forPath("armor_models/quantum_" + name + ".json");
-            assertNotNull(piece);
-            assertEquals("armor_models/quantum_apex_" + name + ".json", piece.apex);
-            assertNull(Piece.forPath(piece.apex));
-            assertNull(Piece.forPath("armor_models/nano_" + name + ".json"));
-        }
-        for (String name : List.of("quantum_mounts", "advanced_quantum_chestplate", "heavy_quantum_chestplate",
-                "nano_modules", "ultimate_solar_helmet")) assertNull(Piece.forPath("armor_models/" + name + ".json"));
-    }
-
-    @Test
-    void outgoingAndIncomingFramesDoNotBorrowEachOthersCores() {
-        for (Piece piece : Piece.values()) {
-            assertFalse(piece.useApex(false, false));
-            assertTrue(piece.useApex(true, true));
-            assertEquals(piece == Piece.CHEST, piece.useApex(true, false));
-            assertEquals(piece != Piece.CHEST, piece.useApex(false, true));
-        }
-    }
-
-    @Test
-    void lockTheWholePlateEvenWhereItCrossesTheOldPlane() {
-        for (boolean helmet : List.of(true, false)) {
-            float cut = helmet ? -3.5F : 1F;
-            for (float z : new float[]{cut - 2, cut, cut + 2}) {
-                assertTrue(SuitFxRules.front(1, z, helmet));
-                assertFalse(SuitFxRules.front(2, z, helmet));
-                assertEquals(z < cut, SuitFxRules.front(0, z, helmet));
-            }
-        }
-    }
-
     @Test
     void armProjectionFollowsTheFieldAcrossMirrorsAndBevels() {
         for (int sign : new int[]{-1, 1}) {
@@ -61,28 +22,34 @@ class SuitShellTest {
         assertEquals(30, SuitFxRules.WAVE_UV * 16 * 30 * 2 * Math.PI, 1e-5);
     }
 
+    private static SuitGlowLayer.Lamp lamp(float visor, float right) { return new SuitGlowLayer.Lamp(0x54C8FF, true, 1, 0, -1, 0, visor, right, 1); }
+
+    /** 0.1.11.469: the visor of the new helmets lights up from its middle, and only the visor. */
     @Test
-    void bothQuantumMeshesUseOneSetOfCompleteMasks() throws IOException {
-        Path root = Path.of("src/main/resources/assets/mio_icif");
-        for (Piece piece : Piece.values()) {
-            assertTrue(Files.isRegularFile(root.resolve(piece.base)), piece.base);
-            assertTrue(Files.isRegularFile(root.resolve(piece.apex)), piece.apex);
-            assertNotEquals(-1L, Files.mismatch(root.resolve(piece.base), root.resolve(piece.apex)), piece.base);
-            Path folder = root.resolve("textures/models/armor");
-            String name = Path.of(piece.base).getFileName().toString().replace(".json", "");
-            var base = ImageIO.read(folder.resolve(name + ".png").toFile());
-            var glow = ImageIO.read(folder.resolve(name + "_glow.png").toFile());
-            var accent = ImageIO.read(folder.resolve(name + "_accent.png").toFile());
-            for (var layer : List.of(accent, glow, ImageIO.read(folder.resolve(name + "_plating.png").toFile()))) {
-                assertEquals(base.getWidth(), layer.getWidth(), name);
-                assertEquals(base.getHeight(), layer.getHeight(), name);
-            }
-            int lit = 0;
-            for (int y = 0; y < base.getHeight(); y++) for (int x = 0; x < base.getWidth(); x++) {
-                if ((glow.getRGB(x, y) >>> 24) != 0) lit++;
-                else if ((accent.getRGB(x, y) >>> 24) != 0) fail(name + " has an unlit accent at " + x + "," + y);
-            }
-            assertTrue(lit > 60, name);
+    void theVisorComesOnFromItsMiddle() {
+        var lit = lamp(-1, 1);
+        float half = (SuitFxRules.VISOR_HALF - 1) / SuitFxRules.VISOR_SPEED;
+        var comes = lamp(half, 1);
+        assertEquals(lit.at(0, -4, -5), comes.at(0, -4, -5), 1e-5);
+        assertTrue(comes.at(SuitFxRules.VISOR_HALF, -4, -5) < lit.at(SuitFxRules.VISOR_HALF, -4, -5) * .2F, "its end is still dark");
+        assertEquals(lit.at(4, -4, 2), comes.at(4, -4, 2), 1e-5, "what is not on the face has nothing to do with it");
+        int before = -1;
+        for (float x = 0; x <= SuitFxRules.VISOR_HALF; x++) {
+            int tick = 0;
+            while (lamp(tick / 60F, 1).at(x, -4, -5) < lit.at(x, -4, -5) * .5F) tick++;
+            assertTrue(tick > before, "what is further out comes later: " + x);
+            before = tick;
         }
+        assertEquals(lit.at(2, -4, -5), lamp(1, 1).at(2, -4, -5), 1e-5);
+    }
+
+    /** The arm that has fired is brighter, and no other. */
+    @Test
+    void theArmThatFiredIsBrighter() {
+        var fired = lamp(-1, 2);
+        assertEquals(2, fired.on("forearm_r"));
+        assertEquals(2, fired.on("hand_r"));
+        for (String bone : new String[]{"forearm_l", "hand_l", "arm_r", "chest", "head"}) assertEquals(1, fired.on(bone), bone);
+        assertEquals(1, lamp(-1, 1).on("hand_r"));
     }
 }

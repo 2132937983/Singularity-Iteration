@@ -128,7 +128,7 @@ async function image(url) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   return t;
 }
-const quantumTexture = await image(ROOT + 'textures/models/armor/quantum_chestplate.png'), nanoTexture = await image(ROOT + 'textures/models/armor/nano_chestplate.png');
+const quantumTexture = await image(ROOT + 'armament/suit_quantum.png'), nanoTexture = await image(ROOT + 'armament/suit_nano.png');
 function mesh(sizes) {
   const v = gl.createVertexArray(), b = gl.createBuffer(), stride = sizes.reduce((a, c) => a + c, 0) * 4;
   gl.bindVertexArray(v);
@@ -376,7 +376,7 @@ export async function sheet(name, shots, columns = 2, w = 960, h = 540) {
   await fetch('/shot?name=' + name, {method: 'POST', body: blob});
   return log.textContent;
 }
-/** The same shots side by side, picture by picture: <name>00000.png and so on. tools/advent/film.swift makes a film of them. */
+/** The same shots side by side, picture by picture: <name>00000.png and so on. tools/kinesis/film.swift makes a film of them. */
 export async function film(name, shots, from, to, rate = 30, columns = 2, w = 640, h = 360) {
   const c = document.createElement('canvas'), g = c.getContext('2d');
   c.width = w * columns;

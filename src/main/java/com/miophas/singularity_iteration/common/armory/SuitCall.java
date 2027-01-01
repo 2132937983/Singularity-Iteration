@@ -49,11 +49,11 @@ public final class SuitCall {
         /** 0.1.11.466: server ticks until the last piece of a suit that came in peace is on. */
         long until;
         boolean calm;
-        /** 0.1.12 (KINESIS): the server tick of the last call that a dangerous fall made an emergency. */
+        /** 0.1.11.469 (KINESIS): the server tick of the last call that a dangerous fall made an emergency. */
         long alarm = Long.MIN_VALUE / 2;
     }
 
-    /** 0.1.12 (KINESIS): how a suit comes, and whether the wearer is falling to a hard landing. */
+    /** 0.1.11.469 (KINESIS): how a suit comes, and whether the wearer is falling to a hard landing. */
     record Call(Plan plan, boolean danger) { }
 
     /** Ticks in which a fall that was an emergency is still the same fall: an emergency begins less than this long before the ground. */
@@ -111,7 +111,7 @@ public final class SuitCall {
             e.getHealth() / Math.max(1, e.getMaxHealth()), distance, since, held(e, speed, fall, ground.height) ? 0 : ground.blow, airborne && alarmed);
     }
 
-    /** 0.1.12 (KINESIS): what the wearer comes down on: blocks of air to it, at most {@link #DEEP}, and how much of the blow it gives back. */
+    /** 0.1.11.469 (KINESIS): what the wearer comes down on: blocks of air to it, at most {@link #DEEP}, and how much of the blow it gives back. */
     private record Ground(float height, float blow) {
         static final Ground HERE = new Ground(0, 1);
     }

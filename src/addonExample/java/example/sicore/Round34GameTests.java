@@ -1,13 +1,9 @@
 package example.sicore;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import io.netty.buffer.Unpooled;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -16,8 +12,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -106,46 +100,14 @@ public final class Round34GameTests {
 
     private static final String[] NANO = {"helmet", "chestplate", "leggings", "boots"};
 
-    /** Each nano piece ships its Blockbench geometry and texture, and the item points the armor layer at it. */
+    /** Each nano piece has its picture for the slots, and the item points the armor layer at the picture of the suit. 0.1.11.469: the shape of the model is checked by ArmamentTest. */
     @GameTest(batch = "round34_nano", template = "empty", timeoutTicks = 20)
     public static void nanoSuitModelsAndTextures(GameTestHelper h) {
         List<String> problems = new ArrayList<>();
-        // 0.1.11.27: the GeckoLib suit's leggings have no crotch plate ("body"): allowed, not required
-        String[][] expected = {{"head"}, {"body", "right_arm", "left_arm"}, {"right_leg", "left_leg"}, {"right_leg", "left_leg"}};
-        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-        for (int i = 0; i < NANO.length; i++) {
-            String piece = NANO[i];
-            String json = Round33GameTests.resource("/assets/mio_icif/armor_models/nano_" + piece + ".json");
-            if (json == null) { problems.add("model missing: " + piece); continue; }
-            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-            JsonObject parts = root.getAsJsonObject("parts");
-            Set<String> keys = parts.keySet();
-            for (String part : expected[i]) {
-                if (!keys.contains(part)) { problems.add(piece + " lacks part " + part); continue; }
-                int quads = 0;
-                for (JsonElement q : parts.getAsJsonArray(part)) {
-                    var o = q.getAsJsonObject();
-                    if (o.getAsJsonArray("v").size() != 20 || o.getAsJsonArray("n").size() != 3) problems.add(piece + "/" + part + " bad quad");
-                    for (JsonElement v : o.getAsJsonArray("v")) if (!Float.isFinite(v.getAsFloat())) problems.add(piece + "/" + part + " NaN");
-                    quads++;
-                }
-                if (quads < 6) problems.add(piece + "/" + part + " has only " + quads + " quads");
-            }
-            // 0.1.8.0: the chestplate also carries the optional hand cover parts.
-            Set<String> allowed = new java.util.HashSet<>(Set.of(expected[i]));
-            if (piece.equals("chestplate")) allowed.addAll(Set.of("right_hand", "left_hand"));
-            if (piece.equals("leggings")) allowed.add("body");
-            for (String k : keys) if (!allowed.contains(k)) problems.add(piece + " has unexpected part " + k);
-            if (bytes("/assets/mio_icif/textures/models/armor/nano_" + piece + ".png") == null)
-                problems.add("texture missing: " + piece);
-            ItemStack stack = Round33GameTests.item("armor/item_armor_nano_" + piece);
-            if (stack.getItem() instanceof ArmorItem armor) {
-                var layer = armor.getMaterial().value().layers().get(0);
-                ResourceLocation tex = stack.getItem().getArmorTexture(stack, null, slots[i], layer, false);
-                if (tex == null || !tex.getPath().equals("textures/models/armor/nano_" + piece + ".png")) problems.add(piece + " armor texture " + tex);
-            } else {
-                problems.add(piece + " is not an armor item");
-            }
+        if (!Round180GameTests.modResourceExists("assets/mio_icif/armament/suit_nano.arms")) problems.add("model missing");
+        for (String piece : NANO) {
+            String problem = Round180GameTests.suitPiece("nano_" + piece, "armament/suit_nano.png");
+            if (problem != null) problems.add(problem);
             // The GUI uses the dedicated sprite. The 3D item's particle texture has its own resource.
             byte[] png = bytes("/assets/mio_icif/textures/item/nano_" + piece + ".png");
             if (png == null || png.length < 24) problems.add("icon missing: " + piece);

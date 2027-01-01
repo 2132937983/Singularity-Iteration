@@ -80,7 +80,7 @@ public final class ThrustLight {
             case LEFT_LEG -> model.leftLeg;
         };
         if (!part.visible || part.skipDraw) return false;
-        boolean jet = Mounts.jet(who, n.name(), position);                       // 0.1.12: out of the engine that is there
+        boolean jet = Mounts.jet(who, n.name(), position);                       // 0.1.11.469: out of the engine that is there
         if (jet) pose.last().pose().transformPosition(position);
         pose.pushPose();
         Mounts.into(pose, model, part, n.y() / 16);
@@ -154,7 +154,7 @@ public final class ThrustLight {
             float vx = (float) (p.getX() - p.xo), vy = (float) (p.getY() - p.yo), vz = (float) (p.getZ() - p.zo);
             float[] o = new float[3];
             if (!SuitModules.isQuantumPiece(p.getItemBySlot(EquipmentSlot.CHEST))) {
-                var fans = Mounts.fans(p);                                       // 0.1.12: out of the fans that are there
+                var fans = Mounts.fans(p);                                       // 0.1.11.469: out of the fans that are there
                 for (Vector3f fan : fans) {
                     FieldFrame.onBody(fan.x, fan.y, -fan.z, cos, sin, o, 0);
                     ThrustField.electric(f, at.x + o[0], at.y + o[1], at.z + o[2], cos, sin, 1, power, vx, vy, vz);

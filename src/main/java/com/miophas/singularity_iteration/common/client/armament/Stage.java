@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import org.joml.Matrix4f;
 
 /**
- * 0.1.12 (KINESIS): the player that is being drawn, from the moment its model is posed until it is done. Whatever draws a part of it in between (skin, armour of any mod,
+ * 0.1.11.469 (KINESIS): the player that is being drawn, from the moment its model is posed until it is done. Whatever draws a part of it in between (skin, armour of any mod,
  * things in the hands) finds the bones here.
  */
 public final class Stage {
@@ -70,7 +70,7 @@ public final class Stage {
     /** After the game, flight and the keyframes of a suit have posed a player. {@code busy}: one of the two last has the body. */
     public static void pose(HumanoidModel<?> m, Player p, float partial, float headYaw, float headPitch, boolean busy) {
         Puppet.pose(m, p, partial, headYaw, headPitch, busy);
-        if (Arms.wanted()) Worn.covers(m, p);
+        Worn.covers(m, p);
     }
 
     /** What is known of {@code who}, while it is drawn. */

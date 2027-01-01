@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.kinesis;
 
-/** 0.1.12 prototype (KINESIS): a weight on a spring, solved exactly, so that it is the same at 20 and at 240 frames a second. hz: how stiff; damp: 1 does not swing over. */
+/** 0.1.11.469 (KINESIS): a weight on a spring, solved exactly, so that it is the same at 20 and at 240 frames a second. hz: how stiff; damp: 1 does not swing over. */
 public final class Spring {
     public float x, v;
 

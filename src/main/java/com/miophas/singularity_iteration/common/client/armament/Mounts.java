@@ -5,7 +5,6 @@ import net.minecraft.world.entity.player.Player;
 import com.miophas.singularity_iteration.common.armament.Wear;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
-import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.common.kinesis.Frame;
 import com.miophas.singularity_iteration.common.suit.core.FrameCore;
@@ -22,7 +21,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12: where the lights of the units are. They were made for six stiff parts and for the older suits: {@link #into} takes them along with a limb that bends, {@link Plates}
+ * 0.1.11.469: where the lights of the units are. They were made for six stiff parts and for the older suits: {@link #into} takes them along with a limb that bends, {@link Plates}
  * lays them on the plates that are worn now, and {@link #jet} lets the flames come out of the engines that are there.
  */
 public final class Mounts {
@@ -168,7 +167,7 @@ public final class Mounts {
         if (!name.equals("gyro")) name += nozzle.endsWith("left") ? "_l" : "_r";
         ArmsModel m = Arms.model(suit.file);
         if (m != null && !m.sockets.containsKey(name)) {
-            FrameCore core = QuantumWornMounts.visibleCore(who.getItemBySlot(slot));
+            FrameCore core = Sockets.visible(who.getItemBySlot(slot));
             m = core == null || core.slot() != slot ? null : Arms.model(Sockets.file(suit, core.id()));
         }
         ArmsModel.Socket s = m == null ? null : m.sockets.get(name);

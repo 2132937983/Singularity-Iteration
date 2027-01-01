@@ -18,12 +18,8 @@ import java.util.Map;
 /**
  * Colour palette of one suit piece (0.1.8.0, data component {@code mio_icif:suit_palette}).
  *
- * <p>{@code primary} tints the plates, {@code accent} tints the light strips and the visor. Both
- * are opaque RGB values (0xRRGGBB). A piece without the component shows its original texture.
- *
- * <p>The armor material of a palette piece has two layers. The armor layer renders layer 0 with
- * the plating texture and the primary colour, then layer 1 with the accent texture and the accent
- * colour. Without a palette, layer 0 uses the original texture and layer 1 is skipped (tint 0).
+ * <p>{@code primary} tints the plates, {@code accent} is the colour of what gives light. Both
+ * are opaque RGB values (0xRRGGBB). A piece without the component has the colours it was built with.
  *
  * <p>The nano suit unlocks the palette first. {@link #supports} lists the pieces.
  */
@@ -93,20 +89,9 @@ public record SuitPalette(int primary, int accent) {
         if (palette == null) stack.remove(type); else stack.set(type, palette);
     }
 
-    /**
-     * Texture of one armor layer: the original texture without a palette, else the plating
-     * (layer 0) or accent (layer 1) texture. {@code base} is the original texture path without
-     * {@code .png}, for example {@code textures/models/armor/nano_helmet}.
-     */
-    public static ResourceLocation texture(ItemStack stack, String base, boolean accentLayer) {
-        String path = accentLayer ? base + "_accent" : of(stack) == null ? base : base + "_plating";
-        return ResourceLocation.fromNamespaceAndPath("mio_icif", path + ".png");
-    }
-
-    /** Tint of one armor layer in ARGB, 0 to skip the layer. */
+    /** Tint of one armor layer in ARGB, 0 to skip the layer: the plates in the primary colour. 0.1.11.469: what gives light are faces of the suit, in the colour of their light. */
     public static int tint(ItemStack stack, int layerIndex) {
         SuitPalette palette = of(stack);
-        if (palette == null) return layerIndex == 0 ? 0xFFFFFFFF : 0;
-        return 0xFF000000 | (layerIndex == 0 ? palette.primary : palette.accent);
+        return layerIndex != 0 ? 0 : palette == null ? 0xFFFFFFFF : 0xFF000000 | palette.primary;
     }
 }

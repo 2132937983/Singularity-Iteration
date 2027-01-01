@@ -7,7 +7,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 prototype (KINESIS): an arm or a leg that finds its way to a point. The elbow and the knee are hinges: they bend one way, and never further than
+ * 0.1.11.469 (KINESIS): an arm or a leg that finds its way to a point. The elbow and the knee are hinges: they bend one way, and never further than
  * they can; a limb that is asked too far reaches softly and stays a little bent, because a limb that locks straight pops. Only who stands still stands on straight legs.
  */
 public final class Limb {

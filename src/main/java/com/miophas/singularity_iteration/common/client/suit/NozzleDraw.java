@@ -35,7 +35,7 @@ public final class NozzleDraw {
 
     public static List<QuantumNozzles.Nozzle> worn(LivingEntity e, float partial) {
         QuantumNozzles.Variant v = variant(e);
-        List<QuantumNozzles.Nozzle> out = QuantumNozzles.chest(v, QuantumWornMounts.podOpening(e, partial));
+        List<QuantumNozzles.Nozzle> out = QuantumNozzles.chest(v, QuantumFlight.podOpening(e, partial));
         if (boots(e)) out.addAll(QuantumNozzles.boots(v));
         return out;
     }

@@ -222,7 +222,7 @@ public final class Round25GameTests {
 
     /**
      * 0.1.7.26: the sealed suit atlases are not shipped, and (0.1.10.24) neither is the experimental pack. The worn nano and
-     * quantum suits use their Blockbench textures (textures/models/armor, Round34 / Round180 / Round183), not the classic ones.
+     * quantum suits use the textures of their own models (armament, Round34 / Round180), not the classic ones.
      */
     @GameTest(batch = "round25_suits", template = "empty")
     public static void sealedSuitAtlasesAndExperimentalPackAreGone(GameTestHelper h) {

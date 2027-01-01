@@ -20,7 +20,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.client.suit.CoreAttachmentLayer;
 import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
 import com.miophas.singularity_iteration.common.client.suit.SuitFieldLayer;
 import net.minecraft.world.entity.HumanoidArm;
@@ -43,8 +42,6 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         addLayer(new WingmanCoreLayer(this));
         addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
             new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
-        // 0.1.9.0: frame core attachments of the worn helmet and chestplate
-        addLayer(new CoreAttachmentLayer<>(this));
         // 0.1.10.30: the light of a worn nano or quantum suit
         addLayer(new SuitGlowLayer<>(this));
         addLayer(new SuitFieldLayer<>(this));     // hits and the start of its suit

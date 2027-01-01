@@ -10,7 +10,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
-/** 0.1.12 prototype (KINESIS): a body that is asked for anything at any time stays whole, keeps its feet on the ground and its hands on the grips. */
+/** 0.1.11.469 (KINESIS): a body that is asked for anything at any time stays whole, keeps its feet on the ground and its hands on the grips. */
 class BodyTest {
     private static final String[] HOLDS = {"empty", "drill", "saw", "wrench", "scanner", "saber", "rifle", "bow", "shield", "axe", "shovel", "push", "turn", "shears", "till", "rod",
         "sword", "cannon", "shoulder", "spray", "throw", "bear", "roll", "pistol", "frame", "case", "gauge", "card", "plunger"};

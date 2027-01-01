@@ -1,124 +1,76 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
-import net.minecraft.client.renderer.LightTexture;
+import com.miophas.singularity_iteration.common.advent.Assembly;
+import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.miophas.singularity_iteration.common.client.armament.Shells;
 import com.miophas.singularity_iteration.common.client.armament.Sockets;
-import com.miophas.singularity_iteration.common.client.armament.Arms;
+import com.miophas.singularity_iteration.common.client.armament.Worn;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
+import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
+import com.miophas.singularity_iteration.common.kinesis.Frame;
+import com.miophas.singularity_iteration.common.suit.SuitPalette;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import com.miophas.singularity_iteration.common.suit.SuitPalette;
 
 /**
- * Item renderer of a baked armor piece (0.1.7.35): the held item, the dropped item and the item
- * frame show the same 3D Blockbench model as the worn armor. The item model
- * ({@code item/armor/*}, {@code parent: builtin/entity}; until 0.1.10.10 in {@code item/3d/armor}
- * behind a separate_transforms wrapper) holds the display transforms; this renderer fits the piece
- * into the unit item cube. 0.1.10.11: the wrapper that drew a flat icon in GUI slots (0.1.8.3) is
- * gone, so the inventory shows this 3D piece with the model's own "gui" transform.
+ * A piece of the three suits as an item (0.1.7.35): in the inventory, in a hand, on the ground and in a frame it is the same thing that is worn. The item model
+ * ({@code item/armor/*}, {@code parent: builtin/entity}) holds the display transforms; this fits the piece into the unit item cube. 0.1.11.469: a retired piece shows the one it
+ * becomes, with the core that is in it ({@link Worn#shown}).
  */
-public class BakedArmorItemRenderer extends BlockEntityWithoutLevelRenderer {
-    private static final float[][] PIVOT = {
-        {0, 0, 0}, {0, 0, 0}, {-5, 2, 0}, {5, 2, 0}, {-5, 2, 0}, {5, 2, 0}, {-1.9F, 12, 0}, {1.9F, 12, 0}};
-    /** The icon always shows the hand cover (0.1.8.0): it is part of the piece. */
-    private static final String[] PARTS = {"head", "body", "right_arm", "left_arm", "right_hand", "left_hand", "right_leg", "left_leg"};
+public final class BakedArmorItemRenderer extends BlockEntityWithoutLevelRenderer {
+    public BakedArmorItemRenderer() { super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels()); }
 
-    private final ResourceLocation geometry;
-    private final ResourceLocation texture;
-    private final BakedArmorModel model;
-    /** Fit of the piece into the item cube: centre (model units) and scale; recomputed after a reload. */
-    private Map<String, float[][]> fittedFor;
-    private float cx, cy, cz, scale;
+    private record Fit(float x, float y, float z, float scale) { }
 
-    public BakedArmorItemRenderer(ResourceLocation geometry, ResourceLocation texture) {
-        super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
-        this.geometry = geometry;
-        this.texture = texture;
-        this.model = new BakedArmorModel(geometry);
-    }
+    private static final Map<Map<String, float[][]>, Fit> FITS = ClientState.perReload(new IdentityHashMap<>());
 
-    private void fit(Map<String, float[][]> geo) {
-        if (geo == fittedFor) return;
-        float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, minZ = Float.MAX_VALUE;
-        float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
-        for (int p = 0; p < PARTS.length; p++) {
-            float[][] quads = geo.get(PARTS[p]);
-            if (quads == null) continue;
-            for (float[] q : quads) {
-                for (int i = 0; i < 4; i++) {
-                    float x = q[i * 5] + PIVOT[p][0], y = q[i * 5 + 1] + PIVOT[p][1], z = q[i * 5 + 2] + PIVOT[p][2];
-                    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-                    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-                    minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
-                }
-            }
+    private static Fit fit(Map<String, float[][]> geo) {
+        float[] lo = {1e9F, 1e9F, 1e9F}, hi = {-1e9F, -1e9F, -1e9F};
+        for (Frame.Joint j : Frame.Joint.ALL) for (float[] q : geo.getOrDefault(Assembly.JOINTS.get(j.ordinal()), NONE)) for (int i = 0; i < 20; i++) {
+            if (i % 5 > 2) continue;
+            float v = q[i] + hangs(j, i % 5);
+            lo[i % 5] = Math.min(lo[i % 5], v);
+            hi[i % 5] = Math.max(hi[i % 5], v);
         }
-        if (minX > maxX) { cx = cy = cz = 0; scale = 1F / 16F; fittedFor = geo; return; }
-        cx = (minX + maxX) / 2; cy = (minY + maxY) / 2; cz = (minZ + maxZ) / 2;
-        float extent = Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ));
-        scale = 0.92F / Math.max(1F, extent);
-        fittedFor = geo;
+        return new Fit((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2, 0.92F / Math.max(1, Math.max(hi[0] - lo[0], Math.max(hi[1] - lo[1], hi[2] - lo[2]))));
     }
+
+    private static final float[][] NONE = {};
+
+    /** Where a part of the game's model hangs on a body that stands: x, y down from the neck, z behind. */
+    private static float hangs(Frame.Joint j, int axis) { return axis == 0 ? j.rest.x : axis == 1 ? 24 - j.rest.y : -j.rest.z; }
 
     @Override
-    public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        Map<String, float[][]> geo = model.stowedGeometry(stack, null);
-        if (geo.isEmpty()) return;
-        fit(geo);
+    public void renderByItem(ItemStack item, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        ItemStack stack = Worn.shown(item);
+        String name = SuitGlowLayer.modelOf(stack);
+        Arms.Suit suit = name == null ? null : SuitGlowLayer.model(name).suit(stack, null);
+        if (suit == null) return;
+        Map<String, float[][]> geo = SuitGlowLayer.model(name).stowedGeometry(stack, null);
+        Fit fit = FITS.computeIfAbsent(geo, BakedArmorItemRenderer::fit);
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
         // model space is y down with the front at -z: turn it 180 deg about x so the front faces the viewer
-        pose.scale(scale, -scale, -scale);
-        pose.translate(-cx, -cy, -cz);
-        // 0.1.8.0 suit palette: plates with the primary colour, then light strips with the accent colour.
-        var palette = SuitPalette.of(stack);
-        Arms.Suit forged = model.forged(stack);
-        if (forged != null) {      // 0.1.12
-            drawAll(pose, SiRenderTypes.suitFoil(buffers, RenderType.armorCutoutNoCull(Shells.skin(forged)), stack.hasFoil()), geo, light, overlay, palette == null ? -1 : 0xFF000000 | palette.primary());
-            pose.scale(16, 16, 16);
-            Sockets.loose(forged, stack, pose.last(), buffers, light);
-        } else if (palette == null) {
-            drawAll(pose, SiRenderTypes.suitFoil(buffers, RenderType.armorCutoutNoCull(texture), stack.hasFoil()), geo, light, overlay, -1);
-        } else {
-            drawAll(pose, SiRenderTypes.suitFoil(buffers, RenderType.armorCutoutNoCull(variant("_plating")), stack.hasFoil()),
-                geo, light, overlay, 0xFF000000 | palette.primary());
-            drawAll(pose, buffers.getBuffer(RenderType.armorCutoutNoCull(variant("_accent"))), geo, light, overlay, 0xFF000000 | palette.accent());
-        }
+        pose.scale(fit.scale, -fit.scale, -fit.scale);
+        pose.translate(-fit.x, -fit.y, -fit.z);
+        VertexConsumer vc = SiRenderTypes.suitFoil(buffers, RenderType.armorCutoutNoCull(Shells.skin(suit)), stack.hasFoil());
+        PoseStack.Pose last = pose.last();
+        int color = SuitPalette.tint(stack, 0);
+        for (Frame.Joint j : Frame.Joint.ALL) for (float[] q : geo.getOrDefault(Assembly.JOINTS.get(j.ordinal()), NONE)) for (int k = 0; k < 20; k += 5)
+            vc.addVertex(last, q[k] + hangs(j, 0), q[k + 1] + hangs(j, 1), q[k + 2] + hangs(j, 2)).setColor(color).setUv(q[k + 3], q[k + 4]).setOverlay(overlay)
+                .setLight(Shells.lamp(q) ? LightTexture.FULL_BRIGHT : light).setNormal(last, q[20], q[21], q[22]);
+        pose.scale(16, 16, 16);
+        Sockets.loose(suit, stack, pose.last(), buffers, light);
         pose.popPose();
     }
-
-    private ResourceLocation variant(String suffix) {
-        return texture.withPath(path -> path.replace(".png", suffix + ".png"));
-    }
-
-    private static void drawAll(PoseStack pose, VertexConsumer vc, Map<String, float[][]> geo, int light, int overlay, int color) {
-        PoseStack.Pose last = pose.last();
-        for (int p = 0; p < PARTS.length; p++) {
-            float[][] quads = geo.get(PARTS[p]);
-            if (quads == null) continue;
-            float px = PIVOT[p][0], py = PIVOT[p][1], pz = PIVOT[p][2];
-            for (float[] q : quads) {
-                for (int i = 0; i < 4; i++) {
-                    int k = i * 5;
-                    vc.addVertex(last, q[k] + px, q[k + 1] + py, q[k + 2] + pz)
-                        .setColor(color)
-                        .setUv(q[k + 3], q[k + 4])
-                        .setOverlay(overlay)
-                        .setLight(Shells.lamp(q) ? LightTexture.FULL_BRIGHT : light)
-                        .setNormal(last, q[20], q[21], q[22]);
-                }
-            }
-        }
-    }
-
-    public ResourceLocation geometryId() { return geometry; }
 }

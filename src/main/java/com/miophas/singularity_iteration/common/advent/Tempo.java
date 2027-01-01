@@ -37,7 +37,7 @@ public enum Tempo {
     public static final int HATCH = 6;
 
     /**
-     * 0.1.12 (KINESIS): the warning before the first piece leaves a hall whose ring opens in {@code hatch} ticks (0: nothing has to open).
+     * 0.1.11.469 (KINESIS): the warning before the first piece leaves a hall whose ring opens in {@code hatch} ticks (0: nothing has to open).
      * {@code danger}: the wearer falls. A call that was chosen for the time that is left must not wait behind a door until it is too late.
      */
     public int lead(int hatch, boolean danger) {

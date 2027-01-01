@@ -125,49 +125,27 @@ public final class Round180GameTests {
         h.succeed();
     }
 
-    /**
-     * The quantum suit ships baked Blockbench models: each piece has its geometry and texture, the
-     * chestplate has hand cover parts, the boots face forward, the items use GUI sprites and 3D models, and the
-     * armor layer uses the baked texture.
-     */
+    /** 0.1.11.469: what is wrong with how the piece {@code item/armor/item_armor_<piece>} is shown: its item model, or the picture of a worn one; null: nothing. */
+    static String suitPiece(String piece, String texture) {
+        String problem = Round183GameTests.bakedArmorItemModel("armor/item_armor_" + piece);
+        if (problem != null) return piece + " " + problem;
+        var stack = new ItemStack(item("armor/item_armor_" + piece));
+        if (!(stack.getItem() instanceof net.minecraft.world.item.ArmorItem armor)) return piece + " is not armor";
+        var worn = stack.getItem().getArmorTexture(stack, null, armor.getEquipmentSlot(), armor.getMaterial().value().layers().get(0), false);
+        if (worn == null || !worn.getPath().equals(texture)) return piece + " armor texture " + worn;
+        return modResourceExists("assets/mio_icif/" + texture) ? null : texture + " is missing";
+    }
+
+    /** The quantum suit ships its two shells; its items show a flat picture in a slot and the piece itself elsewhere. 0.1.11.469: the shape of the models is checked by ArmamentTest. */
     @GameTest(template = "empty", batch = "round180_data")
-    public static void quantumSuitUsesBakedModels(GameTestHelper h) {
+    public static void quantumSuitUsesItsModels(GameTestHelper h) {
         List<String> problems = new java.util.ArrayList<>();
-        String[] pieces = {"helmet", "chestplate", "leggings", "boots"};
-        // 0.1.11.27: the GeckoLib suit has no crotch plate (leggings "body") and only small hand covers: both optional
-        String[][] parts = {{"head"}, {"body", "right_arm", "left_arm"}, {"right_leg", "left_leg"}, {"right_leg", "left_leg"}};
-        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-        for (int i = 0; i < 4; i++) {
-            String json = Round33GameTests.resource("/assets/mio_icif/armor_models/quantum_" + pieces[i] + ".json");
-            if (json == null) { problems.add("model missing: " + pieces[i]); continue; }
-            var root = com.google.gson.JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("parts");
-            for (String part : parts[i]) if (!root.has(part) || root.getAsJsonArray(part).size() < 6) problems.add(pieces[i] + " lacks " + part);
-            String problem = Round183GameTests.bakedArmorItemModel("armor/item_armor_quantum_" + pieces[i]);
-            if (problem != null) problems.add(pieces[i] + " " + problem);
-            var stack = new ItemStack(item("armor/item_armor_quantum_" + pieces[i]));
-            if (stack.getItem() instanceof net.minecraft.world.item.ArmorItem armor) {
-                var layer = armor.getMaterial().value().layers().get(0);
-                var texture = stack.getItem().getArmorTexture(stack, null, slots[i], layer, false);
-                if (texture == null || !texture.getPath().equals("textures/models/armor/quantum_" + pieces[i] + ".png"))
-                    problems.add(pieces[i] + " armor texture " + texture);
-                if (!modResourceExists("assets/mio_icif/textures/models/armor/quantum_" + pieces[i] + ".png"))
-                    problems.add("texture missing: " + pieces[i]);
-            } else problems.add(pieces[i] + " is not armor");
+        for (String piece : new String[]{"helmet", "chestplate", "leggings", "boots"}) {
+            String problem = suitPiece("quantum_" + piece, "armament/suit_quantum.png");
+            if (problem != null) problems.add(problem);
         }
-        String boots = Round33GameTests.resource("/assets/mio_icif/armor_models/quantum_boots.json");
-        if (boots != null) {
-            var root = com.google.gson.JsonParser.parseString(boots).getAsJsonObject().getAsJsonObject("parts");
-            double minZ = Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
-            for (String part : new String[]{"right_leg", "left_leg"}) for (var q : root.getAsJsonArray(part)) {
-                var v = q.getAsJsonObject().getAsJsonArray("v");
-                // 0.1.11.27: at the sole (leg space y > 10.5): an inflated heel plate higher up may reach further back
-                for (int k = 0; k < 4; k++) {
-                    if (v.get(k * 5 + 1).getAsDouble() <= 10.5) continue;
-                    double z = v.get(k * 5 + 2).getAsDouble(); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
-                }
-            }
-            if (-minZ <= maxZ) problems.add("quantum boots face backwards: " + minZ + " .. " + maxZ);
-        }
+        for (String suit : new String[]{"suit_quantum", "suit_eclipse"}) for (String end : new String[]{".arms", ".png"})
+            if (!modResourceExists("assets/mio_icif/armament/" + suit + end)) problems.add(suit + end + " is missing");
         h.assertTrue(problems.isEmpty(), "quantum: " + problems);
         h.succeed();
     }

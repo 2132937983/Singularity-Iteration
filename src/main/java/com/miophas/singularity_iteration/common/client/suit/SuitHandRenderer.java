@@ -2,15 +2,12 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
 import com.miophas.singularity_iteration.common.armament.Wear;
+import com.miophas.singularity_iteration.common.client.advent.Fittings;
 import com.miophas.singularity_iteration.common.client.armament.Worn;
 import com.miophas.singularity_iteration.common.client.armament.Shells;
 import com.miophas.singularity_iteration.common.client.armament.Arms;
-import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.mojang.blaze3d.vertex.PoseStack;
-import java.util.HashMap;
-import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
@@ -20,8 +17,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.PlayerModelPart;
@@ -31,17 +26,13 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.suit.nano.PhaseArm;
-import com.miophas.singularity_iteration.common.suit.SuitPalette;
 
 /**
- * First-person arm of the Blockbench chestplates (nano, quantum, advanced quantum, heavy quantum).
+ * First-person arm of the three suits, and the sleeve of a coat.
  *
- * <p>Vanilla does not draw armor on the arm the player sees in first person. This handler draws
- * the whole arm itself: the skin arm, the sleeve layer and then the baked arm geometry of the worn
- * chestplate (the gauntlet), plus the hand cover when {@link FcsClientConfig#handArmorFirstPerson()}
- * is on.
+ * <p>Vanilla does not draw armor on the arm the player sees in first person. This handler draws the whole arm itself: the skin arm, the sleeve layer and then the arm of the worn
+ * chestplate, with the hand cover when {@link FcsClientConfig#handArmorFirstPerson()} is on.
  *
  * <p>0.1.8.3: the arm pose is set up here from a neutral state. Up to 0.1.8.2 the armor was
  * drawn before vanilla posed the shared player model, so it took the arm pose of whatever player
@@ -56,84 +47,42 @@ import com.miophas.singularity_iteration.common.suit.SuitPalette;
 public final class SuitHandRenderer {
     private SuitHandRenderer() { }
 
-    /** Chestplate item id -> baked model name (for example "quantum_chestplate"). */
-    private static final Map<ResourceLocation, String> BAKED_CHESTS = Map.of(
-        id("armor/item_armor_nano_chestplate"), "nano_chestplate",
-        id("armor/item_armor_quantum_chestplate"), "quantum_chestplate",
-        id("armor/item_armor_advanced_quantum_chestplate"), "advanced_quantum_chestplate",
-        id("armor/item_armor_heavy_quantum_chestplate"), "heavy_quantum_chestplate");
-    private static final Map<String, BakedArmorModel> MODELS = ClientState.perReload(new HashMap<>());
-
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, path);
-    }
-
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRenderArm(RenderArmEvent event) {
         if (event.isCanceled()) return;
         AbstractClientPlayer player = event.getPlayer();
-        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        ItemStack chest = Worn.shown(player.getItemBySlot(EquipmentSlot.CHEST));
         if (chest.isEmpty()) return;
-        String name = BAKED_CHESTS.get(BuiltInRegistries.ITEM.getKey(chest.getItem()));
-        Wear wear = name == null ? Worn.wear(player, EquipmentSlot.CHEST) : null;
-        if (name == null && (wear == null || !wear.closed)) return;
+        Arms.Suit suit = Worn.suit(player, EquipmentSlot.CHEST);
+        Wear wear = suit == null ? Worn.wear(player, EquipmentSlot.CHEST) : null;
+        if (suit == null && (wear == null || !wear.closed)) return;
         if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return;
-        if (wear != null) { sleeve(event, player, renderer, wear, chest); return; }
-        BakedArmorModel baked = MODELS.computeIfAbsent(name, n -> new BakedArmorModel(id("armor_models/" + n + ".json")));
+        if (suit == null) { sleeve(event, player, renderer, wear, chest); return; }
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        var geometry = baked.wornGeometry(player, partial);
         boolean right = event.getArm() == HumanoidArm.RIGHT;
-        var plates = geometry.get(right ? "right_arm" : "left_arm");
-        if (plates == null || plates.length == 0) return;   // a partial pack must not eat the vanilla hand
-        boolean hand = FcsClientConfig.handArmorFirstPerson();
-        var glove = hand ? geometry.get(right ? "right_hand" : "left_hand") : null;
-
+        if (Fittings.closing(player, EquipmentSlot.CHEST, partial)) {      // as long as nothing of this arm is home, it is the arm of the game
+            var home = Fittings.worn(player, EquipmentSlot.CHEST, Shells.rest(suit, EquipmentSlot.CHEST), partial).get(right ? "right_arm" : "left_arm");
+            if (home == null || home.length == 0) return;
+        }
         PlayerModel<AbstractClientPlayer> model = renderer.getModel();
         ModelPart arm = right ? model.rightArm : model.leftArm;
-        ModelPart sleeve = right ? model.rightSleeve : model.leftSleeve;
         poseFirstPersonArm(model, player, right);
 
         PoseStack pose = event.getPoseStack();
         MultiBufferSource buffers = event.getMultiBufferSource();
         int light = event.getPackedLight();
-        ResourceLocation skin = player.getSkin().texture();
         // 0.1.11.334: phase-shifted, the arm flickers out like the body (only the pattern of its waves on those frames)
         boolean solid = PhaseArm.solid(player, partial);
         if (solid) {
-            arm.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
-            if (sleeve.visible && Worn.suit(player, EquipmentSlot.CHEST) == null) sleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
+            arm.render(pose, buffers.getBuffer(RenderType.entitySolid(player.getSkin().texture())), light, OverlayTexture.NO_OVERLAY);
+            Shells.drawArm(suit, arm, right, FcsClientConfig.handArmorFirstPerson(), player, chest, partial, pose.last(), buffers, light);
         }
-
-        Arms.Suit forged = Worn.suit(player, EquipmentSlot.CHEST);
-        if (forged != null) {      // 0.1.12
-            if (solid) Shells.drawArm(forged, arm, right, hand, player, chest, partial, pose.last(), buffers, light);
-            PhaseArm.draw(pose, buffers, player, name, arm, Shells.arm(forged, right), null, partial);
-            if (solid) SelfRepairClient.drawArm(pose, buffers, player, arm, right, false);
-            event.setCanceled(true);
-            return;
-        }
-
-        String base = "textures/models/armor/" + name;
-        // Layer 0 (plates, or the original texture) and, with a palette, layer 1 (light strips).
-        for (int layer = 0; layer < (solid ? 2 : 0); layer++) {
-            int tint = SuitPalette.tint(chest, layer);
-            if (tint == 0) continue;
-            ResourceLocation texture = SuitPalette.texture(chest, base, layer == 1);
-            var buffer = SiRenderTypes.suitFoil(buffers,
-                RenderType.armorCutoutNoCull(texture), layer == 0 && chest.hasFoil());
-            BakedArmorModel.draw(pose, buffer, arm, plates, light, OverlayTexture.NO_OVERLAY, tint);
-            if (glove != null) BakedArmorModel.draw(pose, buffer, arm, glove, light, OverlayTexture.NO_OVERLAY, tint);
-        }
-        PhaseArm.draw(pose, buffers, player, name, arm, plates, glove, partial);
-        if (solid) {
-            SuitGlowLayer.drawArm(pose, buffers, player, arm, right, hand);
-            QuantumWornMounts.drawArm(model, pose, buffers, light, player, partial, right);
-            SelfRepairClient.drawArm(pose, buffers, player, arm, right, hand);
-        }
+        PhaseArm.draw(pose, buffers, player, suit == Arms.Suit.NANO, arm, Shells.arm(suit, right), partial);
+        if (solid) SelfRepairClient.drawArm(pose, buffers, player, suit, arm, right);
         event.setCanceled(true);
     }
 
-    /** 0.1.12: the sleeve of a coat or the bracer of plain armour; the arm in it stays that of the skin. */
+    /** 0.1.11.469: the sleeve of a coat or the bracer of plain armour; the arm in it stays that of the skin. */
     private static void sleeve(RenderArmEvent event, AbstractClientPlayer player, PlayerRenderer renderer, Wear wear, ItemStack chest) {
         boolean right = event.getArm() == HumanoidArm.RIGHT;
         PlayerModel<AbstractClientPlayer> model = renderer.getModel();

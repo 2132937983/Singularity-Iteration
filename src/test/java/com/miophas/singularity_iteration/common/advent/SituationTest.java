@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** 0.1.12 (KINESIS): whether a fall is a danger, how long it still lasts and which way the parts come are three questions. */
+/** 0.1.11.469 (KINESIS): whether a fall is a danger, how long it still lasts and which way the parts come are three questions. */
 class SituationTest {
     private static final Director.Wish[] WISHES = Director.Wish.values();
 

@@ -113,14 +113,6 @@ public final class SuitGlowRules {
         }
     }
 
-    /** Base light of a vertex at strength 1 without band: the band and the power-on front brighten it up to the colour's full value. */
-    public static final float VERTEX_BASE = 0.72F;
-
-    /** Light of one vertex (0..; scaled into the colour by {@link #scale}): strength, band and power-on together. */
-    public static float vertexLight(float strength, float band, float powerOn) {
-        return VERTEX_BASE * strength * (1F + band) * powerOn;
-    }
-
     /** One vertex: the RGB (0..255 each) of {@code colour} times {@code light} (clamped to 1). */
     public static int scale(int colour, float light) {
         float l = Math.max(0F, Math.min(1F, light));

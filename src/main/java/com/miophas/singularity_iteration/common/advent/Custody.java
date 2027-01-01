@@ -31,7 +31,7 @@ public final class Custody {
     }
 
     /**
-     * 0.1.12 (KINESIS): whether what lies somewhere is what lay there before. {@code itself}: it is the very stack; {@code alike}: it has
+     * 0.1.11.469 (KINESIS): whether what lies somewhere is what lay there before. {@code itself}: it is the very stack; {@code alike}: it has
      * everything that stack had then (put down and taken up again it is another stack of the game, and the same thing);
      * {@code elsewhere}: that very stack lies somewhere else, so this one is its double.
      */

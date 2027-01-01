@@ -37,13 +37,13 @@ public record ArmoryOrigin(Optional<GlobalPos> projector, Optional<GlobalPos> ar
         return of == null || stack.isEmpty() || armory.isEmpty() || !armory.get().equals(of) ? null : homes.find(piece.ordinal(), id(stack), HomeTag.of(stack));
     }
 
-    /** {@code stack} of suit {@code set} is at {@code piece} now. It gets a number of its own (0.1.12, KINESIS: {@link HomeTag}). */
+    /** {@code stack} of suit {@code set} is at {@code piece} now. It gets a number of its own (0.1.11.469, KINESIS: {@link HomeTag}). */
     ArmoryOrigin came(ArmoryPiece piece, int set, ItemStack stack) { return with(homes.came(piece.ordinal(), set, id(stack), HomeTag.put(stack))); }
 
     /** {@code stack} went home, or to somebody else. */
     ArmoryOrigin gone(ArmoryPiece piece, ItemStack stack) { return stack.isEmpty() ? this : with(homes.gone(piece.ordinal(), id(stack), HomeTag.of(stack))); }
 
-    /** 0.1.12 (KINESIS): there was no room for it at home: it stays with the player and keeps its place. */
+    /** 0.1.11.469 (KINESIS): there was no room for it at home: it stays with the player and keeps its place. */
     ArmoryOrigin kept(HomeLedger.Home home) { return with(homes.came(home.piece(), home.set(), home.item(), home.number())); }
 
     private ArmoryOrigin with(HomeLedger next) { return next == homes ? this : new ArmoryOrigin(projector, armory, next); }

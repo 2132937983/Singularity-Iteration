@@ -4,7 +4,7 @@ package com.miophas.singularity_iteration.common.kinesis;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** 0.1.12 prototype (KINESIS): what the player is doing, as the game knows it. The body answers to this and to nothing else; it never holds the player back. */
+/** 0.1.11.469 (KINESIS): what the player is doing, as the game knows it. The body answers to this and to nothing else; it never holds the player back. */
 public final class Intent {
     /** Pixels a second in the direction the body faces: to the left, up, ahead. */
     public float left, up, ahead;

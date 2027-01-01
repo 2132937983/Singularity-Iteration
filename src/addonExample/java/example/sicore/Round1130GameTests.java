@@ -65,7 +65,7 @@ public final class Round1130GameTests {
         }
     }
 
-    /** The quantum material has the accent layer; the worn textures follow the palette (original / plating, accent). */
+    /** The quantum material has the accent layer; only the plates of a worn piece follow the palette, its lamps have the colour of their light. */
     @GameTest(batch = "round1130_palette", template = "empty", timeoutTicks = 20)
     public static void quantumMaterialHasAccentLayer(GameTestHelper h) {
         Class<?> materials = common("item.armor.MioIcifArmorMaterials");
@@ -75,43 +75,13 @@ public final class Round1130GameTests {
         ArmorMaterial.Layer base = material.layers().get(0), accent = material.layers().get(1);
         h.assertTrue(!(boolean) call(materials, "isAccentLayer", base) && (boolean) call(materials, "isAccentLayer", accent), "accent layer not recognised");
         ItemStack stack = new ItemStack(chest);
-        ResourceLocation t0 = chest.getArmorTexture(stack, null, EquipmentSlot.CHEST, base, false);
-        ResourceLocation t1 = chest.getArmorTexture(stack, null, EquipmentSlot.CHEST, accent, false);
-        h.assertTrue(t0 != null && t0.getPath().equals("textures/models/armor/quantum_chestplate.png"), "base texture " + t0);
-        h.assertTrue(t1 != null && t1.getPath().equals("textures/models/armor/quantum_chestplate_accent.png"), "accent texture " + t1);
+        ResourceLocation built = chest.getArmorTexture(stack, null, EquipmentSlot.CHEST, base, false);
+        h.assertTrue(built != null && image(built.getPath()) != null, "texture " + built);
         Class<?> palette = common("suit.SuitPalette");
+        h.assertTrue((int) call(palette, "tint", stack, 0) == -1 && (int) call(palette, "tint", stack, 1) == 0, "a piece without a palette is tinted");
         call(palette, "set", stack, newPalette(palette, 0xC8323C, 0xFFD24A));
-        ResourceLocation p0 = chest.getArmorTexture(stack, null, EquipmentSlot.CHEST, base, false);
-        h.assertTrue(p0 != null && p0.getPath().equals("textures/models/armor/quantum_chestplate_plating.png"), "plating texture " + p0);
-        for (String piece : new String[]{"quantum_helmet", "quantum_chestplate", "quantum_leggings", "quantum_boots"}) {
-            for (String suffix : new String[]{"_plating", "_accent"}) h.assertTrue(image("textures/models/armor/" + piece + suffix + ".png") != null, piece + suffix + " missing");
-        }
-        h.succeed();
-    }
-
-    /** The glow masks and the luminance copies ship; every light pixel of an accent mask is lit in the glow mask. */
-    @GameTest(batch = "round1130_glow", template = "empty", timeoutTicks = 20)
-    public static void glowMasksShip(GameTestHelper h) {
-        for (String piece : new String[]{"quantum_helmet", "quantum_chestplate", "quantum_leggings", "quantum_boots"}) {
-            BufferedImage glow = image("textures/models/armor/" + piece + "_glow.png"), accent = image("textures/models/armor/" + piece + "_accent.png");
-            h.assertTrue(glow != null && accent != null, piece + ": masks missing");
-            int lit = 0;
-            for (int y = 0; y < glow.getHeight(); y++) {
-                for (int x = 0; x < glow.getWidth(); x++) {
-                    boolean g = (glow.getRGB(x, y) >>> 24) > 0;
-                    if (g) lit++;
-                    h.assertTrue(g || (accent.getRGB(x, y) >>> 24) == 0, piece + ": light pixel " + x + "," + y + " dark in the glow mask");
-                }
-            }
-            h.assertTrue(lit > 60, piece + ": only " + lit + " lit pixels");
-        }
-        for (String tex : new String[]{"advanced_quantum_chestplate", "heavy_quantum_chestplate", "advanced_solar_helmet", "hybrid_solar_helmet",
-                "ultimate_solar_helmet"}) {
-            BufferedImage lum = image("textures/models/armor/" + tex + "_lum.png");
-            h.assertTrue(lum != null, tex + "_lum missing");
-            int rgb = lum.getRGB(lum.getWidth() / 2, lum.getHeight() / 2);
-            h.assertTrue(((rgb >> 16) & 255) == (rgb & 255) && ((rgb >> 8) & 255) == (rgb & 255), tex + "_lum is not grey");
-        }
+        h.assertTrue(built.equals(chest.getArmorTexture(stack, null, EquipmentSlot.CHEST, base, false)), "a palette changes the texture");
+        h.assertTrue((int) call(palette, "tint", stack, 0) == 0xFFC8323C && (int) call(palette, "tint", stack, 1) == 0, "tint of a piece with a palette");
         h.succeed();
     }
 

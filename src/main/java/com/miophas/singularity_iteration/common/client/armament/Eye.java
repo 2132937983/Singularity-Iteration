@@ -8,7 +8,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 /**
- * 0.1.12 (FORGE): where the one is who looks at what is painted. All of it is made of closed blocks, and of those about half of the faces look away: they need not be painted,
+ * 0.1.11.469 (FORGE): where the one is who looks at what is painted. All of it is made of closed blocks, and of those about half of the faces look away: they need not be painted,
  * near or far. That saves more than a second, coarser model for the distance did (5 to 34 %), and nothing changes its shape on the way.
  */
 final class Eye {

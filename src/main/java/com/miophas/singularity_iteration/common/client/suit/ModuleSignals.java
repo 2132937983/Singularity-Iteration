@@ -27,14 +27,6 @@ public final class ModuleSignals {
         // The expansion bay has its own component and no entry in the module registry.
         if ("quantum_bay_expander".equals(id))
             return SuitModules.bayLevel(stack) > 0 && SuitModules.energy(stack) > 0 ? 1F : 0F;
-        return sample(e, stack, id, partial, false);
-    }
-
-    static float travel(LivingEntity e, ItemStack stack, String id, float partial) {
-        return sample(e, stack, id, partial, true);
-    }
-
-    private static float sample(LivingEntity e, ItemStack stack, String id, float partial, boolean motion) {
         SuitModuleType type = SuitModuleType.byId(UnitLineage.current(id));
         if (type == null || !(e instanceof Player p) || p.isSpectator() || !SuitModules.has(stack, type)) return 0;
         if (type.nanoUnit() && !NanoConfig.enabled(type)) return 0;
@@ -48,42 +40,32 @@ public final class ModuleSignals {
         }
         float pulse = NanoModuleSignals.stroke(p, type, partial);
         float reading = switch (id) {
-            case "heat_sink_fins" -> {
-                if (NanoSuit.finTier(stack) == 0) yield 0F;
-                yield motion ? HeatSinkFinsFx.spread(e, partial) : HeatSinkFinsFx.heat(e);
-            }
+            case "heat_sink_fins" -> NanoSuit.finTier(stack) == 0 ? 0F : HeatSinkFinsFx.heat(e);
             case "jammer" -> pulse;
-            case "kinetic_generator" -> stride(p, partial, motion);
-            case "thermal_camo" -> p.isShiftKeyDown() ? (motion ? 1F : .12F) : (motion ? 0F : .48F);
+            case "kinetic_generator" -> stride(p);
+            case "thermal_camo" -> p.isShiftKeyDown() ? .12F : .48F;
             case "gecko_setae" -> GeckoFx.gripping(p) ? 1F : 0F;
             case "hydrophobic" -> p.isInWater() ? 1F : 0F;
             case "solar_skin" -> {
                 BlockPos at = BlockPos.containing(p.getEyePosition());
                 yield p.level().isDay() && !p.level().isRainingAt(at) && p.level().canSeeSky(at) ? 1F : 0F;
             }
-            case "ballistic" -> {
-                if (!local || !targetingEnabled(stack, type)) yield 0F;
-                var shot = FcsState.ballistic;
-                if (shot == null) yield 0F;
-                if (!motion) yield 1F;
-                if (shot.impact() == null || shot.path().isEmpty()) yield 0F;
-                yield TargetingDrive.elevation(shot.path().getFirst().distanceTo(shot.impact()), shot.drop());
-            }
-            case "blast_warning" -> local ? warning(p, partial, motion) : 0F;
-            default -> reading(type, e, stack, p, local, pulse, partial, motion);
+            case "ballistic" -> local && targetingEnabled(stack, type) && FcsState.ballistic != null ? 1F : 0F;
+            case "blast_warning" -> local ? warning(p, partial) : 0F;
+            default -> reading(type, stack, p, local, pulse, partial);
         };
         return unit(reading);
     }
 
-    private static float reading(SuitModuleType type, LivingEntity e, ItemStack stack, Player p, boolean local, float pulse, float partial, boolean motion) {
+    private static float reading(SuitModuleType type, ItemStack stack, Player p, boolean local, float pulse, float partial) {
         return switch (type) {
             case MICRO_CAPACITOR -> stack.getItem() instanceof AbstractElectricArmor armor
                 ? SuitModules.energy(stack) / (float) Math.max(1L, armor.getMaxEnergy(stack)) : 0F;
-            case TOXIN_FILTER -> motion ? 1F : Math.max(.18F, pulse);
+            case TOXIN_FILTER -> Math.max(.18F, pulse);
             case EMP_EMITTER, RECON_CLOUD, HOLOMAP,
                  PHASE_JUMP_DRIVE, ENTANGLEMENT_RELAY, OPTICAL_CAMO, KINETIC_MESH, PHASE_MODULATOR -> pulse;
-            case SHOCK_GEL -> motion ? pulse : Math.max(pulse, ShockGelFx.sole(p, partial));
-            case MYOFIBER -> Math.max(pulse, stride(p, partial, motion));
+            case SHOCK_GEL -> Math.max(pulse, ShockGelFx.sole(p, partial));
+            case MYOFIBER -> Math.max(pulse, stride(p));
             case THERMOREGULATOR -> {
                 var core = local ? NanoClient.sync() : null;
                 yield Math.max(pulse, core == null ? 0 : core.heat() / Math.max(1F, core.heatCap()));
@@ -95,22 +77,19 @@ public final class ModuleSignals {
             }
             case SMART_GUIDANCE -> {
                 if (!targetingEnabled(stack, type)) yield 0F;
-                if (!local || !SmartGuidanceClient.active()) yield motion ? 0F : pulse;
-                float acquisition = SmartGuidanceClient.acquisition();
-                yield motion ? TargetingDrive.guidance(e.tickCount, partial, acquisition)
-                    : Math.max(pulse, .3F + .7F * acquisition);
+                if (!local || !SmartGuidanceClient.active()) yield pulse;
+                yield Math.max(pulse, .3F + .7F * SmartGuidanceClient.acquisition());
             }
             case ORE_SCANNER -> {
                 if (!local || !FcsClientConfig.hudEnabled()) yield 0F;
-                if (motion) yield OreScanner.probe(partial);
                 yield OreScanner.echoProgress() >= 0 ? 1F : OreScanner.hits().isEmpty() ? .18F : .65F;
             }
             case RESONANCE_FIELD -> ResonanceFieldClient.strength(p, partial);
-            case GRID_TELEMETRY -> Math.max(pulse, local && !motion && SuitSensorData.chunkGrid() != null ? .5F : 0F);
+            case GRID_TELEMETRY -> Math.max(pulse, local && SuitSensorData.chunkGrid() != null ? .5F : 0F);
             case ENTITY_ESP -> local && !SensorTracker.tracks().isEmpty() ? 1F : 0F;
             case THREAT_SENSOR -> local && (!ProjectileWatch.alerts().isEmpty() || !SuitSensorData.threats().isEmpty()) ? 1F : 0F;
             case BEHAVIOR_PREDICTOR -> Math.max(pulse, local ? prediction() : 0F);
-            case DEFLECTOR -> Math.max(pulse, local && !motion && SuitSensorData.shieldMax() > 0
+            case DEFLECTOR -> Math.max(pulse, local && SuitSensorData.shieldMax() > 0
                 ? SuitSensorData.shieldPoints() / SuitSensorData.shieldMax() : 0F);
             case COHERENCE_CAPACITOR -> {
                 var core = local ? QuantumClient.sync() : null;
@@ -134,21 +113,19 @@ public final class ModuleSignals {
         return 0;
     }
 
-    private static float warning(Player p, float partial, boolean motion) {
+    private static float warning(Player p, float partial) {
         if (SensorTracker.blasts().isEmpty()) return 0F;
         float seconds = Float.MAX_VALUE;
         for (var b : SensorTracker.blasts()) if (b.timed()) seconds = Math.min(seconds, b.seconds());
-        if (motion) return 1F;
         int period = seconds < 1 ? 3 : seconds < 3 ? 6 : 12;
         return (p.tickCount % period + partial) < period * .5F ? 1F : .2F;
     }
 
-    private static float stride(Player p, float partial, boolean motion) {
+    private static float stride(Player p) {
         if (!p.onGround() || p.isPassenger()) return 0;
         double dx = p.getX() - p.xo, dz = p.getZ() - p.zo;
         double distance = dx * dx + dz * dz;
         if (distance < .0001 || distance >= 2.25) return 0;
-        float load = unit((float) Math.sqrt(distance) * 4F);
-        return motion ? load * Math.abs(Mth.sin(p.walkAnimation.position(partial) * .6662F)) : load;
+        return unit((float) Math.sqrt(distance) * 4F);
     }
 }

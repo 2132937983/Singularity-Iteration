@@ -16,18 +16,14 @@ public final class Motion {
         public int shots, strokes;
         /** A blade: every second blow comes back the other way. */
         public boolean crosses;
-        /** How the one who holds it turns, degrees a second; 0 for others. */
-        public float yawRate, pitchRate;
     }
 
     /** Where in a blow of a blade the edge goes through its target (a part of its time), and how the target holds it up: for how long (seconds), and how slow it is meanwhile. */
     private static final float CUT = 0.2F, STOP = 0.055F, STOPPED = 0.12F;
     private static final float KICK_RISE = 0.03F, KICK_FALL = 0.11F, COMES = 0.42F;
     public final float[] ch = rest();
-    /** How far it hangs behind the view, degrees: a heavy thing more. */
-    public float lagYaw, lagPitch;
     private double turns;
-    private float kickAge = 9, snapAge = 9, yawSpeed, pitchSpeed;
+    private float kickAge = 9, snapAge = 9;
     private int shots, strokes;
     private boolean first = true, back, nextSnap, nextBlow;
     /** Blows since ever. */
@@ -83,7 +79,6 @@ public final class Motion {
         set(KICK, kick(kickAge, m.mass()));
         set(SNAP, snapAge >= m.snap() ? 0 : snapAge / m.snap());
         set(TIME, (ch[TIME.ordinal()] + dt) % 3600);
-        sway(dt, m.mass(), in);
     }
 
     /** Blows since ever: a number for each. */
@@ -161,19 +156,6 @@ public final class Motion {
         h = in.shots != shots ? h + (1 - h) * 0.35F : h;
         float tau = in.works && in.bites ? 6 : 2.5F;
         set(HEAT, warms && in.works ? 1 + (h - 1) * (float) Math.exp(-dt / tau) : h * (float) Math.exp(-dt / tau));
-    }
-
-    /** A weight on a damped spring behind the view; solved exactly for a constant turn, so that no step is too long. */
-    private void sway(float dt, float mass, Input in) {
-        float w = 16 / (float) Math.sqrt(mass), e = (float) Math.exp(-w * dt);
-        float goal = Math.max(-7, Math.min(7, in.yawRate * 0.012F * mass)), d = lagYaw - goal, c = yawSpeed + w * d;
-        lagYaw = goal + (d + c * dt) * e;
-        yawSpeed = (yawSpeed - w * c * dt) * e;
-        goal = Math.max(-5, Math.min(5, in.pitchRate * 0.010F * mass));
-        d = lagPitch - goal;
-        c = pitchSpeed + w * d;
-        lagPitch = goal + (d + c * dt) * e;
-        pitchSpeed = (pitchSpeed - w * c * dt) * e;
     }
 
     private void set(Channel c, float v) { ch[c.ordinal()] = v; }

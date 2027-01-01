@@ -143,7 +143,8 @@ public class ToolReachGameTests {
             if (!id.getNamespace().equals("mio_icif") || !(item instanceof com.miophas.singularity_iteration.common.item.tools.mio_icif_tool_elc)
                 || item instanceof ArmorItem || new ItemStack(item).getEquipmentSlot() != null && new ItemStack(item).getEquipmentSlot() != EquipmentSlot.MAINHAND) continue;
             String name = id.getPath().substring(id.getPath().lastIndexOf('/') + 1);
-            if (ToolReachGameTests.class.getResource("/assets/mio_icif/handheld/" + name + ".json") == null) flat.add(name);
+            var issue = com.miophas.singularity_iteration.common.armament.Issue.of(name);
+            if (issue == null || ToolReachGameTests.class.getResource("/assets/mio_icif/armament/" + issue.file() + ".arms") == null) flat.add(name);
         }
         h.assertTrue(flat.isEmpty(), "without a model in the hand: " + new TreeSet<>(flat));
         h.succeed();

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armament;
 
-import com.miophas.singularity_iteration.common.advent.hand.Hold;
+import com.miophas.singularity_iteration.common.advent.hand.Motion;
 import com.miophas.singularity_iteration.common.armament.Actor;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.armament.Gear;
+import com.miophas.singularity_iteration.common.client.handheld.HandFx;
 import com.miophas.singularity_iteration.common.client.handheld.HandheldRenderer;
 import com.miophas.singularity_iteration.common.client.handheld.Held;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
@@ -24,7 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** 0.1.12 (FORGE/KINESIS): the ten things in a hand: led by the bones of a body that moves in this way, before the own eye, and in any other place as they are. */
+/** 0.1.11.469 (FORGE/KINESIS): the things in a hand: led by the bones of a body that moves in this way, before the own eye, and in any other place as they are. */
 public final class Grip {
     private Grip() {}
 
@@ -45,7 +46,10 @@ public final class Grip {
         if (p.mirrored) into.mul(MIRROR);
         paint(p.actor, thing, stack, pose.last(), into, buffers, light, p.mirrored);
         Held held = Held.last(body, hand);
-        if (held != null) marks(held, pose.last(), into, p.actor, p.actor.body.item, false);
+        if (held != null) {
+            marks(held, pose.last(), into, p.actor, p.actor.body.item, false);
+            HandFx.drawn(body, held, stack, false, true);
+        }
         return true;
     }
 
@@ -81,14 +85,14 @@ public final class Grip {
     }
 
     // ---------------------------------------------------------------- by itself
-    /** As it is with {@code ch}, the channels of its older model; {@code pose}: in its own space there ({@link Arms.Thing#older}). */
+    /** As it is with {@code ch}, the channels of {@link Held}; {@code pose}: of the thing as it is held ({@link Arms.Thing#held}). */
     public static void alone(Arms.Thing thing, float[] ch, ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay, @Nullable Held held, boolean first) {
         alone(thing, ch, stack.hasFoil(), tint(stack), pose, buffers, light, overlay, held, first);
     }
 
     static void alone(Arms.Thing thing, float[] ch, boolean foil, int tint, PoseStack pose, MultiBufferSource buffers, int light, int overlay, @Nullable Held held, boolean first) {
-        float[] gear = Wield.gear(thing, ch);
-        Brush to = new Brush(pose.last(), thing.older(), buffers, light, overlay, thing.name(), false, foil);
+        float[] gear = gear(thing, ch);
+        Brush to = new Brush(pose.last(), thing.held(), buffers, light, overlay, thing.name(), false, foil);
         to.tint = tint;
         ArmsModel m = thing.model();
         Matrix4f[] at = new Matrix4f[m.parts.size()];
@@ -97,16 +101,32 @@ public final class Grip {
         to.end();
         if (held == null) return;
         PoseStack s = new PoseStack();
-        s.mulPose(new Matrix4f(pose.last().pose()).mul(thing.older()));
+        s.mulPose(new Matrix4f(pose.last().pose()).mul(thing.held()));
         mark(held, s.last(), m, at, first);
     }
 
-    /** From the hand of a body of the game (in which the older thing stands at its own size) to that of the new one. */
-    public static void resize(PoseStack pose, Hold older, int side) {
-        Vector3f palm = older.palm(side);
-        float s = 1 / older.scaleThird;
-        pose.translate(palm.x, palm.y, palm.z);
-        pose.scale(s, s, s);
+    private static float[] gear(Arms.Thing thing, float[] ch) { return Gear.of(thing.name(), thing.hold(), ch); }
+
+    /** Where the other hand of a body that has only the arms of the game goes, as the thing is held: always on its own side of it. Null: it has no place there. */
+    @Nullable
+    public static Vector3f fore(Arms.Thing thing, float[] ch, int side) {
+        ArmsModel m = thing.model();
+        if (!m.sockets.containsKey("grip_l")) return null;
+        Matrix4f[] at = new Matrix4f[m.parts.size()];
+        m.pose(gear(thing, ch), at);
+        Vector3f v = thing.held().transformPosition(m.socket("grip_l", at, new Matrix4f()).getTranslation(new Vector3f()));
+        if (side < 0) v.x = -v.x;
+        return v;
+    }
+
+    /** Where its components are while it is in use, for those who ask where its edge, its barrel or its string ends; null for one that is gone. */
+    public static Matrix4f[] used(Arms.Thing thing) {
+        float[] gear = gear(thing, Motion.rest());
+        if (thing.strikes() || thing.hold().equals("bow")) gear[Gear.OPEN.ordinal()] = 1;
+        Matrix4f[] at = new Matrix4f[thing.model().parts.size()];
+        thing.model().pose(gear, at);
+        for (int i = 0; i < at.length; i++) if (Math.abs(at[i].determinant3x3()) < 1e-4F) at[i] = null;
+        return at;
     }
 
     // ---------------------------------------------------------------- before the own eye
@@ -146,7 +166,7 @@ public final class Grip {
         }
     }
 
-    /** Where the edge of a blade is led by this body, and when it is in what it strikes: seconds from now; below 0: the older way is asked. */
+    /** Where the edge of a blade is led by this body, and when it is in what it strikes: seconds from now; below 0: this body has no blow. */
     public static float strikes(Player by, boolean own) {
         Puppet p = Puppet.last(by, own ? Puppet.FIRST : Puppet.WORLD);
         if (p == null || !p.fresh(by, 0) || p.wield.thing() == null || !p.wield.thing().strikes() || p.hand != InteractionHand.MAIN_HAND) return -1;

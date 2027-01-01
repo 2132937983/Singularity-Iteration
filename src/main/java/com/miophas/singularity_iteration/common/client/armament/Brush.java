@@ -21,7 +21,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 (FORGE): who paints for the game. What an {@link Actor} says is there becomes faces in the buffers of the game: metal in the light of the world; a lamp
+ * 0.1.11.469 (FORGE): who paints for the game. What an {@link Actor} says is there becomes faces in the buffers of the game: metal in the light of the world; a lamp
  * as its own colour, half of it solid and half of it light on top, so that it looks the same by day and by night; light in the air as thin ribbons turned to the eye.
  *
  * <p>The components are kept until {@link #end}: the faces of one kind go out together.

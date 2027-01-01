@@ -25,7 +25,7 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** 0.1.12 (FORGE): what is worn without a suit. */
+/** 0.1.11.469 (FORGE): what is worn without a suit. */
 class WearTest {
     private static final Map<Wear, ArmsModel> ALL = new EnumMap<>(Wear.class);
 

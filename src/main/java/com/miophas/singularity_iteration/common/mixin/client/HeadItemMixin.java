@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 0.1.12: earmuffs are no armour for the game, so it stuck the flat picture of the item into the head. They are worn now, by the armour layer. */
+/** 0.1.11.469: earmuffs are no armour for the game, so it stuck the flat picture of the item into the head. They are worn now, by the armour layer. */
 @Mixin(CustomHeadLayer.class)
 public abstract class HeadItemMixin {
     @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V", at = @At("HEAD"), cancellable = true, require = 0)

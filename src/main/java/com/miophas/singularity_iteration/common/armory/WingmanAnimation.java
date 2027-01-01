@@ -338,6 +338,9 @@ public final class WingmanAnimation {
     /** Client: 0 .. 1 while firing, smoothed (0.1.10.13). */
     public float recoil(float partialTick) { return Mth.lerp(partialTick, recoilO, recoil); }
 
+    /** 0.1.11.469: how far it has drawn the bow in its hand, as its arms show it; below 0: it does not aim. */
+    public float draws(float partialTick) { return Mth.lerp(partialTick, combatO, combat) < 0.5F ? -1 : WingmanBearing.draws(self.tickCount - lastShot + partialTick, shotCooldown); }
+
     /** Client (0.1.11.434): how it carries itself now ({@link WingmanBearing}); its springs run on to this frame the first time it is asked. */
     public float[] bearing(float partialTick) {
         // 0.1.11.450: a tick that asks for its end (a particle, the flight light) gets the pose of the last frame. It ran the springs on

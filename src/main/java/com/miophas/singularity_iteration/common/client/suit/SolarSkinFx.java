@@ -214,7 +214,7 @@ public final class SolarSkinFx {
             float sweep = (float) ((time % period) / period) * 1.6F - 0.3F;
             if (fromRight) sweep = 1 - sweep;
             Mounts.Plates on = Mounts.plates(who, model, part);
-            int axis = U.y == 0 && V.y == 0 ? 1 : 2;                             // 0.1.12: each cell lies on the plate under it
+            int axis = U.y == 0 && V.y == 0 ? 1 : 2;                             // 0.1.11.469: each cell lies on the plate under it
             for (int r = 0; r < cv; r++) {
                 float row = Mth.lerp((r + 0.5F) / cv, row0, row1);
                 float a = SolarSkinFx.lit(tr, time, row) * bright;

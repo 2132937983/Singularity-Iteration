@@ -68,7 +68,7 @@ public final class LegacyArmor {
         }
 
         /**
-         * Only an armour stand can wear a retired piece; it shows the piece it becomes (0.1.12). This is the flat
+         * Only an armour stand can wear a retired piece; it shows the piece it becomes (0.1.11.469). This is the flat
          * texture for whoever draws it by the armour of the game: {@code textures/armor/<name>_1.png}.
          */
         @Override

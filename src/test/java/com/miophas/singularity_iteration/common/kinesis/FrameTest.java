@@ -10,7 +10,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
-/** 0.1.12 (KINESIS): between the bones of a body and the six parts of the game nothing is lost that both of them know. */
+/** 0.1.11.469 (KINESIS): between the bones of a body and the six parts of the game nothing is lost that both of them know. */
 class FrameTest {
     private static Frame moving(String hold, float ahead, int steps) {
         Body b = new Body();

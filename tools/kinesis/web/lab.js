@@ -2,8 +2,9 @@
 /* The page only paints. Poses, putting on, hinges: all from the classes of the mod, compiled for the browser. */
 const J = KINESIS;                                            // the compiled classes put their functions here
 const $ = q => document.querySelector(q), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const TITLE = { suit_nano: '墨脉 · 纳米', suit_quantum: '白弧 · 量子', suit_eclipse: '日蚀 · 高级量子', suit_nano_b: '墨脉方向二：夜幕', suit_nano_c: '墨脉方向三：甲壳', suit_quantum_b: '白弧方向二：骑士', suit_quantum_c: '白弧方向三：舱壳', suit_eclipse_b: '日蚀方向二：方尖碑', suit_eclipse_c: '日蚀方向三：冠冕',
+const TITLE = { suit_nano: '墨脉 · 纳米', suit_quantum: '白弧 · 量子', suit_eclipse: '日蚀 · 高级量子', suit_nano_b: '墨脉方向二：夜幕', suit_nano_c: '墨脉方向三：甲壳', suit_quantum_b: '白弧方向二：骑士', suit_quantum_c: '白弧方向三：舱壳', suit_eclipse_b: '日蚀方向二：方尖碑', suit_eclipse_c: '日蚀方向三：冠冕', suit_bronze: '青铜甲', suit_hazmat: '防化服',
   old_suit_nano: '旧版纳米', old_suit_quantum: '旧版量子', old_suit_eclipse: '旧版高级量子', drill: '采矿钻头', iridium_drill: '铱钻头', chainsaw: '链锯', wrench: '电动扳手', scanner: '扫描仪', nano_saber: '纳米剑', quantum_saber: '量子剑', laser: '采矿镭射枪', bow: '复合弓', shield: '防爆盾', player: '玩家' };
+for (const k in NAMES) TITLE[k] ??= NAMES[k];
 const GEARNAME = { SPIN: '旋转', OPEN: '展开', WIDE: '加宽', MODE: '模式', DRAW: '拉弓', KICK: '后坐', WORK: '工作', ENERGY: '能量', LOAD: '装填', HEAT: '发热', USE: '使用', SNAP: '咬合', SPEED: '转速', AIM: '瞄准', READY: '就绪', SWING: '挥动', CROSS: '交叉', TIME: '时间', LOCK: '锁止', FLIGHT: '飞行形态', POWER: '满功率', FACE: '面甲', FOLD: '收拢' };
 const S = { tab: 'act', look: 0, scene: 'drill', suit: 'suit_nano', model: 'suit_nano', yaw: 32, pitch: 10, dist: 92, at: [0, 16, 0], ortho: false, first: false, play: true, speed: 1, t: 0, seed: 7, pace: 1, order: -1, open: 0, apart: 0, body: true, far: '', hide: {}, pick: -1, gear: {}, bones: false, wire: false, nrm: false, paths: false, sock: false };
 

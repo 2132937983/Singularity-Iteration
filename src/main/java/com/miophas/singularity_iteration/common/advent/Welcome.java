@@ -2,7 +2,7 @@
 package com.miophas.singularity_iteration.common.advent;
 
 /**
- * 0.1.12 (KINESIS): what the wearer does about a piece that closes round the body: the chest opens, an arm is held out, a foot is lifted, the head comes down to the helmet.
+ * 0.1.11.469 (KINESIS): what the wearer does about a piece that closes round the body: the chest opens, an arm is held out, a foot is lifted, the head comes down to the helmet.
  * A limb goes to meet its parts from just before the first of them stands ready until the last of them is home. Like the way of the parts it is a function of the time alone;
  * whether the wearer has a hand or a foot to spare is for the body to know.
  */

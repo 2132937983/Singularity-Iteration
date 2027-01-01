@@ -11,7 +11,7 @@ import com.miophas.singularity_iteration.common.kinesis.Intent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 0.1.12 (KINESIS): what the thing in the hand does, from what the client knows of it anyway ({@code Held}): a click becomes a blow, a turn of the ring or a pull; a shot
+ * 0.1.11.469 (KINESIS): what the thing in the hand does, from what the client knows of it anyway ({@code Held}): a click becomes a blow, a turn of the ring or a pull; a shot
  * drives the arms back; a charge that runs out lets the blade go. Each picture of a body has its own, so that each sees every event once.
  */
 final class Wield {
@@ -206,31 +206,4 @@ final class Wield {
         if (struck) struck = met(a, lit);
         return clock - busy < 5 ? 1 : 0;
     }
-
-    /** In a hand that this body does not lead ({@code Held}'s own numbers, or of a thing that nobody holds): what the older channels say, told to the new components. */
-    static float[] gear(Arms.Thing thing, float[] ch) {
-        float[] g = new float[Gear.COUNT];
-        float energy = at(ch, Channel.ENERGY), use = at(ch, Channel.USE), work = at(ch, Channel.WORK);
-        g[Gear.ENERGY.ordinal()] = energy > 0 || thing.hold().equals("shield") ? 1 : 0;
-        g[Gear.SPIN.ordinal()] = ch[Channel.SPIN.ordinal()] - (float) Math.floor(ch[Channel.SPIN.ordinal()]);
-        g[Gear.TIME.ordinal()] = at(ch, Channel.TIME) % 1;
-        g[Gear.WORK.ordinal()] = work;
-        g[Gear.KICK.ordinal()] = at(ch, Channel.KICK);
-        g[Gear.OPEN.ordinal()] = switch (thing.hold()) {
-            case "saber" -> energy <= 0 ? 0 : thing.name().startsWith("nano") ? at(ch, Channel.OPEN) : 1;
-            case "drill", "saw" -> work;
-            case "rifle", "cannon", "shoulder" -> at(ch, Channel.AIM);
-            case "bow" -> Math.max(use, soft(0, .2F, at(ch, Channel.DRAW)));
-            case "shield", "scanner" -> use;
-            case "wrench" -> 0;
-            default -> at(ch, Channel.OPEN);
-        };
-        for (Channel c : SAME) g[c.ordinal()] = at(ch, c);
-        if (thing.name().startsWith("quantum") && energy > 0) g[Gear.MODE.ordinal()] = at(ch, Channel.OPEN);
-        return g;
-    }
-
-    private static final Channel[] SAME = {Channel.SNAP, Channel.HEAT, Channel.WIDE, Channel.USE, Channel.DRAW, Channel.AIM};
-
-    private static float at(float[] ch, Channel c) { return Math.max(0, Math.min(1, ch[c.ordinal()])); }
 }

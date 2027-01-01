@@ -333,7 +333,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
                 ItemStack stack = piece(set, p);
                 if (legacyRepair && repairUntil[set] > now) WingmanRepair.stamp(stack, repairUntil[set]);   // a 0.1.11.304–306 save
                 if (WingmanRepair.clearExpired(stack, now)) changed = true;
-                if (HomeTag.clear(stack)) changed = true;      // 0.1.12 (KINESIS): it is at home, also when somebody put it here by hand
+                if (HomeTag.clear(stack)) changed = true;      // 0.1.11.469 (KINESIS): it is at home, also when somebody put it here by hand
                 most = Math.max(most, WingmanRepair.until(stack));
             }
             if (most != repairUntil[set]) {
@@ -651,7 +651,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     /**
      * 0.1.11.466: puts {@code stack} back into its own place {@code home} (null: it has none here); when something else lies there, or it
      * has none, into the place of suit {@code exchange} that was left for it, else where there is room ({@link #store}).
-     * 0.1.12 (KINESIS): its place is where it came from, not where it was worn: a tool changes hands on the way.
+     * 0.1.11.469 (KINESIS): its place is where it came from, not where it was worn: a tool changes hands on the way.
      */
     Kept keep(@Nullable HomeLedger.Home home, int exchange, ArmoryPiece piece, ItemStack stack) {
         if (home != null && home.set() >= 0 && home.set() < SETS && !deployed(home.set())) {

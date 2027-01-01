@@ -15,7 +15,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** 0.1.12 (FORGE): what is worn, in the older form: faces on the six parts of the game's model, in pixels from the pivot of each (y down). The field, the repair light and what flies in know armour like this. */
+/** 0.1.11.469 (FORGE): what is worn, in the older form: faces on the six parts of the game's model, in pixels from the pivot of each (y down). The field, the repair light and what flies in know armour like this. */
 public final class Hull {
     private Hull() {}
 

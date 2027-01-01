@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.advent.hand;
 
-import java.util.Locale;
-
 /** 0.1.11.464: what a thing in the hand can be doing. Its parts and the arms that hold it move by these numbers and by nothing else. */
 public enum Channel {
     /** Turns of the motor since it was taken up; it has the inertia of the motor. */
@@ -42,6 +40,4 @@ public enum Channel {
     TIME;
 
     public static final int COUNT = values().length;
-
-    static Channel of(String name) { return valueOf(name.toUpperCase(Locale.ROOT)); }
 }

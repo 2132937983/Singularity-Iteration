@@ -1,8 +1,5 @@
 package example.sicore;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.miophas.singularity_iteration.core.api.item.BatteryEnergy;
 import com.miophas.singularity_iteration.core.platform.neoforge.CoreDataComponents;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -320,31 +317,13 @@ public final class Round190GameTests {
 
     // ------------------------------------------------------------------ assets
 
-    /**
-     * The attachment files exist for every core and piece, with geometry and an existing texture; icons and sounds ship.
-     * 0.1.11.124 (E1): only the nano helmet's: the finished quantum suit carries its cores as mounts of its own model
-     * (quantum_mounts.json), and its old attachments moved to tools/legacy/armor.
-     */
+    /** Every core has a model for each shell that can carry it (0.1.11.469: armament/core_*), its icon and its sounds. */
     @GameTest(template = "empty", batch = "round190_data")
     public static void coreAssetsShip(GameTestHelper h) {
         List<String> problems = new ArrayList<>();
-        String[] attachments = {"solar_array_1_nano_helmet", "solar_array_2_nano_helmet"};
-        for (String old : new String[]{"solar_array_1_quantum_helmet", "solar_array_2_quantum_helmet", "solar_array_3_quantum_helmet",
-            "graviton_quantum_chestplate", "propulsion_quantum_chestplate"})
-            if (Round33GameTests.resource("/assets/mio_icif/armor_models/attachments/" + old + ".json") != null) problems.add(old + " still ships");
-        for (String a : attachments) {
-            String json = Round33GameTests.resource("/assets/mio_icif/armor_models/attachments/" + a + ".json");
-            if (json == null) { problems.add(a + " missing"); continue; }
-            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-            String texture = root.get("texture").getAsString();
-            if (!Round180GameTests.modResourceExists("assets/mio_icif/" + texture.substring(texture.indexOf(':') + 1))) problems.add(a + " texture " + texture);
-            int segments = 0;
-            for (JsonElement s : root.getAsJsonArray("segments")) {
-                segments++;
-                if (s.getAsJsonObject().getAsJsonArray("quads").isEmpty()) problems.add(a + "/" + s.getAsJsonObject().get("name") + " empty");
-            }
-            if (segments < 2) problems.add(a + " has " + segments + " segments");
-        }
+        for (String core : new String[]{"nano_solar_1", "nano_solar_2", "quantum_solar_1", "quantum_solar_2", "quantum_solar_3", "eclipse_solar_1", "eclipse_solar_2", "eclipse_solar_3",
+            "eclipse_graviton", "eclipse_propulsion"}) for (String end : new String[]{".arms", ".png"})
+            if (!Round180GameTests.modResourceExists("assets/mio_icif/armament/core_" + core + end)) problems.add(core + end + " missing");
         for (String c : new String[]{"solar_array_1", "solar_array_2", "solar_array_3", "graviton", "propulsion"}) {
             if (!Round180GameTests.modResourceExists("assets/mio_icif/textures/item/module/item_core_" + c + ".png")) problems.add(c + " icon");
             if (Round33GameTests.resource("/assets/mio_icif/models/item/module/item_core_" + c + ".json") == null) problems.add(c + " item model");

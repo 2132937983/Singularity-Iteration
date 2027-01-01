@@ -12,7 +12,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 prototype (ASCENSION II): a suit that is put on in three orders. A whole assembly flies to the body; there it opens; the body goes to meet it;
+ * 0.1.11.469 (ASCENSION II): a suit that is put on in three orders. A whole assembly flies to the body; there it opens; the body goes to meet it;
  * it seats, its plates fall shut, its locks go home and then its light comes on. Every step is a function of time alone, and the last state is the suit as it was built.
  */
 public final class Donning {
@@ -27,7 +27,6 @@ public final class Donning {
         public float start, length;
         public final Vector3f out = new Vector3f(), from = new Vector3f(), bow = new Vector3f();
         public final Quaternionf tumble = new Quaternionf();
-        boolean seated;
 
         Piece(ArmsModel.Part part, int group) { this.part = part; this.bone = Bone.of(part.bone); this.group = group; }
 

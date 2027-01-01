@@ -25,14 +25,11 @@ public final class PhaseArm {
         return FcsClientConfig.quantumFx() <= 0 || QuantumActionFx.solidThisFrame(player, partial);
     }
 
-    /** The pattern over the arm (and the hand) geometry of the worn suit. @param model of the chestplate, "quantum_chestplate" */
-    public static void draw(PoseStack pose, MultiBufferSource buffers, Player player, String model, ModelPart arm, float[][] armQuads, float[][] handQuads, float partial) {
+    /** The pattern over the arm of the worn suit. */
+    public static void draw(PoseStack pose, MultiBufferSource buffers, Player player, boolean nano, ModelPart arm, float[][] quads, float partial) {
         int colour = QuantumActionFx.armLight(player, partial);
         if (colour == 0) colour = SuitFieldLayer.armLight(player, partial);
         if (colour == 0) return;
-        var vc = buffers.getBuffer(NanoRender.of(model));
-        boolean nano = model.startsWith("nano");
-        BakedArmorModel.drawPattern(pose, vc, arm, armQuads, colour, nano);
-        if (handQuads != null) BakedArmorModel.drawPattern(pose, vc, arm, handQuads, colour, nano);
+        BakedArmorModel.drawPattern(pose, buffers.getBuffer(NanoRender.of(nano)), arm, quads, colour, nano);
     }
 }

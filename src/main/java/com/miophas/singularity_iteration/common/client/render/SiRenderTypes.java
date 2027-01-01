@@ -146,7 +146,7 @@ public final class SiRenderTypes extends RenderType {
         SiRenderTypes.BLADE_GLOWS.add(type);
         return type;
     });
-    /** 0.1.12: the light of a lamp on a suit or a thing in the hand: added to its own face, seen from both sides. Armour is drawn a hair nearer than it is, and so is its light. */
+    /** 0.1.11.469: the light of a lamp on a suit or a thing in the hand: added to its own face, seen from both sides. Armour is drawn a hair nearer than it is, and so is its light. */
     public static final Function<ResourceLocation, RenderType> WORN_LIGHT = Util.memoize(texture -> lampLight("mio_icif_worn_light", texture, VIEW_OFFSET_Z_LAYERING));
     public static final Function<ResourceLocation, RenderType> HELD_LIGHT = Util.memoize(texture -> lampLight("mio_icif_held_light", texture, NO_LAYERING));
 

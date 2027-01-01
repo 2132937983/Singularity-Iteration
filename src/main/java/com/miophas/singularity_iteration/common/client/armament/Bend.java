@@ -25,7 +25,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 (KINESIS): arms and legs that bend. The cubes of a skin, and of the armour of the game and of other mods, are cut where the elbow and the knee are, and each half
+ * 0.1.11.469 (KINESIS): arms and legs that bend. The cubes of a skin, and of the armour of the game and of other mods, are cut where the elbow and the knee are, and each half
  * goes with its own bone. The upper half goes one pixel past the joint and the lower one a little the other way and a hair inside it, so that there is no hole; a skin
  * also gets a face where it was cut. Nothing in the model itself is changed: who draws it while nobody bends it gets what was always there.
  */

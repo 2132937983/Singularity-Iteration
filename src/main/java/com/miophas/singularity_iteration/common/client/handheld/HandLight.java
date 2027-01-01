@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.handheld;
 
-import com.miophas.singularity_iteration.common.client.armory.WingmanStrikeFx;
 import com.miophas.singularity_iteration.common.client.armory.WingmanStrikeFx.Pen;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_plasma_air_cannon;
 import javax.annotation.Nullable;
@@ -9,7 +8,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
-/** 0.1.11.465: how the light of {@link HandFx} is drawn: each from what it is given, in ticks and blocks, its places seen from the eye. The lab of {@code tools/advent} draws with it too. */
+/** 0.1.11.465: how the light of {@link HandFx} is drawn: each from what it is given, in ticks and blocks, its places seen from the eye. */
 public final class HandLight {
     private HandLight() {}
 

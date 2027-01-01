@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
 /**
- * 0.1.12 (KINESIS): the number by which the {@link HomeLedger} knows a thing of the Armory again. It is put on when the piece is worn and
+ * 0.1.11.469 (KINESIS): the number by which the {@link HomeLedger} knows a thing of the Armory again. It is put on when the piece is worn and
  * taken off when it lies in the Armory, so it is only on what is out. It lies in the custom data, as the repair does
  * ({@link WingmanRepair}): every version of the mod reads such an item, and everything else on it stays as it is.
  *

@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.armament;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.advent.hand.Rig;
 import com.miophas.singularity_iteration.common.armament.Actor;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.armament.Hull;
@@ -29,8 +30,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 (FORGE): which items are drawn as the new equipment, and from what: {@code armament/<name>.arms} and {@code armament/<name>.png}. The things in {@link Issue} and
- * the three suits; everything else is as it was. Without the setting, or when a pack breaks a file, the older model of that item is drawn in the older way.
+ * 0.1.11.469 (FORGE): which items are drawn as equipment, and from what: {@code armament/<name>.arms} and {@code armament/<name>.png}. The things in {@link Issue}, the three suits, and what is
+ * worn besides ({@link Wear}). When a pack breaks a file, the game draws that item itself: the flat picture in the hand, the flat armour on the body.
  */
 public final class Arms {
     private Arms() {}
@@ -45,15 +46,13 @@ public final class Arms {
         Suit(String file, int colour) { this.file = file; this.colour = colour; }
     }
 
-    /** A thing in the hand. {@code older}: from its own pixels into the space of the older things in the hand (-z ahead, the grip at the origin); {@code lo}, {@code hi}: its box there. */
-    public record Thing(String name, ArmsModel model, String hold, ResourceLocation skin, Matrix4f older, float[] lo, float[] hi) {
+    /** A thing in the hand. {@code rig}: what it is like to handle; {@code held}: from its own pixels to how it is held ({@link Actor#held}); {@code lo}, {@code hi}: its box there. */
+    public record Thing(String name, ArmsModel model, String hold, Rig rig, ResourceLocation skin, Matrix4f held, float[] lo, float[] hi) {
         public boolean strikes() { return hold.equals("saber") || hold.equals("sword"); }
     }
 
     private static final Map<String, Optional<ArmsModel>> MODELS = ClientState.perReload(new HashMap<>());
     private static final Map<Item, Optional<Thing>> ITEMS = ClientState.perReload(new IdentityHashMap<>());
-
-    public static boolean wanted() { return FcsClientConfig.forgedArms(); }
 
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, path); }
 
@@ -65,7 +64,7 @@ public final class Arms {
             try (InputStream in = Minecraft.getInstance().getResourceManager().open(id("armament/" + n + ".arms"))) {
                 return Optional.of(ArmsModel.read(new BufferedInputStream(in)));
             } catch (Exception e) {
-                Singularity_Iteration.LOGGER.error("Equipment {} cannot be read; its older model is used", n, e);
+                Singularity_Iteration.LOGGER.error("Equipment {} cannot be read; the game draws it itself", n, e);
                 return Optional.empty();
             }
         }).orElse(null);
@@ -74,21 +73,23 @@ public final class Arms {
     /** What {@code stack} is in a hand; null: nothing of ours. */
     @Nullable
     public static Thing thing(ItemStack stack) {
-        if (stack.isEmpty() || !wanted() || !FcsClientConfig.handheldModels()) return null;
-        return ITEMS.computeIfAbsent(stack.getItem(), Arms::make).orElse(null);
+        return stack.isEmpty() ? null : thing(stack.getItem());
     }
+
+    @Nullable
+    public static Thing thing(Item item) { return FcsClientConfig.handheldModels() ? ITEMS.computeIfAbsent(item, Arms::make).orElse(null) : null; }
 
     private static Optional<Thing> make(Item item) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
         Issue what = Singularity_Iteration.MOD_ID.equals(id.getNamespace()) ? Issue.of(id.getPath()) : null;
         ArmsModel m = what == null ? null : model(what.file());
         if (m == null) return Optional.empty();
-        Matrix4f older = older(m, what.hold()), at = new Matrix4f();
+        Matrix4f held = Actor.held(m, what.hold()), at = new Matrix4f();
         Matrix4f[] parts = new Matrix4f[m.parts.size()];
         m.pose(new float[Gear.COUNT], parts);
         Vector3f lo = new Vector3f(1e9F), hi = new Vector3f(-1e9F), v = new Vector3f();
         for (ArmsModel.Part p : m.parts) {
-            older.mul(parts[p.index], at);
+            held.mul(parts[p.index], at);
             if (Math.abs(at.determinant3x3()) < 1e-4F) continue;
             for (float[] f : p.faces) for (int i = 0; i < 20; i += 5) {
                 at.transformPosition(v.set(f[i], f[i + 1], f[i + 2]));
@@ -96,23 +97,13 @@ public final class Arms {
                 hi.max(v);
             }
         }
-        return Optional.of(new Thing(what.file(), m, what.hold(), skin(what.file()), older, new float[]{lo.x, lo.y, lo.z}, new float[]{hi.x, hi.y, hi.z}));
-    }
-
-    /** As it is held: it points ahead, and the palm is at the origin. */
-    static Matrix4f older(ArmsModel m, String hold) {
-        Actor a = new Actor();
-        a.take(m, hold, 1);
-        ArmsModel.Socket grip = m.sockets.get("grip_r");
-        Vector3f g = grip == null ? new Vector3f() : grip.at();
-        return new Matrix4f().scaling(-1, 1, -1).rotate(a.in.mount).translate(-g.x, -g.y, -g.z);
+        return Optional.of(new Thing(what.file(), m, what.hold(), Rig.of(what.item()), skin(what.file()), held, new float[]{lo.x, lo.y, lo.z}, new float[]{hi.x, hi.y, hi.z}));
     }
 
     // ---------------------------------------------------------------- the suits
-    /** The suit that the pieces of a file {@code armor_models/<name>.json} belong to; null: none of the three. */
+    /** The suit that a piece belongs to ({@code SuitGlowLayer#modelOf}: nano_helmet); null: none of the three. */
     @Nullable
     public static Suit suit(String name, boolean eclipse) {
-        if (!wanted()) return null;
         Suit s = switch (name) {
             case "nano_helmet", "nano_chestplate", "nano_leggings", "nano_boots" -> Suit.NANO;
             case "quantum_helmet", "quantum_chestplate", "quantum_leggings", "quantum_boots" -> eclipse ? Suit.ECLIPSE : Suit.QUANTUM;
@@ -126,7 +117,7 @@ public final class Arms {
     /** What {@code stack} is on a body, when it is not of the three suits; null: nothing of ours. */
     @Nullable
     public static Wear wear(ItemStack stack) {
-        if (stack.isEmpty() || !wanted()) return null;
+        if (stack.isEmpty()) return null;
         return WEARS.computeIfAbsent(stack.getItem(), item -> {
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             Wear w = Singularity_Iteration.MOD_ID.equals(id.getNamespace()) ? Wear.of(id.getPath()) : null;

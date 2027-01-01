@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 0.1.12 (KINESIS): what is in the hand of a body that moves with it is where that body has it ({@link Grip}). */
+/** 0.1.11.469 (KINESIS): what is in the hand of a body that moves with it is where that body has it ({@link Grip}). */
 @Mixin(ItemInHandLayer.class)
 public abstract class LedItemMixin {
     @Inject(method = "renderArmWithItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",

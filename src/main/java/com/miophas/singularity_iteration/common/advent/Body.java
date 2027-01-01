@@ -14,7 +14,7 @@ import org.joml.Vector3f;
 public final class Body {
     /** Model space (pixels / 16, y down) to blocks round the feet, for {@link Assembly#JOINTS}. */
     public final Matrix4f[] joint = new Matrix4f[6];
-    /** 0.1.12: the same for every {@link Bone}, when {@link #bends}: a part that lies on a forearm goes with the forearm. Pixels / 16 from the pivot of the joint, as in {@link #joint}. */
+    /** 0.1.11.469: the same for every {@link Bone}, when {@link #bends}: a part that lies on a forearm goes with the forearm. Pixels / 16 from the pivot of the joint, as in {@link #joint}. */
     public final Matrix4f[] bone = new Matrix4f[Bone.ALL.length];
     public boolean bends;
     /** The trunk: x to the left, y up along the spine, z where the chest looks. */

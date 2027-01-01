@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
-import com.miophas.singularity_iteration.common.suit.SuitPalette;
+import com.miophas.singularity_iteration.common.suit.SuitSkin;
 import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -57,10 +57,10 @@ public class mio_icif_boots_nano extends mio_icif_armor_elc {
         super.appendHoverText(stack, context, tooltip, flag);
     }
 
-    /** 0.1.7.34: per-piece texture of the Blockbench nano suit model. */
+    /** 0.1.11.469: the picture of the whole suit. */
     @Override
     public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
                                                                   ArmorMaterial.Layer layer, boolean innerModel) {
-        return SuitPalette.texture(stack, "textures/models/armor/nano_boots", MioIcifArmorMaterials.isAccentLayer(layer));
+        return SuitSkin.nano();
     }
 }

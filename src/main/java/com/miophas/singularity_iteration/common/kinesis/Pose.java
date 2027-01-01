@@ -5,7 +5,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** 0.1.12 prototype (KINESIS): how the body stands: where the pelvis is, and a turn for every bone in the space of the one that carries it. */
+/** 0.1.11.469 (KINESIS): how the body stands: where the pelvis is, and a turn for every bone in the space of the one that carries it. */
 public final class Pose {
     public final Vector3f root = new Vector3f();
     public final Quaternionf[] turn = new Quaternionf[Bone.ALL.length];

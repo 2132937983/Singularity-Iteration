@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.advent;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.common.kinesis.Frame;
-
-import java.io.Reader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -19,8 +13,8 @@ import java.util.function.Predicate;
 import org.joml.Vector3f;
 
 /**
- * 0.1.11.463: what a piece of armour is built from (armor_models/assembly/*.json, made and checked by tools/advent/assembly.py). The
- * item stays one item: this is only how it looks while it comes and goes.
+ * 0.1.11.463: what a piece of armour is built from. The item stays one item: this is only how it looks while it comes and goes.
+ * 0.1.11.469: nobody writes it down; it is found in the components of the model ({@link #of}), or in the joints of any other armour ({@link #plain}).
  */
 public final class Assembly {
     public enum Kind { LINING, FRAME, PLATE, POWER, JOINT, SENSOR }
@@ -46,24 +40,8 @@ public final class Assembly {
         public int group;
         /** Steps of needs below it. */
         public int depth;
-        /** 0.1.12: the bone that carries it (a {@link Bone}), -1: the whole joint does; and its number in the model it was built with, -1: none. */
+        /** 0.1.11.469: the bone that carries it (a {@link Bone}), -1: the whole joint does; and its number in the model it was built with, -1: none. */
         public int bone = -1, source = -1;
-
-        Part(int index, JsonObject o) {
-            this.index = index;
-            id = o.get("id").getAsString();
-            mesh = o.get("part").getAsString();
-            pack = o.get("pack").getAsString();
-            joint = JOINTS.indexOf(mesh.replace("_hand", "_arm"));
-            kind = Kind.valueOf(o.get("kind").getAsString().toUpperCase(java.util.Locale.ROOT));
-            weight = o.get("weight").getAsInt();
-            layer = o.get("layer").getAsInt();
-            ring = o.has("ring");
-            axis = new float[3];
-            if (o.has("axis")) for (int i = 0; i < 3; i++) axis[i] = o.getAsJsonArray("axis").get(i).getAsFloat();
-            faces = ints(o.getAsJsonArray("faces"));
-            if (o.has("need")) for (JsonElement e : o.getAsJsonArray("need")) wants.add(e.getAsString());
-        }
 
         /** Faces {@code from} to {@code to} of a mesh part. {@code axis} null: it closes round the limb in two halves. */
         private Part(int index, String mesh, String id, String pack, Kind kind, int weight, int layer, float[] axis, int from, int to) {
@@ -132,14 +110,6 @@ public final class Assembly {
         depth = most;
     }
 
-    /** {@code meshes}: the faces of each mesh part, 4 x (x y z u v) in pixels (more numbers per face are fine). */
-    public static Assembly read(Reader json, Map<String, float[][]> meshes) {
-        List<Part> parts = new ArrayList<>();
-        for (JsonElement e : JsonParser.parseReader(json).getAsJsonObject().getAsJsonArray("components")) parts.add(new Part(parts.size(), e.getAsJsonObject()));
-        for (Part p : parts) p.measure(meshes.getOrDefault(p.mesh, new float[0][]));
-        return new Assembly(parts).centre();
-    }
-
     /**
      * For armour of any other mod, and the plain one of this: a shell round each joint. Trunk and limbs shut round the body in a front
      * and a back half, a helmet comes down from above. {@code meshes}: one mesh per joint, by the names of {@link #JOINTS}. {@code upper}: how many faces
@@ -163,7 +133,7 @@ public final class Assembly {
         return new Assembly(parts).centre();
     }
 
-    // ---------------------------------------------------------------- 0.1.12: what was built out of components comes in them
+    // ---------------------------------------------------------------- 0.1.11.469: what was built out of components comes in them
     /** The body under the plates of a bone: middle and half its size, pixels (x to the left, y up, z ahead). */
     private static float[] flesh(Bone b) {
         float s = b.name().endsWith("_R") ? -1 : 1;
@@ -278,11 +248,5 @@ public final class Assembly {
     /** Where the middle of {@code p} is from the middle of the piece, on a standing body, in pixels of the model. */
     public void rest(Part p, float[] out) {
         for (int a = 0; a < 3; a++) out[a] = p.middle[a] + PIVOT[p.joint][a] - middle[a];
-    }
-
-    private static int[] ints(JsonArray a) {
-        int[] out = new int[a.size()];
-        for (int i = 0; i < out.length; i++) out[i] = a.get(i).getAsInt();
-        return out;
     }
 }

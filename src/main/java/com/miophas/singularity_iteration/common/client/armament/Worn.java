@@ -26,7 +26,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** 0.1.12 (FORGE): a piece of the three suits, or of {@link Wear}, on whoever wears it: a player on all its bones, anybody else (an armour stand, a Wingman, a monster) on the six parts of its model. */
+/** 0.1.11.469 (FORGE): a piece of the three suits, or of {@link Wear}, on whoever wears it: a player on all its bones, anybody else (an armour stand, a Wingman, a monster) on the six parts of its model. */
 public final class Worn {
     private Worn() {}
 
@@ -34,9 +34,10 @@ public final class Worn {
 
     private static final Map<ItemStack, ItemStack> TURNED = ClientState.perLevel(new WeakHashMap<>());
 
-    /** What is in {@code slot}. A piece that is retired (on an armour stand it stays what it was) looks like the one it becomes as soon as somebody puts it on. */
-    static ItemStack worn(LivingEntity wearer, EquipmentSlot slot) {
-        ItemStack stack = wearer.getItemBySlot(slot);
+    static ItemStack worn(LivingEntity wearer, EquipmentSlot slot) { return shown(wearer.getItemBySlot(slot)); }
+
+    /** What {@code stack} looks like. A piece that is retired (on an armour stand and in a chest it stays what it was) shows the one it becomes as soon as somebody puts it on. */
+    public static ItemStack shown(ItemStack stack) {
         if (!(stack.getItem() instanceof LegacyArmor.Shell)) return stack;
         return TURNED.computeIfAbsent(stack, old -> {
             var now = LegacyArmor.convert(old);
@@ -47,7 +48,7 @@ public final class Worn {
     /** The suit that the piece in {@code slot} shows on its wearer; null: none of the three. */
     @Nullable
     public static Arms.Suit suit(LivingEntity wearer, EquipmentSlot slot) {
-        String name = Arms.wanted() ? SuitGlowLayer.modelOf(worn(wearer, slot)) : null;
+        String name = SuitGlowLayer.modelOf(worn(wearer, slot));
         return name == null ? null : Arms.suit(name, name.startsWith("quantum") && Fittings.eclipse(wearer, slot, SuitShell.apex(wearer)));
     }
 
@@ -60,7 +61,7 @@ public final class Worn {
         boolean here = now != null && now.model == parent;
         Frame body = here ? now.frame : Stage.read(parent, new Frame());
         float[] gear = here ? now.gear : Shells.still();
-        if (!here && wearer instanceof WingmanEntity w) {
+        if (!here && wearer instanceof WingmanEntity w && FcsClientConfig.suitGimmicks()) {
             float thrust = w.anim.thrust(partial) * Math.min(1, (float) w.getDeltaMovement().length() * 2);
             gear[Gear.FLIGHT.ordinal()] = thrust;
             gear[Gear.POWER.ordinal()] = Puppet.soft((thrust - .6F) / .4F);

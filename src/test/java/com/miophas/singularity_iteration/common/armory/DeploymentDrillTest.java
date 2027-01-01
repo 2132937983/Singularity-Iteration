@@ -40,7 +40,7 @@ final class DeploymentDrillTest {
         final List<String> ground = new ArrayList<>();
         final List<Flight> flights = new ArrayList<>();
         HomeLedger ledger = HomeLedger.EMPTY;
-        /** 0.1.12 (KINESIS): all six suits are of the same model; the numbers that the things carry ({@link HomeTag}) tell them apart. */
+        /** 0.1.11.469 (KINESIS): all six suits are of the same model; the numbers that the things carry ({@link HomeTag}) tell them apart. */
         final boolean alike;
         final Map<String, Long> numbers = new HashMap<>();
         long drawn;
@@ -191,11 +191,11 @@ final class DeploymentDrillTest {
     @Test
     void aHundredChangesLeaveEverySuitInItsRow() { hundredChanges(false); }
 
-    /** 0.1.12 (KINESIS): six suits of one model, each with its own enchantments, modules and charge. */
+    /** 0.1.11.469 (KINESIS): six suits of one model, each with its own enchantments, modules and charge. */
     @Test
     void sixSuitsOfOneModelStayApart() { hundredChanges(true); }
 
-    /** 0.1.12 (KINESIS): six tools of one model lie in the pack together, and are sent home in any order: each one goes to its own suit. */
+    /** 0.1.11.469 (KINESIS): six tools of one model lie in the pack together, and are sent home in any order: each one goes to its own suit. */
     @Test
     void sixToolsOfOneModelFindHome() {
         for (int seed = 0; seed < 200; seed++) {

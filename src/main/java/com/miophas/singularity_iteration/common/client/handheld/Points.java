@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.handheld;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -45,14 +46,14 @@ public final class Points {
     @Nullable
     public static Vec3 of(LivingEntity body, InteractionHand hand) {
         Held h = Held.last(body, hand);
-        return h == null || Handhelds.rig(body.getItemInHand(hand)) == null ? null : h.end.get(body);
+        return h == null || Arms.thing(body.getItemInHand(hand)) == null ? null : h.end.get(body);
     }
 
     /** 0.1.11.465: the same of its other end: the back of a launcher, the foot of a blade. */
     @Nullable
     public static Vec3 root(LivingEntity body, InteractionHand hand) {
         Held h = Held.last(body, hand);
-        return h == null || Handhelds.rig(body.getItemInHand(hand)) == null ? null : h.root.get(body);
+        return h == null || Arms.thing(body.getItemInHand(hand)) == null ? null : h.root.get(body);
     }
 
     @Nullable

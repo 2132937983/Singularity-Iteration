@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.armament.Worn;
 import com.miophas.singularity_iteration.common.client.armament.Shells;
 import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
@@ -199,17 +198,13 @@ public final class SelfRepairClient {
             if (geometry.isEmpty()) continue;
             ((HumanoidModel) parent).copyPropertiesTo(model);
             VERTEX.nano = name.startsWith("nano");
-            VERTEX.delegate = buffers.getBuffer(NanoRender.of(name));
+            VERTEX.delegate = buffers.getBuffer(NanoRender.of(VERTEX.nano));
             switch (slot) {
                 case HEAD -> part(pose, model.head, geometry.get("head"));
                 case CHEST -> {
                     part(pose, model.body, geometry.get("body"));
                     part(pose, model.rightArm, geometry.get("right_arm"));
                     part(pose, model.leftArm, geometry.get("left_arm"));
-                    if (FcsClientConfig.handArmorThirdPerson()) {
-                        part(pose, model.rightArm, geometry.get("right_hand"));
-                        part(pose, model.leftArm, geometry.get("left_hand"));
-                    }
                 }
                 case LEGS -> {
                     part(pose, model.body, geometry.get("body"));
@@ -226,23 +221,17 @@ public final class SelfRepairClient {
     }
 
     /** First person: the band up the arm, from the hand to the shoulder ({@code SuitHandRenderer}). */
-    public static void drawArm(PoseStack pose, MultiBufferSource buffers, LivingEntity player, ModelPart arm, boolean right, boolean hand) {
+    static void drawArm(PoseStack pose, MultiBufferSource buffers, LivingEntity player, Arms.Suit suit, ModelPart arm, boolean right) {
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         float age = scanAge(player, partial);
         if (age < 0 || FcsClientConfig.quantumFx() <= 0) return;
-        String name = SuitGlowLayer.modelOf(player.getItemBySlot(EquipmentSlot.CHEST));
-        if (name == null) return;
-        var geometry = SuitGlowLayer.model(name).wornGeometry(player, partial);
-        if (geometry.isEmpty()) return;
         VERTEX.firstPerson = true;
         VERTEX.age = age;
         VERTEX.two = false;
         VERTEX.colour = scale(MINT, FcsClientConfig.quantumFx());
-        VERTEX.nano = name.startsWith("nano");
-        VERTEX.delegate = buffers.getBuffer(NanoRender.of(name));
-        Arms.Suit forged = Worn.suit(player, EquipmentSlot.CHEST);      // 0.1.12: the plates of its shoulder are not in the picture
-        part(pose, arm, forged != null ? Shells.arm(forged, right) : geometry.get(right ? "right_arm" : "left_arm"));
-        if (hand) part(pose, arm, geometry.get(right ? "right_hand" : "left_hand"));
+        VERTEX.nano = suit == Arms.Suit.NANO;
+        VERTEX.delegate = buffers.getBuffer(NanoRender.of(VERTEX.nano));
+        part(pose, arm, Shells.arm(suit, right));
         VERTEX.delegate = null;
     }
 

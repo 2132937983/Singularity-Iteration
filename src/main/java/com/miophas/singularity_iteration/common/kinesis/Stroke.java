@@ -8,7 +8,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 (KINESIS): what the arms do once for one click. {@code seconds}: how long it is; {@code meets}: when it is in what it is meant for, a part of it; {@code over}:
+ * 0.1.11.469 (KINESIS): what the arms do once for one click. {@code seconds}: how long it is; {@code meets}: when it is in what it is meant for, a part of it; {@code over}:
  * so much of it has to be over before the next one begins. {@code keys}: for who looks at the body; {@code when}, {@code ways}: for the own eye.
  */
 record Stroke(float seconds, float meets, float over, float[] keys, float[] when, Place[] ways) {

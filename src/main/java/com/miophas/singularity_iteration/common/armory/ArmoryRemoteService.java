@@ -300,7 +300,7 @@ public final class ArmoryRemoteService {
         int n = ArmoryPieceEntity.burstPurge(player, worn, place, (p, stack) -> {
             ArmoryOrigin now = player.getData(ArmoryRegistry.ORIGIN), after = now.gone(p, stack);
             var kept = armory.keep(bay >= 0 ? null : now.home(place, p, stack), target, p, stack);
-            if (kept.rest().isEmpty()) player.setData(ArmoryRegistry.ORIGIN, after);      // 0.1.12 (KINESIS): with no room for it there it stays with the player, and is still from there
+            if (kept.rest().isEmpty()) player.setData(ArmoryRegistry.ORIGIN, after);      // 0.1.11.469 (KINESIS): with no room for it there it stays with the player, and is still from there
             return kept;
         });
         return Component.translatable("message.mio_icif.armory.returned", n, armory.setName(set));

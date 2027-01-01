@@ -64,7 +64,7 @@ public final class Bodies {
             M.mul(PARTS.last().pose(), w.joint[i]);
             PARTS.popPose();
         }
-        w.bends = Stage.bones(e, model, M, w.bone);                              // 0.1.12: what lies on a forearm goes with the forearm
+        w.bends = Stage.bones(e, model, M, w.bone);                              // 0.1.11.469: what lies on a forearm goes with the forearm
         w.frame = Fittings.frame();
     }
 

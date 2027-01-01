@@ -105,7 +105,7 @@ public class ArmoryPieceEntity extends Entity {
     /** 0.1.11.463: a piece for the main hand: the place of the pack it was called into, and what lay there then. */
     private int hand = -1;
     private Item held = Items.AIR;
-    /** 0.1.12 (KINESIS): the stack itself that lay there, and how it was then. Null after a restart: only {@link #held} is saved. */
+    /** 0.1.11.469 (KINESIS): the stack itself that lay there, and how it was then. Null after a restart: only {@link #held} is saved. */
     @Nullable private ItemStack lay, was;
     /** 0.1.11.466: it came with a whole suit: the chestplate brings the scheme with it in which the suit was worn last. */
     private boolean whole;
@@ -452,7 +452,7 @@ public class ArmoryPieceEntity extends Entity {
         return Custody.grasp(hand, hand >= 0 && hand < 9 && untouched(inv), inv.selected, inv.getSelected().isEmpty(), inv.getFreeSlot());
     }
 
-    /** What lay at {@link #hand} when this piece was called lies there still. 0.1.12 (KINESIS): another tool of the same kind is another tool. */
+    /** What lay at {@link #hand} when this piece was called lies there still. 0.1.11.469 (KINESIS): another tool of the same kind is another tool. */
     private boolean untouched(Inventory inv) {
         ItemStack lies = inv.items.get(hand);
         if (lay == null || was == null) return lies.getItem() == held;

@@ -20,7 +20,7 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** 0.1.12 (FORGE): the three suits as the rest of the client sees them: four pieces, faces on the six parts of the game, in the place where they are drawn. */
+/** 0.1.11.469 (FORGE): the three suits as the rest of the client sees them: four pieces, faces on the six parts of the game, in the place where they are drawn. */
 class ShellsTest {
     private static final String[] JOINTS = {"head", "body", "right_arm", "left_arm", "right_leg", "left_leg"};
 

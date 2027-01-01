@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
  * took its place in the Armory before, and after a few calls every suit stood somewhere else, under the name of another one. Now each
  * piece finds its way back to its own place, and the six suits stay what the player made of them.
  *
- * <p>0.1.12 (KINESIS): two helmets of one kind are two helmets. What came gets a number that it carries itself ({@link HomeTag}), and the
+ * <p>0.1.11.469 (KINESIS): two helmets of one kind are two helmets. What came gets a number that it carries itself ({@link HomeTag}), and the
  * ledger knows the number: neither its charge, its modules, its enchantments nor the slot it lies in says who it is. The ledger alone
  * gives a place, so a copy of an item, or one in the hands of somebody else, has none once the place is given back. Without a number
  * (0: what stacks, and every entry of a save from before) the kind and the position decide as they did.

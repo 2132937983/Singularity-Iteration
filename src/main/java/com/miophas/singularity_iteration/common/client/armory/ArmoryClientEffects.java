@@ -29,7 +29,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import com.miophas.singularity_iteration.common.client.suit.ArrivalHud;
@@ -171,7 +170,6 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
                 play(piece, mio_icif_sounds.ARMORY_LATCH.get(), 0.9F, 1.05F);
             }
             if (blade || piece.plan().route() == Route.CARRIER) burst(piece, ParticleTypes.ELECTRIC_SPARK, 4, 0.14);
-            Fittings.caught(piece);
         });
     }
 

@@ -61,7 +61,7 @@ public final class WeaponChargeFxClient {
         if (!spool) {
             LaserGunPose.fired(shooter);   // 0.1.11.325 (G-01)
             // 0.1.10.31 (S-9): the fist light of a suit gauntlet flashes with the shot
-            SuitGlowLayer.fired(shooter, shot.mainHand(), shot.color(), shot.power());
+            SuitGlowLayer.fired(shooter, shot.mainHand(), shot.power());
             if (shooter instanceof WingmanEntity w && FcsClientConfig.wingmanFx()) {   // 0.1.11.436: one flash per shot, its own
                 WingmanBurstFx.shot(w, shot.power(), shot.color());
                 return;

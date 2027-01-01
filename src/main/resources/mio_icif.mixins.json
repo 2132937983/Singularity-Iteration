@@ -24,7 +24,7 @@
     "client.FcsTeamColorMixin",
     "client.PlayerManeuverPoseMixin",
     "client.CameraChaseMixin",
-    "client.HumanoidArmorLayerGlintMixin",
+    "client.HumanoidArmorLayerMixin",
     "client.EntitySplitHideMixin",
     "client.ModelledSoundMixin",
     "client.SoundBuffersAccessor",

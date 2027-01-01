@@ -4,15 +4,16 @@ package com.miophas.singularity_iteration.common.client.armament;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.armament.Gear;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
-import com.miophas.singularity_iteration.common.client.suit.CoreAttachmentLayer;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.ModuleSignals;
-import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
 import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
+import com.miophas.singularity_iteration.common.client.suit.Sunlight;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.common.kinesis.Frame;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.SuitPalette;
 import com.miophas.singularity_iteration.common.suit.core.FrameCore;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -31,7 +32,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 (FORGE): what a player has put into a piece of the three suits. The core of its frame stands on it: solar panels that open in the sun, a weight, thrusters
+ * 0.1.11.469 (FORGE): what a player has put into a piece of the three suits. The core of its frame stands on it: solar panels that open in the sun, a weight, thrusters
  * ({@code core_<suit>_<core>.arms}). Of its bay one sees how full it is: each place that a running unit takes is a slit of light in a plate that was there before, dim while the
  * unit waits and bright while it works ({@code bays_<suit>.arms}). A piece with nothing in it looks as it was built.
  */
@@ -71,7 +72,7 @@ public final class Sockets {
         if (core != null && s.out[i] > 0) {
             float[] now = gear.clone();
             float fast = Math.max(Math.min(1, 2 * gear[Gear.FLIGHT.ordinal()]), suit == Arms.Suit.ECLIPSE ? gear[Gear.POWER.ordinal()] : 0);      // what is thin is folded in the wind, and out of the way of the ring
-            s.open[i] = now[Gear.OPEN.ordinal()] = slot == EquipmentSlot.HEAD && ArmorFeatureState.isEnabled(stack, FrameCore.KEY_SOLAR) ? CoreAttachmentLayer.sun(wearer, partial) * (1 - fast) : 0;
+            s.open[i] = now[Gear.OPEN.ordinal()] = slot == EquipmentSlot.HEAD && ArmorFeatureState.isEnabled(stack, FrameCore.KEY_SOLAR) ? Sunlight.open(wearer, partial) * (1 - fast) : 0;
             core(suit, slot, core, body, now, s.out[i], stack, lamp, pose, buffers, light);
         }
         if (lamp != null) bay(suit, slot, body, gear, wearer, stack, lamp, s.lit[i], dt, pose, buffers, light, partial);
@@ -94,10 +95,14 @@ public final class Sockets {
         if (core != null) core(suit, slot, core, new Frame(), Shells.still(), 1, stack, null, pose, buffers, light);
     }
 
+    /** What is in the socket of {@code stack}; null: nothing, or its owner does not want to see it. */
+    @Nullable
+    static FrameCore visible(ItemStack stack) { return FcsClientConfig.coreAttachments() && ArmorFeatureState.isEnabled(stack, FrameCore.KEY_VISUAL) ? FrameCores.core(stack) : null; }
+
     /** The core that shows on a piece; null: none, or its owner does not want to see it. */
     @Nullable
     static ArmsModel core(Arms.Suit suit, EquipmentSlot slot, ItemStack stack) {
-        FrameCore core = QuantumWornMounts.visibleCore(stack);
+        FrameCore core = visible(stack);
         return core == null || core.slot() != slot ? null : Arms.model(file(suit, core.id()));
     }
 

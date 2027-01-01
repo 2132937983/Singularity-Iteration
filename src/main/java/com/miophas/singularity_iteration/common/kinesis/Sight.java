@@ -13,7 +13,7 @@ import static com.miophas.singularity_iteration.common.kinesis.Stroke.blade;
 import static com.miophas.singularity_iteration.common.kinesis.Stroke.way;
 
 /**
- * 0.1.12 prototype (KINESIS): what the player sees of the own arms and of the thing in them. It is not the body seen from inside: a body is posed for who looks at it
+ * 0.1.11.469 (KINESIS): what the player sees of the own arms and of the thing in them. It is not the body seen from inside: a body is posed for who looks at it
  * from outside. Here the thing is put where the eye can read it, the arms come in from outside of the picture, and a blow is a path across the picture.
  * It answers to the same springs as the body, so it has the same weight. Frame of the seats: from the eyes, x to the left, y up, z ahead; pixels.
  */

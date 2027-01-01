@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 0.1.12 prototype (KINESIS): how a kind of thing is carried, readied and put to work. A frame is where the right palm is (pixels from between the hips, in the
+ * 0.1.11.469 (KINESIS): how a kind of thing is carried, readied and put to work. A frame is where the right palm is (pixels from between the hips, in the
  * direction the body faces) and how the thing lies (degrees: pitch down, yaw to the left, roll). The body follows from it: how far the chest turns, how wide the feet stand.
  */
 public record Hold(String name, float[] carry, float[] ready, float[] work, boolean both, float chest, float stance, float mass, Act act, float[] elbows) {

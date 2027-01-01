@@ -17,7 +17,6 @@ import com.miophas.singularity_iteration.common.client.armory.PieceFx;
 import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
-import com.miophas.singularity_iteration.common.client.render.GlowMasks;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -109,15 +108,15 @@ public final class FittingRenderer {
 
         pose.pushPose();
         pose.translate(feet.x - origin.x, feet.y - origin.y, feet.z - origin.z);
-        Map<String, float[][]> faces = f.faces(wearer);
+        Map<String, float[][]> faces = f.faces();
         boolean innerLayer = e.piece().slot == EquipmentSlot.LEGS;
         ArmorMaterial material = armor.getMaterial().value();
         IClientItemExtensions ext = IClientItemExtensions.of(stack);
         int fallback = ext.getDefaultDyeColor(stack);
-        Arms.Suit forged = forged(f, stack);
-        if (forged != null) {      // 0.1.12
+        Arms.Suit suit = suit(f);
+        if (suit != null) {      // 0.1.11.469
             SuitPalette dye = SuitPalette.of(stack);
-            bodies(f, faces, pose, buffers.getBuffer(RenderType.armorCutoutNoCull(Shells.skin(forged))), light, dye == null ? -1 : 0xFF000000 | dye.primary());
+            bodies(f, faces, pose, buffers.getBuffer(RenderType.armorCutoutNoCull(Shells.skin(suit))), light, dye == null ? -1 : 0xFF000000 | dye.primary());
         } else if (f.worn != null) bodies(f, faces, pose, buffers.getBuffer(RenderType.armorCutoutNoCull(Shells.skin(f.worn.file))), light, -1);
         else for (int i = 0; i < material.layers().size(); i++) {
             ArmorMaterial.Layer layer = material.layers().get(i);
@@ -134,7 +133,7 @@ public final class FittingRenderer {
         if (stack.hasFoil()) bodies(f, faces, pose, buffers.getBuffer(f.baked != null || f.worn != null ? SiRenderTypes.SUIT_ARMOR_GLINT : RenderType.armorEntityGlint()), light, -1);
         if (!IrisCompat.isShadowPass()) {
             float[] tone = tone(f.way.plan.route(), stack);
-            lamps(f, faces, stack, pose, buffers, tone, back, since);
+            lamps(f, stack, pose, buffers, tone, back, since);
             if (FcsClientConfig.motionFx()) {
                 edges(f, faces, pose, buffers, tone);
                 if (!back && FxBudget.tier(feet) == FxLodRules.NEAR) forces(f, b, since, pose, buffers, tone, feet);
@@ -234,14 +233,11 @@ public final class FittingRenderer {
     }
 
     /** The lamps of a part: asleep on the way, waking as it goes home. */
-    private static void lamps(Fitting f, Map<String, float[][]> faces, ItemStack stack, PoseStack pose, MultiBufferSource buffers, float[] tone, boolean back, float since) {
-        String name = SuitGlowLayer.modelOf(stack);
-        if (f.baked == null || name == null || !FcsClientConfig.suitGlow() || SuitGlowLayer.charge(stack) <= 0) return;
-        Arms.Suit forged = forged(f, stack);
-        GlowMasks.Mask mask = forged != null ? null : GlowMasks.of(name, faces);
-        Map<String, float[][]> lit = forged != null ? Shells.lamps(forged, f.piece.piece().slot) : mask.quads();
-        if (forged == null && mask.isEmpty()) return;
-        VertexConsumer vc = buffers.getBuffer(forged != null ? Shells.light(forged) : RenderType.eyes(mask.texture()));
+    private static void lamps(Fitting f, ItemStack stack, PoseStack pose, MultiBufferSource buffers, float[] tone, boolean back, float since) {
+        Arms.Suit suit = suit(f);
+        if (suit == null || !FcsClientConfig.suitGlow() || SuitGlowLayer.charge(stack) <= 0) return;
+        Map<String, float[][]> lit = Shells.lamps(suit, f.piece.piece().slot);
+        VertexConsumer vc = buffers.getBuffer(Shells.light(suit));
         float strength = FcsClientConfig.suitGlowStrength();
         for (Assembly.Part p : f.way.assembly.parts) {
             Choreography.Place at = f.places[p.index];
@@ -262,12 +258,9 @@ public final class FittingRenderer {
         }
     }
 
-    /** 0.1.12: the new suit that this piece belongs to. */
+    /** Which of the three suits this piece belongs to; null: none. */
     @Nullable
-    private static Arms.Suit forged(Fitting f, ItemStack stack) {
-        String name = f.baked == null ? null : SuitGlowLayer.modelOf(stack);
-        return name == null ? null : Arms.suit(name, f.eclipse());
-    }
+    private static Arms.Suit suit(Fitting f) { return f.baked == null ? null : f.baked.suit(f.eclipse()); }
 
     private static final float[] SIDES = {1, -0.55F, 0.3F, -1};
 

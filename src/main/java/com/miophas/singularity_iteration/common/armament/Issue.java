@@ -4,7 +4,7 @@ package com.miophas.singularity_iteration.common.armament;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** 0.1.12 (FORGE): which items have a model of the new equipment: the last part of the item id, the file {@code armament/<file>.arms}, and how it is held ({@code kinesis.Hold}). */
+/** 0.1.11.469 (FORGE): which items have a model of the new equipment: the last part of the item id, the file {@code armament/<file>.arms}, and how it is held ({@code kinesis.Hold}). */
 public record Issue(String item, String file, String hold) {
     private static final Map<String, Issue> ALL = new LinkedHashMap<>();
 

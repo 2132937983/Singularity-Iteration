@@ -71,8 +71,9 @@ import com.miophas.singularity_iteration.common.client.item.NanoBowClient;
 import com.miophas.singularity_iteration.common.client.molecular.MolecularTransformerRenderer;
 import com.miophas.singularity_iteration.common.client.ponder.PonderIntegration;
 import com.miophas.singularity_iteration.common.client.render.AdvancedMinerRenderer;
+import com.miophas.singularity_iteration.common.client.armament.Worn;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorItemRenderer;
-import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
+import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
 import com.miophas.singularity_iteration.common.client.render.DisguiseModels;
 import com.miophas.singularity_iteration.common.client.render.FusionPlasmaRenderer;
 import com.miophas.singularity_iteration.common.client.render.MinerRigRenderer;
@@ -298,59 +299,38 @@ public class Singularity_Iteration_Client {
     }
 
     /**
-     * Blockbench armor: nano suit (0.1.7.34), quantum suit (0.1.8.0), and since 0.1.8.3 the
-     * advanced quantum chestplate, the heavy quantum (gravity) chestplate and the four solar
-     * helmets. One baked geometry per piece, shared by all wearers. The held and dropped item
-     * draw the same 3D model; the inventory shows the flat icon (item model "gui" perspective).
+     * The three suits, and the retired pieces, which look like the one they become ({@link Worn#shown}): a worn piece is drawn on the bones of the body ({@code Worn#draw}, from the
+     * armour layer of the game); this is for who asks for its model in another way, and for the item itself.
      */
-    private static void registerNanoArmor(RegisterClientExtensionsEvent event) {
-        String[] names = {"nano_helmet", "nano_chestplate", "nano_leggings", "nano_boots",
-            "quantum_helmet", "quantum_chestplate", "quantum_leggings", "quantum_boots",
-            "advanced_quantum_chestplate", "heavy_quantum_chestplate",
-            "solar_helmet", "advanced_solar_helmet", "hybrid_solar_helmet", "ultimate_solar_helmet"};
-        Item[] items = {
-            mio_icif_items_armors.ARMOR_NANO_HELMET.get(),
-            mio_icif_items_armors.ARMOR_NANO_CHESTPLATE.get(),
-            mio_icif_items_armors.ARMOR_NANO_LEGGINGS.get(),
-            mio_icif_items_armors.ARMOR_NANO_BOOTS.get(),
-            mio_icif_items_armors.ARMOR_QUANTUM_HELMET.get(),
-            mio_icif_items_armors.ARMOR_QUANTUM_CHESTPLATE.get(),
-            mio_icif_items_armors.ARMOR_QUANTUM_LEGGINGS.get(),
-            mio_icif_items_armors.ARMOR_QUANTUM_BOOTS.get(),
-            mio_icif_items_armors.ARMOR_ADVANCED_QUANTUM_CHESTPLATE.get(),
-            mio_icif_items_armors.ARMOR_HEAVY_QUANTUM_CHESTPLATE.get(),
-            mio_icif_normal.SOLAR_HELMET.get(),
-            mio_icif_items_armors.ARMOR_ADVANCED_SOLAR_HELMET.get(),
-            mio_icif_items_armors.ARMOR_HYBRID_SOLAR_HELMET.get(),
-            mio_icif_items_armors.ARMOR_ULTIMATE_SOLAR_HELMET.get()};
-        for (int i = 0; i < names.length; i++) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "armor_models/" + names[i] + ".json");
-            ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/models/armor/" + names[i] + ".png");
-            event.registerItem(new IClientItemExtensions() {
-                private BakedArmorModel model;
-                private BakedArmorItemRenderer icon;
-                @Override
-                public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                    if (icon == null) icon = new BakedArmorItemRenderer(id, texture);
-                    return icon;
-                }
-                @Override
-                public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
-                    if (model == null) model = new BakedArmorModel(id);
-                    return model.wearer(entity);            // 0.1.10.32: the moving parts follow the wearer
-                }
-                /** 0.1.8.0 suit palette: layer 0 = plates (primary), layer 1 = light strips (accent) or skipped. */
-                @Override
-                public int getArmorLayerTintColor(ItemStack stack, LivingEntity entity, ArmorMaterial.Layer layer, int layerIdx, int fallbackColor) {
-                    return SuitPalette.tint(stack, layerIdx);
-                }
-            }, items[i]);
-        }
+    private static void registerSuits(RegisterClientExtensionsEvent event) {
+        event.registerItem(new IClientItemExtensions() {
+            private BakedArmorItemRenderer icon;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (icon == null) icon = new BakedArmorItemRenderer();
+                return icon;
+            }
+
+            @Override
+            public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
+                String name = SuitGlowLayer.modelOf(Worn.shown(stack));
+                return name == null ? original : SuitGlowLayer.model(name).wearer(entity);
+            }
+
+            /** 0.1.8.0 suit palette: layer 0 in the primary colour. 0.1.11.469: the lamps are faces of the suit, not a layer of their own. */
+            @Override
+            public int getArmorLayerTintColor(ItemStack stack, LivingEntity entity, ArmorMaterial.Layer layer, int layerIdx, int fallbackColor) {
+                return layerIdx == 0 ? SuitPalette.tint(stack, 0) : 0;
+            }
+        }, mio_icif_items_armors.ARMOR_NANO_HELMET.get(), mio_icif_items_armors.ARMOR_NANO_CHESTPLATE.get(), mio_icif_items_armors.ARMOR_NANO_LEGGINGS.get(), mio_icif_items_armors.ARMOR_NANO_BOOTS.get(),
+            mio_icif_items_armors.ARMOR_QUANTUM_HELMET.get(), mio_icif_items_armors.ARMOR_QUANTUM_CHESTPLATE.get(), mio_icif_items_armors.ARMOR_QUANTUM_LEGGINGS.get(), mio_icif_items_armors.ARMOR_QUANTUM_BOOTS.get(),
+            mio_icif_items_armors.ARMOR_ADVANCED_QUANTUM_CHESTPLATE.get(), mio_icif_items_armors.ARMOR_HEAVY_QUANTUM_CHESTPLATE.get(), mio_icif_items_armors.ARMOR_ADVANCED_SOLAR_HELMET.get(), mio_icif_items_armors.ARMOR_HYBRID_SOLAR_HELMET.get(), mio_icif_items_armors.ARMOR_ULTIMATE_SOLAR_HELMET.get());
     }
 
     @SubscribeEvent
     static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-        registerNanoArmor(event);
+        registerSuits(event);
         event.registerFluidType(new IClientFluidTypeExtensions() {
             @Override public ResourceLocation getStillTexture() { return ResourceLocation.parse("mio_icif:block/fluids/weed_ex_still"); }
             @Override public ResourceLocation getFlowingTexture() { return getStillTexture(); }

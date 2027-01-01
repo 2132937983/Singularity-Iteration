@@ -19,7 +19,7 @@ def kind = { String name ->
     if (name.endsWith('.class')) return name.contains('/core/') ? 'classes: core' : 'classes: content'
     if (name.endsWith('.ogg') || name.contains('/acoustics/')) return 'audio'
     if (name.endsWith('.png') || name.endsWith('.png.mcmeta')) return 'textures'
-    if (name =~ '/(models|blockstates|geo|armor_models|animations|model|obj)/') return 'models'
+    if (name =~ '/(models|blockstates|geo|armament|animations|model|obj)/') return 'models'
     if (name.contains('/lang/')) return 'language'
     if (name.contains('/guides/')) return 'guide'
     if (name.contains('/shaders/')) return 'shaders'

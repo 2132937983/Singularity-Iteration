@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
-import com.miophas.singularity_iteration.common.advent.hand.Motion;
-import com.miophas.singularity_iteration.common.advent.hand.Rig;
-import com.miophas.singularity_iteration.common.client.handheld.Handhelds;
+import com.miophas.singularity_iteration.common.armament.ArmsModel;
+import com.miophas.singularity_iteration.common.client.armament.Arms;
+import com.miophas.singularity_iteration.common.client.armament.Grip;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanHold;
 import com.miophas.singularity_iteration.common.armory.WingmanMoves;
@@ -172,12 +172,12 @@ final class WingmanMotion {
     private record Shape(Vector3f tip, Vector3f way, Vector3f end, float thick, @Nullable Vector3f[] string) { }
 
     private static final Map<BakedModel, Shape> SHAPES = ClientState.perReload(new IdentityHashMap<>());
-    private static final Map<Rig, Shape> RIGS = ClientState.perReload(new IdentityHashMap<>());
+    private static final Map<Arms.Thing, Shape> THINGS = ClientState.perReload(new IdentityHashMap<>());
     private static final Vector3f USUAL_TIP = new Vector3f(0, 2.5F, -14.2F);
 
     private static Shape shape(WingmanEntity w, ItemStack stack) {
-        Rig rig = Handhelds.rig(stack);                // 0.1.11.464: what is drawn for it in a hand
-        if (rig != null) return RIGS.computeIfAbsent(rig, WingmanMotion::measure);
+        Arms.Thing thing = Arms.thing(stack);          // 0.1.11.464: what is drawn for it in a hand
+        if (thing != null) return THINGS.computeIfAbsent(thing, WingmanMotion::measure);
         return SHAPES.computeIfAbsent(Minecraft.getInstance().getItemRenderer().getModel(stack, w.level(), w, w.getId()), WingmanMotion::measure);
     }
 
@@ -276,25 +276,30 @@ final class WingmanMotion {
     }
 
     /** The same of a thing in the hand, which says itself where its barrel and its string end. */
-    private static Shape measure(Rig rig) {
+    private static Shape measure(Arms.Thing thing) {
         Vector3f hand = new Vector3f(-WingmanMoves.HAND_X, WingmanMoves.HAND_Y, 0), tip = new Vector3f();
-        Matrix4f m = new Matrix4f().rotateX((float) -Math.PI / 2).rotateY((float) Math.PI).translate(1 / 16F, 0.125F, -0.625F).mul(rig.hold.plain(1));
-        float[] rest = Motion.rest();
-        Matrix4f[] at = rig.pose(rest, null);
+        Matrix4f m = new Matrix4f().rotateX((float) -Math.PI / 2).rotateY((float) Math.PI).translate(1 / 16F, 0.125F, -0.625F).mul(thing.rig().hold().plain(1)).mul(thing.held());
+        Matrix4f[] at = Grip.used(thing);
         List<Vector3f> all = new ArrayList<>();
-        for (int g = 0; g < rig.groups.length; g++) {
-            if (rig.groups[g].belt != null || !rig.groups[g].shown(rest)) continue;
-            Matrix4f part = new Matrix4f(m).mul(at[g]);
-            for (float[] q : rig.groups[g].quads) for (int i = 0; i < 20; i += 5) {
+        for (ArmsModel.Part p : thing.model().parts) {
+            if (at[p.index] == null) continue;
+            Matrix4f part = new Matrix4f(m).mul(at[p.index]);
+            for (float[] q : p.faces) for (int i = 0; i < 20; i += 5) {
                 Vector3f v = part.transformPosition(new Vector3f(q[i], q[i + 1], q[i + 2])).mul(16).sub(hand);
                 all.add(v);
                 if (v.lengthSquared() > tip.lengthSquared()) tip = v;
             }
         }
-        Vector3f up = rig.socket("tipu", at), down = rig.socket("tipd", at), muzzle = rig.socket("muzzle", at);
+        Vector3f up = socket(thing, "string_up", at), down = socket(thing, "string_low", at), muzzle = thing.rig().hold().steady ? socket(thing, "tip", at) : null;
         Shape s = shape(all, tip, up == null || down == null ? null : new Vector3f[]{m.transformPosition(up).mul(16).sub(hand), m.transformPosition(down).mul(16).sub(hand),
-            m.transformDirection(new Vector3f(0, 0, 1))});
-        return muzzle == null ? s : new Shape(s.tip, m.transformDirection(new Vector3f(0, 0, -1)).normalize(), m.transformPosition(muzzle).mul(16).sub(hand), s.thick, s.string);
+            m.transformDirection(new Vector3f(0, 0, -1))});
+        return muzzle == null ? s : new Shape(s.tip, m.transformDirection(new Vector3f(0, 0, 1)).normalize(), m.transformPosition(muzzle).mul(16).sub(hand), s.thick, s.string);
+    }
+
+    @Nullable
+    private static Vector3f socket(Arms.Thing thing, String name, Matrix4f[] at) {
+        ArmsModel.Socket s = thing.model().sockets.get(name);
+        return s == null || at[s.part()] == null ? null : at[s.part()].transformPosition(new Vector3f(s.at()));
     }
 
     private static Shape shape(List<Vector3f> all, Vector3f tip, @Nullable Vector3f[] string) {

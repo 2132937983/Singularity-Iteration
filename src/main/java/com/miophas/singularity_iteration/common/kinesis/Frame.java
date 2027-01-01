@@ -6,7 +6,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 (KINESIS): one moment of a body, bone by bone: where the pivot of each bone is and how it is turned. This is where the skeleton of this mod and the six parts
+ * 0.1.11.469 (KINESIS): one moment of a body, bone by bone: where the pivot of each bone is and how it is turned. This is where the skeleton of this mod and the six parts
  * of the game's model meet: a frame is read from either of them, two of them are mixed, and what is left goes back into the six parts as well as they can show it.
  *
  * <p>The game's model space: 1/16 block, y down from the neck, -z ahead, x to the left. Nothing here knows a class of the game.

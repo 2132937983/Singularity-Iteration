@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 0.1.12 (KINESIS): the skin of a player, and armour of the game on it, on arms and legs that bend ({@link Bend}). */
+/** 0.1.11.469 (KINESIS): the skin of a player, and armour of the game on it, on arms and legs that bend ({@link Bend}). */
 @Mixin(AgeableListModel.class)
 public abstract class BentModelMixin {
     @Shadow protected abstract Iterable<ModelPart> headParts();

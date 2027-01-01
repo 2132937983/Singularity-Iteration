@@ -20,7 +20,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
-/** 0.1.11.463: the parts of a suit: every face belongs to one, they come one after another, smoothly, and end exactly where they belong. 0.1.12: on a body that bends, and for all that is worn. */
+/** 0.1.11.463: the parts of a suit: every face belongs to one, they come one after another, smoothly, and end exactly where they belong. 0.1.11.469: on a body that bends, and for all that is worn. */
 class ChoreographyTest {
     private static final int HELMET = 0, CHEST = 1, LEGS = 2, BOOTS = 3;
     private static final String[] SUITS = {"suit_nano", "suit_quantum", "suit_eclipse"}, OTHERS = {"suit_bronze", "suit_hazmat", "pack_jet", "pack_jet_x", "pack_battery", "pack_lapotron", "gear_goggles", "gear_mask", "gear_earmuffs"};
@@ -123,7 +123,7 @@ class ChoreographyTest {
         return b;
     }
 
-    /** 0.1.12: where a part has gone home it stands exactly where the armour layer draws it from then on: on its own bone. */
+    /** 0.1.11.469: where a part has gone home it stands exactly where the armour layer draws it from then on: on its own bone. */
     @Test
     void aBentLimbTakesItsPartsWithoutAJump() {
         Frame f = new Frame();
@@ -156,7 +156,7 @@ class ChoreographyTest {
         assertTrue(off > 0.1F, "this body does not bend at all");
     }
 
-    /** 0.1.12: the parts of the suits are what they look like: a frame for every limb, plates over it, engines behind the back, a face that closes last. */
+    /** 0.1.11.469: the parts of the suits are what they look like: a frame for every limb, plates over it, engines behind the back, a face that closes last. */
     @Test
     void theComponentsKnowWhatTheyAre() {
         for (String suit : SUITS) {
@@ -171,7 +171,7 @@ class ChoreographyTest {
         }
     }
 
-    /** 0.1.12: each limb goes to meet its own parts and is back when they are home; one foot after the other, and every blow is felt once. */
+    /** 0.1.11.469: each limb goes to meet its own parts and is back when they are home; one foot after the other, and every blow is felt once. */
     @Test
     void theBodyGoesToMeetItsParts() {
         for (String piece : PIECES) for (int seed = 0; seed < 8; seed++) for (Tempo tempo : Tempo.VALUES) {

@@ -49,7 +49,7 @@ class CustodyTest {
         assertEquals(0, Custody.grasp(-1, false, 0, true, 0), "a save from before");
     }
 
-    /** 0.1.12 (KINESIS): a second pickaxe of the same kind is not the one that lay there. */
+    /** 0.1.11.469 (KINESIS): a second pickaxe of the same kind is not the one that lay there. */
     @Test
     void aDoubleIsNotTheSame() {
         assertTrue(Custody.same(true, true, false), "nobody touched it");

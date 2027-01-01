@@ -19,9 +19,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.List;
-import com.miophas.singularity_iteration.common.suit.SuitPalette;
+import com.miophas.singularity_iteration.common.suit.SuitSkin;
 import com.miophas.singularity_iteration.core.api.item.EnergySaving;
-import java.util.Set;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.effect.MobEffect;
@@ -74,13 +73,6 @@ public class mio_icif_armor_elc extends AbstractElectricArmor {
         return super.isEnchantable(stack) || stack.is(ItemTags.ARMOR_ENCHANTABLE);
     }
 
-    /**
-     * 0.1.8.0: armor sets that render a baked Blockbench model. The texture of a piece is
-     * {@code textures/models/armor/<set>_<piece>.png}, the same file the baked model uses.
-     * 0.1.8.3: the advanced quantum and heavy quantum chestplates joined.
-     */
-    public static final Set<String> BAKED_SETS = Set.of("quantum", "advanced_quantum", "heavy_quantum");
-
     @Override
     @Nullable
     public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel) {
@@ -88,17 +80,7 @@ public class mio_icif_armor_elc extends AbstractElectricArmor {
         String prefix = getTexturePrefix();
         int slashIndex = prefix.indexOf('/');
         String path = slashIndex > 0 ? prefix.substring(slashIndex + 1) : prefix;
-        if (BAKED_SETS.contains(path)) {
-            String piece = switch (getType()) {
-                case HELMET -> "helmet";
-                case CHESTPLATE -> "chestplate";
-                case LEGGINGS -> "leggings";
-                default -> "boots";
-            };
-            // 0.1.10.30: the palette layers (plating, accent) of the quantum suit, the original texture without a palette
-            return SuitPalette.texture(stack, "textures/models/armor/" + path + "_" + piece,
-                MioIcifArmorMaterials.isAccentLayer(layer));
-        }
+        if (path.equals("quantum")) return SuitSkin.quantum(entity);
         return ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/armor/" + path + suffix + ".png");
     }
 

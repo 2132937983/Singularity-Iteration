@@ -21,7 +21,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
-/** 0.1.12 prototype (FORGE): the files are whole, and a suit that was put on is the suit that was built, however it came. */
+/** 0.1.11.469 (FORGE): the files are whole, and a suit that was put on is the suit that was built, however it came. */
 class ArmamentTest {
     private static final String[] SUITS = {"suit_nano", "suit_quantum", "suit_eclipse"};
     private static final String[] THINGS = Issue.all().values().stream().map(Issue::file).toArray(String[]::new), HOW = Issue.all().values().stream().map(Issue::hold).toArray(String[]::new);
@@ -64,6 +64,60 @@ class ArmamentTest {
                 }
             }
         }
+    }
+
+    private interface Plate { void at(String suit, int piece, String joint, float[] face); }
+
+    private static void plates(Plate to) throws Exception {
+        for (String suit : SUITS) for (int piece = 0; piece < 4; piece++) for (var e : Hull.rest(model(suit), piece).entrySet()) for (float[] f : e.getValue()) to.at(suit, piece, e.getKey(), f);
+    }
+
+    /** The space of a leg in the game: y down from the hip, the toes at -z. */
+    @Test
+    void theBootsPointForward() throws Exception {
+        java.util.Map<String, float[]> reach = new java.util.HashMap<>();
+        plates((suit, piece, joint, f) -> {
+            if (piece != 3) return;
+            boolean fin = Math.max(Math.max(f[0], f[5]), Math.max(f[10], f[15])) - Math.min(Math.min(f[0], f[5]), Math.min(f[10], f[15])) < 2;      // the narrow one at a heel may reach far
+            float[] z = reach.computeIfAbsent(suit + " " + joint, k -> new float[2]);
+            for (int c = 0; c < 20; c += 5) if (f[c + 1] > 10.5F) { z[0] = Math.min(z[0], f[c + 2]); if (!fin) z[1] = Math.max(z[1], f[c + 2]); }
+        });
+        assertEquals(6, reach.size());
+        reach.forEach((of, z) -> assertTrue(-z[0] > z[1], of + " from " + z[0] + " to " + z[1]));
+    }
+
+    /** A plate that lies exactly in the skin of an arm flickers, on the arms of both kinds of players. */
+    @Test
+    void noPlateLiesInTheSkinOfAnArm() throws Exception {
+        List<String> bad = new ArrayList<>();
+        plates((suit, piece, joint, f) -> {
+            if (!joint.endsWith("arm")) return;
+            boolean right = joint.startsWith("right");
+            for (int wide = 3; wide <= 4; wide++) {
+                float[] lo = {right ? 1 - wide : -1, -2, -2}, hi = {right ? 1 : wide - 1, 10, 2};
+                for (int axis = 0; axis < 3; axis++) for (float skin : new float[]{lo[axis], hi[axis]}) {
+                    boolean in = true;
+                    for (int c = 0; c < 20; c += 5) in &= Math.abs(f[c + axis] - skin) < 1e-3F;
+                    for (int o = 1; o < 3 && in; o++) {
+                        int b = (axis + o) % 3;
+                        in = Math.max(Math.max(f[b], f[5 + b]), Math.max(f[10 + b], f[15 + b])) > lo[b] + 1e-3F && Math.min(Math.min(f[b], f[5 + b]), Math.min(f[10 + b], f[15 + b])) < hi[b] - 1e-3F;
+                    }
+                    if (in) bad.add(suit + " " + joint + " at " + "xyz".charAt(axis) + "=" + skin);
+                }
+            }
+        });
+        assertEquals(List.of(), bad);
+    }
+
+    /** Every flame that the flight asks for by a name of its own has an engine that it comes out of. */
+    @Test
+    void everyFlameHasItsEngine() throws Exception {
+        for (String shell : new String[]{"quantum", "eclipse"}) {
+            ArmsModel suit = model("suit_" + shell);
+            for (String s : new String[]{"sole_l", "sole_r"}) assertTrue(suit.sockets.containsKey(s), shell + " " + s);
+            for (String s : new String[]{"jet_l", "jet_r"}) assertTrue(suit.sockets.containsKey(s) || model("core_" + shell + "_propulsion").sockets.containsKey(s), shell + " " + s);
+        }
+        assertTrue(model("core_eclipse_graviton").sockets.containsKey("gyro"));
     }
 
     @Test

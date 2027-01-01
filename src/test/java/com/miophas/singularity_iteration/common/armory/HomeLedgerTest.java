@@ -16,7 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import org.junit.jupiter.api.Test;
 
-/** 0.1.12 (KINESIS): two things of one model are two things, and each of them finds its own place again. */
+/** 0.1.11.469 (KINESIS): two things of one model are two things, and each of them finds its own place again. */
 class HomeLedgerTest {
     private static final int HEAD = ArmoryPiece.HEAD.ordinal(), HAND = ArmoryPiece.MAINHAND.ordinal(), OFF = ArmoryPiece.OFFHAND.ordinal();
     private static final String HELMET = "mio_icif:quantum_helmet", DRILL = "mio_icif:drill";

@@ -1,8 +1,9 @@
 package fieldpreview;
 
-import com.google.gson.JsonParser;
+import com.miophas.singularity_iteration.common.armament.ArmsModel;
+import com.miophas.singularity_iteration.common.armament.Hull;
 import com.miophas.singularity_iteration.common.armory.WingmanRig;
-import java.io.Reader;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -13,7 +14,7 @@ import java.util.TreeMap;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** The real baked armour, posed by the real rig, as the game would draw it on a player. */
+/** The real armour, posed by the real rig, as the game would draw it on a player. */
 final class Mannequin {
     /** x y z, normal, u v, texture (0 quantum, 1 nano, 2 plain, 3 bronze). */
     static final int STRIDE = 9;
@@ -29,19 +30,10 @@ final class Mannequin {
     Mannequin(Path assets, String suit) throws Exception {
         texture = suit.equals("quantum") ? 0 : suit.equals("nano") ? 1 : 3;
         if (texture == 3) return;
-        for (String piece : new String[]{"helmet", "chestplate", "leggings", "boots"}) {
-            try (Reader r = Files.newBufferedReader(assets.resolve("armor_models/" + suit + "_" + piece + ".json"))) {
-                for (var e : JsonParser.parseReader(r).getAsJsonObject().getAsJsonObject("parts").entrySet()) {
-                    for (var q : e.getValue().getAsJsonArray()) {
-                        var v = q.getAsJsonObject().getAsJsonArray("v");
-                        var n = q.getAsJsonObject().getAsJsonArray("n");
-                        float[] quad = new float[23];
-                        for (int i = 0; i < 20; i++) quad[i] = v.get(i).getAsFloat();
-                        for (int i = 0; i < 3; i++) quad[20 + i] = n.get(i).getAsFloat();
-                        quads.computeIfAbsent(e.getKey().replace("hand", "arm"), k -> new ArrayList<>()).add(quad);
-                    }
-                }
-            }
+        try (InputStream in = Files.newInputStream(assets.resolve("armament/suit_" + suit + ".arms"))) {
+            ArmsModel model = ArmsModel.read(in);
+            for (int piece = 0; piece < 4; piece++)
+                Hull.rest(model, piece).forEach((part, faces) -> quads.computeIfAbsent(part, k -> new ArrayList<>()).addAll(List.of(faces)));
         }
     }
 

@@ -1,6 +1,8 @@
 # 手持工具与武器覆盖清单
 
-由 `python3 tools/advent/catalogue.py` 生成，不要手改。
+> **0.1.11.469 起，旧模型和 `tools/advent` 已经移除。** 本文记录的是 0.1.11.468 当时的情况，文中的命令要在 `9cc1eeaba` 上运行。现在的装备见 [forge_kinesis.md](../../design/forge_kinesis.md)。
+
+由 `tools/advent/catalogue.py` 在 0.1.11.468 生成。
 
 审计了模组里全部可以拿在手里使用的物品，重做 65 件；滚筒刷的 16 种颜色共用一个模型，按 1 件计。
 

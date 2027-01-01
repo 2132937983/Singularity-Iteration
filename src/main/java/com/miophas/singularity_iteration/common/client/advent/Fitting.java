@@ -39,7 +39,7 @@ public final class Fitting {
     /** Null: armour without parts of its own; then {@link #shell} has its faces. */
     @Nullable BakedArmorModel baked;
     Map<String, float[][]> shell = Map.of();
-    /** 0.1.12: what it is, when it is ours and not of the three suits. */
+    /** 0.1.11.469: what it is, when it is ours and not of the three suits. */
     @Nullable Wear worn;
     /** For a piece that nobody is there to wear. */
     final Body alone = new Body();
@@ -76,20 +76,15 @@ public final class Fitting {
         baked = null;
         HumanoidModel<LivingEntity> base = Fittings.base(piece.piece().slot);
         worn = Arms.wear(stack);
-        if (worn != null) {                                                       // 0.1.12: it has parts after all
+        if (worn != null) {                                                       // 0.1.11.469: it has parts after all
             shell = Shells.rest(worn.file, piece.piece().slot);
             a = Shells.assembly(worn.file, piece.piece().slot);
         } else if (ClientHooks.getArmorModel(wearer, stack, piece.piece().slot, base) instanceof HumanoidModel<?> m) {
-            if (m instanceof BakedArmorModel b) {
-                a = b.assembly(eclipse());
-                baked = b;
-                if (a == null) shell = b.stowedGeometry(stack, wearer);
-            } else shell = record(m, stack);
-            if (a == null) {
-                baked = null;
-                shell = joints(shell);
+            if (m instanceof BakedArmorModel b) a = (baked = b).assembly(eclipse());
+            else {
+                shell = joints(record(m, stack));
                 Map<String, Integer> upper = new HashMap<>();
-                if (Arms.wanted()) shell.replaceAll((joint, faces) -> {                // 0.1.12: it has elbows and knees like the body under it
+                shell.replaceAll((joint, faces) -> {                // 0.1.11.469: it has elbows and knees like the body under it
                     if (!joint.endsWith("_arm") && !joint.endsWith("_leg")) return faces;
                     float[][][] half = Bend.halves(faces, joint.endsWith("_arm"));
                     upper.put(joint, half[0].length);
@@ -112,8 +107,8 @@ public final class Fitting {
 
     boolean eclipse() { return piece.plan().route() == Route.ECLIPSE; }
 
-    /** The faces of this frame, by mesh. */
-    Map<String, float[][]> faces(LivingEntity wearer) { return baked != null ? baked.stowedGeometry(piece.item(), wearer, eclipse()) : shell; }
+    /** Its faces, by mesh. */
+    Map<String, float[][]> faces() { return baked != null ? baked.stowedGeometry(eclipse()) : shell; }
 
     /** A mesh of hands belongs to its arm. */
     private static Map<String, float[][]> joints(Map<String, float[][]> in) {
@@ -193,8 +188,8 @@ public final class Fitting {
         return in / (float) Math.max(1, n);
     }
 
-    /** 0.1.12: one of the three suits, or something else that is drawn on the bones of its wearer. */
-    boolean forged() { return worn != null || baked != null && baked.forged(eclipse()) != null; }
+    /** 0.1.11.469: one of the three suits, or something else that is drawn on the bones of its wearer. */
+    boolean forged() { return worn != null || baked != null && baked.suit(eclipse()) != null; }
 
     /** Whether the component {@code source} of its model is home. */
     boolean home(int source, float t) {

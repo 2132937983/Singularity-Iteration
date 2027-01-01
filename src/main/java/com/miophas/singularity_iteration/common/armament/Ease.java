@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armament;
 
-/** 0.1.12 prototype (FORGE): how a component goes from one end of its way to the other. */
+/** 0.1.11.469 (FORGE): how a component goes from one end of its way to the other. */
 public final class Ease {
     private Ease() { }
 

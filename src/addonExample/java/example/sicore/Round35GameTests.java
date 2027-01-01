@@ -10,8 +10,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcess
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.TreeSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -204,44 +202,6 @@ public final class Round35GameTests {
         }
         h.assertTrue(sword && shield, "hand items not stored in the Armory (sword=" + sword + ", shield=" + shield + ")");
         p.discard();
-        h.succeed();
-    }
-
-    // ------------------------------------------------------------------ nano suit
-
-    /** Nano items draw their 3D model (builtin/entity) and the boots face forward (toes at -z in model space). */
-    @GameTest(batch = "round35_nano", template = "empty", timeoutTicks = 20)
-    public static void nanoItemsUseTheirModelAndBootsFaceForward(GameTestHelper h) {
-        List<String> problems = new ArrayList<>();
-        for (String piece : new String[]{"helmet", "chestplate", "leggings", "boots"}) {
-            String problem = Round183GameTests.bakedArmorItemModel("armor/item_armor_nano_" + piece);
-            if (problem != null) problems.add(piece + " " + problem);
-        }
-        String boots = Round33GameTests.resource("/assets/mio_icif/armor_models/nano_boots.json");
-        var parts = com.google.gson.JsonParser.parseString(boots).getAsJsonObject().getAsJsonObject("parts");
-        for (String part : new String[]{"right_leg", "left_leg"}) {
-            double minZ = Double.POSITIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
-            for (var q : parts.getAsJsonArray(part)) {
-                var v = q.getAsJsonObject().getAsJsonArray("v");
-                // The narrow heel stabiliser can extend past the toe. Measure the broad outsole.
-                double minX = Double.POSITIVE_INFINITY, maxX = Double.NEGATIVE_INFINITY;
-                for (int i = 0; i < 4; i++) {
-                    double x = v.get(i * 5).getAsDouble();
-                    minX = Math.min(minX, x);
-                    maxX = Math.max(maxX, x);
-                }
-                if (maxX - minX < 2) continue;
-                for (int i = 0; i < 4; i++) {
-                    if (v.get(i * 5 + 1).getAsDouble() <= 10.5) continue;   // 0.1.11.27: at the sole (see Round180)
-                    double z = v.get(i * 5 + 2).getAsDouble();
-                    minZ = Math.min(minZ, z);
-                    maxZ = Math.max(maxZ, z);
-                }
-            }
-            if (!Double.isFinite(minZ) || -minZ <= maxZ)
-                problems.add(part + " outsole faces backwards: z from " + minZ + " to " + maxZ);
-        }
-        h.assertTrue(problems.isEmpty(), "nano: " + problems);
         h.succeed();
     }
 }

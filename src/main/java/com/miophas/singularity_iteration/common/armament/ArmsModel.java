@@ -13,7 +13,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 prototype (FORGE): one piece of equipment as solid components. Each component is a closed body with an outside, an inside and a
+ * 0.1.11.469 (FORGE): one piece of equipment as solid components. Each component is a closed body with an outside, an inside and a
  * rim; it hangs on a bone of the wearer or on another component, and turns or slides by its drives. The file is written by
  * {@code tools/kinesis/build.py}; the game, the offline studio and the web page read the same bytes with this class.
  *

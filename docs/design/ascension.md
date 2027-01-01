@@ -156,6 +156,6 @@
 | `Coupling`、`Couplings` | 耦合表与作用 |
 | `FitPreview` | 安装前后的对比（改装台与武装库共用） |
 | `client/suit/SuitPage`、`SuitWheel`、`FitPanel` | 管理面板“战甲”页、轮盘方案页与能力环、改装台对比面板 |
-| `client/.../PanelMotion`、`ModulePanels` | 甲片按单元展开与收起 |
+| `client/armament/Sockets` | 舱位灯：运行中的单元占几格就亮几格（0.1.11.469 起，代替按单元展开的甲片） |
 
 生成与检查工具：`tools/lang_111447.py`（四语文本）、`tools/recipes_111447.py`（配方、换新、标签、解锁）、`tools/suit_manual.py` 与 `suit_manual_text.py`（三语手册，数值表直接从上面的表读）。三者都可重复运行，带 `--check`。

@@ -38,7 +38,7 @@ EMP_EMITTER(unit().wingman((w, k) -> { w.stagger *= 1 + 0.25F * k; w.jammer = tr
 1. 四种语言的文本：名称、`.desc`（写它现在真正做什么）、`figure.mio_icif.<数字>`、`gui.mio_icif.wingman.module.<编号>`；仿照 `tools/lang_111447.py`；
 2. 配方、贴图，物品标签 `mio_icif:suit_modules`，以及 `src/generated` 里的配方解锁（`runData` 生成）；
 3. 手册：在 `tools/suit_manual_text.py` 的 `NOTES` 写步骤与注意，再运行 `python3 tools/suit_manual.py .`；数据表自动生成；
-4. 外观：甲片与机构见 `tools/atelier/README.md`，运行时由 `ModulePanels` 展开与收起。
+4. 外观：不用另做。外舱单元按占用的格数点亮甲片上的灯缝（`client/armament/Sockets`），见 [forge_kinesis.md](../design/forge_kinesis.md) 3.4。
 
 `SuitModuleGameTests.everyUnitIsComplete` 会列出缺少的文本、配方、模型和标签；`SuitRulesTest` 检查三张表本身。
 

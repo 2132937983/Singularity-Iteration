@@ -6,19 +6,22 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.miophas.singularity_iteration.common.advent.hand.Motion;
+import com.miophas.singularity_iteration.common.advent.hand.Rig;
 import com.miophas.singularity_iteration.common.armament.Actor;
 import com.miophas.singularity_iteration.common.armament.ArmsModel;
 import com.miophas.singularity_iteration.common.armament.Gear;
+import com.miophas.singularity_iteration.common.armament.Issue;
 import java.io.InputStream;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 
-/** 0.1.12 (KINESIS): what the client knows of a hand becomes the movement that was built for it, once for each time it happens. */
+/** 0.1.11.469 (KINESIS): what the client knows of a hand becomes the movement that was built for it, once for each time it happens. */
 class WieldTest {
     private static Arms.Thing thing(String name, String hold) throws Exception {
+        Issue what = Issue.all().values().stream().filter(i -> i.file().equals(name)).findFirst().orElseThrow();
         try (InputStream in = WieldTest.class.getResourceAsStream("/assets/mio_icif/armament/" + name + ".arms")) {
-            return new Arms.Thing(name, ArmsModel.read(in), hold, ResourceLocation.parse("mio_icif:x"), new Matrix4f(), new float[3], new float[3]);
+            return new Arms.Thing(name, ArmsModel.read(in), hold, Rig.of(what.item()), ResourceLocation.parse("mio_icif:x"), new Matrix4f(), new float[3], new float[3]);
         }
     }
 

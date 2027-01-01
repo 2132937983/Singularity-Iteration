@@ -9,9 +9,9 @@ import com.miophas.singularity_iteration.common.armament.Actor;
 import com.miophas.singularity_iteration.common.armament.Gear;
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity;
 import com.miophas.singularity_iteration.common.client.advent.Fittings;
-import com.miophas.singularity_iteration.common.client.handheld.Handhelds;
 import com.miophas.singularity_iteration.common.client.handheld.Held;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
 import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.item.tools.WrenchRules;
@@ -50,7 +50,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 (KINESIS): one player as the bones of this mod move it. It reads what the player does (how it goes, where it looks, what its hands do) and nothing is sent for
+ * 0.1.11.469 (KINESIS): one player as the bones of this mod move it. It reads what the player does (how it goes, where it looks, what its hands do) and nothing is sent for
  * it. The game poses its model first; then the two poses are mixed. A flight in maneuver mode, a keyframe of the suit and the putting on of armour have poses of their own:
  * then it goes over into that one within a quarter of a second, and back, and only the elbows and knees of that one are bent here.
  *
@@ -101,7 +101,6 @@ final class Puppet {
 
     // ---------------------------------------------------------------- who is moved
     private static boolean wears(Player p) {
-        if (!Arms.wanted()) return false;
         for (EquipmentSlot s : Worn.SLOTS) {
             String name = SuitGlowLayer.modelOf(p.getItemBySlot(s));
             if (name != null && Arms.suit(name, false) != null || s != EquipmentSlot.HEAD && Worn.wear(p, s) != null) return true;
@@ -165,9 +164,9 @@ final class Puppet {
     static void pose(HumanoidModel<?> m, Player p, float partial, float headYaw, float headPitch, boolean busy) {
         Stage.clear();
         if (m.young || !(m instanceof PlayerModel<?>)) return;
-        boolean world = Fittings.inLevel() || IrisCompat.isShadowPass();
-        Arms.Thing main = Arms.thing(p.getMainHandItem()), off = Arms.thing(p.getOffhandItem());
-        boolean suited = wears(p);
+        boolean world = Fittings.inLevel() || IrisCompat.isShadowPass(), moves = FcsClientConfig.bodyMotion();
+        Arms.Thing main = moves ? Arms.thing(p.getMainHandItem()) : null, off = moves ? Arms.thing(p.getOffhandItem()) : null;
+        boolean suited = moves && wears(p);
         Puppet it = last(p, world ? WORLD : WINDOW);
         if (!suited && main == null && off == null && (it == null || it.mine <= 0 && it.loose <= 0)) return;
         if (it == null) it = of(p, world ? WORLD : WINDOW);
@@ -176,7 +175,7 @@ final class Puppet {
 
     private void step(HumanoidModel<?> m, Player p, float partial, float headYaw, float headPitch, boolean busy, boolean world, boolean suited, @Nullable Arms.Thing main, @Nullable Arms.Thing off) {
         Arrays.fill(meet, 0);
-        met = world && Arms.wanted() && Fittings.welcome(p, partial, meet, this::struck);
+        met = world && FcsClientConfig.bodyMotion() && Fittings.welcome(p, partial, meet, this::struck);
         boolean ours = (suited || met || main != null || off != null) && !leaves(p), wanted = ours && !busy;
         float dt = advance(world ? (p.tickCount + partial) / 20.0 : Util.getMillis() / 1000.0, wanted), yaw = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
         Stage.read(m, game);
@@ -307,8 +306,7 @@ final class Puppet {
 
     /** {@link Wield} is told what {@code Held} has seen. */
     void uses(Player p, float partial, @Nullable Arms.Thing thing, ItemStack stack, InteractionHand hand, float dt) {
-        var rig = thing == null ? null : Handhelds.rig(stack);
-        Held held = rig == null ? null : Held.of(p, hand, stack, rig, partial);
+        Held held = thing == null ? null : Held.of(p, hand, stack, thing, partial);
         if (thing != null && thing.hold().equals("wrench")) aim(p, partial, stack);
         wield.step(dt, actor, held == null ? null : thing, held == null ? null : held.input(), held == null ? null : held.channels());
     }
@@ -374,15 +372,16 @@ final class Puppet {
             return;
         }
         push = 0;
-        float to = met ? 0 : in.way == Way.GLIDE || in.way == Way.SPIN ? 1 : in.way == Way.SWIM ? .5F : Flyers.inManeuver(p) ? Math.max(.35F, Math.min(1, Flyers.throttleOf(p, partial))) : in.flying && !in.ground ? Math.max(.35F, Math.min(1, total / 260)) : 0;
+        boolean still = met || !FcsClientConfig.suitGimmicks();
+        float to = still ? 0 : in.way == Way.GLIDE || in.way == Way.SPIN ? 1 : in.way == Way.SWIM ? .5F : Flyers.inManeuver(p) ? Math.max(.35F, Math.min(1, Flyers.throttleOf(p, partial))) : in.flying && !in.ground ? Math.max(.35F, Math.min(1, total / 260)) : 0;
         flight += (to - flight) * (1 - (float) Math.exp(-dt * 6));
-        power += ((met ? 0 : Math.max(mine > 0 ? in.work : 0, flight > .7F ? 1 : 0)) - power) * (1 - (float) Math.exp(-dt * 5));
+        power += ((still ? 0 : Math.max(mine > 0 ? in.work : 0, flight > .7F ? 1 : 0)) - power) * (1 - (float) Math.exp(-dt * 5));
         gear[Gear.FLIGHT.ordinal()] = flight;
         gear[Gear.POWER.ordinal()] = power;
         gear[Gear.FOLD.ordinal()] = 1 - power;
     }
 
-    /** An arm that does something of the game's own (a bow of another mod, food, a punch, an older tool) does it in the game's way, from this body's shoulder. */
+    /** An arm that does something of the game's own (a bow of another mod, food, a punch) does it in the game's way, from this body's shoulder. */
     private void lend(HumanoidModel<?> m, Player p, float dt) {
         boolean led = actor.item != null, both = led && actor.in.hold.both() && (!actor.in.taken || actor.in.hold.name().equals("bow"));
         for (int s = 0; s < 2; s++) {
@@ -402,8 +401,7 @@ final class Puppet {
     private static boolean game(HumanoidModel<?> m, Player p, boolean right, boolean main) {
         if (m.attackTime > 0 && (p.swingingArm == InteractionHand.MAIN_HAND) == main) return true;
         HumanoidModel.ArmPose its = right ? m.rightArmPose : m.leftArmPose, other = right ? m.leftArmPose : m.rightArmPose;
-        if (its != HumanoidModel.ArmPose.EMPTY && its != HumanoidModel.ArmPose.ITEM || other.isTwoHanded()) return true;
-        return Handhelds.rig(p.getMainHandItem()) != null && Arms.thing(p.getMainHandItem()) == null || Handhelds.rig(p.getOffhandItem()) != null && Arms.thing(p.getOffhandItem()) == null;
+        return its != HumanoidModel.ArmPose.EMPTY && its != HumanoidModel.ArmPose.ITEM || other.isTwoHanded();
     }
 
     // ---------------------------------------------------------------- what the wrench is held at

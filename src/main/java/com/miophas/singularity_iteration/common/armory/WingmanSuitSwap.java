@@ -201,7 +201,7 @@ public final class WingmanSuitSwap {
             HomeLedger.Home place = origin.home(origin.armory().orElse(null), p, theirs);
             if (place != null) {
                 origin = origin.gone(p, theirs);
-                if (!swapOut[i].isEmpty()) origin = origin.came(place.at(), place.set(), swapOut[i]);      // 0.1.12 (KINESIS): nothing has no place
+                if (!swapOut[i].isEmpty()) origin = origin.came(place.at(), place.set(), swapOut[i]);      // 0.1.11.469 (KINESIS): nothing has no place
                 player.setData(ArmoryRegistry.ORIGIN, origin);
             }
             swapOut[i] = ItemStack.EMPTY;

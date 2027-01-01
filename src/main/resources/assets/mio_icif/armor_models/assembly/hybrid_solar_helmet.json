@@ -1,8 +1,0 @@
-{
-  "format": "mio_icif:assembly/1",
-  "faces": {"head": 96},
-  "components": [
-    {"id": "shell", "part": "head", "pack": "helm", "kind": "frame", "weight": 3, "layer": 1, "axis": [0, -1, 0], "faces": [0, 47, 72, 95]},
-    {"id": "array", "part": "head", "pack": "visor", "kind": "power", "weight": 2, "layer": 3, "axis": [0, -1, 0], "need": ["shell"], "faces": [48, 71]}
-  ]
-}

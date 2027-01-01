@@ -4,7 +4,7 @@ package com.miophas.singularity_iteration.common.advent;
 /**
  * 0.1.11.463: what goes on round the wearer when a suit is called.
  *
- * <p>0.1.12 (KINESIS): a fall is three questions, and no answer stands in for another one. Will the landing hurt ({@link #endangered})?
+ * <p>0.1.11.469 (KINESIS): a fall is three questions, and no answer stands in for another one. Will the landing hurt ({@link #endangered})?
  * How long is it until then ({@link #landing})? How does the wearer move, so which way can the parts come ({@link #falling},
  * {@link #flying})? Before, one height answered all three, and for the last seven blocks of a fall a suit took its time again.
  *

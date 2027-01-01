@@ -2,7 +2,6 @@ package com.miophas.singularity_iteration.common.item.armor;
 
 import com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo;
 import net.minecraft.core.Holder;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -12,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
-import com.miophas.singularity_iteration.common.suit.SuitPalette;
+import com.miophas.singularity_iteration.common.suit.SuitSkin;
 import net.minecraft.resources.ResourceLocation;
 
 @SuppressWarnings("null")
@@ -65,10 +64,10 @@ public class mio_icif_helmet_nano extends mio_icif_armor_elc {
         }
     }
 
-    /** 0.1.7.34: per-piece texture of the Blockbench nano suit model. */
+    /** 0.1.11.469: the picture of the whole suit. */
     @Override
     public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
                                                                   ArmorMaterial.Layer layer, boolean innerModel) {
-        return SuitPalette.texture(stack, "textures/models/armor/nano_helmet", MioIcifArmorMaterials.isAccentLayer(layer));
+        return SuitSkin.nano();
     }
 }

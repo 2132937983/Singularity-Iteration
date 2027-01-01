@@ -104,7 +104,7 @@ public final class Schedule {
         if (pack.startsWith("breast")) return 0.5F + side;
         if (pack.startsWith("arm")) return (formation == Formation.EMERGENCY ? 0.8F : 0.7F) + side;
         if (pack.startsWith("visor")) return 0.7F;
-        if (pack.startsWith("leg")) return side * 5;      // 0.1.12: one leg and then the other, for who stands on them
+        if (pack.startsWith("leg")) return side * 5;      // 0.1.11.469: one leg and then the other, for who stands on them
         return side;
     }
 }

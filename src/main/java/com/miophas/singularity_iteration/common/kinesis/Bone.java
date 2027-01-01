@@ -7,7 +7,7 @@ import java.util.Map;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 prototype (KINESIS): the bones of a player. Pixels, y up, z ahead, x to the left of the wearer; feet at 0, top of the head at 32.
+ * 0.1.11.469 (KINESIS): the bones of a player. Pixels, y up, z ahead, x to the left of the wearer; feet at 0, top of the head at 32.
  * The body keeps the proportions of the game: eight bones more than the game has, so that it can bend at waist, elbow, knee and ankle.
  */
 public enum Bone {

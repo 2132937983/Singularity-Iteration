@@ -52,7 +52,7 @@ public abstract class PlayerManeuverPoseMixin<T extends LivingEntity> {
             boolean keyed = SuitKeyframes.pose(player, model,
                     Mth.clamp(age - player.tickCount, 0, 1));
             if (keyed) FlightPose.markRigTouched(player);
-            // 0.1.12: bodies in the new suits, and with the new things in their hands, move in their own way
+            // 0.1.11.469: bodies in the new suits, and with the new things in their hands, move in their own way
             Stage.pose(model, player, Mth.clamp(age - player.tickCount, 0, 1), headYaw, headPitch, keyed || flies > 0);
             FlightPose.finishPose(model, player);
         }

@@ -6,7 +6,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 0.1.12 (KINESIS): the body on every {@link Way}. Each is worked out from how fast it goes and what it holds, like the walk; none is a recorded clip. What two of them share
+ * 0.1.11.469 (KINESIS): the body on every {@link Way}. Each is worked out from how fast it goes and what it holds, like the walk; none is a recorded clip. What two of them share
  * in one moment is mixed, so that who dives from a ladder goes from rung to stroke without a jump.
  */
 final class Ways {

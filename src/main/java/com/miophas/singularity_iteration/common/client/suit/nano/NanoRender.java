@@ -39,8 +39,8 @@ public final class NanoRender extends RenderType {
     public static final RenderType WAVES = pattern("mio_icif_quantum_waves", texture("interference"), true,
         () -> new Matrix4f().translation(scrollU * 0.2F, scrollV * 0.12F, 0.0F));
 
-    /** The pattern of the technology of a baked armour model ("nano_chestplate"). */
-    public static RenderType of(String model) { return model.startsWith("nano") ? HEXMESH : WAVES; }
+    /** The pattern of the technology of a suit. */
+    public static RenderType of(boolean nano) { return nano ? HEXMESH : WAVES; }
 
     private static ResourceLocation texture(String name) {
         return ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "textures/effect/" + name + ".png");

@@ -179,7 +179,7 @@ public final class LatheGameTests {
         h.succeed();
     }
 
-    /** IC2 TileEntityLathe.process / canWork: 1000 KU and 1 durability per cut, thickness never below 1. */
+    /** IC2 TileEntityLathe.process / canWork: 500 KU (0.1.11.460, IC2: 1000) and 1 durability per cut, thickness never below 1. */
     @GameTest(batch = "lathe", template = "empty", timeoutTicks = 20)
     public static void cutsLikeIc2(GameTestHelper h) {
         BlockEntity be = placeLathe(h);
@@ -190,22 +190,22 @@ public final class LatheGameTests {
         ILatheItem l = (ILatheItem) blank.getItem();
         h.assertTrue(!inv.getStackInSlot(0).isEmpty() && !blank.isEmpty(), "tool or blank not inserted");
 
-        setKu(be, 2500);
+        setKu(be, 1250);
         h.assertTrue(cut(be, 0), "first cut failed");
         assertEq(h, 4, l.getCurrentState(inv.getStackInSlot(1))[0], "position 0 after one cut");
         assertEq(h, 1, inv.getStackInSlot(0).getDamageValue(), "tool damage after one cut");
-        assertEq(h, 1500, ku(be), "KU after one cut");
+        assertEq(h, 750, ku(be), "KU after one cut");
         h.assertTrue(cut(be, 1), "second cut failed");
-        assertEq(h, 500, ku(be), "KU after two cuts");
-        h.assertTrue(!cut(be, 2), "cut without 1000 KU");
+        assertEq(h, 250, ku(be), "KU after two cuts");
+        h.assertTrue(!cut(be, 2), "cut without 500 KU");
         assertEq(h, 5, l.getCurrentState(inv.getStackInSlot(1))[2], "no cut without KU");
         h.assertTrue(!cut(be, -1) && !cut(be, 5), "cut outside 0-4");
 
-        setKu(be, 10000);
+        setKu(be, 5000);
         for (int i = 0; i < 3; i++) h.assertTrue(cut(be, 0), "cut " + i + " at position 0 failed");
         assertEq(h, 1, l.getCurrentState(inv.getStackInSlot(1))[0], "position 0 thinned to 1");
         h.assertTrue(!cut(be, 0), "cut below thickness 1");
-        assertEq(h, 7000, ku(be), "KU after three more cuts");
+        assertEq(h, 3500, ku(be), "KU after three more cuts");
         assertEq(h, 5, inv.getStackInSlot(0).getDamageValue(), "tool damage after five cuts");
         ItemStack out = inv.getStackInSlot(2);
         h.assertTrue(out.getCount() <= 5 && (out.isEmpty() || ItemStack.isSameItem(out, l.getOutputItem(blank, 0))), "by-products " + out);
@@ -239,7 +239,7 @@ public final class LatheGameTests {
         h.succeed();
     }
 
-    /** IC2 updateEntityServer: active above 500 KU, 1% integer decay, buffer of 10000 fed from any side. */
+    /** IC2 updateEntityServer: active above 250 KU, 1% integer decay, buffer of 5000 (0.1.11.460, IC2: 500 and 10000) fed from any side. */
     @GameTest(batch = "lathe", template = "empty", timeoutTicks = 20)
     public static void kineticBufferLikeIc2(GameTestHelper h) {
         BlockEntity be = placeLathe(h);
@@ -247,26 +247,26 @@ public final class LatheGameTests {
         h.assertTrue(kinetic != null && kinetic.canReceiveKinetic() && !kinetic.canExtractKinetic(), "no receive-only KU input");
         assertEq(h, 3000, kinetic.receiveKinetic(3000, false), "KU accepted");
         assertEq(h, 3000, ku(be), "KU buffer");
-        assertEq(h, 7000, kinetic.receiveKinetic(20000, true), "room up to 10000");
+        assertEq(h, 2000, kinetic.receiveKinetic(20000, true), "room up to 5000");
         assertEq(h, 0, kinetic.extractKinetic(1000, false), "KU extracted from the lathe");
 
         Class<?> type = be.getClass();
         BlockPos pos = h.absolutePos(LATHE);
-        int[][] decay = {{10000, 9900}, {150, 149}, {99, 99}, {0, 0}};
+        int[][] decay = {{5000, 4950}, {150, 149}, {99, 99}, {0, 0}};
         for (int[] d : decay) {
             setKu(be, d[0]);
             call(type, "tick", h.getLevel(), pos, h.getLevel().getBlockState(pos), be);
             assertEq(h, d[1], ku(be), "decay of " + d[0]);
         }
 
-        setKu(be, 600);
+        setKu(be, 300);
         call(type, "tick", h.getLevel(), pos, h.getLevel().getBlockState(pos), be);
         BlockState state = h.getLevel().getBlockState(pos);
         BooleanProperty lit = (BooleanProperty) state.getBlock().getStateDefinition().getProperty("lit");
-        h.assertTrue(lit != null && state.getValue(lit), "not active above 500 KU");
-        setKu(be, 500);
+        h.assertTrue(lit != null && state.getValue(lit), "not active above 250 KU");
+        setKu(be, 250);
         call(type, "tick", h.getLevel(), pos, h.getLevel().getBlockState(pos), be);
-        h.assertTrue(!h.getLevel().getBlockState(pos).getValue(lit), "active at 500 KU");
+        h.assertTrue(!h.getLevel().getBlockState(pos).getValue(lit), "active at 250 KU");
         h.succeed();
     }
 

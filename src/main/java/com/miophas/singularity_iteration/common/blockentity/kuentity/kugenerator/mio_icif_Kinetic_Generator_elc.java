@@ -56,11 +56,6 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
     public static final int MOTOR_SLOT_COUNT = 10;    // 马达槽数
     public static final int TOTAL_SLOTS = 11;         // 总槽位数
 
-    // 每个马达的动能产生速率 (KU/tick)00 KU
-    private static final int KINETIC_PER_MOTOR = 100;
-    // 最大动能产生速率 (KU/tick)0 个马达：1000 KU
-    private static final int MAX_KINETIC_GENERATION = 1000;
-
     // 默认配置
     public static final long DEFAULT_CAPACITY = 40000L;
     public static final long DEFAULT_MAX_RECEIVE = 2048L;
@@ -86,13 +81,11 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
                 100L, CableTier.EV);
 
         // 初始化动能存储（用于能力系统，容量等于最大产生速率
-        this.kineticStorage = new KineticStorage(MAX_KINETIC_GENERATION, 0, MAX_KINETIC_GENERATION, 10000, 0.0f);
+        this.kineticStorage = new KineticStorage(ElectricMotorKinetics.MAX_KU, 0, ElectricMotorKinetics.MAX_KU, 10000, 0.0f);
     }
 
     /**
-     * 获取当前能量消耗（根据马达数量
-     * 1 个马= 100 EU/t0 个马= 1000 EU/t
-     * 能量转换比例 EU = 1 KU
+     * 物品栏：每个马达槽限 1 个。
      */
     @Override
     protected MachineItemHandler createItemHandler(SlotLayout layout) {
@@ -112,7 +105,7 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
     public boolean scexKineticHeld() { return scexMotor.held(); }
 
     private long getCurrentEnergyConsumption() {
-        return getMotorCount() * 100L;
+        return ElectricMotorKinetics.cost(getKineticGeneration()).whole();
     }
 
     @Override
@@ -288,7 +281,7 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
      * 获取当前动能产生速率（根据马达数量）
      */
     public int getKineticGeneration() {
-        return getMotorCount() * KINETIC_PER_MOTOR;
+        return getMotorCount() * ElectricMotorKinetics.KU_PER_MOTOR;
     }
 
     @Override
@@ -326,16 +319,16 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
         return (int) Math.min(Integer.MAX_VALUE, scexMotor.deliveredLastTick());
     }
 
-    /** IC2 getMaxKU: the KU/t the installed motors allow, 100 each. */
+    /** IC2 getMaxKU: the KU/t the installed motors allow. */
     public int getMaxKineticForMotors() {
-        return getMotorCount() * KINETIC_PER_MOTOR;
+        return getMotorCount() * ElectricMotorKinetics.KU_PER_MOTOR;
     }
 
     /**
      * 获取最大动能产生速率
      */
     public static int getMaxKineticGeneration() {
-        return MAX_KINETIC_GENERATION;
+        return ElectricMotorKinetics.MAX_KU;
     }
 
     @Override
@@ -370,9 +363,9 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
     @Override
     protected void specs(SpecSheet out) {
         super.specs(out);
-        out.main("spec.mio_icif.use", ElectricMotorKinetics.cost(MAX_KINETIC_GENERATION).whole(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
-        out.main("spec.mio_icif.kinetic_out", MAX_KINETIC_GENERATION, SpecSheet.Unit.KU_PER_TICK, SpecSheet.Sense.UP_TO);
-        out.detail("spec.mio_icif.kinetic_per_motor", KINETIC_PER_MOTOR, SpecSheet.Unit.KU_PER_TICK);
+        out.main("spec.mio_icif.use", ElectricMotorKinetics.cost(ElectricMotorKinetics.MAX_KU).whole(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.kinetic_out", ElectricMotorKinetics.MAX_KU, SpecSheet.Unit.KU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.kinetic_per_motor", ElectricMotorKinetics.KU_PER_MOTOR, SpecSheet.Unit.KU_PER_TICK);
     }
 
     /** 0.1.11.446: no motor, no energy (it pays for each KU, so any energy starts it), or nothing takes the KU. */

@@ -23,8 +23,8 @@ import net.minecraft.world.level.material.FlowingFluid;
  *       falling water at {@link #FALL_SPEED}. Still water outside rivers and oceans does not move.</li>
  *   <li><b>Power</b> of a water rotor is the power of the flow through its disc, {@code 1/2 rho A v^3}: the mean of
  *       {@code v^3} over the cells of the disc that are water (cells that are not water give nothing), times the rotor's
- *       mean output {@code (d - 3) x 25 + 100} (150 at sea) — the old mean, so a disc full of water in an average flow gives
- *       what it gave on average before.</li>
+ *       mean output {@code (d - 3) x 67.5 + 270} (405 at sea): 2.7 times what it was until 0.1.11.460, when a KU of water became
+ *       worth what any other KU is.</li>
  *   <li><b>Wake.</b> A rotor in line in front of another (facing the same way, within 16 blocks) slows the water reaching
  *       it: Jensen's model with the slower recovery of water, {@code (2/3) / (1 + 0.04 x / r)^2}.</li>
  * </ul>
@@ -92,7 +92,7 @@ public final class WaterPhysics {
 
     /** The rotor's output at the mean flow with its disc full of water. */
     public static int meanOutput(int diameter, Source source) {
-        return Math.max(0, (diameter - 3) * 25 + (source == Source.OCEAN ? 150 : 100));
+        return Math.max(0, (diameter - 3) * 135 / 2 + (source == Source.OCEAN ? 405 : 270));
     }
 
     /** Jensen wake deficit of water at {@code distance} blocks behind a rotor of {@code diameter}. */

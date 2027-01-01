@@ -82,19 +82,19 @@ final class Scenes {
             "hot", 5600, "cold", 620, "factor", 860, "flow", 860, "ratedHeat", 100, "ratio", 480, "water", 1, "ambient", 180, "energy", 5000, "maxEnergy", 10000));
         out.add(plant("stirling_kinetic", "StirlingKineticScreen", "generator.StirlingKineticGeneratorMenu", "kugenerator/block_stirling_kinetic_generator", null,
             "water", 1500, "hotWater", 600, "capacity", 2000, "hot", 5800, "cold", 640, "factor", 880, "flow", 4400, "output", 880, "rpm", 1320));
-        out.add(plant("shaft", "ShaftScreen", "generator.KineticGeneratorMenu", "generator/block_kinetic_generator", makes(350, 180, -1, 0.4),
-            "input", 720, "maxInput", 1000, "output", 180, "source", (IntUnaryOperator) i -> i == 0 ? 1 : 1320, "euPerKu", 250, "energy", 60000, "maxEnergy", 100000));
-        out.add(plant("turbo", "ShaftScreen", "generator.KineticGeneratorMenu", "generator/block_twin_turbo_kinetic_generator", makes(4800, 1800, -1, 0.8),
-            "input", 3520, "maxInput", 4000, "output", 1800, "source", (IntUnaryOperator) i -> i == 0 ? 2 : 0, "euPerKu", 512, "energy", 60000, "maxEnergy", 400000, ".turbo", true));
+        out.add(plant("shaft", "ShaftScreen", "generator.KineticGeneratorMenu", "generator/block_kinetic_generator", makes(675, 180, -1, 0.4),
+            "input", 720, "maxInput", 2700, "output", 180, "source", (IntUnaryOperator) i -> i == 0 ? 1 : 1320, "euPerKu", 250, "energy", 60000, "maxEnergy", 100000));
+        out.add(plant("turbo", "ShaftScreen", "generator.KineticGeneratorMenu", "generator/block_twin_turbo_kinetic_generator", makes(4860, 1800, -1, 0.8),
+            "input", 4000, "maxInput", 10800, "output", 1800, "source", (IntUnaryOperator) i -> i == 0 ? 2 : 0, "euPerKu", 450, "energy", 60000, "maxEnergy", 400000, ".turbo", true));
         out.add(plant("hydro", "WaterGeneratorScreen", "generator.WaterGeneratorMenu", "generator/block_water_generator", makes(16, 12, 77, 0.3),
             "water", 1500, "maxWater", 2000, "output", 12, "faceOutput", 8, "faceSpeed", 1210, "inFront", 1, "source", 1, "energy", 2400, "maxEnergy", 4000));
         out.add(plant("water_rotor", "WaterRotorScreen", "generator.WaterKineticGeneratorMenu", "kugenerator/block_water_kinetic_generator", null,
-            "output", 340, "meanOutput", 500, "diameter", 7, "source", 2, "speed", 1100, "inWater", 1, "discCells", 37, "waterCells", 33, "durability", 40000, "maxDurability", 64000, "dayTime", 9000, "moonPhase", 0,
+            "output", 459, "meanOutput", 675, "diameter", 7, "source", 2, "speed", 1100, "inWater", 1, "discCells", 37, "waterCells", 33, "durability", 40000, "maxDurability", 64000, "dayTime", 9000, "moonPhase", 0,
             "cells", (IntUnaryOperator) i -> 0x55555555));
         out.add(plant("wind", "mio_icif_gui_wind_generator", "generator.WindGeneratorMenu", "generator/block_wind_generator", makes(16, 9, -1, 0.3),
             "generating", 1, "output", 9, "wind", 28, "bearing", 60, "height", 104, "obstacles", 3, "energy", 3000, "maxEnergy", 8000, "rose", (IntUnaryOperator) i -> 0x20406010 >>> i % 3));
         out.add(plant("wind_kinetic", "mio_icif_gui_wind_kinetic_generator", "generator.WindKineticGeneratorMenu", "kugenerator/block_wind_kinetic_generator", null,
-            "output", 620, "wind", 41, "worldWind", 48, "bearing", 60, "facing", 2, "stormProtection", 1, "rose", (IntUnaryOperator) i -> 0x20406010 >>> i % 3));
+            "output", 1107, "wind", 41, "worldWind", 48, "bearing", 60, "facing", 2, "stormProtection", 1, "rose", (IntUnaryOperator) i -> 0x20406010 >>> i % 3));
         out.add(plant("incinerator", "IncineratorScreen", "generator.DropGeneratorMenu", "generator/block_drop_generator", makes(30, 27, 60, 0.6),
             "chamber", 862, "working", 1, "fuel", 900, "ash", 20, "efficiency", 930, "production", 9, "output", 9, "energy", 3000, "maxEnergy", 6000, "chart", chart(860, 0.3)));
         out.add(plant("experience", "ExperienceScreen", "generator.ExperienceGeneratorMenu", "generator/block_experience_generator", makes(200, 200, 90, 0.6),
@@ -133,7 +133,7 @@ final class Scenes {
         out.add(heat("heater_elc", "ElectricConverterScreen", "huentity.HeatGeneratorElcMenu", "hugenerator/block_heat_generator_elc", 208, uses(160, 120, -1, -1, 0, 0, 0),
             "transmitHeat", 120, "maxHeatEmittedPerTick", 160, "energy", 7000, "maxEnergy", 10000, "working", 1, ".output", "=transmitHeat", ".most", "=maxHeatEmittedPerTick", ".unit", " HU/t"));
         out.add(heat("motor", "ElectricConverterScreen", "kuentity.KineticGeneratorElcMenu", "kugenerator/block_kinetic_generator_elc", 208, uses(240, 240, -1, -1, 0, 0, 0),
-            "kineticGeneration", 1000, "maxKineticGeneration", 1000, "energy", 7000, "maxEnergy", 10000, "working", 1, ".output", "=kineticGeneration", ".most", "=maxKineticGeneration", ".unit", " KU/t"));
+            "kineticGeneration", 500, "maxKineticGeneration", 500, "energy", 7000, "maxEnergy", 10000, "working", 1, ".output", "=kineticGeneration", ".most", "=maxKineticGeneration", ".unit", " KU/t"));
         out.add(heat("heater_solid", "SolidHeatGeneratorScreen", "huentity.SolidHeatGeneratorMenu", "hugenerator/block_solid_heat_generator", 208, null, "working", 1, "burnTime", 260, "maxBurnTime", 400));
         out.add(heat("heater_fluid", "FluidHeatGeneratorScreen", "huentity.FluidHeatGeneratorMenu", "hugenerator/block_fluid_heat_generator", 208, null,
             "burnTime", 12, "maxBurnTime", 20, "fuel", "biogas 6200 10000", "transmitHeat", 24, "maxHeatOutput", 32));

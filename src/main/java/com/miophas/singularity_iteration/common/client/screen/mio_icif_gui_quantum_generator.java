@@ -18,10 +18,11 @@ import net.minecraft.ChatFormatting;
 /**
  * 0.1.11.131: the quantum generator screen in the vanilla-frame generator layout (248 x 244, docs/gui_processing_machines.md).
  * The window is a pixel-art cross-section of the machine as its lore tells it (the manual's "background" section): inside the
- * iridium casing a quantum core holds a vacuum; virtual photon pairs flash up in the cavity; while the machine generates, the
- * field coils of the matter fabricator (top and bottom) pull most of them apart, one half flying to the photon resonance panel
- * on the left, the other to the concentrator panel on the right, which flash as they are hit, and packets leave along the
- * cable on the right. With a full storage the core dims, the coils go dark and the pairs only flash up and annihilate.
+ * iridium casing coherent confinement takes a small portion of vacuum in the core down one level, and the difference leaves
+ * it as pairs of photons (0.1.11.460; zero-point energy, the older story, is the lowest level and gives nothing). While the
+ * machine generates, the field coils of the matter fabricator (top and bottom) send one half of a pair to the photon resonance
+ * panel on the left, the other to the concentrator panel on the right, which flash as they are hit, and packets leave along the
+ * cable on the right. With a full storage the core dims, the coils go dark and the cavity only flickers.
  * Under it the readouts (output and tier, storage, state, source) and the storage bar; the bolt on the left fills with the
  * storage. Was the solar generator texture with a sun icon and an English tooltip.
  *

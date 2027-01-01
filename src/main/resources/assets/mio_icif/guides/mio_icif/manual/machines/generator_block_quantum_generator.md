@@ -24,11 +24,13 @@ The machine sends EU to the blocks on its six faces.
 
 This section is background lore. It does not change the values of the machine.
 
-The quantum generator takes its energy from the zero-point fluctuations of the vacuum.
-- The quantum cores hold a stable vacuum state in a cavity inside the machine. The electromagnetic field in a vacuum always fluctuates: pairs of virtual photons appear and annihilate again within a very short time.
-- The field confinement structure of the matter fabricator pulls the virtual photon pairs apart before they annihilate, so they become real photons.
-- The two solar panels no longer receive outside sunlight. They receive the photons made in the cavity: the photon resonance panel turns the photon energy directly into charge separation, and the concentrator panel focuses the remaining photons onto an absorber and turns that heat into power.
-- The iridium casing shields the cavity, so no outside disturbance can break the vacuum state. This is why the output stays constant in any time of day, weather and temperature.
+The quantum generator takes its energy from a vacuum that goes down one level.
+- Empty space always keeps some energy, the zero-point energy. This is the lowest level of a vacuum, so no machine can take it out.
+- Physics does not know if our vacuum is already at the lowest of all levels. There can be a lower level. This is a real open question.
+- The quantum cores use coherent confinement. They pull a small portion of vacuum together until it goes down one level. The difference between the two levels becomes light.
+- The two solar panels do not receive sunlight. They receive this light: the photon resonance panel turns it directly into charge, and the concentrator panel focuses the remaining light onto an absorber.
+- You pay the price one time, when you make the machine: two of the best solar panels, a matter fabricator, quantum cores and iridium. The size of the core is fixed, so the output is also fixed.
+- The iridium casing closes the core. The time of day, the weather and the temperature do not change the output.
 
 ## Technical data
 

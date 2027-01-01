@@ -58,7 +58,7 @@ A rotor turns wind or flowing water into kinetic energy (KU). It goes into the r
 
 ## In wind
 
-- Output: wind × efficiency × 10 KU/t. The rotor gives all of it when it faces the wind, and 70 % when it stands sideways to it.
+- Output: wind × efficiency × 27 KU/t. The rotor gives all of it when it faces the wind, and 70 % when it stands sideways to it.
 - Blocks in front of the rotor, to a depth of three diameters, make the wind weaker. So does another <ItemLink id="mio_icif:kugenerator/block_wind_kinetic_generator" /> in line in front of it.
 - Above the storm limit the Storm guard stops the rotor: no output and no wear. A new machine has it on. When you switch it off, the rotor goes on turning and wears four times as fast.
 

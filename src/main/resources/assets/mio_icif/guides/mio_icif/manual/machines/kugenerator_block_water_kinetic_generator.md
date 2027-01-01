@@ -22,7 +22,7 @@ The rotor turns in a disc of its diameter centred on the block in front, square 
 - River biomes: a steady current, about 30 % more power in rain and 60 % more in a thunderstorm.
 - Ocean and beach biomes: a tidal current that turns twice a day (slack water at 0, 6,000, 12,000 and 18,000 ticks). Full and new moon bring spring tides (1.3 times the power), the quarters neap tides (0.7 times).
 - Flowing water anywhere (a canal) moves along its flow; the part along the rotor's axis counts. Falling water counts too.
-- A disc full of water in an average current gives (diameter − 3) × 25 + 100 KU/t (+150 at sea instead of +100), the old mean.
+- A disc full of water in an average current gives (diameter − 3) × 67.5 + 270 KU/t (+405 at sea instead of +270).
 - A water rotor in line in front of this one, facing the same way within 16 blocks, slows the water (a wake).
 The screen shows the disc seen from upstream (moving water, still water, air, solid blocks), the speed, the share of the disc that is water and a day of the current with the time now.
 

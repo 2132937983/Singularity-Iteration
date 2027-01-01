@@ -66,10 +66,8 @@ public final class Round11584GameTests {
         return ((Number) call(generator, "getSourceTier")).intValue();
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void drive(BlockEntity generator, String kind) {
-        set(generator, "drive", Enum.valueOf((Class) field(generator.getClass(), "drive").getType(), kind));
-    }
+    /** Whether wind or water turns it. */
+    private static void natural(BlockEntity generator, boolean yes) { set(generator, "natural", yes); }
 
     /** The largest KU input in [0, max] that keeps the packet at {@code floor} (the tier only grows with the input). */
     private static int lastKuAt(BlockEntity generator, int floor, int max) {
@@ -121,17 +119,18 @@ public final class Round11584GameTests {
 
                 {
                     // 0.1.11.455: the voltage goes by the KU and by what drives it, not by the EU made: an old line stays good
-                    drive(generator, "ENGINE");
+                    natural(generator, false);
                     if (tierAt(generator, maxKu) == floor) {
                         String always = "always stay at " + TIER[floor];
                         if (!en.contains(always)) wrong.add(machine + " en: other sources never leave " + TIER[floor] + ", no \"" + always + "\"");
+                        if (!zh.contains("其他来源始终是 " + TIER[floor])) wrong.add(machine + " zh: no 其他来源始终是 " + TIER[floor]);
                     } else {
                         int other = lastKuAt(generator, floor, maxKu);
                         String otherText = "above " + n(other) + " KU/t from other sources";
                         if (!en.contains(otherText)) wrong.add(machine + " en: no \"" + otherText + "\"");
                         if (!zh.contains("其他来源超过 " + n(other) + " KU/t")) wrong.add(machine + " zh: no 其他来源超过 " + n(other) + " KU/t");
                     }
-                    drive(generator, "NATURAL");
+                    natural(generator, true);
                 }
             }
             h.assertTrue(wrong.isEmpty(), "kinetic generator pages and packet tiers disagree: " + wrong);

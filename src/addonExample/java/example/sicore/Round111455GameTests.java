@@ -163,7 +163,8 @@ public final class Round111455GameTests {
     }
 
     /**
-     * EU to motion and back: the best kinetic generator behind an electric one gives 0.96 of the EU back; it gave 1.8 times before. The
+     * EU to motion and back: the best kinetic generator behind an electric one gives 0.9 of the EU back (0.1.11.460; 0.96 in
+     * 0.1.11.455, 1.8 times before). The
      * two stand side by side, so what the generator makes goes back into the motor: a closed loop, which must run down.
      */
     @GameTest(template = "empty", batch = "round111455", timeoutTicks = 100)
@@ -178,12 +179,12 @@ public final class Round111455GameTests {
         h.runAfterDelay(60, () -> {
             double ku = (long) call(motor, "scexStoredKinetic") + ((IKineticStorage) call(generator, "getKineticStorage")).getKineticStored();
             double made = ((AbstractEnergyBlockEntity) generator).runReport().total();
-            // the motor paid what it had and what came back to it; 4 KU of an EU are still on the way
-            double paid = 40_000 - energy(motor) + made - energy(generator) - ku / 4;
-            double left = energy(motor) + energy(generator) + ku / 4;
+            // the motor paid what it had and what came back to it; 2 KU of an EU are still on the way
+            double paid = 40_000 - energy(motor) + made - energy(generator) - ku / 2;
+            double left = energy(motor) + energy(generator) + ku / 2;
             h.assertTrue(paid > 5_000, "the motor used " + paid + " EU in 60 ticks");
             h.assertTrue(left < 40_000, "EU from nothing: 40000 EU became " + left);
-            h.assertTrue(Math.abs(made / paid - 0.96) < 0.005, "the way back gave " + made + " EU of " + paid);
+            h.assertTrue(Math.abs(made / paid - 0.9) < 0.005, "the way back gave " + made + " EU of " + paid);
             h.succeed();
         });
     }

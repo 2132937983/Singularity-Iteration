@@ -11,6 +11,7 @@ import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_steam_kinetic_generator;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_generator;
+import com.miophas.singularity_iteration.common.energy.ElectricMotorKinetics;
 import com.miophas.singularity_iteration.common.energy.SteamPhysics;
 import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
 import com.miophas.singularity_iteration.common.machine.generator.KineticGenerator;
@@ -40,7 +41,7 @@ class EnergyLoopTest {
 
     private static double bestShaft() {
         double best = 0;
-        for (var g : KineticGenerator.values()) best = Math.max(best, g.otherEuPerKu);
+        for (var g : KineticGenerator.values()) best = Math.max(best, g.euPerKu);
         return best;
     }
 
@@ -77,7 +78,7 @@ class EnergyLoopTest {
     @Test void noRouteGivesBackMoreThanItTook() {
         Map<String, Double> back = new LinkedHashMap<>();
         for (var g : KineticGenerator.values())
-            back.put("motor -> " + g, 4 * Math.min(KineticGenerator.MOTOR_EU_PER_KU, g.otherEuPerKu));
+            back.put("motor -> " + g, ElectricMotorKinetics.KU_PER_EU * g.euPerKu);
         back.put("heater -> Stirling", HOT * mio_icif_stirling_generator.EU_PER_HU);
         back.put("heater -> advanced Stirling", HU * HOT * mio_icif_advanced_stirling_generator.EU_PER_CONVERSION
             / mio_icif_advanced_stirling_generator.HU_PER_CONVERSION);

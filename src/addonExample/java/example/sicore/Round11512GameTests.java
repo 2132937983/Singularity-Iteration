@@ -44,12 +44,12 @@ public final class Round11512GameTests {
         return h.getBlockEntity(at);
     }
 
-    /** Steam, Stirling or electric KU: the turbines beat the basic kinetic generator (they gave a tenth of their wind rate). */
+    /** The turbines beat the basic kinetic generator on any KU (they gave a tenth of their wind rate for steam once). */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void turbinesBeatTheBasicGeneratorOnAnyKu(GameTestHelper h) {
-        double basic = Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "otherEuPerKu");
-        double turbo = Round33GameTests.row("machine.generator.KineticGenerator", "TURBO", "otherEuPerKu");
-        double twin = Round33GameTests.row("machine.generator.KineticGenerator", "TWIN_TURBO", "otherEuPerKu");
+        double basic = Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "euPerKu");
+        double turbo = Round33GameTests.row("machine.generator.KineticGenerator", "TURBO", "euPerKu");
+        double twin = Round33GameTests.row("machine.generator.KineticGenerator", "TWIN_TURBO", "euPerKu");
         h.assertTrue(basic < turbo && turbo < twin && twin < 1, "basic " + basic + ", turbo " + turbo + ", twin " + twin);
         h.succeed();
     }

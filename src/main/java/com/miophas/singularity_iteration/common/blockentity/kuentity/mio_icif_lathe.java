@@ -47,13 +47,14 @@ import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
  * <ul>
  *   <li>3 slots: tool (0), workpiece (1), output (2). Automation inserts tools and workpieces from any
  *       side and extracts only the output (IC2 InvSlotConsumableClass / InvSlotOutput).</li>
- *   <li>KU buffer of 10000. Every tick: the lathe is active while the buffer is above 500, the buffer
+ *   <li>KU buffer of 5000. Every tick: the lathe is active while the buffer is above 250, the buffer
  *       loses 1% (integer part, rounded), then the lathe requests KU from the first adjacent kinetic
  *       source that offers any. Sources that push KU into neighbours fill the buffer too.</li>
- *   <li>A cut (GUI button, position 0-4) needs 1000 KU and a tool harder than the workpiece. It thins
+ *   <li>A cut (GUI button, position 0-4) needs 500 KU and a tool harder than the workpiece. It thins
  *       the position by 1 (never below 1), gives the workpiece's by-product with its chance, costs the
- *       tool 1 durability (the tool is destroyed at its maximum) and 1000 KU.</li>
+ *       tool 1 durability (the tool is destroyed at its maximum) and 500 KU.</li>
  * </ul>
+ * 0.1.11.460: the three KU figures are half of IC2's, because a motor makes half the KU of an EU: a cut costs the EU it cost.
  */
 @SuppressWarnings("null")
 public class mio_icif_lathe extends StatefulBlockEntity implements MenuProvider, ItemHandlerContainer, IProducerBlock, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.KineticOwner {
@@ -70,10 +71,9 @@ public class mio_icif_lathe extends StatefulBlockEntity implements MenuProvider,
     public static final int LATHE_SLOT = 1;
     public static final int OUTPUT_SLOT = 2;
 
-    // IC2 TileEntityLathe constants
-    public static final int MAX_KU_BUFFER = 10000;
-    public static final int KU_COST_PER_OPERATION = 1000;
-    public static final int ACTIVE_THRESHOLD = 500;
+    public static final int MAX_KU_BUFFER = 5000;
+    public static final int KU_COST_PER_OPERATION = 500;
+    public static final int ACTIVE_THRESHOLD = 250;
     public static final int POSITION_COUNT = 5;
 
     protected MachineItemHandler itemHandler;
@@ -372,7 +372,7 @@ public class mio_icif_lathe extends StatefulBlockEntity implements MenuProvider,
     protected void state(StateIO s) {
         super.state(s);
         s.items("items", itemHandler);
-        kUBuffer = s.io("kUBuffer", kUBuffer);
+        kUBuffer = Math.clamp(s.io("kUBuffer", kUBuffer), 0, MAX_KU_BUFFER);   // an older save may hold twice as much
         active = s.io("active", active);
     }
 

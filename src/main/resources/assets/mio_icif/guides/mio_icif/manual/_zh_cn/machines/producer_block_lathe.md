@@ -54,9 +54,9 @@ item_ids:
 
 <SiSpecs id="mio_icif:producer/block_lathe" />
 
-该方块不使用EU。它最多储存10,000 KU，可从任意一面获取KU。
+该方块不使用EU。它最多储存5,000 KU，可从任意一面获取KU。
 
-缓存每tick损失1%。KU高于500时车床处于工作状态。每次切削消耗1,000 KU。
+缓存每tick损失1%。KU高于250时车床处于工作状态。每次切削消耗500 KU。
 
 ## 使用步骤
 

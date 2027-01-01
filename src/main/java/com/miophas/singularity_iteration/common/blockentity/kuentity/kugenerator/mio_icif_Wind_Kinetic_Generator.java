@@ -80,9 +80,6 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     @SuppressWarnings("unused")
     public static final int MAX_WIND_STRENGTH = 130;
 
-    // IC2动能输出修正系数
-    public static final float OUTPUT_MODIFIER = 10.0f;
-
     public static final int STATUS_MISSING_ROTOR = 0;
     public static final int STATUS_BLOCKED_ROTOR = 1;
     public static final int STATUS_WEAK_WIND = 2;
@@ -329,7 +326,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     @Override
     protected void specs(SpecSheet out) {
         super.specs(out);
-        out.words("spec.mio_icif.kinetic_out", Component.translatable("spec.mio_icif.kinetic_out.wind", Quantity.exact(OUTPUT_MODIFIER, 1)), true);
+        out.words("spec.mio_icif.kinetic_out", Component.translatable("spec.mio_icif.kinetic_out.wind", Quantity.exact(WindPhysics.OUTPUT_MODIFIER, 1)), true);
     }
 
     @Override
@@ -361,7 +358,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
 
     /**
      * 计算动能输出（IC2兼容逻辑）
-     * 输出 = windStrength * efficiency * OUTPUT_MODIFIER
+     * 输出 = windStrength * efficiency * WindPhysics.OUTPUT_MODIFIER
      * 风力低于最小需求时不发电
      * 风力超过最大承受时仍发电但转子过载损伤
      */

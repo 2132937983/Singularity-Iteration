@@ -56,11 +56,11 @@ NOTES = {
                                       '燃料为氘燃料棒和氚燃料棒，满功率每 625 tick 各用一根；破裂缓解用 10k/30k/60k 冷却单元；'
                                       '包层热量到上限即熔毁核爆（默认为核反应堆最强爆炸的 50 倍，配置 fusionExplosionMultiplier）',
     'fusion/block_fusion_power_port': '聚变堆的能量输出端口：多个端口平分输出，每个按分到的量选电压（64 个包送得完的最低等级）',
-    'generator/block_kinetic_generator': '输出等级随动能输入：产出不超过 128 EU/t 时 MV 包，超过时 HV 包（风力或水力超过 365 KU/t，其他来源超过 512 KU/t）',
-    'generator/block_turbo_kinetic_generator': '输出等级随动能输入：产出不超过 512 EU/t 时 HV 包，超过时 EV 包'
-                                               '（风力或水力超过 602 KU/t，其他来源超过 1,462 KU/t）',
-    'generator/block_twin_turbo_kinetic_generator': '输出等级随动能输入：产出不超过 2,048 EU/t 时 EV 包，超过时 IV 包'
-                                                    '（风力或水力超过 1,706 KU/t；其他来源最多 1,800 EU/t，始终 EV）',
+    'generator/block_kinetic_generator': '输出等级随动能输入：风力、水力不超过 1,400 KU/t、其他来源不超过 850 KU/t 时 MV 包（每 tick 可多个），超过时 HV 包',
+    'generator/block_turbo_kinetic_generator': '输出等级随动能输入：风力或水力不超过 1,650 KU/t 时 HV 包（每 tick 可多个），超过时 EV 包；'
+                                               '其他来源始终 HV',
+    'generator/block_twin_turbo_kinetic_generator': '输出等级随动能输入：风力或水力不超过 4,650 KU/t 时 EV 包（每 tick 可多个），超过时 IV 包；'
+                                                    '其他来源始终 EV',
 }
 
 # generators whose packet tier follows their output (getSourceTier): (tier text, largest packet EU). The dump reads the
@@ -79,11 +79,11 @@ MAX_OUT = {
     'fusion/block_fusion_controller': (41440000, '示例包层（质子四联燃料棒＋铱超频散热片）；0.1.11.98 起不封顶，更强的包层更多'),
     'generator/block_geomagnetic_generator': (30720, '手册：扰动为 1 时；平均约 8,300'),
     'generator/block_quantum_generator': (8192, '额定（代码）'),
-    'generator/block_twin_turbo_kinetic_generator': (4800, '手册：4,000 KU/t 风力或水力动能'),
+    'generator/block_twin_turbo_kinetic_generator': (4860, '手册：10,800 KU/t 风力或水力动能'),
     'generator/block_steam_tunnel_power_port': (2560, '手册：蒸汽隧道无转子，每 tick 5 个包；装转子、用过热蒸汽时最多约 10,160'),
-    'generator/block_turbo_kinetic_generator': (1700, '手册：2,000 KU/t 风力或水力动能'),
+    'generator/block_turbo_kinetic_generator': (1890, '手册：5,400 KU/t 风力或水力动能'),
     'generator/block_advanced_experience_generator': (400, '额定（代码）'),
-    'generator/block_kinetic_generator': (350, '手册：1,000 KU/t 风力或水力动能'),
+    'generator/block_kinetic_generator': (675, '手册：2,700 KU/t 风力或水力动能'),
     'generator/block_experience_generator': (200, '额定（代码）'),
     'generator/block_advanced_drop_generator': (60, '炉温最高时（代码）'),
     'generator/block_rt_generator': (48, '手册：满靶丸'),

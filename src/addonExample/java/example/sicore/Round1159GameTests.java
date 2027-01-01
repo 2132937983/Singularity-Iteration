@@ -63,9 +63,9 @@ public final class Round1159GameTests {
     public static void windPowerCurve(GameTestHelper h) {
         Class<?> p = common(PHYSICS);
         h.assertTrue((int) call(p, "output", 10.0, 20, 110, 1.0F, true) == 0, "below cut-in: nothing");
-        h.assertTrue((int) call(p, "output", 50.0, 20, 110, 1.0F, true) == 500, "50 MCU: 500 KU/t");
+        h.assertTrue((int) call(p, "output", 50.0, 20, 110, 1.0F, true) == 1350, "50 MCU: 1,350 KU/t (0.1.11.460: x 27, was x 10)");
         h.assertTrue((int) call(p, "output", 120.0, 20, 110, 1.0F, true) == 0, "above cut-out with storm protection: feathered");
-        h.assertTrue((int) call(p, "output", 120.0, 20, 110, 1.0F, false) == 1200, "above cut-out without: keeps going");
+        h.assertTrue((int) call(p, "output", 120.0, 20, 110, 1.0F, false) == 3240, "above cut-out without: keeps going");
         h.succeed();
     }
 

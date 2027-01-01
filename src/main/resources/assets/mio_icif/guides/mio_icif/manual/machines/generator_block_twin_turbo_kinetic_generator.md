@@ -17,8 +17,7 @@ item_ids:
 ## Function
 
 The machine converts kinetic energy (KU) from the block at its front face into EU.
-KU from wind or water kinetic generators converts at full efficiency.
-KU from other sources converts at a lower efficiency, still above the Kinetic Generator. KU from an Electric Kinetic Generator always gives 0.24 EU per KU.
+Every KU gives the same, whatever turns the shaft: wind, water, steam, an engine or an electric motor.
 The screen is a plant mimic: the KU source on the front, the shaft turning at its speed, the generator and the EU out, with the input load and the EU per KU.
 
 ## Technical data
@@ -27,19 +26,19 @@ The screen is a plant mimic: the KU source on the front, the shaft turning at it
 
 | Item | Value |
 |---|---|
-| Output voltage tier | EV (2,048 EU); IV (8,192 EU) above 1,706 KU/t (see Notes) |
+| Output voltage tier | EV (2,048 EU); IV (8,192 EU) above 4,650 KU/t (see Notes) |
 
 With a generator output multiplier other than 1.0 (config GeneratorOutput), the EU values change.
 
 ## Procedure
 
 1. Place the generator with its front face against the back face of a Wind Kinetic Generator.
-2. Connect an IV cable to the generator (an EV cable is enough up to 1,706 KU/t).
+2. Connect an IV cable to the generator (an EV cable is enough up to 4,650 KU/t, and for every source other than wind and water).
 
 ## Notes
 
 - The machine has a higher KU to EU ratio than the Turbocharged Kinetic Generator.
-- The packet size follows the KU input: above 1,706 KU/t from wind or water the generator sends IV packets, which melt EV cables and blow up EV machines. Other sources always stay at EV. Below that, it sends more EV packets in a tick.
+- The packet size follows the KU input: above 4,650 KU/t from wind or water the generator sends IV packets, which melt EV cables and blow up EV machines. Other sources always stay at EV. Below that, it sends more EV packets in a tick.
 
 ## Recipe
 

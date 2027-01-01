@@ -52,7 +52,7 @@ public class ShaftScreen extends MimicScreen<KineticGeneratorMenu<?>> {
         int kuIn = menu.input.get(), eu = menu.output.get(), kind = menu.sourceKind(), max = Math.max(1, menu.maxInput.get());
         double load = load();
         line(0, Component.translatable(K + "in", kuIn, f("%,d", max), Quantity.percent(load)), SiGuiTheme.INK);
-        Component ratio = Component.translatable(K + (turbo ? (kind == 2 ? "ratio_other" : "ratio_natural") : "ratio"), f("%.2f", menu.euPerKu.get() / 1000.0));
+        Component ratio = Component.translatable(K + "ratio", f("%.2f", menu.euPerKu.get() / 1000.0));
         line(1, ratio.copy().append(" → ").append(Component.literal(Quantity.exact(eu) + " EU/t")), SiGuiTheme.DIM);
         String state; int colour = SiGuiTheme.WARN;
         if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";

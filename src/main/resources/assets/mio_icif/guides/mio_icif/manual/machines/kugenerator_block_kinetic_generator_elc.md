@@ -34,7 +34,7 @@ The machine sends KU only through its front face.
 ## Notes
 
 - Without Electric Motors, the machine makes no KU.
-- Every Kinetic Generator makes only 0.24 EU from 1 KU of this machine, less than the machine uses for it.
+- The machine makes 2 KU from 1 EU. A kinetic generator gives back at most 0.9 EU for these 2 KU, so the chain always loses energy.
 
 ## Recipe
 

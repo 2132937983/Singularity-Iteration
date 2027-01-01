@@ -10,7 +10,7 @@
   "processingtime": 1000,
   "energyPerTick": 1536,
   "process": {
-    "kind": "densify",
+    "kind": "transmute",
     "density_from": 7.87,
     "density_to": 6.0
   }

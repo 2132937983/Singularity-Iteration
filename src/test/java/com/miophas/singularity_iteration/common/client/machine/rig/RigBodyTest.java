@@ -363,4 +363,28 @@ class RigBodyTest {
         RIGS.forEach((file, rig) -> { if (rig.parts().stream().anyMatch(part -> part.name().contains("fire"))) burning.add(file.substring(file.indexOf("block_") + 6, file.length() - 5).replaceAll("_on$", "")); });
         assertEquals(new java.util.TreeSet<>(List.of("thermal_generator", "solid_heat_generator", "drop_generator", "advanced_drop_generator", "blast_furnace", "blast_furnace_advanced")), burning);
     }
+
+    /** 0.1.11.460: an engine has as many pistons as its screen has cylinders, half of them behind each window; what is not in step fires by turns. */
+    @Test
+    void anEngineHasThePistonsOfItsScreen() {
+        var cylinders = java.util.Map.of("semifluid_generator", 4, "advanced_semifluid_generator", 6, "diesel_generator", 6);
+        int seen = 0;
+        for (var e : RIGS.entrySet()) {
+            String name = e.getKey().substring(e.getKey().indexOf("block_") + 6, e.getKey().length() - 5).replaceAll("_on$", "");
+            if (!cylinders.containsKey(name)) continue;
+            seen++;
+            var pistons = e.getValue().parts().stream().filter(part -> part.name().startsWith("piston")).toList();
+            assertEquals(cylinders.get(name), pistons.size(), name);
+            assertEquals(cylinders.get(name) / 2, pistons.stream().filter(part -> part.name().endsWith("_rear")).count(), name + " behind");
+            var phases = new java.util.TreeSet<Long>();
+            RigBody body = new RigBody(e.getValue(), 1);
+            body.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, -1);
+            body.advance(0);
+            body.tell(true, RigBody.Fault.NONE, 1, 1, 1, 1, -1);
+            run(body, 0, 9.37);
+            for (var part : pistons) { float[] m = new float[12]; body.pose(part, m); phases.add(Math.round(m[7] * 1e4)); }
+            assertTrue(phases.size() >= pistons.size() / 2, name + ": the pistons move as one " + phases);
+        }
+        assertTrue(seen >= 3, "engines: " + seen);
+    }
 }

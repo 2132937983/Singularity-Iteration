@@ -48,8 +48,8 @@ public final class Round11518GameTests {
         h.assertTrue(d(call(wp, "tideSpeed", 6000L, 0)) < 1e-9 && d(call(wp, "tideSpeed", 3000L, 1)) > 1.3, "slack water and flood");
         h.assertTrue(Math.abs(Math.pow(d(call(wp, "riverSpeed", true, false)), 3) - 1.3) < 1e-9
             && Math.abs(Math.pow(d(call(wp, "riverSpeed", true, true)), 3) - 1.6) < 1e-9, "rain and thunder");
-        h.assertTrue((int) call(wp, "meanOutput", 7, Enum.valueOf((Class) common(WP + "$Source"), "RIVER")) == 200
-            && (int) call(wp, "meanOutput", 7, Enum.valueOf((Class) common(WP + "$Source"), "OCEAN")) == 250, "old means");
+        h.assertTrue((int) call(wp, "meanOutput", 7, Enum.valueOf((Class) common(WP + "$Source"), "RIVER")) == 540
+            && (int) call(wp, "meanOutput", 7, Enum.valueOf((Class) common(WP + "$Source"), "OCEAN")) == 675, "2.7 times the old means (0.1.11.460)");
         h.succeed();
     }
 

@@ -146,22 +146,22 @@ public final class ProcessRigs {
     /** Ram travel 0 (up) .. 1 (on the charge) for an operation share: down for 70 %, back up for 30 %. */
     public static double stroke(double p) { return p < 0.7 ? p / 0.7 : 1 - (p - 0.7) / 0.3; }
 
-    private static void frame(Rig r, Motion m, double travel, int[] paint) {
+    private static void frame(Rig r, Motion m, double travel) {
         r.shadow(50, FLOOR + 3, 76);
         r.column(58, 30, 8, 58, CHROME);                                               // the columns, the nuts on them
         r.column(110, 30, 8, 58, CHROME);
-        r.box(52, 85, 72, 10, paint);                                                  // the bed
-        for (int x = 56; x < 122; x += 8) r.bolt(x, 90, paint);
+        r.box(52, 85, 72, 10, BLUE);                                                  // the bed
+        for (int x = 56; x < 122; x += 8) r.bolt(x, 90, BLUE);
         r.box(68, 76, 40, 10, CAST);                                                   // the die
         r.fill(70, 77, 106, 78, CAST[4]);
         int face = 35 + (int) Math.round(Math.clamp(travel, 0, 1) * 15);
         r.column(83, 30, 10, face - 30, CHROME);                                       // the ram
-        r.box(57, face, 62, 6, paint);                                                 // the crosshead sliding on the columns
+        r.box(57, face, 62, 6, BLUE);                                                 // the crosshead sliding on the columns
         r.box(56, face - 1, 12, 8, CAST); r.box(108, face - 1, 12, 8, CAST);
         for (int x = 69; x < 107; x++) if (Math.floorMod(x, 6) < 3) r.fill(x, face + 4, x + 1, face + 6, 0xFFE2B53A); else r.fill(x, face + 4, x + 1, face + 6, 0xFF1C1E20);
-        r.casting(54, 21, 68, 11, 3, paint);                                     // the crown with the cylinder on it
+        r.casting(54, 21, 68, 11, 3, BLUE);                                     // the crown with the cylinder on it
         r.barrel(76, 15, 24, 7, STEEL);
-        r.bolt(58, 25, paint); r.bolt(116, 25, paint);
+        r.bolt(58, 25, BLUE); r.bolt(116, 25, BLUE);
         r.fill(82, 25, 94, 29, 0xFFE8E2CC); r.fill(83, 26, 93, 27, 0xFF8A8470);         // its plate
         if (m.on && travel > 0.9) { r.glow(70, 78, 7, 0xFFC26A, 0.25); r.glow(106, 78, 7, 0xFFC26A, 0.25); }
     }
@@ -178,18 +178,22 @@ public final class ProcessRigs {
         r.box(35, 50, 13, 6, CAST);
         r.disc(41, 65, 9.5, CAST[0]); r.wheel(41, 65, 9, m.angle(1.4), 5, STEEL);       // the pump's wheel
         r.belt(41, 65, 5, 41, 79, 2, m.turn * 30);
-        frame(r, m, travel, BLUE);
+        frame(r, m, travel);
         r.dial(66, 26, 3, m.on ? Math.pow(travel, 3) : 0, 0.8);
         r.tray(MergedSlots.Press.OUT_X, MergedSlots.Press.OUT_Y, STEEL);
         r.leg(148, 77, FLOOR, STEEL); r.leg(164, 77, FLOOR, STEEL);
     }
 
-    /** The advanced compressor: the same frame fed from an accumulator; its oil stands at the stored pressure, the red ring at what the stroke needs. */
+    /**
+     * The advanced compressor (0.1.11.460: the four rams of its block, not the one of the compressor): a ring with a ram on each side,
+     * all four closing on the charge in the middle. An accumulator feeds them; its oil stands at the stored pressure, the red line at
+     * what the stroke needs.
+     */
     public static void accumulatorPress(Rig r, Motion m, double pressure, double needed) {
         double travel = m.on ? stroke(m.work) : 0;
         r.cable(m.on, m.turn * 22, 28, 83, 33, 83);
-        r.shadow(30, FLOOR, 22);
-        r.pipe(STEEL, 40, 24, 40, 19, 76, 19);
+        r.shadow(30, FLOOR, 22); r.shadow(56, FLOOR + 3, 64);
+        r.pipe(STEEL, 40, 24, 40, 19, 88, 19, 88, 34);
         r.column(33, 26, 14, 62, SLATE);
         r.box(31, 23, 18, 5, CAST); r.box(31, 86, 18, 6, CAST);
         r.hole(37, 31, 6, 52, HOLE_LIT);
@@ -198,11 +202,42 @@ public final class ProcessRigs {
         if (m.drive > 0) for (int k = 0; k < 4; k++) r.px(39 + k % 3, (int) (82 - m.cycle(0.8, k / 4.0) * Math.max(1, 82 - top)), 0xFFE3BC6C);
         int need = (int) Math.round(82 - 50 * Math.clamp(needed, 0, 1));
         r.fill(33, need, 47, need + 1, 0xFFD0402E);
-        frame(r, m, travel, SLATE);
+        r.box(60, 88, 14, 7, CAST); r.box(102, 88, 14, 7, CAST);                        // the feet of the ring
+        r.disc(RING_X, RING_Y, RING + 1.5, SLATE[0]); r.ring(RING_X, RING_Y, RING - 5, RING + 1, SLATE); r.disc(RING_X, RING_Y, RING - 5, HOLE);
+        for (int k = 0; k < 8; k++) {
+            double a = TAU * (k + 0.5) / 8;
+            r.bolt((int) Math.round(RING_X + Math.cos(a) * (RING - 2) - 1), (int) Math.round(RING_Y + Math.sin(a) * (RING - 2) - 1), SLATE);
+        }
+        for (int side = 0; side < 4; side++) ram(r, side, (int) Math.round(travel * 5), m.on && travel > 0.9);
         r.dial(66, 26, 3, pressure, Math.clamp(needed, 0.2, 1));
         r.lamp(107, 26, m);
         r.tray(MergedSlots.Press.OUT_X, MergedSlots.Press.OUT_Y, STEEL);
         r.leg(148, 77, FLOOR, STEEL); r.leg(164, 77, FLOOR, STEEL);
+    }
+
+    /** The ring of the four rams: its middle, which is the input slot, and its radius. */
+    private static final int RING_X = 88, RING_Y = 65, RING = 30;
+
+    /** One of the four rams, {@code in} cells out of its cylinder; {@code hot} when it bears on the charge. */
+    private static void ram(Rig r, int side, int in, boolean hot) {
+        int head = RING - 9 - in;                                                       // the head's outer end, from the middle
+        int[] rod = {1, 3, 4, 3, 2, 1};
+        for (int k = -3; k < 3; k++) radial(r, side, k, head, k + 1, RING - 2, CHROME[rod[k + 3]]);
+        for (int k = -6; k < 6; k++) radial(r, side, k, head - 6, k + 1, head, STEEL[k == -6 ? 1 : k < -2 ? 3 : k < 3 ? 4 : k == 5 ? 0 : 2]);
+        for (int k = -4; k < 4; k++) radial(r, side, k, head - 8, k + 1, head - 6, hot ? 0xFFF0A040 : STEEL[k < 0 ? 4 : 2]);
+        radial(r, side, -8, RING - 5, 8, RING + 1, CAST[1]);                            // the cylinder in the ring
+        radial(r, side, -7, RING - 4, 7, RING, CAST[2]);
+        radial(r, side, -7, RING - 4, 7, RING - 3, CAST[4]);
+    }
+
+    /** Cells of one side of the ring (0 up, 1 right, 2 down, 3 left), by their place across it and their distance from the middle. */
+    private static void radial(Rig r, int side, int a0, int d0, int a1, int d1, int colour) {
+        switch (side) {
+            case 0 -> r.fill(RING_X + a0, RING_Y - d1, RING_X + a1, RING_Y - d0, colour);
+            case 1 -> r.fill(RING_X + d0, RING_Y + a0, RING_X + d1, RING_Y + a1, colour);
+            case 2 -> r.fill(RING_X + a0, RING_Y + d0, RING_X + a1, RING_Y + d1, colour);
+            default -> r.fill(RING_X - d1, RING_Y + a0, RING_X - d0, RING_Y + a1, colour);
+        }
     }
 
     // ---- screw press ------------------------------------------------------------------------------------------------------
@@ -550,7 +585,8 @@ public final class ProcessRigs {
     // ---- canner -----------------------------------------------------------------------------------------------------------
 
     /**
-     * The canning machine: a filling head over a carriage, a tank at each end. Mode 0 cans food, 1 empties a cell into the right
+     * The canning machine: a filling head over the turning table of its block (0.1.11.460; it was a carriage), a tank at each end. The
+     * can under the head is the slot itself; when it is full the table turns on by one place. Mode 0 cans food, 1 empties a cell into the right
      * tank, 2 fills one from the left tank, 3 mixes. The fluids in the tanks are textures, drawn over it by the window.
      */
     public static void cannery(Rig r, Motion m, int mode, int stuff, boolean left, boolean right) {
@@ -564,7 +600,8 @@ public final class ProcessRigs {
         int in = m.on && fromLeft && left ? WATER_LIGHT : 0, out = m.on && toRight ? WATER_LIGHT : 0;
         r.sight(in, run, 48, 25, 62, 25, 62, 43, 70, 43);
         r.sight(out, run, 104, 43, 150, 43);
-        r.column(64, 38, 8, 50, SLATE);                                                // the stand of the filler
+        r.column(64, 38, 6, 42, SLATE);                                                // the stand of the filler
+        table(r, m, mode == 0 ? stuff : STEEL[3]);
         r.casting(66, 36, 42, 13, 3, CERAMIC);
         r.dial(74, 42, 3, m.drive, 2); r.lamp(99, 41, m);
         double dip = m.on ? Math.sin(Math.PI * Math.clamp(m.work * 1.25, 0, 1)) * 3 : 0;  // the nozzle goes down into the can
@@ -574,10 +611,38 @@ public final class ProcessRigs {
             double t = m.cycle(3, k / 4.0);
             r.fill(87, tip + t * 4, 89, tip + 2 + t * 4, mode == 0 ? Bay.shade(stuff, 0.8 + 0.1 * k) : WATER_LIGHT);
         }
-        r.box(74, 76, 26, 5, STEEL);                                                    // the carriage on its rail
-        r.box(56, 86, 72, 6, CAST);
-        for (int x = 59; x < 126; x += 5) { r.disc(x + 1, 84, 1.6, STEEL[1]); r.px(x, 83, STEEL[4]); }
         if (mode == 1 || mode == 2) { r.box(77, 22, 22, 16, CERAMIC); r.fill(80, 29, 96, 31, CERAMIC[1]); }   // the hopper is shut in the cell modes
         else r.box(75, 15, 26, 24, CERAMIC);
+    }
+
+    /** The turning table, seen a little from above, with four places for cans. */
+    private static void table(Rig r, Motion m, int label) {
+        int cx = 88, cy = 80, wide = 32, deep = 6;
+        r.box(78, 84, 20, 8, CAST); r.box(66, 90, 44, 4, CAST);
+        for (int y = -deep; y <= deep; y++) {
+            double w = wide * Math.sqrt(1 - y * y / (deep * (deep + 1.0)));
+            r.fill(cx - w, cy + y, cx + w, cy + y + 1, STEEL[y < -3 ? 2 : y < 3 ? 3 : 4]);
+        }
+        for (int x = -wide; x < wide; x++) {
+            double y = deep * Math.sqrt(1 - x * x / (double) (wide * wide));
+            r.fill(cx + x, cy + y, cx + x + 1, cy + y + 4, CAST[x < -10 ? 3 : x < 12 ? 4 : 2]);
+        }
+        double turned = m.on ? Math.clamp((m.work - 0.86) / 0.14, 0, 1) * TAU / 4 : 0;
+        for (boolean front : new boolean[] {false, true}) for (int k = 0; k < 4; k++) {
+            double a = turned + k * TAU / 4, near = Math.cos(a), across = Math.sin(a);
+            if (near > 0.1 != front || Math.abs(across) < 0.35) continue;                 // the place under the head is the slot, the one behind it is hidden
+            can(r, (int) Math.round(cx + across * 23), cy + 2 + (int) Math.round(near * 4), 1.05 + 0.12 * near, label, 0.92 + 0.08 * near);
+        }
+    }
+
+    /** A can on the table, {@code size} times the usual and {@code light} times as bright. */
+    private static void can(Rig r, int x, int base, double size, int label, double light) {
+        int w = (int) Math.round(6 * size), h = (int) Math.round(13 * size);
+        for (int i = -w; i < w; i++) {
+            double v = (i + w + 0.5) / (2.0 * w);
+            r.fill(x + i, base - h, x + i + 1, base, Bay.shade(STEEL[v < 0.1 ? 1 : v < 0.3 ? 3 : v < 0.5 ? 4 : v < 0.75 ? 3 : 2], light));
+            r.fill(x + i, base - h * 0.7, x + i + 1, base - h * 0.3, Bay.shade(label, light * (v < 0.3 ? 1.1 : v < 0.6 ? 1.2 : 0.85)));
+        }
+        r.fill(x - w, base - h, x + w, base - h + 1, Bay.shade(0xFFF4F7F8, light)); r.fill(x - w, base - 1, x + w, base, Bay.shade(STEEL[1], light));
     }
 }

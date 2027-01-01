@@ -9,7 +9,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 /**
  * 0.1.11.8: what a Particle Polymerizer recipe does physically. Optional in the recipe JSON:
  *
- * <pre>"process": { "kind": "densify", "density_from": 7.87, "density_to": 6.0, "real": true, "radiation": false }</pre>
+ * <pre>"process": { "kind": "phase", "density_from": 1.35, "density_to": 3.51, "real": true, "radiation": false }</pre>
  *
  * <ul>
  *   <li>{@code kind}: {@code densify}, {@code transmute}, {@code phase} or {@code structure} (shown in the log).</li>

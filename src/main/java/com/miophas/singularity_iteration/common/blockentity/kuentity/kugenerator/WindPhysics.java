@@ -13,8 +13,8 @@ import net.minecraft.core.Direction;
  *       one side-on takes 70 %. A rotor facing up or down always takes 70 %.</li>
  *   <li><b>Wake</b> (Jensen's model, used to lay out real wind farms): behind a rotor of radius r the wind is short by
  *       {@code (2/3) / (1 + 0.075 x / r)^2} at distance x; 50 % right behind it, 32 % three diameters on.</li>
- *   <li><b>Power curve</b> of a rotor: nothing below its minimum wind (cut-in), {@code wind x efficiency x 10} KU/t up to its
- *       maximum (cut-out), as before. Above cut-out a rotor with storm protection feathers (stops, takes no wear); one
+ *   <li><b>Power curve</b> of a rotor: nothing below its minimum wind (cut-in), {@code wind x efficiency x 27} KU/t up to its
+ *       maximum (cut-out); it was x 10 until 0.1.11.460, when a KU of wind became worth what any other KU is. Above cut-out a rotor with storm protection feathers (stops, takes no wear); one
  *       without keeps turning and wears four times as fast, as before.</li>
  * </ul>
  */
@@ -22,7 +22,7 @@ public final class WindPhysics {
     private WindPhysics() {}
 
     public static final double CROSSWIND_FACTOR = 0.7;
-    public static final float OUTPUT_MODIFIER = 10.0F;
+    public static final float OUTPUT_MODIFIER = 27.0F;
 
     /** The compass bearing of a facing, or -1 for up and down. */
     public static int bearing(Direction facing) {

@@ -511,9 +511,9 @@
       "ja": ["正面がKU消費機械に接するように機械を置く。", "電気モーターをモータースロットに入れる。", "ケーブルを機械に接続してEUを供給する。", "充電済みのバッテリーを予備電源としてバッテリースロットに入れる。"]
     },
     "notes": {
-      "en": ["Without Electric Motors, the machine makes no KU.", "Turbocharged generators convert KU from this machine at a low efficiency."],
-      "zh": ["没有电动马达时，机器不产生 KU。", "涡轮增压发电机转换本机器的 KU 时效率较低。"],
-      "ja": ["電気モーターがないと、機械はKUを作らない。", "ターボ発電機はこの機械のKUを低い効率で変換する。"]
+      "en": ["Without Electric Motors, the machine makes no KU.", "A kinetic generator gives back less EU than this machine uses."],
+      "zh": ["没有电动马达时，机器不产生 KU。", "动能发电机换回的 EU 比本机器用掉的少。"],
+      "ja": ["電気モーターがないと、機械はKUを作らない。", "運動エネルギー発電機が戻すEUは、この機械が使うEUより少ない。"]
     }
   },
   "kugenerator/block_stirling_kinetic_generator": {
@@ -537,9 +537,9 @@
   "generator/block_kinetic_generator": {
     "kind": "generator",
     "function": {
-      "en": ["The machine converts kinetic energy (KU) into EU.", "The machine takes KU from the block at its front face. KU from wind or water kinetic generators gives more EU than KU from other sources. KU from an Electric Kinetic Generator always gives 0.24 EU per KU."],
-      "zh": ["机器把动能（KU）转换为 EU。", "机器从正面相邻的方块接收 KU。风力或水力动能发生机的 KU 比其他来源产生更多 EU。电力动能发生机的 KU 固定按每 KU 0.24 EU 转换。"],
-      "ja": ["機械は運動エネルギー（KU）をEUに変換する。", "機械は正面に隣接するブロックからKUを受け取る。風力か水力の運動エネルギー発生機の KU は、ほかの発生源より多くの EU になる。電気運動エネルギー発生器の KU は常に 1 KU あたり 0.24 EU になる。"]
+      "en": ["The machine converts kinetic energy (KU) into EU.", "The machine takes KU from the block at its front face. Every KU gives the same, whatever turns the shaft."],
+      "zh": ["机器把动能（KU）转换为 EU。", "机器从正面相邻的方块接收 KU。每个 KU 都换同样多的 EU，不管转轴由什么带动。"],
+      "ja": ["機械は運動エネルギー（KU）をEUに変換する。", "機械は正面に隣接するブロックからKUを受け取る。何が軸を回しても 1 KU は同じ EU になる。"]
     },
     "usage": {
       "en": ["Place the generator with its front face against the back face of a Wind Kinetic Generator.", "Connect an MV cable to the generator."],
@@ -550,9 +550,9 @@
   "generator/block_turbo_kinetic_generator": {
     "kind": "generator",
     "function": {
-      "en": ["The machine converts kinetic energy (KU) from the block at its front face into EU.", "KU from wind or water kinetic generators converts at full efficiency.", "KU from other sources converts at a low efficiency."],
-      "zh": ["机器把正面方块提供的动能（KU）转换为 EU。", "来自风力或水力动能发生机的 KU 按全效率转换。", "来自其他来源的 KU 按低效率转换。"],
-      "ja": ["機械は正面のブロックからの運動エネルギー（KU）をEUに変換する。", "風力または水力の運動エネルギー発生機のKUは全効率で変換する。", "ほかの発生源のKUは低い効率で変換する。"]
+      "en": ["The machine converts kinetic energy (KU) from the block at its front face into EU.", "Every KU gives the same, whatever turns the shaft."],
+      "zh": ["机器把正面方块提供的动能（KU）转换为 EU。", "每个 KU 都换同样多的 EU，不管转轴由什么带动。"],
+      "ja": ["機械は正面のブロックからの運動エネルギー（KU）をEUに変換する。", "何が軸を回しても 1 KU は同じ EU になる。"]
     },
     "usage": {
       "en": ["Place the generator with its front face against the back face of a Wind Kinetic Generator.", "Connect an HV cable to the generator."],
@@ -563,9 +563,9 @@
   "generator/block_twin_turbo_kinetic_generator": {
     "kind": "generator",
     "function": {
-      "en": ["The machine converts kinetic energy (KU) from the block at its front face into EU.", "KU from wind or water kinetic generators converts at full efficiency.", "KU from other sources converts at a low efficiency."],
-      "zh": ["机器把正面方块提供的动能（KU）转换为 EU。", "来自风力或水力动能发生机的 KU 按全效率转换。", "来自其他来源的 KU 按低效率转换。"],
-      "ja": ["機械は正面のブロックからの運動エネルギー（KU）をEUに変換する。", "風力または水力の運動エネルギー発生機のKUは全効率で変換する。", "ほかの発生源のKUは低い効率で変換する。"]
+      "en": ["The machine converts kinetic energy (KU) from the block at its front face into EU.", "Every KU gives the same, whatever turns the shaft."],
+      "zh": ["机器把正面方块提供的动能（KU）转换为 EU。", "每个 KU 都换同样多的 EU，不管转轴由什么带动。"],
+      "ja": ["機械は正面のブロックからの運動エネルギー（KU）をEUに変換する。", "何が軸を回しても 1 KU は同じ EU になる。"]
     },
     "usage": {
       "en": ["Place the generator with its front face against the back face of a Wind Kinetic Generator.", "Connect an EV cable to the generator."],

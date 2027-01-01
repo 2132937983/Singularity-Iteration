@@ -1,10 +1,9 @@
 package com.miophas.singularity_iteration.common.menu.generator;
 
 import com.miophas.singularity_iteration.common.energy.ShaftMachine;
-import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
-import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
+import com.miophas.singularity_iteration.common.machine.generator.KineticGeneratorBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Inventory;
@@ -36,6 +35,6 @@ public class KineticGeneratorMenu<E extends AbstractGeneratorBlockEntity & Shaft
         BlockEntity source = level == null || !level.isLoaded(at) ? null : level.getBlockEntity(at);
         var ku = source == null ? null : level.getCapability(IMioIcifCapabilities.KINETIC_STORAGE_BLOCK, at, facing.getOpposite());
         if (ku == null) return new int[2];
-        return new int[] {source instanceof mio_icif_Wind_Kinetic_Generator || source instanceof mio_icif_Water_Kinetic_Generator ? 1 : 2, Math.max(0, ku.getRPM())};
+        return new int[] {KineticGeneratorBlockEntity.natural(source) ? 1 : 2, Math.max(0, ku.getRPM())};
     }
 }

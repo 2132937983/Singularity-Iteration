@@ -16,38 +16,49 @@ louvres(d); louvres(d, 'west'); louvres(d, 'east')
 # ------------------------------------------------------------------------------------------------ semifluid: two cylinders
 
 
-def engine(d, us, wide, v0, v1, rate, stroke=2, m='steel', flash=True, z=3):
-    """Cylinders side by side: a piston in each, the flash over it."""
+def engine(d, us, wide, v0, v1, rate, stroke=2, m='steel', flash=True, z=3, side='north', late=0):
+    """Cylinders side by side: a piston in each, the flash over it; ``late`` is the share of a turn this bank runs behind."""
     for i, u in enumerate(us):
-        ph = i / len(us)
-        d.part(f'piston_{i}', [nbar(u + .5, v0 + 3.4, u + wide - .5, v0 + 5.4, .8, z, m, 6, gloss=.6, sides=('north', 'up', 'down')), nbar(u + .5, v0 + 4, u + wide - .5, v0 + 4.5, .78, .8, 'graphite', 2, sides=('north',)),
-                               nbar(u + wide / 2 - .5, v0 + 5.4, u + wide / 2 + .5, v1 + 2, 1.4, 2.4, m, 4, sides=('north', 'west', 'east'))], moves=[{**slide('y', 'sine', stroke / 2, rate), 'phase': ph}])
+        ph = i / len(us) + late
+        tag = '' if side == 'north' else '_rear'
+        d.part(f'piston_{i}{tag}', on_side(side, [nbar(u + .5, v0 + 3.4, u + wide - .5, v0 + 5.4, .8, z, m, 6, gloss=.6, sides=('north', 'up', 'down')), nbar(u + .5, v0 + 4, u + wide - .5, v0 + 4.5, .78, .8, 'graphite', 2, sides=('north',)),
+                               nbar(u + wide / 2 - .5, v0 + 5.4, u + wide / 2 + .5, v1 + 2, 1.4, 2.4, m, 4, sides=('north', 'west', 'east'))]), side=side, moves=[{**slide('y', 'sine', stroke / 2, rate), 'phase': ph}])
         if flash:
-            d.part(f'flash_{i}', [nbox(u + .5, v0, u + wide - .5, v0 + 2.4, z - .3, z - .2, Sheet(int(wide * 2) - 2, 5, W).rect(0, 4, int(wide * 2) - 2, 5, 'd0d0d0'))], show='run', still=False,
+            d.part(f'flash_{i}{tag}', on_side(side, [nbox(u + .5, v0, u + wide - .5, v0 + 2.4, z - .3, z - .2, Sheet(int(wide * 2) - 2, 5, W).rect(0, 4, int(wide * 2) - 2, 5, 'd0d0d0'))]), side=side, show='run', still=False,
                    light={'by': 'speed', 'ramp': ['5a1408', 'f0701e', 'ffe9b0'], 'glow': 1, 'beat': rate, 'curve': 'pulse', 'floor': .08})
 
 
+def banks(d, late):
+    """
+    The two sides of a flat engine, one row of cylinders on the front and one on the back: the screen shows both (0.1.11.460). The back
+    gets the plain panel of the front round its window, and fires between the strokes of the front.
+    """
+    d.face('south', HULLS[d.hull]['front']())
+    return ('north', 0), ('south', late)
+
+
 d = generator('semifluid_generator', up=1, down=2.4)
-for u in (3, 9): view(d, u, 3, u + 4, 12, 3.4)
-engine(d, (3, 9), 4, 3, 12, .9)
+for q, late in banks(d, .25):
+    for u in (3, 9): view(d, u, 3, u + 4, 12, 3.4, side=q)
+    engine(d, (3, 9), 4, 3, 12, .9, side=q, late=late)
 pills(d, 'west', real('b08a34')); pills(d, 'east', real('b08a34'))
-louvres(d)
 flue(d, 8, 1.5, 'graphite', 4, puff='soot', rate=3, plain=False)
 
 d = generator('advanced_semifluid_generator', 'advanced', up=.8, down=2)
-view(d, 2.5, 3, 13.5, 12.5, 3.6)
-d.fix(nbar(2.5, 3, 13.5, 4, .4, 3.6, 'copper', 4, sides=('north', 'down')), *[nbar(u, 4, u + .5, 12.5, .6, 3.6, 'graphite', 4, sides=('north', 'west', 'east')) for u in (6, 9.5)])
-engine(d, (2.6, 6.4, 9.9), 3.5, 4, 12.5, 1.1)
+for q, late in banks(d, 1 / 6):
+    view(d, 2.5, 3, 13.5, 12.5, 3.6, side=q)
+    d.fix(*on_side(q, [nbar(2.5, 3, 13.5, 4, .4, 3.6, 'copper', 4, sides=('north', 'down')), *[nbar(u, 4, u + .5, 12.5, .6, 3.6, 'graphite', 4, sides=('north', 'west', 'east')) for u in (6, 9.5)]]), side=q)
+    engine(d, (2.6, 6.4, 9.9), 3.5, 4, 12.5, 1.1, side=q, late=late)
 pills(d, 'west', real('b08a34')); pills(d, 'east', real('b08a34'))
-louvres(d, y=6)
 flue(d, 8, 1.5, 'graphite', 4, puff='soot', rate=4, plain=False)
 
 # ------------------------------------------------------------------------------------------------ diesel: three cylinders on one crankshaft
 d = generator('diesel_generator', 'advanced', up=.9, down=2.6)
-view(d, 2.5, 2.5, 13.5, 13, 4)
-engine(d, (2.6, 6.25, 9.9), 3.5, 2.5, 9, 1.2, stroke=1.8, z=3.4)
-d.fix(*[nbar(u, 2.5, u + .5, 9.6, .5, 3.8, 'iron', 3, sides=('north', 'west', 'east')) for u in (5.9, 9.55)], nbar(2.5, 9.4, 13.5, 10.2, .4, 3.8, 'iron', 4, sides=('north', 'up')))
-d.turn('crank', roller(2.7, 13.3, (4.4, 2), .7, 'steel') + [nbar(u, 10.6, u + .8, 12.6, 1.2, 2.8, 'graphite', 4, sides=('north', 'up', 'down', 'west', 'east')) for u in (3.6, 7.3, 11)], (8, 4.4, 2), 'x', 1.2)
+for q, late in banks(d, 1 / 6):
+    view(d, 2.5, 2.5, 13.5, 13, 4, side=q)
+    engine(d, (2.6, 6.25, 9.9), 3.5, 2.5, 9, 1.2, stroke=1.8, z=3.4, side=q, late=late)
+    d.fix(*on_side(q, [*[nbar(u, 2.5, u + .5, 9.6, .5, 3.8, 'iron', 3, sides=('north', 'west', 'east')) for u in (5.9, 9.55)], nbar(2.5, 9.4, 13.5, 10.2, .4, 3.8, 'iron', 4, sides=('north', 'up'))]), side=q)
+    d.turn('crank' + ('' if q == 'north' else '_rear'), on_side(q, roller(2.7, 13.3, (4.4, 2), .7, 'steel') + [nbar(u, 10.6, u + .8, 12.6, 1.2, 2.8, 'graphite', 4, sides=('north', 'up', 'down', 'west', 'east')) for u in (3.6, 7.3, 11)]), on_side(q, (8, 4.4, 2)), 'x', 1.2, side=q)
 flue(d, 8, 1.5, 'graphite', 4, puff='soot', rate=4, plain=False)
 pills(d, 'west', real('b08a34'), (7,)); pills(d, 'east', real('b08a34'), (7,))
 

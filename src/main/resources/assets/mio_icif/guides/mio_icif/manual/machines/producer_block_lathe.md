@@ -54,9 +54,9 @@ Every kinetic generator except the Electric Kinetic Generator needs a part. Use 
 
 <SiSpecs id="mio_icif:producer/block_lathe" />
 
-This block uses no EU. It stores up to 10,000 KU and takes KU from any side.
+This block uses no EU. It stores up to 5,000 KU and takes KU from any side.
 
-The buffer loses 1% per tick. The Lathe is active above 500 KU. Each cut uses 1,000 KU.
+The buffer loses 1% per tick. The Lathe is active above 250 KU. Each cut uses 500 KU.
 
 ## Procedure
 

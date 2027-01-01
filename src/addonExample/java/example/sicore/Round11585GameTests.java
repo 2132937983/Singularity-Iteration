@@ -15,11 +15,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 0.1.11.85: the turbocharged and twin turbocharged kinetic generators give the full EU per KU (0.85 and 1.2) only for a
- * wind or water kinetic generator in front, and the lower rate (0.35 and 0.45) for every other source. The source check
- * went through IKineticAPI.hasKineticTile, which knows only the core API kinetic interfaces; no kinetic source of the mod
- * implements them, so the check saw "nothing in front" and every source got the full rate. 0.1.11.455: the basic generator has
- * two rates too (0.35 and 0.25), and KU from an Electric Kinetic Generator gives 0.24 with every model (less EU than its motor took).
+ * 0.1.11.85: every KU source in front of each of the three kinetic generators, and the EU it gives for a KU. 0.1.11.460: a KU is
+ * work at the shaft, so every source gives the same EU for it, and the generator alone sets how much (0.25, 0.35 and 0.45). Until
+ * then wind and water had their own rate, and an Electric Kinetic Generator a third one.
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
@@ -39,24 +37,23 @@ public final class Round11585GameTests {
         return ((Number) call(call(generator, "getEnergyStorage"), "getAmount")).longValue();
     }
 
-    /** Source block, natural (wind or water), and whether the test measures the EU it makes (no EU acceptor beside it). */
-    private record Source(String block, boolean natural, boolean measured) {}
+    /** Source block, and whether the test measures the EU it makes (no EU acceptor beside it). */
+    private record Source(String block, boolean measured) {}
 
     // pairs at x 0-1 and 2-3, z 0, 2 and 4: the measured generators (x 0) have nothing that takes EU beside them
-    private static final String MOTOR = "kugenerator/block_kinetic_generator_elc";
     private static final Source[] SOURCES = {
-        new Source("kugenerator/block_wind_kinetic_generator", true, true),
-        new Source("kugenerator/block_water_kinetic_generator", true, false),
-        new Source("kugenerator/block_stirling_kinetic_generator", false, true),
-        new Source("kugenerator/block_manual_kinetic_generator", false, false),
-        new Source("producer/block_steam_kinetic_generator", false, false),
-        new Source(MOTOR, false, false),
+        new Source("kugenerator/block_wind_kinetic_generator", true),
+        new Source("kugenerator/block_water_kinetic_generator", false),
+        new Source("kugenerator/block_stirling_kinetic_generator", true),
+        new Source("kugenerator/block_manual_kinetic_generator", false),
+        new Source("producer/block_steam_kinetic_generator", false),
+        new Source("kugenerator/block_kinetic_generator_elc", false),
     };
 
     private static BlockPos generatorPos(int i) { return new BlockPos(i % 2 == 0 ? 0 : 2, 1, 2 * (i / 2)); }
 
     private static void rates(GameTestHelper h, String generator) {
-        double full = constant(generator, "euPerKu"), other = constant(generator, "otherEuPerKu"), motor = Math.min(0.24, other);
+        double rate = constant(generator, "euPerKu");
         for (int i = 0; i < SOURCES.length; i++) {
             BlockPos at = generatorPos(i);
             h.setBlock(at.east(), BuiltInRegistries.BLOCK.get(id(SOURCES[i].block())));
@@ -79,7 +76,6 @@ public final class Round11585GameTests {
             for (int i = 0; i < SOURCES.length; i++) {
                 Source s = SOURCES[i];
                 BlockEntity g = h.getBlockEntity(generatorPos(i));
-                double rate = s.natural() ? full : s.block().equals(MOTOR) ? motor : other;
                 double perKu = ((Number) call(g, "getEuPerKu")).doubleValue();
                 if (Math.abs(perKu - rate) > 1e-9) wrong.add(s.block() + ": " + perKu + " EU per KU, expected " + rate);
                 if (s.measured()) {
@@ -93,13 +89,12 @@ public final class Round11585GameTests {
         });
     }
 
-    /** 0.1.11.455. */
     @GameTest(template = "empty", batch = "round11585_kinetic_rate", timeoutTicks = 40)
-    public static void theBasicGeneratorGivesTheFullRateOnlyToWindAndWater(GameTestHelper h) { rates(h, "kinetic_generator"); }
+    public static void theBasicGeneratorTakesEverySourceAlike(GameTestHelper h) { rates(h, "kinetic_generator"); }
 
     @GameTest(template = "empty", batch = "round11585_kinetic_rate", timeoutTicks = 40)
-    public static void turboGivesTheFullRateOnlyToWindAndWater(GameTestHelper h) { rates(h, "turbo_kinetic_generator"); }
+    public static void turboTakesEverySourceAlike(GameTestHelper h) { rates(h, "turbo_kinetic_generator"); }
 
     @GameTest(template = "empty", batch = "round11585_kinetic_rate", timeoutTicks = 40)
-    public static void twinTurboGivesTheFullRateOnlyToWindAndWater(GameTestHelper h) { rates(h, "twin_turbo_kinetic_generator"); }
+    public static void twinTurboTakesEverySourceAlike(GameTestHelper h) { rates(h, "twin_turbo_kinetic_generator"); }
 }

@@ -22,9 +22,9 @@ The Advanced High-Pressure Compressor uses the Compressor recipes at MV.
 
 **Press stroke:** Each stroke does the same work as the Compressor, but takes only one quarter of the recipe time, at 4 times the recipe power. Examples: dense plates 60 tick × 80 EU/t, Industrial Diamond 90 tick × 120 EU/t. Recipes without values: 50 tick × 8 EU/t.
 
-**Oil pressure:** A stroke starts at once. It does not wait for the accumulator. With a strong enough supply the machine is 4 times as fast as the Compressor. The oil pressure adds to this: a full accumulator makes the ram 50% faster at the same power. With an empty accumulator and a weak supply, the machine works as fast as the supply allows.
+**Oil pressure:** A stroke starts at once. It does not wait for the accumulator. With a strong enough supply the machine is 4 times as fast as the Compressor. The oil pressure adds to this: a full accumulator makes the rams 50% faster at the same power. With an empty accumulator and a weak supply, the machine works as fast as the supply allows.
 
-The GUI draws the hydraulic press and the accumulator oil bottle. The oil level is the current oil pressure. The red line is the oil pressure that holds the energy of one stroke.
+The GUI draws four rams in a ring. They press the charge from four sides at the same time. The accumulator oil bottle feeds them. The oil level is the current oil pressure. The red line is the oil pressure that holds the energy of one stroke.
 
 ## Technical data
 

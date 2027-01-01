@@ -74,14 +74,14 @@
 | 掉落物发电机 | `generator/block_drop_generator` | MV | 128 | - | 10,000 | 128 | 烧掉落物：冷炉 20 EU/t，炉温升高后最多 30 EU/t |
 | 经验球发电机 | `generator/block_experience_generator` | HV | 512 | - | 1,000,000 | 512 | 烧经验球：200 EU/t |
 | 地磁发电机 | `generator/block_geomagnetic_generator` | ZPMV | 131,072 | 0 | 400,000,000 | 400,000,000 | 手册：输出 扰动为 1 时 30,720 EU/t（平均约 8,300 EU/t） |
-| 动能发电机 | `generator/block_kinetic_generator` | MV→HV | 512 | 0 | 100,000 | 4,096 | 输出等级随动能输入：风力、水力或电力动能不超过 512 KU/t、其他来源不超过 819 KU/t 时 MV 包（每 tick 可多个），超过时 HV 包；产出：风力或水力动能发生机每 KU 0.35 EU，其他来源每 KU 0.25 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 1,000 KU/t (最多 350 EU/t) |
+| 动能发电机 | `generator/block_kinetic_generator` | MV→HV | 512 | 0 | 100,000 | 4,096 | 输出等级随动能输入：风力、水力不超过 1,400 KU/t、其他来源不超过 850 KU/t 时 MV 包（每 tick 可多个），超过时 HV 包；产出：每 KU 0.25 EU，不分来源；动能输入：最多 2,700 KU/t (最多 675 EU/t) |
 | 核反应堆发电机 | `generator/block_nuclear_reactor_generator` | IV→LuV | 32,768 | 0 | 1,000,000 | 1,000,000 | 按燃料棒布局发电；产出不超过 524,288 EU/t 时发 IV 包（8,192 EU，每 tick 最多 64 个），超过时发 LuV 包（32,768 EU）；每 tick 最多送出 1,000,000 EU（等于储能）；氚燃料棒（10,000 周期）和氘燃料棒（5,000 周期，0.1.11.94）是中子源：相邻燃料棒每周期多一次脉冲 |
 | 量子发电机 | `generator/block_quantum_generator` | IV | 8,192 | - | 100,000,000 | 8,192 | 8,192 EU/t（有自己的配置项，再乘发电倍率） |
 | 放射性同位素温差发电机 | `generator/block_rt_generator` | LV | 32 | 0 | 20,000 | 64 | 2–48 EU/t，按放入的同位素靶丸数 |
 | 蒸汽反应堆 | `generator/block_steam_reactor` | EV | 2,048 | 0 | 1,000,000 | 1,000,000 | 不发 EU：产蒸汽，交给蒸汽涡轮或蒸汽动能发生机 |
 | 蒸汽隧道电力端口 | `generator/block_steam_tunnel_power_port` | HV | 512 | - | 20,480 | 0 | 蒸汽隧道多方块的电力端口，发电量由隧道结构决定：无转子 2,560 EU/t，三个下界合金转子 4,960 EU/t，用过热蒸汽最多约 10,160 EU/t（见手册「蒸汽隧道」） |
-| 涡轮增压动能发电机 | `generator/block_turbo_kinetic_generator` | HV→EV | 2,048 | 0 | 200,000 | 2,048 | 输出等级随动能输入：风力或水力不超过 602 KU/t、电力动能不超过 1,462 KU/t 时 HV 包（每 tick 可多个），超过时 EV 包；其他来源始终 HV；产出：风力或水力动能发生机每 KU 0.85 EU，其他来源每 KU 0.35 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 2,000 KU/t (最多 1,700 EU/t) |
-| 双涡轮增压动能发电机 | `generator/block_twin_turbo_kinetic_generator` | EV→IV | 8,192 | 0 | 400,000 | 8,192 | 输出等级随动能输入：风力或水力不超过 1,706 KU/t 时 EV 包（每 tick 可多个），超过时 IV 包；其他来源始终 EV；产出：风力或水力动能发生机每 KU 1.2 EU，其他来源每 KU 0.45 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 4,000 KU/t (最多 4,800 EU/t) |
+| 涡轮增压动能发电机 | `generator/block_turbo_kinetic_generator` | HV→EV | 2,048 | 0 | 200,000 | 2,048 | 输出等级随动能输入：风力或水力不超过 1,650 KU/t 时 HV 包（每 tick 可多个），超过时 EV 包；其他来源始终 HV；产出：每 KU 0.35 EU，不分来源；动能输入：最多 5,400 KU/t (最多 1,890 EU/t) |
+| 双涡轮增压动能发电机 | `generator/block_twin_turbo_kinetic_generator` | EV→IV | 8,192 | 0 | 400,000 | 8,192 | 输出等级随动能输入：风力或水力不超过 4,650 KU/t 时 EV 包（每 tick 可多个），超过时 IV 包；其他来源始终 EV；产出：每 KU 0.45 EU，不分来源；动能输入：最多 10,800 KU/t (最多 4,860 EU/t) |
 | 水力发电机 | `generator/block_water_generator` | LV | 32 | 0 | 64,000 | 32 | 手册：输出 最多 10 EU/t；水箱中的水：1 mB/t → 6 EU/t (6 EU/mB)；正面的水：平均水流及以上 4 EU/t，更慢时减少 |
 | 风力发电机 | `generator/block_wind_generator` | LV | 32 | 0 | 64,000 | 64 | 按高度、遮挡和天气，最多 64 EU/t |
 
@@ -96,7 +96,7 @@
 | 热交换机 | `hugenerator/block_heat_source_fluid` | 熔岩 → 熔岩岩浆：1 mB → 1 mB，每 mB 20 HU；热冷却液 → 冷却液：1 mB → 1 mB，每 mB 20 HU；热量输出：每个热传导器 16 HU/t，最多 160 HU/t；流体消耗：每个热传导器 0.8 mB/t，最多 8 mB/t |
 | 放射性同位素温差加热机 | `hugenerator/block_rt_heat_generator` | 热量输出：1 至 6 个靶丸：3、6、12、24、48、96 HU/t；靶丸消耗：无，靶丸不会耗尽 |
 | 固体加热机 | `hugenerator/block_solid_heat_generator` | 热量输出：燃烧时 28 HU/t；燃烧时间：熔炉燃烧时间 ÷ 4 (煤炭：400 t，11,200 HU) |
-| 电力动能发生机 | `kugenerator/block_kinetic_generator_elc` | 输入电压等级：EV (2,048 EU)；每 tick 优先输入：2,048 EU/t；储能：40,000 EU；转换：1 EU → 4 KU；动能输出：每个马达 100 KU/t，最多 1,000 KU/t (250 EU/t)；动能发电机只按每 KU 0.24 EU 转换 |
+| 电力动能发生机 | `kugenerator/block_kinetic_generator_elc` | 输入电压等级：EV (2,048 EU)；每 tick 优先输入：2,048 EU/t；储能：40,000 EU；转换：1 EU → 2 KU；动能输出：每个马达 50 KU/t，最多 500 KU/t (250 EU/t)；动能发电机最多把 2 KU 换回 0.9 EU |
 | 手摇动能发生机 | `kugenerator/block_manual_kinetic_generator` | 动能输出：每次点击 600 KU |
 | 斯特林动能发生机 | `kugenerator/block_stirling_kinetic_generator` | 转换：4 HU + 1 mB 水 → 12 KU + 1 mB 热水；飞轮：20,000 KU，满时每 tick 最多给出 2,000 KU；热量缓冲：1,000 HU |
 | 水力动能发生机 | `kugenerator/block_water_kinetic_generator` | - |
@@ -316,10 +316,10 @@ GESU 是多方块结构（核心加 6 个模块）：核心储能，输入和输
 | 地磁发电机 | 30,720 | 手册：扰动为 1 时；平均约 8,300 | ZPMV | 131,072 | 614,400 | 737,280,000 |
 | 量子发电机 | 8,192 | 额定（代码） | IV | 8,192 | 163,840 | 196,608,000 |
 | 量子太阳能发电机 | 8,192 | 额定（代码） | IV | 8,192 | 163,840 | 196,608,000 |
-| 双涡轮增压动能发电机 | 4,800 | 手册：4,000 KU/t 风力或水力动能 | EV→IV | 8,192 | 96,000 | 115,200,000 |
+| 双涡轮增压动能发电机 | 4,860 | 手册：10,800 KU/t 风力或水力动能 | EV→IV | 8,192 | 97,200 | 116,640,000 |
 | 终极光子振谐太阳能发电机 | 4,608 | 额定（代码） | IV | 8,192 | 92,160 | 110,592,000 |
 | 蒸汽隧道电力端口 | 2,560 | 手册：蒸汽隧道无转子，每 tick 5 个包；装转子、用过热蒸汽时最多约 10,160 | HV | 512 | 51,200 | 61,440,000 |
-| 涡轮增压动能发电机 | 1,700 | 手册：2,000 KU/t 风力或水力动能 | HV→EV | 2,048 | 34,000 | 40,800,000 |
+| 涡轮增压动能发电机 | 1,890 | 手册：5,400 KU/t 风力或水力动能 | HV→EV | 2,048 | 37,800 | 45,360,000 |
 | 终极混合太阳能发电机 | 1,024 | 额定（代码） | HV | 512 | 20,480 | 24,576,000 |
 | 光子振谐太阳能发电机 | 512 | 额定（代码） | HV | 512 | 10,240 | 12,288,000 |
 

@@ -344,13 +344,11 @@ public final class Round1141FixGameTests {
         expected.put("producer_block_steam_kinetic_generator", List.of(n(num(steamKu, "KU_PER_MB_STEAM")) + " KU per mB, per 1,000 mB: "
             + n(1_000 - 1_000 / num(steamKu, "CONDENSATION_DIVISOR")) + " mB of exhaust steam and " + n(1_000 / num(steamKu, "CONDENSATION_DIVISOR") / num(steamKu, "CONDENSATION_THRESHOLD"))
             + " mB of Distilled Water", n(num(steamKu, "KU_PER_MB_SUPERHEATED")) + " KU per mB"));
-        expected.put("generator_block_kinetic_generator", List.of(spec("conversion", "1 KU → " + n(Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "euPerKu")) + " EU"),
-            spec("conversion_other", "1 KU → " + n(Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "otherEuPerKu")) + " EU")));   // 0.1.11.455
+        expected.put("generator_block_kinetic_generator", List.of(spec("conversion", "1 KU → " + n(Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "euPerKu")) + " EU")));
         for (String turbo : List.of("turbo_kinetic_generator", "twin_turbo_kinetic_generator")) {
             String model = turbo.startsWith("twin") ? "TWIN_TURBO" : "TURBO";
             var full = BigDecimal.valueOf(Round33GameTests.row("machine.generator.KineticGenerator", model, "euPerKu"));
-            expected.put("generator_block_" + turbo, List.of(spec("conversion", "1 KU → " + n(full.doubleValue()) + " EU"),
-                spec("conversion_other", "1 KU → " + n(Round33GameTests.row("machine.generator.KineticGenerator", model, "otherEuPerKu")) + " EU")));   // 0.1.11.12
+            expected.put("generator_block_" + turbo, List.of(spec("conversion", "1 KU → " + n(full.doubleValue()) + " EU")));
         }
         String boiler = "producer.mio_icif_steam_generator";
         expected.put("producer_block_steam_generator", List.of("1 mB → " + n(num(boiler, "STEAM_EXPANSION")) + " mB", spec("heat_in", "up to " + n(num(boiler, "MAX_HU_PER_TICK")) + " HU/t"),

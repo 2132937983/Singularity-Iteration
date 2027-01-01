@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FORGE · KINESIS 离线实验室</title>
+<style>
+:root{--bg:#15181b;--pane:#1d2125;--line:#30363c;--ink:#e6e9ec;--dim:#98a2ab;--on:#e6e9ec;--onink:#15181b}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;display:grid;grid-template:48px minmax(0,1fr) auto/248px minmax(0,1fr) 0;height:100dvh;overflow:hidden}
+body.debug{grid-template-columns:248px minmax(0,1fr) 284px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:20px;padding:0 16px;border-bottom:1px solid var(--line)}
+header b{font-weight:600;white-space:nowrap}
+nav{display:flex;gap:4px}
+button,select,input[type=number]{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:4px;padding:4px 10px;min-height:30px}
+button{cursor:pointer}
+button:hover{border-color:#5d6770}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #8fb7d9;outline-offset:1px}
+button.on{background:var(--on);color:var(--onink);border-color:var(--on)}
+nav button{border-color:transparent}
+.push{margin-left:auto}
+aside{overflow:auto;padding:14px 16px 24px;border-right:1px solid var(--line);background:var(--pane)}
+#right{border-right:0;border-left:1px solid var(--line);display:none}
+.debug #right{display:block}
+aside h2{font-size:12px;font-weight:600;color:var(--dim);margin:18px 0 8px}
+aside h2:first-child{margin-top:0}
+.list{display:flex;flex-direction:column;gap:2px}
+.list button{text-align:left;border-color:transparent}
+.list button.on{border-color:var(--on)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+label.s{display:grid;grid-template-columns:72px 1fr 40px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+label.s output{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+label.c{display:flex;gap:8px;align-items:center;margin:3px 0;font-size:13px;cursor:pointer}
+input[type=range]{width:100%;accent-color:#cfd6dc}
+input[type=checkbox]{accent-color:#cfd6dc;margin:0}
+main{position:relative;min-width:0;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+#views{position:absolute;left:12px;top:12px;display:flex;gap:4px;flex-wrap:wrap}
+#views button{background:#15181bb8}
+#views button.on{background:var(--on)}
+#note{position:absolute;left:12px;bottom:12px;color:#eef1f3;text-shadow:0 1px 2px #000a;font-size:13px;pointer-events:none}
+footer{grid-column:1/-1;border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;background:var(--pane)}
+footer[hidden]{display:none}
+#bar{flex:1;position:relative;min-width:80px}
+#bar input{display:block}
+#clock{font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
+#tracks{display:block;width:100%}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+td{padding:2px 0;color:var(--dim)}td+td{text-align:right;color:var(--ink)}
+.parts{font-size:12px;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:4px;padding:4px 6px}
+.parts div{display:flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}
+.parts div.on{background:#39424a}
+.parts span{overflow:hidden;text-overflow:ellipsis}
+#tex{width:100%;image-rendering:pixelated;border:1px solid var(--line);background:#000}
+@media(max-width:820px){body,body.debug{grid-template:auto minmax(0,1fr) auto auto/1fr;overflow:hidden}header{flex-wrap:wrap;padding:8px 12px;gap:8px}aside{max-height:30dvh;border:0;border-top:1px solid var(--line)}#left{grid-row:4}#right{grid-row:4}.debug #left{display:none}main{grid-row:2}footer{grid-row:3;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header><b>FORGE · KINESIS</b><nav id="tabs"><button data-tab="act" class="on">动作</button><button data-tab="wear">着装</button><button data-tab="gear">装备</button></nav><span class="push"></span><span id="looks" class="row" style="margin:0"><button data-look="0" class="on" title="游戏里的固定两盏灯和原版材质，没有任何后期">原版光照</button><button data-look="1" title="灰模，只看造型">灰模</button><button data-look="2" title="一盏有阴影的主灯，看材质和体块">展示灯光</button></span><button id="debug">调试</button></header>
+<aside id="left"></aside>
+<main><canvas id="c"></canvas><div id="views"></div><div id="note"></div></main>
+<aside id="right"></aside>
+<footer id="foot"><button id="play">暂停</button><button id="back" title="退一帧">‹</button><button id="fwd" title="进一帧">›</button><select id="speed" aria-label="速度"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option><option value="0.1">0.1×</option></select><div id="bar"><input id="scrub" type="range" min="0" max="1" step="0.0001" value="0" aria-label="时间"></div><span id="clock"></span></footer>
+<script>/*DATA*/</script>
+<script>var KINESIS={};(function(exports,define){/*CLASSES*/})(KINESIS)</script>
+<script>/*LAB*/</script>
+</body>
+</html>

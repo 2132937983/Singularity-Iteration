@@ -1,0 +1,134 @@
+"""PROJECT FORGE / KINESIS: every picture and every film that goes to the review, as recipes.
+python3 -B tools/kinesis/show.py stills [name ...] | films [name ...] | list        -> build/kinesis/show
+Nothing here is painted over: the same assets, textures and classes as in the JAR, drawn by Raster with the light of the game."""
+import os, shutil, subprocess, sys, glob
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+OUT = os.path.join(ROOT, 'build', 'kinesis', 'show')
+SUITS = (('nano', '墨脉'), ('quantum', '白弧'), ('eclipse', '日蚀'))
+ARMS = (('drill', '采矿钻头'), ('iridium_drill', '铱钻头'), ('chainsaw', '链锯'), ('wrench', '电动扳手'), ('scanner', '扫描仪'), ('nano_saber', '纳米剑'), ('quantum_saber', '量子剑'), ('laser', '采矿镭射枪'), ('bow', '复合弓'), ('shield', '防爆盾'))
+SCENE = {'iridium_drill': 'iridium', 'chainsaw': 'saw', 'scanner': 'scan', 'nano_saber': 'nano', 'quantum_saber': 'quantum'}
+AT = {'drill': 2.2, 'iridium_drill': 2.2, 'chainsaw': 2.4, 'wrench': 2.3, 'scanner': 3, 'nano_saber': 1.3, 'quantum_saber': 1.3, 'laser': 1.7, 'bow': 2.9, 'shield': 1.8}
+
+
+def stills():
+    P = {}
+    f = 'FOLD=1'
+    P['family'] = ('Reel', 480, 640, 4, ['stand;suit=%s;t=.9;yaw=%d;pitch=%d;size=21;at=0,18,0;floor=stone;label=%s' % (s, y, p, l) for y, p in ((28, 6), (208, 8)) for s, l in (('none', '玩家'), ('suit_nano', '墨脉'), ('suit_quantum', '白弧'), ('suit_eclipse', '日蚀'))])
+    P['suits_before_after'] = ('Sheet', 400, 480, 6, [x for s, l in SUITS for y in (0, 35, 205) for x in ('player+old_suit_%s;yaw=%d;pitch=6;size=21;at=0,18,0;%s;label=%s 旧' % (s, y, f, l), 'player+suit_%s;yaw=%d;pitch=6;size=21;at=0,18,0;%s;label=%s 新' % (s, y, f, l))])
+    P['directions'] = ('Sheet', 400, 480, 6, ['player+suit_%s%s;yaw=%d;pitch=8;size=24;at=0,20,0;%s;label=%s' % (s, v, y, f, l + n if y < 90 else ' ') for s, l in SUITS for v, n in (('', ' 一（选用）'), ('_b', ' 二'), ('_c', ' 三')) for y in (30, 205)])
+    for s, l in SUITS:
+        P['turn_' + s] = ('Sheet', 480, 560, 4, ['player+suit_%s;yaw=%d;pitch=%d;size=20.5;at=0,18,0;%s;label=%s' % (s, y, p, f, t) for y, p, t in ((0, 2, '正面'), (35, 8, '四分之三'), (90, 2, '侧面'), (180, 2, '背面'))])
+        inner = dict(nano='pec_l,pec_r,pauldron_l,pauldron_r,brow,mask,cell_l,cell_r,tasset_l,tasset_r,blade_l,blade_r,knee_l,knee_r', quantum='pec_l,pec_r,pauldron_l,pauldron_r,visor,prow,engine_l,engine_r,tasset_l,tasset_r,blade_l,blade_r,knee_l,knee_r', eclipse='pec_l,pec_r,pauldron_l,pauldron_r,slab_l,slab_r,face,fin_l,fin_r,tasset_l,tasset_r,blade_l,blade_r,tabard,knee_l,knee_r')[s]
+        P['inside_' + s] = ('Sheet', 480, 560, 4, ['player+suit_%s;yaw=30;pitch=8;size=20.5;at=0,18,0;%s;label=合上' % (s, f), 'player+suit_%s;yaw=30;pitch=8;size=20.5;at=0,18,0;%s;SHUT=1;unfold=1;label=机械展开' % (s, f), 'player+suit_%s;yaw=30;pitch=8;size=20.5;at=0,18,0;%s;drop=%s;label=拿掉外板' % (s, f, inner), 'suit_%s;yaw=30;pitch=10;explode=.5;size=24;at=0,18,0;%s;label=拆开的独立组件' % (s, f)])
+        P['face_' + s] = ('Sheet', 480, 420, 4, ['player+suit_%s;yaw=20;pitch=4;size=7;at=0,29,0;%s;label=头盔' % (s, f), 'player+suit_%s;yaw=20;pitch=6;size=8;at=0,19,0;%s;label=胸口' % (s, f), 'player+suit_%s;yaw=200;pitch=8;size=10;at=0,20,0;%s;label=背部' % (s, f), 'player+suit_%s;yaw=35;pitch=10;size=7;at=0,5,0;%s;label=膝与靴' % (s, f)])
+        P['wear_' + s] = ('Reel', 400, 440, 6, ['wear;suit=suit_%s;t=%.2f;yaw=32;pitch=8;size=25;at=0,18,0;floor=stone;label=%.1f 秒' % (s, t, t) for t in (.3, .7, 1.1, 1.5, 1.9, 2.3, 2.7, 3.1, 3.5, 3.9, 4.5, 5.6)])
+    P['forms'] = ('Sheet', 480, 520, 6, ['player+suit_%s;yaw=%d;pitch=8;size=24;at=0,18,0;%s;label=%s' % (s, y, g, l + t) for s, l in SUITS for y, g, t in ((30, f, ' 平时'), (30, 'POWER=1', ' 发力'), (30, 'FLIGHT=1;POWER=%d' % (s != 'quantum'), ' 高速飞行'), (205, f, ' 平时'), (205, 'POWER=1', ' 发力'), (205, 'FLIGHT=1;POWER=%d' % (s != 'quantum'), ' 高速飞行'))])
+    P['looks'] = ('Sheet', 480, 560, 3, ['player+suit_%s;yaw=32;pitch=8;size=20.5;at=0,18,0;%s;look=%s;label=%s' % (s, f, k, l + ' ' + t) for s, l in SUITS for k, t in (('GAME', '原版光照'), ('CLAY', '灰模'), ('STUDIO', '展示灯光'))])
+    P['arms_before_after'] = ('Sheet', 480, 360, 4, [x for n, l in ARMS for x in ('old_%s;yaw=-52;pitch=14;OPEN=1;label=%s 旧' % (n, l), '%s;yaw=-52;pitch=14;OPEN=%d;label=%s 新' % (n, n not in ('drill',), l))])
+    P['arms_states'] = ('Sheet', 400, 320, 6, ['%s;yaw=%d;pitch=%d;%s%s;label=%s' % (n, (0 if y == -90 else y + 27) if n == 'shield' else y, p, g, ';size=24' if y == -90 and n in ('shield', 'scanner') else '', l + t) for n, l in ARMS for y, p, g, t in ((-52, 14, 'OPEN=0', ' 收拢'), (-52, 14, 'OPEN=1;DRAW=%d' % (n == 'bow'), ' 展开'), (128, 14, 'OPEN=1', ' 背面'), (-52, 14, 'OPEN=1;explode=1', ' 拆开'), (-90, 0, 'OPEN=1;look=CLAY', ' 灰模'), (-90, 0, 'OPEN=1;glow=0', ' 断电'))])
+    P['held'] = ('Reel', 480, 400, 4, [x for n, l in ARMS for x in ('%s;t=%s;yaw=%d;pitch=10;size=26;at=0,15,%d;floor=stone;label=%s' % (SCENE.get(n, n), AT[n], 118 if n in ('drill', 'iridium_drill', 'chainsaw') else 42, 18 if n in ('drill', 'iridium_drill', 'chainsaw') else 8, l), '%s;t=%s;first=1;floor=stone;label=第一人称' % (SCENE.get(n, n), AT[n]))])
+    P['body'] = ('Reel', 300, 330, 8, ['%s;suit=suit_nano;t=%.2f;yaw=70;pitch=6;size=22;at=0,16,0;label=%s' % (s, t, l if k == 0 else ' ') for s, l, t0, dt in (('walk', '行走', 1.5, .07), ('run', '疾跑', 1.5, .055), ('jump', '起跳', .45, .1), ('fall', '坠落与落地', 2.15, .1)) for k in range(8) for t in (t0 + k * dt,)])
+    P['strike'] = ('Reel', 400, 380, 6, ['quantum;suit=suit_quantum;t=%.2f;yaw=25;pitch=10;size=28;at=0,17,3;label=%.2f 秒' % (t, t) for t in (1.45, 1.62, 1.74, 1.8, 1.9, 2, 2.06, 2.16, 2.24, 2.3, 2.5, 2.8, 2.84, 2.9, 2.96, 3.05, 3.2, 3.5)])
+    P['flight'] = ('Reel', 480, 400, 4, ['fly;suit=suit_%s;t=%s;yaw=%d;pitch=%d;size=27;at=0,18,0;label=%s' % (s, t, y, p, l) for s in ('quantum', 'eclipse') for t, y, p, l in ((.9, 205, 8, '悬停'), (2.4, 70, 6, '起速'), (4, 70, 6, '高速'), (4, 205, 30, '高速，从上往下看'))])
+    return P
+
+
+def silhouettes():
+    """Old and new as black shapes: whatever does not change with the background is the thing itself."""
+    import numpy as np
+    from PIL import Image
+    cells = [c % o for o in ('old_', '') for c in ['player+%%ssuit_%s;yaw=30;pitch=4;size=23;at=0,19,0;FOLD=1' % s for s, _ in SUITS] + ['%%s%s;yaw=%d;pitch=%d;OPEN=1' % (n, -35 if n == 'shield' else -90, 8 if n == 'shield' else 0) for n, _ in ARMS]]
+    P = []
+    for bg in ('ffffff', '000000'):
+        f = os.path.join(OUT, 'bg_%s.png' % bg)
+        subprocess.run(java('Sheet') + [f, '184', '220', '13'] + [c + ';bg=' + bg for c in cells], cwd=ROOT, check=True)
+        P.append(np.asarray(Image.open(f).convert('RGB')).astype(int))
+        os.remove(f)
+    away = np.abs(P[0] - P[1]).max(2)                                              # 255 where only the background is
+    top = away.max(1, keepdims=True).clip(1)
+    Image.fromarray((232 * (away / top) + 12 * (1 - away / top)).astype(np.uint8)).save(os.path.join(OUT, 'silhouettes.png'))
+
+
+def textures():
+    """The textures as they ship, enlarged without smoothing, with every colour they use."""
+    import numpy as np
+    from PIL import Image
+    rows, W = [], 1920
+    x = y = high = 0
+    out = Image.new('RGB', (W, 3000), (24, 26, 29))
+    for n in ['suit_' + s for s, _ in SUITS] + [n for n, _ in ARMS]:
+        im = Image.open(os.path.join(ROOT, 'build', 'kinesis', 'assets', n + '.png')).convert('RGB')
+        k = 5
+        im2 = im.resize((im.width * k, im.height * k), Image.NEAREST)
+        if x + im2.width > W:
+            x, y, high = 0, y + high + 24, 0
+        out.paste(im2, (x, y))
+        c, m = np.unique(np.asarray(im).reshape(-1, 3), axis=0, return_counts=True)
+        c = c[np.argsort(c.sum(1))]
+        for i, q in enumerate(c):
+            a = x + i * im2.width // len(c)
+            out.paste(tuple(int(v) for v in q), (a, y + im2.height + 6, x + (i + 1) * im2.width // len(c), y + im2.height + 26))
+        high = max(high, im2.height + 26)
+        x += im2.width + 20
+    out.crop((0, 0, W, y + high)).save(os.path.join(OUT, 'textures.png'))
+
+
+def film(name, size, shots):
+    """A film is a list of shots; each is rendered on all cores, one after another, into one row of frames."""
+    d = os.path.join(OUT, 'frames_' + name)
+    shutil.rmtree(d, ignore_errors=True)
+    at = 0
+    for s in shots:
+        r = subprocess.run(java('Reel') + [d, str(size[0]), str(size[1]), '30', s, str(at)], cwd=ROOT, check=True, capture_output=True, text=True)
+        at += int(r.stdout.split()[-1])
+    subprocess.run(['swift', 'tools/advent/film.swift', os.path.join(OUT, name + '.mp4'), '30', d], cwd=ROOT, check=True, capture_output=True)
+    shutil.rmtree(d)
+    return at
+
+
+def films():
+    F = {}
+    for s, l in SUITS:
+        F['wear_' + s] = ['wear;suit=suit_%s;yaw=20>70;pitch=6>10;size=27>23;at=0,18,0;floor=stone;label=%s：完整着装' % (s, l), 'stand;suit=suit_%s;from=1;to=3.5;yaw=70>395;pitch=8;size=22;at=0,18,0;floor=stone;label=%s' % (s, l)]
+    F['wear_close'] = ['wear;suit=suit_nano;from=.9;to=2.5;slow=.45;yaw=-30>-50;pitch=8;size=13;at=-4,18,0;floor=stone;label=手臂：抬手去接', 'wear;suit=suit_nano;from=.2;to=1.9;slow=.5;yaw=190>215;pitch=10;size=15;at=0,19,0;floor=stone;label=背部先合上', 'wear;suit=suit_quantum;from=2.9;to=4.6;slow=.5;yaw=18;pitch=4;size=9;at=0,28,0;floor=stone;label=头盔最后扣上，然后点亮']
+    F['wear_fall'] = ['wearfall;suit=suit_nano;yaw=30>60;pitch=-4>10;size=30>24;at=0,18,0;floor=stone;label=高空坠落中着装', 'wearfall;suit=suit_eclipse;yaw=-30>-60;pitch=-4>10;size=32>25;at=0,18,0;floor=stone;label=同一段坠落，日蚀', 'wearrun;suit=suit_quantum;yaw=50>28;pitch=8;size=30>25;at=0,18,0;label=跑动中着装，脚步不停']
+    F['swap'] = ['swap;suit=suit_nano;yaw=30>52;pitch=8;size=27;at=0,18,0;floor=stone;label=换装：墨脉 → 白弧', 'swap;suit=suit_quantum;yaw=40>20;pitch=8;size=27;at=0,18,0;floor=stone;label=换装：白弧 → 日蚀', 'strip;suit=suit_eclipse;to=4.2;yaw=30;pitch=8;size=28;at=0,18,0;floor=stone;label=解除与回收']
+    F['take'] = ['take;yaw=40>55;pitch=8;size=30;at=-3,18,8;floor=stone;label=召唤与接握', 'take;suit=suit_quantum;from=.3;to=1.9;slow=.4;yaw=60;pitch=6;size=18;at=-4,16,10;floor=stone;label=手先去迎，接住才有重量']
+    F['mining'] = ['drill;yaw=122>108;pitch=14;size=27;at=0,14,20;floor=stone;label=采矿钻头', 'drill;first=1;floor=stone;label=采矿钻头，第一人称', 'iridium;suit=suit_quantum;yaw=128>112;pitch=14;size=27;at=0,14,20;floor=stone;label=铱钻头', 'saw;yaw=120;pitch=12;size=27;at=0,15,18;label=链锯']
+    F['arms'] = ['nano;yaw=25;pitch=10;size=28;at=0,17,4;to=4.6;label=纳米剑', 'quantum;suit=suit_quantum;yaw=25;pitch=10;size=28;at=0,17,4;to=4.6;label=量子剑', 'laser;yaw=48;pitch=8;size=27;at=0,17,10;label=采矿镭射枪', 'bow;yaw=55;pitch=8;size=26;at=0,17,6;label=复合弓', 'shield;suit=suit_quantum;yaw=48;pitch=8;size=27;at=0,15,8;label=防爆盾', 'wrench;yaw=40;pitch=8;size=25;at=0,16,8;to=4.6;label=电动扳手', 'scan;yaw=40;pitch=8;size=25;at=0,16,8;label=扫描仪']
+    F['eyes'] = ['%s;suit=suit_%s;first=1;from=%s;to=%s;floor=%s;label=第一人称：%s' % (s, u, a, b, 'stone' if s == 'iridium' else 'grass', l) for s, u, a, b, l in (('iridium', 'quantum', .4, 4, '铱钻头'), ('saw', 'nano', .3, 3, '链锯'), ('wrench', 'nano', .3, 3, '扳手'), ('scan', 'nano', .3, 3.6, '扫描仪'), ('nano', 'nano', .5, 3.4, '纳米剑'), ('quantum', 'quantum', .5, 3.4, '量子剑'), ('laser', 'nano', .5, 4.2, '镭射枪'), ('bow', 'nano', .5, 3.8, '弓'), ('shield', 'quantum', .5, 4, '盾'))]
+    F['motion'] = ['%s;suit=suit_%s;yaw=%s;pitch=7;size=23;at=0,17,0;label=%s' % (s, u, y, l) for s, u, y, l in (('walk', 'nano', '70', '行走'), ('run', 'nano', '75', '疾跑与急停'), ('side', 'nano', '30', '横移与后退'), ('jump', 'quantum', '60', '起跳与落地'), ('fall', 'eclipse', '40', '高空坠落与落地'), ('drillwalk', 'nano', '60', '端着钻头走和跑'), ('run', 'none', '75', '没穿装甲的玩家，同一套动作'))]
+    F['flight'] = ['fly;suit=suit_quantum;yaw=205>120;pitch=10;size=30;at=0,18,0;label=白弧飞行', 'fly;suit=suit_eclipse;yaw=160>215;pitch=8>20;size=31;at=0,18,0;label=日蚀飞行', 'fly;suit=suit_nano;yaw=205>70;pitch=8;size=28;at=0,18,0;label=墨脉飞行']
+    return F
+
+
+def java(c):
+    j = [x for x in glob.glob(os.path.expanduser('~/.gradle/caches/modules-2/files-2.1/org.joml/joml/*/*/joml-1.*.jar')) if 'sources' not in x][0]
+    return ['java', '-Djava.awt.headless=true', '-Xmx1500m', '-Darms=build/kinesis/assets', '-cp', 'build/kinesis/classes:' + j, c]
+
+
+def main(kind, names):
+    os.makedirs(OUT, exist_ok=True)
+    subprocess.run(['sh', 'tools/kinesis/run.sh', 'classes'], cwd=ROOT, check=True)
+    if kind == 'stills':
+        P = stills()
+        for n in names or list(P) + ['silhouettes', 'textures']:
+            if n in ('silhouettes', 'textures'):
+                globals()[n]()
+                print(n, flush=True)
+                continue
+            c, w, h, cols, specs = P[n]
+            subprocess.run(java(c) + [os.path.join(OUT, n + '.png'), str(w), str(h), str(cols)] + specs, cwd=ROOT, check=True)
+            print(n, flush=True)
+    elif kind == 'films':
+        F = films()
+        for n in names or F:
+            print(n, film(n, (960, 600), F[n]), 'frames', os.path.getsize(os.path.join(OUT, n + '.mp4')) // 1024, 'KiB', flush=True)
+    else:
+        print('\n'.join(list(stills()) + list(films())))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2:])

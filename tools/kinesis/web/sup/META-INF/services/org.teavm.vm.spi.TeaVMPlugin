@@ -1,0 +1,3 @@
+org.teavm.platform.plugin.PlatformPlugin
+org.teavm.jso.impl.JSOPlugin
+org.teavm.metaprogramming.impl.MetaprogrammingPlugin

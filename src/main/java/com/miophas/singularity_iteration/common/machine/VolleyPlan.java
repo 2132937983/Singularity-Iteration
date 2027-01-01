@@ -20,8 +20,18 @@ public final class VolleyPlan {
     /** A body that was hit takes no second hit of the same strength for so many ticks: a rule of the game. */
     public static final int IMMUNE = 10;
 
-    /** Ticks between two volleys at the same targets: an interval shorter than {@link #IMMUNE} hits them only every second or third time. */
-    public static int pace(int interval) { return (IMMUNE + interval - 1) / interval * interval; }
+    /** Ticks between two hits on the same target: a shorter interval only serves to turn to other targets. */
+    public static int pace(int interval) { return Math.max(IMMUNE, interval); }
+
+    /**
+     * 0.1.11.462: the damage of one hit of a turret that should be {@code speed} times as fast as without overclockers. What it cannot give
+     * as more hits on the same target, because of {@link #IMMUNE}, it gives as a heavier hit. Whole points, rounded up.
+     *
+     * @param base the damage without overclockers, {@code calm} the interval without them, {@code interval} the one with them
+     */
+    public static int damage(float base, int calm, int interval, double speed) {
+        return (int) Math.ceil(base * speed * pace(interval) / calm - 1.0E-6);
+    }
 
     /**
      * When in its volley a target is shot at that is due at {@code tick} by the sweep, but was hit {@code offset} ticks into the volley that

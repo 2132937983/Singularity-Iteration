@@ -25,6 +25,8 @@ public class LaserTowerMenu extends ElectricMenu<mio_icif_laser_tower> {
         costPerTarget = value(mio_icif_laser_tower::energyPerTarget);
     /** The ticks between volleys (overclockers shorten it) and the input tier (transformer upgrades raise it). */
     public final Value volleyInterval = value(mio_icif_laser_tower::volleyInterval), effectiveTier = value(m -> m.getEffectiveCableTier().getTier());
+    /** 0.1.11.462: what one hit does; overclockers raise it. */
+    public final Value damagePerHit = value(mio_icif_laser_tower::damagePerHit);
     /** 0 idle, 1 engaged, 2 no power, 3 redstone off. */
     public final Value state = value(mio_icif_laser_tower::state);
 

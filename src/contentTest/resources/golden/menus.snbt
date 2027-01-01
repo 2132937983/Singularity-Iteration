@@ -3649,6 +3649,7 @@
     type: "mio_icif:laser_tower_menu",
     values: {
       costPerTarget: "800",
+      damagePerHit: "10",
       dockedUpgradeSlots: "4",
       effectiveTier: "1",
       energy: "3",
@@ -4637,6 +4638,7 @@
     type: "mio_icif:laser_tower_menu",
     values: {
       costPerTarget: "1600",
+      damagePerHit: "20",
       dockedUpgradeSlots: "4",
       effectiveTier: "2",
       energy: "3",

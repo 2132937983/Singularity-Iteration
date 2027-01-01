@@ -8284,5 +8284,7 @@
   "gui.mio_icif.grid_panel.idle_tip": "这些导线所在的区块没有运行，线路在那里断开。",
   "spec.mio_icif.conversion_boiler": "给蒸汽机供热时的转换比",
   "mio_icif.configuration.machine_motion": "机器的活动零件",
-  "mio_icif.configuration.machine_motion.tooltip": "机器工作时的活动零件、发光和冒烟。FULL：48 格以内。NEAR：20 格以内，同时活动的机器更少。OFF：工作的机器只发光，零件不动。"
+  "mio_icif.configuration.machine_motion.tooltip": "机器工作时的活动零件、发光和冒烟。FULL：48 格以内。NEAR：20 格以内，同时活动的机器更少。OFF：工作的机器只发光，零件不动。",
+  "gui.mio_icif.laser_tower.upgrades.damage": "单发伤害：%s",
+  "gui.mio_icif.laser_tower.upgrades.same_target": "同一目标：每 %s tick 命中一次"
 }

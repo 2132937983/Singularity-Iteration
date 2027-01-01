@@ -266,16 +266,22 @@
     "notes": {
       "en": [
         "The upgrade bay accepts Overclocker, Transformer, Energy Storage and Redstone Signal Inverter Upgrades.",
+        "An Overclocker Upgrade increases the damage per second to one target by about 43%. Each hit then costs 50% more EU.",
+        "The turret hits the same target every 10 ticks at most. More Overclocker Upgrades make each hit stronger. A maximum of 4 have an effect.",
         "A redstone signal switches the turret off.",
         "WARNING: The machine explodes on overvoltage above MV. Install a Transformer Upgrade for a higher voltage tier."
       ],
       "zh": [
         "升级舱接受超频、变压、储能和红石信号反转升级。",
+        "每个超频升级使单个目标每秒受到的伤害提高约43%，每次命中的耗电提高50%。",
+        "炮塔最快每10刻命中同一个目标一次。再增加超频升级时，每次命中的伤害变大。最多4个生效。",
         "红石信号使炮塔关闭。",
         "警告：电压高于MV时，机器因过压爆炸。安装变压升级可提高电压等级。"
       ],
       "ja": [
         "アップグレードベイはオーバークロッカー、変圧、蓄電、レッドストーン信号反転のアップグレードを受け付ける。",
+        "オーバークロッカーアップグレード1個で、1体が毎秒受けるダメージは約43%増える。命中ごとのEUは50%増える。",
+        "同じ対象には最速で10 tickごとに命中する。オーバークロッカーを増やすと、命中ごとのダメージが増える。最大4個まで有効だ。",
         "レッドストーン信号はタレットを停止する。",
         "警告：MVを超える過電圧で機械は爆発する。上位の電圧Tierには変圧アップグレードを入れる。"
       ]
@@ -329,18 +335,24 @@
     "notes": {
       "en": [
         "The upgrade bay accepts Overclocker, Transformer, Energy Storage and Redstone Signal Inverter Upgrades.",
+        "An Overclocker Upgrade increases the damage per second to one target by about 43%. Each hit then costs 50% more EU.",
+        "The turret hits the same target every 10 ticks at most. More Overclocker Upgrades make each hit stronger. A maximum of 4 have an effect.",
         "A redstone signal switches the array off.",
         "The crystals need 2 blocks of free space above the array. With less space they stay lower or fire from the deck.",
         "WARNING: The machine explodes on overvoltage above HV. Install a Transformer Upgrade for a higher voltage tier."
       ],
       "zh": [
         "升级舱接受超频、变压、储能和红石信号反转升级。",
+        "每个超频升级使单个目标每秒受到的伤害提高约43%，每次命中的耗电提高50%。",
+        "星阵最快每10刻命中同一个目标一次。再增加超频升级时，每次命中的伤害变大。最多4个生效。",
         "红石信号使星阵关闭。",
         "晶体需要上方2格空间。空间不够时，晶体会降低高度，或者留在槽里开火。",
         "警告：电压高于HV时，机器因过压爆炸。安装变压升级可提高电压等级。"
       ],
       "ja": [
         "アップグレードベイはオーバークロッカー、変圧、蓄電、レッドストーン信号反転のアップグレードを受け付ける。",
+        "オーバークロッカーアップグレード1個で、1体が毎秒受けるダメージは約43%増える。命中ごとのEUは50%増える。",
+        "同じ対象には最速で10 tickごとに命中する。オーバークロッカーを増やすと、命中ごとのダメージが増える。最大4個まで有効だ。",
         "レッドストーン信号はアレイを停止する。",
         "結晶は上に2ブロックの空間を要する。足りない場合は低く浮かぶか、上面から撃つ。",
         "警告：HVを超える過電圧で機械は爆発する。上位の電圧Tierには変圧アップグレードを入れる。"

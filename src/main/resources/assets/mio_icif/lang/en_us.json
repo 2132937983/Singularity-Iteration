@@ -8284,5 +8284,7 @@
   "gui.mio_icif.grid_panel.idle_tip": "These cables are in chunks that do not run: the line is cut there.",
   "spec.mio_icif.conversion_boiler": "Conversion for a Steam Generator",
   "mio_icif.configuration.machine_motion": "Moving parts of machines",
-  "mio_icif.configuration.machine_motion.tooltip": "Moving parts, glow and smoke of working machines. FULL: within 48 blocks. NEAR: within 20 blocks, fewer machines at once. OFF: a working machine glows, but nothing on it moves."
+  "mio_icif.configuration.machine_motion.tooltip": "Moving parts, glow and smoke of working machines. FULL: within 48 blocks. NEAR: within 20 blocks, fewer machines at once. OFF: a working machine glows, but nothing on it moves.",
+  "gui.mio_icif.laser_tower.upgrades.damage": "Damage per hit: %s",
+  "gui.mio_icif.laser_tower.upgrades.same_target": "Same target: a hit every %s ticks"
 }

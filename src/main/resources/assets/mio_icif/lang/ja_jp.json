@@ -8284,5 +8284,7 @@
   "gui.mio_icif.grid_panel.idle_tip": "これらのケーブルは動作していないチャンクにあり、線路はそこで切れている。",
   "spec.mio_icif.conversion_boiler": "蒸気発生器に熱を送るときの変換比",
   "mio_icif.configuration.machine_motion": "機械の可動部",
-  "mio_icif.configuration.machine_motion.tooltip": "稼働中の機械の可動部、発光、煙。FULL：48 ブロック以内。NEAR：20 ブロック以内で、同時に動く機械も少ない。OFF：稼働中の機械は光るだけで、部品は動かない。"
+  "mio_icif.configuration.machine_motion.tooltip": "稼働中の機械の可動部、発光、煙。FULL：48 ブロック以内。NEAR：20 ブロック以内で、同時に動く機械も少ない。OFF：稼働中の機械は光るだけで、部品は動かない。",
+  "gui.mio_icif.laser_tower.upgrades.damage": "命中ごとのダメージ：%s",
+  "gui.mio_icif.laser_tower.upgrades.same_target": "同じ対象：%s tickごとに命中"
 }

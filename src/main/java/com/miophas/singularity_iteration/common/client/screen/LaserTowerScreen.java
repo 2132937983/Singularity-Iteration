@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.common.blockentity.producer.tower.Laser
 import com.miophas.singularity_iteration.common.blockentity.producer.tower.TargetFilter;
 import com.miophas.singularity_iteration.common.client.screen.widget.PieChart;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
+import com.miophas.singularity_iteration.common.machine.VolleyPlan;
 import com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu;
 import com.miophas.singularity_iteration.common.network.LaserTowerConfigPacket;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -198,12 +199,21 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
         addDockButton(new DockButton((g, x, y, hov) -> {
             g.fill(x + 7, y + 3, x + 9, y + 5, hov ? SiGuiTheme.ACCENT : SiGuiTheme.INK);
             g.fill(x + 7, y + 6, x + 9, y + 13, hov ? SiGuiTheme.ACCENT : SiGuiTheme.INK);
-        }, () -> List.of(
-            Component.translatable("gui.mio_icif.laser_tower.upgrades").withStyle(ChatFormatting.WHITE),
-            Component.translatable("gui.mio_icif.laser_tower.upgrades.interval", menu.volleyInterval.get()).withStyle(ChatFormatting.GRAY),
-            Component.translatable("gui.mio_icif.laser_tower.upgrades.cost", menu.costPerTarget.get()).withStyle(ChatFormatting.GRAY),
-            Component.translatable("gui.mio_icif.laser_tower.upgrades.tier", menu.effectiveTier.get()).withStyle(ChatFormatting.GRAY)),
-            () -> { }));
+        }, this::upgradeLines, () -> { }));
+    }
+
+    private List<Component> upgradeLines() {
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("gui.mio_icif.laser_tower.upgrades").withStyle(ChatFormatting.WHITE));
+        int interval = menu.volleyInterval.get();
+        lines.add(Component.translatable("gui.mio_icif.laser_tower.upgrades.interval", interval).withStyle(ChatFormatting.GRAY));
+        // 0.1.11.462: faster volleys are for other targets, the same one is hit harder
+        if (VolleyPlan.pace(interval) > interval)
+            lines.add(Component.translatable("gui.mio_icif.laser_tower.upgrades.same_target", VolleyPlan.pace(interval)).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("gui.mio_icif.laser_tower.upgrades.damage", menu.damagePerHit.get()).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("gui.mio_icif.laser_tower.upgrades.cost", menu.costPerTarget.get()).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("gui.mio_icif.laser_tower.upgrades.tier", menu.effectiveTier.get()).withStyle(ChatFormatting.GRAY));
+        return lines;
     }
 
     private void renderControlBg(GuiGraphics g, int x, int y, float partialTick) {

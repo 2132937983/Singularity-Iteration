@@ -8284,5 +8284,7 @@
   "gui.mio_icif.grid_panel.idle_tip": "Эти кабели в чанках, которые не работают: линия там прервана.",
   "spec.mio_icif.conversion_boiler": "Преобразование для парового генератора",
   "mio_icif.configuration.machine_motion": "Подвижные части машин",
-  "mio_icif.configuration.machine_motion.tooltip": "Подвижные части, свечение и дым работающих машин. FULL: в пределах 48 блоков. NEAR: в пределах 20 блоков, одновременно движется меньше машин. OFF: работающая машина светится, но ничего на ней не движется."
+  "mio_icif.configuration.machine_motion.tooltip": "Подвижные части, свечение и дым работающих машин. FULL: в пределах 48 блоков. NEAR: в пределах 20 блоков, одновременно движется меньше машин. OFF: работающая машина светится, но ничего на ней не движется.",
+  "gui.mio_icif.laser_tower.upgrades.damage": "Урон за попадание: %s",
+  "gui.mio_icif.laser_tower.upgrades.same_target": "Одна цель: попадание раз в %s тик."
 }

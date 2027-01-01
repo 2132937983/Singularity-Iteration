@@ -65,7 +65,27 @@ class VolleyPlanTest {
                 }
             }
         }
-        assertArrayEquals(new int[] {15, 11, 14, 10, 12}, java.util.stream.IntStream.of(15, 11, 7, 5, 4).map(VolleyPlan::pace).toArray());
+    }
+
+    /** 0.1.11.462: each overclocker makes a turret 1/0.7 times as strong against one target, and cheaper for its damage than it was. */
+    @Test
+    void everyOverclockerCounts() {
+        int[] intervals = {15, 11, 7, 5, 4};
+        int[][] hits = {{10, 11, 14, 20, 28}, {20, 21, 28, 39, 56}};
+        for (int[] expected : hits) {
+            double before = 0;
+            for (int n = 0; n < intervals.length; n++) {
+                int pace = VolleyPlan.pace(intervals[n]), damage = VolleyPlan.damage(expected[0], 15, intervals[n], Math.pow(0.7, -n));
+                assertEquals(Math.max(10, intervals[n]), pace);
+                assertEquals(expected[n], damage, n + " overclockers");
+                double rate = (double) damage / pace, wanted = expected[0] / 15.0 * Math.pow(0.7, -n);
+                assertTrue(rate >= wanted * 0.95 && rate <= wanted * 1.06, n + " overclockers: " + rate + " of " + wanted);
+                assertTrue(rate > before * 1.3, n + " overclockers are worth more than " + (n - 1));
+                // a hit costs 1.5 times as much for each; the same target used to be hit every 15, 11, 14, 10, 12 ticks with the same damage
+                assertTrue(rate >= (double) expected[0] / new int[] {15, 11, 14, 10, 12}[n] && damage >= expected[0], "never less than before");
+                before = rate;
+            }
+        }
     }
 
     @Test

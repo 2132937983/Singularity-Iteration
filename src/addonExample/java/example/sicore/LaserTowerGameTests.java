@@ -191,17 +191,52 @@ public final class LaserTowerGameTests {
         });
     }
 
-    /** 0.1.11.461: with overclockers too each target is hit as often as with all shots at once: every 11 ticks with one, every third volley of 4 ticks with four. */
+    /** 0.1.11.462: the same targets are hit every 11 ticks with one overclocker, and every 10 ticks, the most a body takes, with four. */
     @GameTest(template = "reactor_loop", batch = "tower_pace_one", timeoutTicks = 120)
     public static void railGunKeepsThePaceWithOneOverclocker(GameTestHelper h) { pace(h, 1, 11); }
 
     @GameTest(template = "reactor_loop", batch = "tower_pace_four", timeoutTicks = 120)
-    public static void railGunKeepsThePaceWithFourOverclockers(GameTestHelper h) { pace(h, 4, 12); }
+    public static void railGunKeepsThePaceWithFourOverclockers(GameTestHelper h) { pace(h, 4, 10); }
 
-    private static void pace(GameTestHelper h, int overclockers, int ticks) {
-        var tower = place(h, "producer/block_laser_defense_tower", 250_000);
+    private static AbstractEnergyBlockEntity overclocked(GameTestHelper h, String id, long energy, int overclockers) {
+        var tower = place(h, id, energy);
         ((com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity) tower).getItemHandler()
             .insertItem(1, item("upgrade/overclocker_upgrade", overclockers), false);
+        return tower;
+    }
+
+    /** 0.1.11.462: those it has not hit yet do not wait for the 10 ticks of the others: the next volley takes them. */
+    @GameTest(template = "reactor_loop", batch = "tower_fresh", timeoutTicks = 120)
+    public static void overclockedRailGunTurnsToFreshTargetsAtOnce(GameTestHelper h) {
+        var tower = overclocked(h, "producer/block_laser_defense_tower", 250_000, 4);
+        for (Husk z : zombies(h, 10)) z.setHealth(1);
+        List<Long> at = new ArrayList<>();
+        watch(h, tower, at, 10, () -> {
+            h.assertTrue(at.get(5) - at.get(0) == 4, "The second five are hit four ticks after the first: " + at);
+            h.succeed();
+        });
+    }
+
+    /** 0.1.11.462: what an overclocker cannot give as more hits on one target it gives as a heavier hit: 56 instead of 20 with four, for the same EU as before. */
+    @GameTest(template = "reactor_loop", batch = "tower_heavy", timeoutTicks = 120)
+    public static void overclockedStarArrayHitsHarder(GameTestHelper h) {
+        var tower = overclocked(h, "producer/block_sky_patrol_laser_tower", 400_000, 4);
+        setRange(h, tower, 8, 4);
+        Husk z = zombies(h, 1).get(0);
+        for (var a : List.of(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS)) z.getAttribute(a).setBaseValue(0);
+        z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+        z.setHealth(1000);
+        List<Long> at = new ArrayList<>();
+        watch(h, tower, at, 3, () -> {
+            h.assertTrue(at.get(1) - at.get(0) == 10 && at.get(2) - at.get(1) == 10, "One target is hit every ten ticks: " + at);
+            h.assertTrue(Math.abs(1000 - z.getHealth() - 3 * 56) < 0.01, "Three hits of 56, it lost " + (1000 - z.getHealth()));
+            h.assertTrue(400_000 - tower.getEnergyStorageInternal().getAmount() == 3 * 8_100, "Three hits at ceil(1600*1.5^4) EU, spent " + (400_000 - tower.getEnergyStorageInternal().getAmount()));
+            h.succeed();
+        });
+    }
+
+    private static void pace(GameTestHelper h, int overclockers, int ticks) {
+        var tower = overclocked(h, "producer/block_laser_defense_tower", 250_000, overclockers);
         for (Husk z : zombies(h, 5)) { z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); z.setHealth(1000); }
         List<Long> at = new ArrayList<>();
         watch(h, tower, at, 21, () -> {

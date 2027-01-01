@@ -70,6 +70,9 @@ import java.util.Arrays;
  * sweep ({@link VolleyPlan}); the array has ten crystals and hits all its targets at once, as before. What a volley costs, what it does
  * and how often a target is hit did not change.
  *
+ * <p>0.1.11.462: every overclocker counts. A new target is hit at the next volley, the same one every 10 ticks at most, and what the
+ * volleys gain beyond that makes the hit heavier ({@link #damagePerHit()}), so one target takes 1/0.7 of the damage per overclocker.
+ *
  * <p>Targets come from the {@link TargetFilter} (blacklist: hostiles except listed;
  * whitelist: only listed mobs/players) inside a box of &plusmn;horizontal (X/Z) and
  * &plusmn;vertical (Y) blocks. {@link LaserTowerStats} keeps totals for the GUI.
@@ -127,7 +130,7 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     /** When the volley began (game time), and whether the players were told whom the next one will take. */
     private long began;
     private boolean aimed;
-    /** The last hit of the rail gun on each of its targets, by entity id. */
+    /** The last hit on each of its targets, by entity id. */
     private final Map<Integer, Hit> struck = new HashMap<>();
 
     public mio_icif_laser_tower(BlockEntityType<?> type, BlockPos pos, BlockState state, Spec spec) {
@@ -290,6 +293,14 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
         return Math.max(MIN_VOLLEY_INTERVAL, (int) Math.round(spec.volleyInterval() * factor));
     }
 
+    /**
+     * 0.1.11.462: damage of one hit. A body takes the same damage only every 10 ticks, so beyond that an overclocker that only made the
+     * volleys faster did nothing against the same target; now what is left over goes into the hit.
+     */
+    public int damagePerHit() {
+        return VolleyPlan.damage(spec.damage(), spec.volleyInterval(), volleyInterval(), Math.pow(MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER, -effectiveOverclockers()));
+    }
+
     @Override
     protected int[] getSlotsForDirection(Direction side) {
         return new int[]{BATTERY_SLOT};
@@ -359,8 +370,9 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
         long now = level.getGameTime();
         struck.values().removeIf(hit -> now - hit.volley > 4L * VolleyPlan.IMMUNE);
         List<Shot> shots = plan(targets, now);
-        if (shots.isEmpty()) {      // all of them were hit a moment ago and cannot be hit yet: it aims at them
+        if (shots.isEmpty()) {      // all of them were hit a moment ago and cannot be hit yet: it aims at them, and fires as soon as the first can be
             tellAim(level, pos, targets);
+            cooldown = (int) Math.max(1, targets.stream().mapToLong(e -> struck.get(e.getId()).volley).min().orElse(now) + VolleyPlan.IMMUNE - now);
             return;
         }
         volley = shots;
@@ -379,15 +391,15 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     /** One shot of a volley: at whom, and how many ticks after the volley began. */
     private record Shot(LivingEntity target, int due) { }
 
-    /** A hit of the rail gun: when its volley began, and how many ticks later it was. */
+    /** A hit: when its volley began, and how many ticks later it was. */
     private record Hit(long volley, int offset) { }
 
     /** The shots of the volley that begins at {@code start}. The array fires them all at once. */
     private List<Shot> plan(List<LivingEntity> targets, long start) {
         inOrder(targets);
-        if (!oneBarrel()) return targets.stream().map(e -> new Shot(e, 0)).toList();
         int interval = volleyInterval();
         List<LivingEntity> open = targets.stream().filter(e -> !struck.containsKey(e.getId()) || start - struck.get(e.getId()).volley >= VolleyPlan.IMMUNE).toList();
+        if (!oneBarrel()) return open.stream().map(e -> new Shot(e, 0)).toList();
         List<Shot> shots = new ArrayList<>(open.size());
         for (LivingEntity e : open) {
             int tick = VolleyPlan.tickOf(shots.size(), open.size(), interval);
@@ -432,6 +444,7 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
         int interval = volleyInterval(), hits = 0, kills = 0;
         int[] hitIds = new int[targets.size() - next];
         long cost = energyPerTarget();
+        int damage = damagePerHit();
         long now = level.getGameTime();
         firing = true;
         try {
@@ -451,14 +464,14 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
                     float before = target.getHealth() + target.getAbsorptionAmount();
                     boolean accepted;
                     try {
-                        accepted = target.hurt(source, spec.damage());
+                        accepted = target.hurt(source, damage);
                     } catch (RuntimeException | Error failure) {
                         payment.commit();    // the effect may have partly applied; never refund it
                         throw failure;
                     }
                     if (accepted) {
                         payment.commit();
-                        if (oneBarrel()) struck.put(target.getId(), new Hit(began, volleyAge));
+                        struck.put(target.getId(), new Hit(began, volleyAge));
                         boolean dead = target.isDeadOrDying() || !target.isAlive();
                         if (dead) kills |= 1 << hits;
                         hitIds[hits++] = target.getId();

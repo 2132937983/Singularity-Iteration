@@ -36,6 +36,8 @@ Blacklist mode attacks hostile mobs except listed ones. Whitelist mode attacks o
 ## Notes
 
 - The upgrade bay accepts Overclocker, Transformer, Energy Storage and Redstone Signal Inverter Upgrades.
+- An Overclocker Upgrade increases the damage per second to one target by about 43%. Each hit then costs 50% more EU.
+- The turret hits the same target every 10 ticks at most. More Overclocker Upgrades make each hit stronger. A maximum of 4 have an effect.
 - A redstone signal switches the array off.
 - The crystals need 2 blocks of free space above the array. With less space they stay lower or fire from the deck.
 

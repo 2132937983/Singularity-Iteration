@@ -31,6 +31,16 @@ public final class Sight {
         SEATS.put("wrench", new Seat(way(-9.5F, -12.5F, 18.5F, -4, 26, 0), way(-9, -14, 19, -12, 18, 0), way(-7, -12.3F, 22, 0, 20, 0), 1.2F, RIGHT, null));
         SEATS.put("scanner", new Seat(way(-9, -11, 15, 18, 22, 0), way(-8.5F, -9.8F, 15.6F, 8, 20, 0), way(-7.5F, -9.3F, 16, 4, 8, 0), 1.1F, RIGHT, new Vector3f(9, -24, 8)));
         SEATS.put("saber", new Seat(blade(-10, -9, 15.5F, .10F, .62F, .78F, .85F, -.3F, .1F), blade(-9, -7.5F, 15.5F, .16F, .66F, .73F, .85F, -.3F, .1F), blade(-6, -6, 16, .1F, .3F, .95F, .85F, -.4F, .1F), 1, new Vector3f(-13, -18, 1), null));
+        SEATS.put("sword", SEATS.get("saber"));
+        SEATS.put("cannon", new Seat(way(-15.5F, -14, 16, 6, 24, 0), way(-15, -13, 17, -1, 17, 0), way(-15, -13, 17, -1, 17, 0), 1.15F, RIGHT, new Vector3f(7, -26, 8)));
+        SEATS.put("shoulder", new Seat(way(-12.5F, -11.5F, 13, -4, 12, 0), way(-11.5F, -10.5F, 14, -2, 9, 0), way(-11.5F, -10.5F, 14, -2, 9, 0), 1, RIGHT, new Vector3f(7, -26, 8)));
+        SEATS.put("spray", new Seat(way(-14, -13.5F, 16, 6, 24, 0), way(-13.5F, -12.5F, 17, 0, 20, 0), way(-13, -12, 18.5F, -1, 18, 0), 1.1F, RIGHT, null));
+        SEATS.put("throw", new Seat(way(-8.5F, -9.5F, 15.5F, -8, 22, 0), way(-8.5F, -8, 15.5F, -16, 20, 0), way(-8.5F, -8, 15.5F, -16, 20, 0), 1, RIGHT, null));
+        SEATS.put("bear", new Seat(way(-9, -10.5F, 15.5F, -16, 26, 0), way(-8.5F, -9.5F, 16, -12, 24, 0), way(-8.5F, -9.5F, 16, -12, 24, 0), 1, RIGHT, null));
+        SEATS.put("roll", new Seat(way(-9, -12, 16, -14, 24, 0), way(-8.5F, -10.5F, 17, -14, 22, 0), way(-8.5F, -10.5F, 17, -14, 22, 0), 1, RIGHT, null));
+        SEATS.put("pistol", new Seat(way(-8.5F, -11, 16.5F, 2, 18, 0), way(-7.5F, -9, 18, -2, 13, 0), way(-7.5F, -9, 18, -2, 13, 0), 1, RIGHT, null));
+        SEATS.put("frame", new Seat(way(-9, -13, 15, 12, 14, 0), way(-5.5F, -8, 17.5F, -6, 0, 0), way(-5.5F, -7.5F, 17.5F, -6, 0, 0), 1, RIGHT, LEFT));
+        SEATS.put("case", new Seat(way(-9.5F, -7, 17, 12, 30, 0), way(-8, -6, 18, 22, 24, 0), way(-8, -6, 18, 22, 24, 0), 1, RIGHT, null));
         SEATS.put("rifle", new Seat(way(-14.5F, -14, 17, 4, 22, 0), way(-14.5F, -13, 18, -3, 11, 0), way(-14.3F, -12.8F, 19, -3, 10, 0), 1.15F, RIGHT, new Vector3f(7, -26, 8)));
         SEATS.put("axe", new Seat(blade(-11, -12, 17.5F, .14F, .76F, .63F, .12F, -.6F, .8F), blade(-10, -11, 17.5F, .14F, .80F, .58F, .12F, -.5F, .85F), blade(-10, -11, 17.5F, .14F, .80F, .58F, .12F, -.5F, .85F), 1, new Vector3f(-13, -18, 1), null));
         SEATS.put("shovel", new Seat(way(-9.5F, -11.5F, 15.5F, -20, 22, 0), way(-9, -10, 16, -8, 20, 0), way(-9, -10, 16, -8, 20, 0), 1, RIGHT, null));

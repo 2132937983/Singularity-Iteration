@@ -9,6 +9,7 @@ import com.miophas.singularity_iteration.common.client.handheld.HandheldRenderer
 import com.miophas.singularity_iteration.common.client.handheld.Held;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.common.kinesis.Frame;
+import com.miophas.singularity_iteration.common.item.build.PainterItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import javax.annotation.Nullable;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -42,14 +43,18 @@ public final class Grip {
         Bone palm = Stage.hand(arm == HumanoidArm.RIGHT);
         Matrix4f into = new Matrix4f(Frame.TO_GAME).mul(now.frame.matrix(palm, new Matrix4f())).mul(p.own().matrix(palm, new Matrix4f()).invertAffine()).translate(0, p.lift, 0);
         if (p.mirrored) into.mul(MIRROR);
-        paint(p.actor, thing, stack.hasFoil(), pose.last(), into, buffers, light, p.mirrored);
+        paint(p.actor, thing, stack, pose.last(), into, buffers, light, p.mirrored);
         Held held = Held.last(body, hand);
         if (held != null) marks(held, pose.last(), into, p.actor, p.actor.body.item, false);
         return true;
     }
 
-    static void paint(Actor actor, Arms.Thing thing, boolean foil, PoseStack.Pose pose, Matrix4f into, MultiBufferSource buffers, int light, boolean mirrored) {
-        Brush to = new Brush(pose, into, buffers, light, OverlayTexture.NO_OVERLAY, thing.name(), false, foil);
+    /** The colour a thing was made in; -1: it has its own. */
+    private static int tint(ItemStack stack) { return stack.getItem() instanceof PainterItem painter ? 0xFF000000 | painter.getColor().rgb : -1; }
+
+    static void paint(Actor actor, Arms.Thing thing, ItemStack stack, PoseStack.Pose pose, Matrix4f into, MultiBufferSource buffers, int light, boolean mirrored) {
+        Brush to = new Brush(pose, into, buffers, light, OverlayTexture.NO_OVERLAY, thing.name(), false, stack.hasFoil());
+        to.tint = tint(stack);
         ArmsModel suit = actor.suit, player = actor.player;
         actor.suit = actor.player = null;                                        // the layers of the game draw those
         actor.draw(to);
@@ -78,12 +83,13 @@ public final class Grip {
     // ---------------------------------------------------------------- by itself
     /** As it is with {@code ch}, the channels of its older model; {@code pose}: in its own space there ({@link Arms.Thing#older}). */
     public static void alone(Arms.Thing thing, float[] ch, ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay, @Nullable Held held, boolean first) {
-        alone(thing, ch, stack.hasFoil(), pose, buffers, light, overlay, held, first);
+        alone(thing, ch, stack.hasFoil(), tint(stack), pose, buffers, light, overlay, held, first);
     }
 
-    static void alone(Arms.Thing thing, float[] ch, boolean foil, PoseStack pose, MultiBufferSource buffers, int light, int overlay, @Nullable Held held, boolean first) {
+    static void alone(Arms.Thing thing, float[] ch, boolean foil, int tint, PoseStack pose, MultiBufferSource buffers, int light, int overlay, @Nullable Held held, boolean first) {
         float[] gear = Wield.gear(thing, ch);
         Brush to = new Brush(pose.last(), thing.older(), buffers, light, overlay, thing.name(), false, foil);
+        to.tint = tint;
         ArmsModel m = thing.model();
         Matrix4f[] at = new Matrix4f[m.parts.size()];
         m.pose(gear, at);
@@ -128,7 +134,7 @@ public final class Grip {
         PoseStack at = new PoseStack();
         at.mulPose(new Matrix4f());
         if (thing.hold().equals("wrench")) p.reach(player, player.getEyePosition(partial), a.eye(), player.getViewYRot(partial), 16);
-        paint(a, thing, stack.hasFoil(), at.last(), view, buffers, light, left);
+        paint(a, thing, stack, at.last(), view, buffers, light, left);
         Held held = Held.last(player, hand);
         if (held != null) marks(held, at.last(), view, a, a.sight.item, true);
         if (player.isInvisible()) return;

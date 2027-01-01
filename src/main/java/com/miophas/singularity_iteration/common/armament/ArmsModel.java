@@ -23,7 +23,7 @@ public final class ArmsModel {
     /** Floats of a face: four corners (x y z u v, u and v as parts of the texture) and its normal. */
     public static final int FACE = 23;
     /** It gives its own light; it cannot be seen while everything is shut; it is the inside of a plate. */
-    public static final int GLOW = 1, HIDDEN = 2, INNER = 4;
+    public static final int GLOW = 1, HIDDEN = 2, INNER = 4, DYED = 8;
     private static final int MAGIC = 0x53494B32;
 
     /** One number moves one component: a turn about its pivot (radians), a way along an axis (pixels) or a size. */

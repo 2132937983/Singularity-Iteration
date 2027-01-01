@@ -201,7 +201,7 @@ public final class Actor {
         Vector3f where = new Vector3f(first ? sight.palm : body.palm).lerp(tip, heavy ? .9F : .68F);
         Matrix4f[] at = new Matrix4f[item.parts.size()];
         item.pose(itemGear, at);
-        swarm.burst(item, item(), at, where, new Vector3f(body.blow() == 1 ? -.8F : body.blow() == 0 ? .8F : 0, heavy ? -.3F : 0, .5F), heavy ? 6 : 3);
+        if (in.hold.act() == Hold.Act.SLASH) swarm.burst(item, item(), at, where, new Vector3f(body.blow() == 1 ? -.8F : body.blow() == 0 ? .8F : 0, heavy ? -.3F : 0, .5F), heavy ? 6 : 3);
     }
 
     /** The charge is gone, in the middle of whatever it was. */
@@ -266,7 +266,7 @@ public final class Actor {
                 Matrix4f now = swarm.place(p, new Matrix4f(item()).mul(at[p.index]));
                 if (Math.abs(now.determinant3x3()) > 1e-5F) to.part(item, p, now, itemGear[Gear.ENERGY.ordinal()] * swarm.light(p), 1, 0);      // what is not there yet has no size
             }
-            if (item.sockets.containsKey("root")) Edge.gather(to, item(), item.sockets.get("root").at(), item.sockets.get("tip").at(), (mode - .2F) / .62F);
+            if (in.hold.act() == Hold.Act.SLASH && item.sockets.containsKey("root")) Edge.gather(to, item(), item.sockets.get("root").at(), item.sockets.get("tip").at(), (mode - .2F) / .62F);
             Matrix4f l = item.socket("pole_l", at, new Matrix4f()), r = item.socket("pole_r", at, new Matrix4f());
             if (held != null && bond > .01F && l != null && r != null) for (int k = 0; k < 2; k++) {
                 Vector3f pole = new Matrix4f(item()).mul(k == 0 ? l : r).getTranslation(new Vector3f());

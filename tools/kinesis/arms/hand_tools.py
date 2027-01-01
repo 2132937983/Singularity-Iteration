@@ -152,5 +152,22 @@ def hand_wrench():
     return done(a, 8)
 
 
+def bronze_sword():
+    """Bronze bends where steel would spring, so a long straight edge is no use. This one is short and thick, and its edge stands out in a bow: all of the blow comes down on a hand's breadth of it. The weight is out there too."""
+    a = Asset('bronze_sword', 1, '青铜剑')
+    h = a.part('hilt', pivot=(0, 0, 0))
+    h.add(cube(-1, -9, -1.25, 1, -1, 1.25, H, base=3), cube(-1.25, -10.5, -1.75, 1.25, -9, 1.75, Z, base=3), cube(-1, -10.5, 1.75, 1, -8.25, 3, Z, base=3), cube(-1.5, -1, -2.25, 1.5, 1, 2.75, Z, base=3))
+    b = a.part('blade', parent='hilt', level=2, pivot=(0, 1, 0))
+    seg = lambda y0, y1, z0, z1: cube(-.75, y0, z0, .75, y1, z1, Z, base=3, plain=True) + cube(-.25, y0, z1, .25, y1, z1 + 1, Z, base=5, plain=True)
+    b.add(cube(-.75, 1, -1.25, .75, 8.5, 1.75, Z, base=3, plain=True), cube(-1.25, 1, -.625, 1.25, 9, .875, Z, base=2))
+    b.add(rot(seg(7.5, 18, -1.75, 2.25) + cube(-1.25, 8, -1.25, 1.25, 16, 0, Z, base=2), 'x', 22.5, (0, 8, 0)))                                                      # out to where it hits
+    k = np.array([0, 8, 0]) + turn('x', 22.5) @ np.array([0., 9.5, 0])
+    b.add(rot(seg(k[1] - .75, k[1] + 7.5, k[2] - 1.5, k[2] + 2) + cube(-.5, k[1] + 7.5, k[2] - 1.5, .5, k[1] + 9, k[2] + 1, Z, base=5, plain=True), 'x', -22.5, (0, k[1], k[2])))      # and back over the hand
+    a.socket('grip_r', 'hilt', (0, -4.5, 0))
+    a.socket('grip_l', 'hilt', (0, -8, 0))
+    a.socket('tip', 'blade', (0, 25, 1))
+    return done(a)
+
+
 def make():
-    return [pickaxe(), axe(), shovel(), hoe(), treetap(), trowel(), hammer(), cutter(), hand_wrench()]
+    return [bronze_sword(), pickaxe(), axe(), shovel(), hoe(), treetap(), trowel(), hammer(), cutter(), hand_wrench()]

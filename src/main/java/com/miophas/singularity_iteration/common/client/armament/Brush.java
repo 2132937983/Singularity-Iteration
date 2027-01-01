@@ -47,6 +47,8 @@ final class Brush implements Actor.Painter {
     private final boolean worn, foil;
     /** The colour that the plates are dyed in, and that of the lamps; -1: their own. */
     int dye = -1, lampColour = -1;
+    /** The colour of what has the colour of the item (a roller). */
+    int tint = -1;
     Lamp lamp;
 
     /** pose: where the space of the body begins; into: from there on, {@link com.miophas.singularity_iteration.common.kinesis.Frame#TO_GAME} or something like it. */
@@ -97,7 +99,7 @@ final class Brush implements Actor.Painter {
                 if (whole && !seen(faces[i])) continue;
                 boolean glows = whole && (s.part.flags[i] & ArmsModel.GLOW) != 0;
                 lit |= glows;
-                if (!glows) face(vc, faces[i], dye, light, true);
+                if (!glows) face(vc, faces[i], whole && (s.part.flags[i] & ArmsModel.DYED) != 0 ? tint : dye, light, true);
                 else if (!other) lamp(vc, faces[i], s.light, true);
             }
         }

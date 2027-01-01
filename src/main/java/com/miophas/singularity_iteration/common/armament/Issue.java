@@ -27,10 +27,26 @@ public record Issue(String item, String file, String hold) {
         of("shears", "item_tool_cutter", "cutter");
         of("till", "item_tool_iron_hoe", "tiller");
         of("rod", "item_electric_fishing_rod", "rod");
+        of("sword", "item_tool_bronze_sword", "bronze_sword");
+        // what sends something out
+        of("rifle", "item_tool_electric_rifle", "electric_rifle", "item_tool_advanced_electric_rifle", "advanced_rifle", "item_tool_tactical_laser_rifle", "tactical_rifle", "item_tool_electric_plasma_gun", "plasma_gun", "item_tool_tachyon_disruptor", "disruptor");
+        of("cannon", "item_tool_plasma_launcher", "plasma_launcher", "item_tool_plasma_air_cannon", "air_cannon");
+        of("shoulder", "item_tool_rocket_launcher", "launcher");
+        of("throw", "item_dynamite", "dynamite", "item_sticky_dynamite", "sticky_dynamite");
+        of("bear", "item_rocket", "rocket", "item_tool_power_unit", "power_unit", "item_tool_power_unit_small", "power_unit_small");
+        // what a place is built and looked after with
+        of("spray", "item_cf_sprayer", "sprayer");
+        of("roll", "item_painter", "painter");
+        of("pistol", "item_electric_lighter", "lighter");
+        of("frame", "item_obscurator", "obscurator");
+        of("case", "item_toolbox", "toolbox", "item_toolbox_x", "toolbox_x", "item_contain_ment_box", "containment");
     }
 
     public static Map<String, Issue> all() { return java.util.Collections.unmodifiableMap(ALL); }
 
-    /** {@code path}: of the item id. Null: none of ours. */
-    public static Issue of(String path) { return ALL.get(path.substring(path.lastIndexOf('/') + 1)); }
+    /** {@code path}: of the item id. Null: none of ours. One roller serves all the colours. */
+    public static Issue of(String path) {
+        String item = path.substring(path.lastIndexOf('/') + 1);
+        return ALL.get(item.startsWith("item_painter") ? "item_painter" : item);
+    }
 }

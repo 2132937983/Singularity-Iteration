@@ -90,6 +90,27 @@ final class Act {
         stroke("cutter", "板材剪", "shears", .7F);
         stroke("tiller", "电动锄", "till", .8F);
         stroke("rod", "电动鱼竿：甩出、咬钩、收回", "rod", 2.6F);
+        stroke("bronze_sword", "青铜剑：三下连着砍", "sword", .62F);
+        stroke("dynamite", "炸药：投出去", "throw", 1.2F);
+        stroke("sticky_dynamite", "粘性炸药：投出去", "throw", 1.2F);
+        stroke("painter", "滚筒刷", "roll", .9F);
+        stroke("lighter", "电力光源产生器", "pistol", .8F);
+        stroke("obscurator", "遮蔽器", "frame", 1.3F);
+        stroke("rocket", "火箭弹", "bear", 9);
+        stroke("power_unit", "驱动把手", "bear", 9);
+        stroke("power_unit_small", "小型驱动把手", "bear", 9);
+        stroke("toolbox", "工具箱：打开", "case", 9);
+        stroke("toolbox_x", "高级工具箱：打开", "case", 9);
+        stroke("containment", "防辐射容纳盒：打开", "case", 9);
+        shoot("electric_rifle", "电力激光步枪", "rifle", .7F, 46, 0x62EE74);
+        shoot("advanced_rifle", "进阶电力激光步枪", "rifle", .6F, 46, 0xB6EEFF);
+        shoot("tactical_rifle", "铱制刺刀战术激光步枪", "rifle", .4F, 40, 0xB6EEFF);
+        shoot("plasma_gun", "电力等离子枪", "rifle", 1.1F, 46, 0x62EE74);
+        shoot("disruptor", "先进速子裂解枪", "rifle", 1, 20, 0);
+        shoot("plasma_launcher", "等离子发射器", "cannon", 1.5F, 62, 0x62EE74);
+        shoot("air_cannon", "等离子空气炮", "cannon", 1.5F, 62, 0);
+        shoot("launcher", "电力火箭筒", "shoulder", 1.7F, 14, 0);
+        shoot("sprayer", "建筑泡沫喷枪", "spray", 9, 0, 0);
         bore("diamond", "钻石钻头：破一格，往前一步", "diamond_drill");
         add("take", "召唤、接住、端起、送回", 9, null, "empty", 1, (a, t, dt) -> {
             Intent in = a.actor.in;
@@ -214,12 +235,34 @@ final class Act {
             g[Gear.SNAP.ordinal()] = u < 1 ? u : 0;
             g[Gear.SPEED.ordinal()] = a.clicks == 0 ? 0 : over(t, a.clickAt, a.clickAt + .8F, .1F, .4F);
             if (item.equals("rod")) g[Gear.OPEN.ordinal()] = over(t, 1.5F, 3.9F, .3F, .4F);
+            if (hold.equals("case")) g[Gear.OPEN.ordinal()] = over(t, 1.2F, 3.9F, .35F, .4F);
+            if (hold.equals("throw")) g[Gear.OPEN.ordinal()] = a.clicks > 0 && t - a.clickAt > .08F ? 1 : 0;
             if (item.equals("tiller")) g[Gear.WIDE.ordinal()] = over(t, 1.7F, 4, .3F, .3F);
         });
     }
 
     private int clicks;
     private float clickAt;
+
+    /** Up to the eye, shots one after the other, and down again. What has to gather itself does so before each. */
+    private static void shoot(String item, String title, String hold, float every, float kick, int colour) {
+        add(item, title, 6, item, hold, 1, (a, t, dt) -> {
+            Intent in = a.actor.in;
+            float[] g = a.actor.itemGear;
+            in.ready = over(t, .4F, 5.5F, .3F, .5F);
+            g[Gear.ENERGY.ordinal()] = 1;
+            g[Gear.OPEN.ordinal()] = over(t, .8F, 5.1F, .4F, .4F);
+            if (hold.equals("spray")) { g[Gear.USE.ordinal()] = in.work = over(t, 1.5F, 4.4F, .15F, .2F); return; }
+            int n = (int) Math.floor((t - 1.8F) / every);
+            if (n >= 0 && t < 4.6F && n >= a.clicks) { a.clicks = n + 1; a.clickAt = 1.8F + n * every; a.actor.body.kick(kick); a.shot = 1; if (colour != 0) a.fire(900, colour); }
+            float since = a.clicks == 0 ? 9 : t - a.clickAt, next = 1.8F + a.clicks * every;
+            g[Gear.DRAW.ordinal()] = next < 4.7F ? soft(next - .8F * Math.min(1, every), next - .05F, t) : 0;
+            g[Gear.SNAP.ordinal()] = since < 1.1F ? since / 1.1F : 0;
+            g[Gear.HEAT.ordinal()] = soft(2.2F, 3.8F, t) * (1 - soft(4.8F, 5.8F, t));
+            g[Gear.SPEED.ordinal()] = Math.max(.15F, over(t, .8F, 5.1F, .5F, .4F)) * (item.equals("disruptor") || item.equals("air_cannon") ? 1 : 0);
+            a.recoil(dt);
+        });
+    }
 
     private static void bore(String id, String title, String item) {
         add(id, title, 6.4, item, "drill", 1, "ref_rock", (a, t, dt) -> {

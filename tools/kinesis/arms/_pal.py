@@ -17,9 +17,14 @@ NEW = {
     'haft':    '2a1a0d 46301b 644727 826037 a27d4c c19d6a',      # ash wood, oiled: no grain, the grain is smaller than a pixel
     'hide':    '20100a 381d10 52301b 6c4226 885937 a5744c',      # leather round a grip
     'gem':     '0a4a4c 158083 2cb9b4 6ce4d8 b6f7ee ffffff',      # cut diamond: it mirrors, it does not glow
+    'red':     '3c0a08 6b1410 9a211a c23a2b da6248 eda184',      # paint: this one goes off
+    'lead':    '1a1c20 292d33 3a4048 4f5761 69727d 8b959f',      # thick, soft, and dull
+    'foam':    '8a8678 aaa698 c6c2b4 dcd9cc ece9df faf8f2',      # what sets in the air
+    'dye':     '6c6c6c 8e8e8e b0b0b0 cecece e4e4e4 ffffff',      # takes the colour of the item
+    'violet':  '3a1a7a 5f35b8 8d5fe6 b893ff dcc6ff ffffff',      # glow: a crystal that answers
     'resin':   '4a2206 7c400b ad6512 d98d22 f2b84c fbe09a',      # what runs out of a rubber tree
 }
-GLOWS = {'ice', 'ruby', 'amber', 'night'}
+GLOWS = {'ice', 'ruby', 'amber', 'night', 'violet'}
 block.PAL.update({k: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in v.split()], np.uint8) for k, v in NEW.items()})
 block.GLOW.update(GLOWS)
 block.MATS.update({k: block.Look(k in GLOWS) for k in NEW})
@@ -80,3 +85,17 @@ def haft(z0, z1, wrap=None, r=1, mat='haft'):
     if wrap:
         q += cube(-r - .25, -r - .5, wrap[0], r + .25, r + .5, wrap[1], 'hide', base=3)
     return q
+
+
+def ring(cx, cy, z0, z1, r, w, mat, base=3, y=None):
+    """A square ring round an axis along z: four bars that do not lie in each other. r: to its outside; w: how thick."""
+    return (cube(cx - r, cy - r, z0, cx + r, cy - r + w, z1, mat, base=base) + cube(cx - r, cy + r - w, z0, cx + r, cy + r, z1, mat, base=base)
+            + cube(cx - r, cy - r + w, z0, cx - r + w, cy + r - w, z1, mat, base=base) + cube(cx + r - w, cy - r + w, z0, cx + r, cy + r - w, z1, mat, base=base))
+
+
+def stock(a, part, z=-8.75, y=-2, low=-8, mat='dark'):
+    """The grip for the right hand under a gun, and its socket."""
+    from hard import rot
+    g = a.part('grip', parent=part, level=2, pivot=(0, y, z + 1.25))
+    g.add(rot(cube(-1, low, z - .5, 1, y + .25, z + 1.75, mat, base=3) + cube(-1.25, low - .75, z - 1, 1.25, low + .25, z + 2.25, 'titan', base=2), 'x', 22.5, (0, y, z + 1.25)))
+    a.socket('grip_r', 'grip', (0, low + 3, z))

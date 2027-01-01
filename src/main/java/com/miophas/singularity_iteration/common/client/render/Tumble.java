@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 final class Tumble {
     private static final EntityState<Tumble> ALL = EntityState.perLife();
     /** Where the fuse burns, in units of the model. */
-    private static final float[] FUSE = {1.35F, 0.85F, -8.6F};
+    private static final float[] FUSE = {0, 5.2F, -8.9F};
     /** Degrees a tick for something thrown as hard as it can be. */
     private static final float TURNS = 27, HARD = 0.8F;
     private float angle, lies, heading = Float.NaN, seen = Float.NaN;

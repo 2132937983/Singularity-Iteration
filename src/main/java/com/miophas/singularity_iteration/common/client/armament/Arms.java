@@ -45,7 +45,7 @@ public final class Arms {
 
     /** A thing in the hand. {@code older}: from its own pixels into the space of the older things in the hand (-z ahead, the grip at the origin); {@code lo}, {@code hi}: its box there. */
     public record Thing(String name, ArmsModel model, String hold, ResourceLocation skin, Matrix4f older, float[] lo, float[] hi) {
-        public boolean strikes() { return hold.equals("saber"); }
+        public boolean strikes() { return hold.equals("saber") || hold.equals("sword"); }
     }
 
     private static final Map<String, Optional<ArmsModel>> MODELS = ClientState.perReload(new HashMap<>());

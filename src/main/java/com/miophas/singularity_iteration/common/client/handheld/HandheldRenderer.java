@@ -126,8 +126,11 @@ public final class HandheldRenderer extends BlockEntityWithoutLevelRenderer {
         Arms.Thing forged = Arms.thing(stack);
         float s = (forged != null ? 1 : rig.hold.scaleThird) / 16;
         pose.scale(s, s, s);
-        if (forged != null) Grip.alone(forged, still.ch(), stack, pose, buffers, light, OverlayTexture.NO_OVERLAY, null, false);
-        else draw(rig, still.ch(), still.at(), stack, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        if (forged != null) {
+            float[] ch = still.ch().clone();
+            ch[Channel.OPEN.ordinal()] = 1;                                          // it works by itself now: a fuse burns
+            Grip.alone(forged, ch, stack, pose, buffers, light, OverlayTexture.NO_OVERLAY, null, false);
+        } else draw(rig, still.ch(), still.at(), stack, pose, buffers, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
         return true;
     }

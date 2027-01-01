@@ -35,7 +35,17 @@ public record Hold(String name, float[] carry, float[] ready, float[] work, bool
         put(new Hold("turn", f(-7, 2, 2.5F, 50, 0, 0), f(-5, 6, 5, 0, 8, 0), f(-5, 6, 5, 0, 8, 0), false, -8, .4F, .4F, Act.STROKE, low));
         put(new Hold("shears", f(-7, 2, 2.5F, 46, 6, 0), f(-3.5F, 5, 5, 0, 10, 0), f(-3.5F, 5, 5, 0, 10, 0), true, -6, .4F, .35F, Act.STROKE, low));
         put(new Hold("till", f(-5.5F, 3.5F, 0, 26, 8, 0), f(-5, 6.5F, 1, 34, 4, 0), f(-5, 5.5F, 3, 41, 4, 0), true, -12, 1, .8F, Act.STROKE, low));
+        put(new Hold("throw", f(-7, 2, 2.5F, 10, -6, 0), f(-6, 6.5F, 4, -20, 6, 0), f(-6, 6.5F, 4, -20, 6, 0), false, -14, .6F, .25F, Act.STROKE, low));
+        put(new Hold("bear", f(-7, 2, 2.5F, 30, -4, 0), f(-5, 5.5F, 5, -8, 12, 0), f(-5, 5.5F, 5, -8, 12, 0), false, -4, .2F, .35F, Act.STROKE, low));
+        put(new Hold("roll", f(-7, 2, 2.5F, 48, -4, 0), f(-5, 5, 5, -12, 8, 0), f(-5, 5, 5, -12, 8, 0), false, -8, .5F, .25F, Act.STROKE, low));
+        put(new Hold("pistol", f(-7, 2, 2, 56, -4, 0), f(-4.5F, 8.5F, 8.5F, 0, 5, 0), f(-4.5F, 8.5F, 8.5F, 0, 5, 0), false, -14, .6F, .25F, Act.STROKE, low));
+        put(new Hold("frame", f(-6, 3, 3, 24, 12, 0), f(-3.5F, 9, 6.5F, 0, 0, 0), f(-3.5F, 9.5F, 6.5F, 0, 0, 0), true, 0, .5F, .4F, Act.STROKE, out));
+        put(new Hold("case", f(-7.8F, .6F, 1, 0, -4, 0), f(-6.5F, 3.5F, 5, 6, 20, 0), f(-6.5F, 3.5F, 5, 6, 20, 0), false, -4, .2F, .7F, Act.STROKE, low));
         put(new Hold("rod", f(-7, 2.5F, 3, -44, -4, 0), f(-5, 6, 5, -24, 6, 0), f(-5, 6, 5, -24, 6, 0), false, -10, .5F, .3F, Act.STROKE, low));
+        put(new Hold("sword", f(-7.5F, 1.5F, 2, 62, -12, 0), f(-5.5F, 5, 6, -38, 24, 0), f(-3, 7, 8, 0, 0, 0), false, -22, .9F, .45F, Act.STROKE, low));
+        put(new Hold("cannon", f(-5.5F, 2.5F, -.5F, 24, 14, 0), f(-5, 5, 1, 0, 3, 0), f(-5, 5, 1, 0, 2, 0), true, -28, 1, 1, Act.SHOOT, low));
+        put(new Hold("shoulder", f(-7, 6.5F, 3.5F, -12, 4, 0), f(-7, 7.5F, 5, 0, 2, 0), f(-7, 7.5F, 5, 0, 2, 0), true, -16, 1, .9F, Act.SHOOT, low));
+        put(new Hold("spray", f(-5.5F, 2.5F, 0, 20, 12, 0), f(-5, 5.5F, 2, 0, 4, 0), f(-4.5F, 6, 4, 0, 3, 0), true, -22, .8F, .7F, Act.SHOOT, low));
         put(new Hold("bow", f(-6, 3, 3, 20, 40, 0), f(-1, 9, 8, 0, 0, 0), f(1, 10, 9, 0, 0, 0), true, 50, .9F, .3F, Act.DRAW, out));
         put(new Hold("shield", f(-7, 3, 2.5F, 0, -16, 0), f(-3.5F, 7, 6, 0, -4, 0), f(-1, 8, 7, 0, 0, 0), false, 18, .8F, .9F, Act.GUARD, low));
     }

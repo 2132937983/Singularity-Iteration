@@ -81,6 +81,8 @@ final class Wield {
         boolean fails = powered && !power;
         powered = power;
         float work = 0, draw = 0, ready;
+        if (ch != null) System.arraycopy(ch, 0, g, 0, OWN);                      // its parts go by what is known of it anyway; what one of them does in its own way is said below
+        g[Gear.OPEN.ordinal()] = g[Gear.MODE.ordinal()] = 0;
         switch (now.hold()) {
             case "drill", "saw" -> {
                 if (i.works) busy = clock;
@@ -114,12 +116,12 @@ final class Wield {
             case "saber" -> {
                 ready = saber(dt, a, now, i, power, clicked, fails);
             }
-            case "rifle" -> {
+            case "rifle", "cannon", "shoulder" -> {
                 if (i.aims || fired) busy = clock;
                 ready = clock - busy < 2.5 ? 1 : 0;
                 open = go(open, clock - busy < 1.2 ? 1 : 0, dt / .4F);
                 g[Gear.OPEN.ordinal()] = soft(0, 1, open);
-                if (fired) a.body.kick(46);
+                if (fired) a.body.kick(now.hold().equals("rifle") ? 46 : now.hold().equals("cannon") ? 62 : 14);      // what goes out behind carries the kick of a rocket
             }
             case "bow" -> {
                 if (i.uses) { busy = clock; drawn = i.draw; } else if (drawn > 0) {
@@ -138,14 +140,14 @@ final class Wield {
                 g[Gear.OPEN.ordinal()] = Ease.of(2, open, true);
                 if (fired) { a.body.kick(44); a.body.knock(Bone.CHEST, .65F, 1); }
             }
-            default -> {
-                // its parts go by what is known of it anyway; the arms make one stroke of each click
-                if (ch != null) System.arraycopy(ch, 0, g, 0, OWN);
-                g[Gear.SWING.ordinal()] = g[Gear.CROSS.ordinal()] = 0;
+            default -> {                                                         // the arms make one stroke of each click
+                open = go(open, i.open || now.hold().equals("throw") && a.body.striking() > .1F ? 1 : 0, dt / .3F);      // a fuse is lit on its way out of the hand
+                g[Gear.OPEN.ordinal()] = open;
                 if (clicked || i.uses || i.open) busy = clock;
                 stroke(a, clicked);
-                ready = clock - busy < 2.4 ? 1 : 0;
-                work = i.uses ? 1 : 0;
+                if (struck) struck = met(a, now.strikes());
+                ready = clock - busy < (now.strikes() ? 5 : 2.4) ? 1 : 0;
+                work = i.uses || i.works ? 1 : 0;
             }
         }
         g[Gear.KICK.ordinal()] = shot * shot;
@@ -156,7 +158,7 @@ final class Wield {
         in.draw = draw;
     }
 
-    /** The channels that are the same for both kinds of model; the turns of the motor are counted by the body. */
+    /** So many channels are the same for both kinds of model; the turns of the motor are counted by the body. */
     private static final int OWN = Gear.ENERGY.ordinal();
 
     /** One stroke for one click, when the last one is far enough. True: it begins now. */
@@ -169,6 +171,15 @@ final class Wield {
         blow = clock;
         waits = false;
         return true;
+    }
+
+    /** The edge comes to who is struck. False: that is over. */
+    private boolean met(Actor a, boolean cuts) {
+        float t = a.body.striking();
+        if (t < 0) return clock - blow <= .3;
+        if (t < a.in.hold.meets(a.body.blow())) return true;
+        if (t < .86F && cuts) a.hit(a.body.blow() == 2);
+        return false;
     }
 
     /** A blade: three blows that follow from each other, the third a heavy one. */
@@ -189,12 +200,8 @@ final class Wield {
             mode = go(mode, lit && i.open ? 1 : 0, dt / (i.open ? .9F : .5F));
             g[Gear.MODE.ordinal()] = mode;
         }
-        float t = a.body.striking();
-        if (stroke(a, clicked)) t = 0;
-        if (struck) {
-            if (t < 0) { if (clock - blow > .3) struck = false; }
-            else if (t >= a.in.hold.meets(a.body.blow())) { struck = false; if (t < .86F && lit) a.hit(a.body.blow() == 2); }
-        }
+        stroke(a, clicked);
+        if (struck) struck = met(a, lit);
         return clock - busy < 5 ? 1 : 0;
     }
 
@@ -207,11 +214,10 @@ final class Wield {
         g[Gear.TIME.ordinal()] = at(ch, Channel.TIME) % 1;
         g[Gear.WORK.ordinal()] = work;
         g[Gear.KICK.ordinal()] = at(ch, Channel.KICK);
-        g[Gear.DRAW.ordinal()] = thing.hold().equals("bow") ? at(ch, Channel.DRAW) : 0;
         g[Gear.OPEN.ordinal()] = switch (thing.hold()) {
             case "saber" -> energy <= 0 ? 0 : thing.name().startsWith("nano") ? at(ch, Channel.OPEN) : 1;
             case "drill", "saw" -> work;
-            case "rifle" -> at(ch, Channel.AIM);
+            case "rifle", "cannon", "shoulder" -> at(ch, Channel.AIM);
             case "bow" -> Math.max(use, soft(0, .2F, at(ch, Channel.DRAW)));
             case "shield", "scanner" -> use;
             case "wrench" -> 0;
@@ -222,7 +228,7 @@ final class Wield {
         return g;
     }
 
-    private static final Channel[] SAME = {Channel.SNAP, Channel.HEAT, Channel.WIDE, Channel.USE};
+    private static final Channel[] SAME = {Channel.SNAP, Channel.HEAT, Channel.WIDE, Channel.USE, Channel.DRAW, Channel.AIM};
 
     private static float at(float[] ch, Channel c) { return Math.max(0, Math.min(1, ch[c.ordinal()])); }
 }

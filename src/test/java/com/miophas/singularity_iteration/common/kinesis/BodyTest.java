@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
 
 /** 0.1.12 prototype (KINESIS): a body that is asked for anything at any time stays whole, keeps its feet on the ground and its hands on the grips. */
 class BodyTest {
-    private static final String[] HOLDS = {"empty", "drill", "saw", "wrench", "scanner", "saber", "rifle", "bow", "shield"};
+    private static final String[] HOLDS = {"empty", "drill", "saw", "wrench", "scanner", "saber", "rifle", "bow", "shield", "axe", "shovel", "push", "turn", "shears", "till", "rod",
+        "sword", "cannon", "shoulder", "spray", "throw", "bear", "roll", "pistol", "frame", "case"};
 
     private static Vector3f at(Body b, Bone bone, float x, float y, float z) { return b.bones[bone.ordinal()].transformPosition(new Vector3f(x, y, z)); }
 

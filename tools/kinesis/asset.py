@@ -152,7 +152,7 @@ def build(a, reach=5.0, out=None, verbose=True, painter=None, mats=None):
         w('H', len(q))
         for f, c, block in q:
             n = f.normal
-            w('bB3b', (1 if MATS[f.mat].glow else 0) | (2 if hidden[id(f)] else 0) | (4 if f.inner else 0), block, *[int(round(x * 127)) for x in n])
+            w('bB3b', (1 if MATS[f.mat].glow else 0) | (2 if hidden[id(f)] else 0) | (4 if f.inner else 0) | (8 if f.mat == 'dye' else 0), block, *[int(round(x * 127)) for x in n])
             for i in c:
                 w('3h2h', *[int(round(x * 256)) for x in getattr(f, 'out', f.v)[i]], int(round(f.uv[i][0] * 16)), int(round(f.uv[i][1] * 16)))
     w('H', len(a.sockets))

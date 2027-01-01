@@ -45,6 +45,7 @@ record Stroke(float seconds, float meets, float over, float[] keys, float[] when
             new Stroke(.62F, .545F, .62F, f(0, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0, .40F, -2.5F, 17, -1, -152, 0, 0, -12, -16, -1.5F, .54F, -2, 9, 9.5F, -6, 0, 0, -4, 16, 3, .68F, -2, 3, 7.5F, 24, 0, 0, 2, 26, 3.6F, 1, -5.5F, 5, 6, -38, 24, 0, -22, 0, 0),
                 f(0, .32F, .45F, .545F, .62F, .74F, 1), new Place[]{null, blade(-9, -6.5F, 18.5F, -.12F, .98F, .06F, .5F, .1F, .9F), blade(-9.5F, -5.5F, 18, -.20F, .97F, -.10F, .5F, .1F, .9F), blade(-6, -9, 19.5F, .14F, .46F, .88F, .55F, -.85F, .3F),
                     blade(-3.5F, -11.5F, 18.5F, .28F, .08F, .95F, .55F, -.9F, 0), blade(-3, -12, 17.5F, .32F, 0, .95F, .55F, -.9F, 0), null}));
+        ALL.put("sword", ALL.get("saber"));
         // over the shoulder, and down into it; the second one comes a little more from the side, as nobody hits the same place in the same way twice
         put("axe",
             new Stroke(.46F, .50F, .62F, f(0, -5, 4, 5, -42, 20, 0, -18, 0, 0, .32F, -4, 12, 1, -112, -8, 0, -22, -8, -1, .50F, -2.5F, 7, 8, 2, 2, 0, -2, 12, 1.6F, .66F, -2.5F, 5.5F, 7.5F, 14, 2, 0, 0, 15, 1.8F, 1, -5, 4, 5, -42, 20, 0, -18, 0, 0),
@@ -68,6 +69,15 @@ record Stroke(float seconds, float meets, float over, float[] keys, float[] when
         // the rotor pulls it into the ground and ahead; whoever holds it leans on it
         put("till", new Stroke(.60F, .35F, .55F, f(0, -5, 6.5F, 1, 34, 4, 0, -12, 6, 0, .20F, -5, 7.5F, .5F, 28, 4, 0, -14, 2, -.2F, .35F, -5, 5.5F, 2.5F, 42, 4, 0, -10, 14, 1, .75F, -5, 5.5F, 4, 40, 4, 0, -10, 15, 2, 1, -5, 6.5F, 1, 34, 4, 0, -12, 6, 0),
             f(0, .18F, .22F, .35F, .55F, .78F, 1), new Place[]{null, way(-13, -11.5F, 15, 4, 26, 0), way(-13, -11.5F, 15, 4, 26, 0), way(-12.5F, -13, 18, 14, 26, 0), way(-12.5F, -13, 19, 13, 26, 0), way(-12.5F, -13, 20, 12, 26, 0), null}));
+        // far back, and the hand lets go where it is fastest
+        put("throw", new Stroke(.50F, .52F, .85F, f(0, -6, 6.5F, 4, -20, 6, 0, -14, 0, 0, .34F, -7, 13.5F, -2.5F, -100, -10, 0, -40, -8, -1, .52F, -3.5F, 12, 8.5F, 0, 4, 0, 10, 8, 1.8F, .72F, -1, 5, 8, 50, 16, 0, 20, 14, 2, 1, -6, 6.5F, 4, -20, 6, 0, -14, 0, 0),
+            f(0, .30F, .38F, .52F, .60F, .74F, 1), new Place[]{null, way(-12, -3, 12, -70, 10, 0), way(-12.5F, -2, 11, -80, 10, 0), way(-7, -4, 19, -5, 12, 0), way(-5, -9, 19, 25, 10, 0), way(-4, -13, 17, 45, 8, 0), null}));
+        // from below to above, pressed on
+        put("roll", new Stroke(.56F, .30F, .78F, f(0, -5, 5, 5, -12, 8, 0, -8, 0, 0, .22F, -4.5F, 2.5F, 8, 8, 6, 0, -4, 8, .5F, .50F, -4, 8, 9, -12, 5, 0, 0, 3, .9F, .76F, -4, 13, 8, -34, 5, 0, 2, -4, .6F, 1, -5, 5, 5, -12, 8, 0, -8, 0, 0),
+            f(0, .20F, .26F, .50F, .64F, .78F, 1), new Place[]{null, way(-8, -13.5F, 18, 2, 20, 0), way(-8, -13.5F, 18.5F, 2, 20, 0), way(-7.5F, -9, 19.5F, -12, 18, 0), way(-7.5F, -6.5F, 19, -24, 18, 0), way(-7.5F, -5, 18, -34, 18, 0), null}));
+        // a finger on the trigger; the arm gives way by a hair
+        put("pistol", new Stroke(.30F, .12F, .60F, f(0, -4.5F, 8.5F, 8.5F, 0, 5, 0, -14, 0, 0, .16F, -4.5F, 9.2F, 7.6F, -13, 5, 0, -16, -2, 0, .50F, -4.5F, 8.7F, 8.3F, -3, 5, 0, -14, 0, 0, 1, -4.5F, 8.5F, 8.5F, 0, 5, 0, -14, 0, 0),
+            f(0, .10F, .16F, .24F, .40F, .60F, 1), new Place[]{null, way(-7.5F, -8.6F, 17.4F, -9, 13, 0), way(-7.5F, -8.5F, 17.2F, -11, 13, 0), way(-7.5F, -8.6F, 17.4F, -9, 13, 0), way(-7.5F, -8.9F, 17.8F, -4, 13, 0), way(-7.5F, -9, 18, -2, 13, 0), null}));
         // back over the shoulder; the whip of the rod does the rest
         put("rod", new Stroke(.62F, .52F, .85F, f(0, -5, 6, 5, -24, 6, 0, -10, 0, 0, .34F, -6.5F, 13, 0, -124, -6, 0, -28, -8, -.8F, .52F, -4, 9.5F, 8, -18, 2, 0, 0, 8, 1.2F, .70F, -4.5F, 7, 8, -4, 4, 0, -2, 8, 1, 1, -5, 6, 5, -24, 6, 0, -10, 0, 0),
             f(0, .30F, .38F, .52F, .60F, .74F, 1), new Place[]{null, blade(-10.5F, -6, 15, -.05F, .96F, -.28F, 0, 0, 1), blade(-10.5F, -5.5F, 14.5F, -.05F, .90F, -.42F, 0, 0, 1), blade(-8, -8, 18, .10F, .42F, .90F, 0, -1, 0), blade(-8, -9.5F, 18, .12F, .22F, .97F, 0, -1, 0), blade(-8, -9.5F, 17, .12F, .28F, .95F, 0, -1, 0), null}));

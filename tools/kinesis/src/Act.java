@@ -97,6 +97,14 @@ final class Act {
         add("strip", "解除与回收", 5, null, "empty", 1, (a, t, dt) -> { if (a.once(0, 0)) { a.dress(.8F); a.actor.worn = a.actor.donning.total; } a.way = t < .5F ? 0 : -1.25F; });
     }
 
+    /** How the game lays the whole body down (swimming, gliding, asleep), for the picture; what stands round it does not lie. */
+    Matrix4f lies;
+    /** What it climbs, rides or sleeps on, and how far that is moved against the body. */
+    String on;
+    float onY;
+
+    static { Roam.add(); }
+
     float shot, face;
     private int dug, mode;
     /** What flies off: where it is in the world, how fast, how it turns, how old, which. */
@@ -140,7 +148,8 @@ final class Act {
     Runnable hands = () -> { };
 
     void draw(Actor.Painter p) {
-        if (!actor.first) actor.draw(p);
+        if (!actor.first) actor.draw(laid(p));
+        Roam.draw(this, on != null && on.equals("ref_bed") ? laid(p) : p);
         if (scene.id.equals("nano") || scene.id.equals("quantum")) dummy(p);
         if (scene.id.equals("wrench")) machine(p);
         if (scene.work != null) {
@@ -158,6 +167,15 @@ final class Act {
         for (float[] f : chips) p.part(c, c.parts.get((int) f[9]), new Matrix4f().translation(f[0] - travelX, f[1] - height, f[2] - travelZ).rotateXYZ(f[6], f[6] * .7F, 0).scale(Math.min(1, (1.1F - f[8]) * 5)), 1, 1, 0);
         if (actor.first) { hands.run(); actor.draw(p); }
         if (beam > 0 && from != null) for (int i = 0; i < 30; i++) p.ray(new Vector3f(from).lerp(to, i / 30F), new Vector3f(from).lerp(to, (i + 1) / 30F), 2.6F * beam, hue, beam);
+    }
+
+    private Actor.Painter laid(Actor.Painter p) {
+        if (lies == null) return p;
+        return new Actor.Painter() {
+            @Override public void part(ArmsModel m, ArmsModel.Part q, Matrix4f at, float light, float grown, float ghost) { p.part(m, q, new Matrix4f(lies).mul(at), light, grown, ghost); }
+
+            @Override public void ray(Vector3f a, Vector3f b, float width, int colour, float strength) { p.ray(lies.transformPosition(new Vector3f(a)), lies.transformPosition(new Vector3f(b)), width, colour, strength); }
+        };
     }
 
     private float beam;

@@ -229,6 +229,9 @@ public final class CoreAttachmentLayer<T extends LivingEntity, M extends Humanoi
 
     // ------------------------------------------------------------------ motion state per wearer
 
+    /** 0.1.12: how far the solar panels of {@code entity} are open, 0..1: by day, without rain, under the open sky. */
+    public static float sun(LivingEntity entity, float partial) { return motion(entity, partial).solar(partial); }
+
     private static Motion motion(LivingEntity entity, float partial) {
         Motion m = MOTION.getOrCreate(entity, () -> new Motion());
         m.update(entity);

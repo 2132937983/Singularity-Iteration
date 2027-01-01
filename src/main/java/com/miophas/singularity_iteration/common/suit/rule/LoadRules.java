@@ -53,6 +53,24 @@ public final class LoadRules {
         return load;
     }
 
+    /**
+     * 0.1.12: which unit stands in each place of the outer bay, null: a free one. In the order of installation; a unit that either bay takes stands here while there
+     * is room next to those that belong here. What is in the inner bay cannot be seen from outside.
+     */
+    public static String[] places(List<Unit> units, Predicate<String> running, Bay bay) {
+        String[] out = new String[Math.max(0, bay.outer())];
+        int free = bay.outer() - load(units, running).outer(), at = 0;
+        for (Unit u : units) {
+            if (u.place() == Place.INNER || !u.structural() && !running.test(u.key())) continue;
+            if (u.place() == Place.EITHER) {
+                if (free < u.size()) continue;
+                free -= u.size();
+            }
+            for (int i = 0; i < u.size() && at < out.length; i++) out[at++] = u.key();
+        }
+        return out;
+    }
+
     /** True when everything that runs fits. */
     public static boolean fits(List<Unit> units, Predicate<String> running, Bay bay) { return load(units, running).in(bay); }
 

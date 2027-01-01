@@ -4241,7 +4241,7 @@
   "mio_icif.configuration.core.enabled.solar_array_2.tooltip": "Переключить: солнечная батарея II",
   "item.mio_icif.module.item_core_solar_array_3": "Ядро солнечной батареи III",
   "core.mio_icif.solar_array_3": "Солнечная батарея III",
-  "core.mio_icif.solar_array_3.desc": "Солнечная корона: крылья, солнечное ядро на лбу и солнечный вентилятор. Заряжается под открытым небом: сначала костюм, затем ваше снаряжение.",
+  "core.mio_icif.solar_array_3.desc": "Солнечная корона: крылья, которые раскрываются ступенями, и два боковых зеркала, собирающих свет на панели. Заряжается под открытым небом: сначала костюм, затем ваше снаряжение.",
   "mio_icif.configuration.core.enabled.solar_array_3": "Солнечная батарея III",
   "mio_icif.configuration.core.enabled.solar_array_3.tooltip": "Переключить: солнечная батарея III",
   "item.mio_icif.module.item_core_graviton": "Ядро гравитонного щита",

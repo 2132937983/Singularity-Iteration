@@ -3640,7 +3640,7 @@
   "mio_icif.configuration.core.enabled.solar_array_2.tooltip": "Switch: Solar Array II",
   "item.mio_icif.module.item_core_solar_array_3": "Solar Array III Core",
   "core.mio_icif.solar_array_3": "Solar Array III",
-  "core.mio_icif.solar_array_3.desc": "A sun crown: wings, a sun core on the brow and a solar fan. Charges under open sky: the suit first, then your equipment.",
+  "core.mio_icif.solar_array_3.desc": "A sun crown: two wings that open in steps, with a mirror on each side that puts more light on the cells. Charges under open sky: the suit first, then your equipment.",
   "mio_icif.configuration.core.enabled.solar_array_3": "Solar Array III",
   "mio_icif.configuration.core.enabled.solar_array_3.tooltip": "Switch: Solar Array III",
   "item.mio_icif.module.item_core_graviton": "Graviton Bulwark Core",

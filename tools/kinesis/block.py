@@ -30,6 +30,7 @@ PAL = {
     'dirt':     '4a3422 5a402b 6b4e35 7c5c40 8d6b4c 9d7b5b',
     'bark':     '3a2b19 47351f 544026 614b2e 6e5736 7d6541',
     'wood':     '8a6c3f 9a7a49 a98853 b8965e c6a56b d4b57c',
+    'cell':     '060b16 0c1830 142a52 1d3f7a 2f5da6 7ea4da',
     'stone':    '4d4f51 5c5e60 6b6d6f 7a7c7e 898b8d 999b9d',
 }
 PAL = {k: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in v.split()], np.uint8) for k, v in PAL.items()}

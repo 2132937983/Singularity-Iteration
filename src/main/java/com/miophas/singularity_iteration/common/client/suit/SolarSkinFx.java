@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.armament.Mounts;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -158,35 +159,35 @@ public final class SolarSkinFx {
             if (tierHead == 0 && tierChest == 0) return;
             // Draw the tinted cells before requesting the glow buffer. Both types can share one builder.
             if (tierHead >= 2 || tierChest >= 2) {
-                new Grid(SiFxBuffers.translucent(buffers), tr, time, col, bright, fromRight, true)
+                new Grid(p, SiFxBuffers.translucent(buffers), tr, time, col, bright, fromRight, true)
                     .draw(pose, getParentModel(), tierHead, tierChest);
             }
-            new Grid(SiFxBuffers.glow(buffers), tr, time, col, bright, fromRight, false)
+            new Grid(p, SiFxBuffers.glow(buffers), tr, time, col, bright, fromRight, false)
                 .draw(pose, getParentModel(), tierHead, tierChest);
         }
     }
 
     /** One render pass over the solar cells. */
-    private record Grid(VertexConsumer vertices, Track tr, double time, float[] col, float bright, boolean fromRight, boolean fill) {
+    private record Grid(LivingEntity who, VertexConsumer vertices, Track tr, double time, float[] col, float bright, boolean fromRight, boolean fill) {
         void draw(PoseStack pose, HumanoidModel<?> model, int tierHead, int tierChest) {
             int minTier = fill ? 2 : 1;
             if (tierHead >= minTier && model.head.visible) {
                 pose.pushPose();
-                model.head.translateAndRotate(pose);
+                Mounts.into(pose, model, model.head, 0);
                 Matrix4f m = pose.last().pose();
                 float e = 0.3175F, top = -0.5F - 0.0625F - 0.006F;
                 // the top: rows run front to back
-                face(m, new Vector3f(-e, top, -e), new Vector3f(2 * e, 0, 0), new Vector3f(0, 0, 2 * e), 4, 4, 0F, 0.5F, tierHead >= 2);
+                face(model, model.head, m, new Vector3f(-e, top, -e), new Vector3f(2 * e, 0, 0), new Vector3f(0, 0, 2 * e), 4, 4, 0F, 0.5F, tierHead >= 2);
                 // the brow band on the front, below the top
-                face(m, new Vector3f(-e, top, -e - 0.001F), new Vector3f(2 * e, 0, 0), new Vector3f(0, 0.19F, 0), 4, 1, 0.5F, 1F, tierHead >= 2);
+                face(model, model.head, m, new Vector3f(-e, top, -e - 0.001F), new Vector3f(2 * e, 0, 0), new Vector3f(0, 0.19F, 0), 4, 1, 0.5F, 1F, tierHead >= 2);
                 pose.popPose();
             }
             if (tierChest >= minTier) {
                 if (model.body.visible) {
                     pose.pushPose();
-                    model.body.translateAndRotate(pose);
+                    Mounts.into(pose, model, model.body, 0);
                     Matrix4f m = pose.last().pose();
-                    face(m, new Vector3f(-0.3175F, -0.0625F, -0.195F), new Vector3f(0.635F, 0, 0), new Vector3f(0, 0.19F, 0), 4, 1, 0.4F, 1F, tierChest >= 2);
+                    face(model, model.body, m, new Vector3f(-0.3175F, -0.0625F, -0.195F), new Vector3f(0.635F, 0, 0), new Vector3f(0, 0.19F, 0), 4, 1, 0.4F, 1F, tierChest >= 2);
                     pose.popPose();
                 }
                 ModelPart[] arms = {model.rightArm, model.leftArm};
@@ -194,10 +195,10 @@ public final class SolarSkinFx {
                 for (int i = 0; i < 2; i++) {
                     if (!arms[i].visible) continue;
                     pose.pushPose();
-                    arms[i].translateAndRotate(pose);
+                    Mounts.into(pose, model, arms[i], 0);
                     Matrix4f m = pose.last().pose();
                     float x0 = xs[i][0], x1 = xs[i][1], top = -0.125F - 0.0625F - 0.006F;
-                    face(m, new Vector3f(x0, top, -0.195F), new Vector3f(x1 - x0, 0, 0), new Vector3f(0, 0, 0.39F), 2, 2, 0F, 0.4F, tierChest >= 2);
+                    face(model, arms[i], m, new Vector3f(x0, top, -0.195F), new Vector3f(x1 - x0, 0, 0), new Vector3f(0, 0, 0.39F), 2, 2, 0F, 0.4F, tierChest >= 2);
                     pose.popPose();
                 }
             }
@@ -207,17 +208,23 @@ public final class SolarSkinFx {
          * A grid over the face {@code o + u*U + v*V} (u, v in 0..1) of {@code cu x cv} cells (twice for Mk.II); its rows span
          * {@code row0..row1} of the piece's wake (0 top .. 1 bottom).
          */
-        void face(Matrix4f m, Vector3f o, Vector3f U, Vector3f V, int cu, int cv, float row0, float row1, boolean mk2) {
+        void face(HumanoidModel<?> model, ModelPart part, Matrix4f m, Vector3f base, Vector3f U, Vector3f V, int cu, int cv, float row0, float row1, boolean mk2) {
             if (mk2) { cu *= 2; cv *= 2; }
             float period = mk2 ? 44F : 64F;
             float sweep = (float) ((time % period) / period) * 1.6F - 0.3F;
             if (fromRight) sweep = 1 - sweep;
+            Mounts.Plates on = Mounts.plates(who, model, part);
+            int axis = U.y == 0 && V.y == 0 ? 1 : 2;                             // 0.1.12: each cell lies on the plate under it
             for (int r = 0; r < cv; r++) {
                 float row = Mth.lerp((r + 0.5F) / cv, row0, row1);
                 float a = SolarSkinFx.lit(tr, time, row) * bright;
                 if (a <= 0.01F) continue;
                 for (int c = 0; c < cu; c++) {
                     float u0 = c / (float) cu, u1 = (c + 1F) / cu, v0 = r / (float) cv, v1 = (r + 1F) / cv;
+                    Vector3f o = new Vector3f(base), mid = new Vector3f(base).fma((u0 + u1) / 2, U).fma((v0 + v1) / 2, V);
+                    float at = on.on(axis, -1, mid.x, mid.y, mid.z);
+                    if (Float.isNaN(at)) continue;
+                    o.setComponent(axis, at);
                     if (fill) {
                         cell(vertices, m, o, U, V, u0, u1, v0, v1, 0.08F, 0.19F, 0.42F, 0.45F * a / bright);
                         continue;

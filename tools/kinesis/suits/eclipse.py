@@ -14,7 +14,7 @@ def make(v='a'):
     lining(a, V)
     helm(a, v); chest(a); arms(a, v); leg(a)
     {'a': corona, 'b': obelisk, 'c': crown}[v](a)
-    return a.mirror()
+    return a.mirror().jets(sole=('greave', (2, 1.5, -3.25)))
 
 
 def helm(a, v):

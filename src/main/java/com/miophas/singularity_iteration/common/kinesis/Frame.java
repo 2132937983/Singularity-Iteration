@@ -118,6 +118,38 @@ public final class Frame {
         return this;
     }
 
+    /**
+     * The stiff limbs of a body that the game (or a clip) has posed get their joints. Hands and feet stay where they are; where such a pose has pulled a leg up into the trunk to
+     * make it short, the knee bends instead. {@code toes}: how far the feet point down on the way through the air, degrees.
+     */
+    public Frame limber(float toes) {
+        Quaternionf legs = new Quaternionf(turn[Bone.THIGH_L.ordinal()]).slerp(turn[Bone.THIGH_R.ordinal()], .5F);
+        turn[Bone.PELVIS.ordinal()].slerp(legs, .3F);
+        for (int s = 1; s > -2; s -= 2) {
+            limber(Bone.CHEST, Bone.side(Bone.UPPERARM_L, s), Bone.side(Bone.FOREARM_L, s), Bone.side(Bone.HAND_L, s), 1, .982F, .06F);
+            limber(Bone.PELVIS, Bone.side(Bone.THIGH_L, s), Bone.side(Bone.SHIN_L, s), Bone.side(Bone.FOOT_L, s), -1, .9965F, .07F);
+            turn[Bone.side(Bone.FOOT_L, s).ordinal()].rotateX(Pose.rad(toes));
+        }
+        return joined();
+    }
+
+    private void limber(Bone trunk, Bone upper, Bone lower, Bone end, int bend, float most, float ahead) {
+        Vector3f root = place(trunk, upper.pivot, new Vector3f()), to = new Vector3f(at[end.ordinal()]).sub(root), a = new Vector3f(lower.pivot).sub(upper.pivot), b = new Vector3f(end.pivot).sub(lower.pivot);
+        Quaternionf was = new Quaternionf(turn[upper.ordinal()]);
+        float full = new Vector3f(a).add(b).length(), far = to.length();
+        if (far < 1) return;
+        to.div(far);
+        float front = Math.max(0, turn[trunk.ordinal()].transformInverse(new Vector3f(to)).z), d = Math.min(far, full * (most - ahead * front));
+        float lb = b.length(), f = (float) Math.acos(Math.max(-.8F, Math.min(1, (d * d - a.lengthSquared() - lb * lb) / (2 * -a.y * lb))));
+        Quaternionf hinge = new Quaternionf().rotationX(-bend * f);
+        Vector3f line = was.transform(hinge.transform(new Vector3f(b)).add(a));
+        Quaternionf up = turn[upper.ordinal()].rotationTo(line, to).mul(was), low = turn[lower.ordinal()].set(up).mul(hinge);
+        at[upper.ordinal()].set(root);
+        up.transform(at[lower.ordinal()].set(a)).add(root);
+        low.transform(at[end.ordinal()].set(b)).add(at[lower.ordinal()]);
+        turn[end.ordinal()].set(bend > 0 ? low : new Quaternionf(low).slerp(was, .5F));
+    }
+
     private static final Bone[][] PARTS = {{Bone.HEAD}, {Bone.PELVIS, Bone.CHEST}, {Bone.UPPERARM_R, Bone.FOREARM_R, Bone.HAND_R}, {Bone.UPPERARM_L, Bone.FOREARM_L, Bone.HAND_L},
         {Bone.THIGH_R, Bone.SHIN_R, Bone.FOOT_R}, {Bone.THIGH_L, Bone.SHIN_L, Bone.FOOT_L}};
 

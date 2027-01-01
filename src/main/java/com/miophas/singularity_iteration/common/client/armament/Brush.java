@@ -72,7 +72,19 @@ final class Brush implements Actor.Painter {
     private final Matrix3f turn = new Matrix3f();
     private final Vector3f v = new Vector3f();
 
+    /** Who looks; null: everything is painted. */
+    private Eye eye;
+
+    private boolean seen(float[] q) {
+        if (eye == null) return true;
+        turn.transform(v.set(q[20], q[21], q[22]));
+        float nx = v.x, ny = v.y, nz = v.z;
+        full.transformPosition(v.set(q[0], q[1], q[2]));
+        return eye.sees(v.x, v.y, v.z, nx, ny, nz);
+    }
+
     void end() {
+        eye = Eye.now();
         boolean shadow = IrisCompat.isShadowPass(), other = lampColour != -1, lit = false;
         ResourceLocation skin = Arms.skin(name), grey = other ? Arms.grey(name) : skin;
         RenderType type = worn ? RenderType.armorCutoutNoCull(skin) : RenderType.entityCutoutNoCull(skin);
@@ -82,6 +94,7 @@ final class Brush implements Actor.Painter {
             float[][] faces = ArmsModel.grown(s.part, s.grown);
             boolean whole = faces == s.part.faces;
             for (int i = 0; i < faces.length; i++) {
+                if (whole && !seen(faces[i])) continue;
                 boolean glows = whole && (s.part.flags[i] & ArmsModel.GLOW) != 0;
                 lit |= glows;
                 if (!glows) face(vc, faces[i], dye, light, true);
@@ -123,6 +136,7 @@ final class Brush implements Actor.Painter {
         for (int i = 0; i < s.part.faces.length; i++) {
             if ((s.part.flags[i] & ArmsModel.GLOW) == 0) continue;
             if (!in) { enter(s); in = true; }
+            if (!seen(s.part.faces[i])) continue;
             lamp(vc, s.part.faces[i], s.light, solid);
         }
     }

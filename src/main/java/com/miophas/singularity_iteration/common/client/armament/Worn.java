@@ -57,7 +57,9 @@ public final class Worn {
             pose.scale(s, s, s);
             pose.translate(0, slot == EquipmentSlot.HEAD ? 1 : 1.5F, 0);
         }
-        Shells.draw(suit, what, body, gear, stack, SuitGlowLayer.lamp(wearer, slot, partial), pose.last(), Frame.TO_GAME, buffers, light);
+        SuitGlowLayer.Lamp lamp = SuitGlowLayer.lamp(wearer, slot, partial);
+        Shells.draw(suit, what, body, gear, stack, lamp, pose.last(), Frame.TO_GAME, buffers, light);
+        Sockets.draw(suit, slot, body, gear, wearer, stack, lamp, pose.last(), buffers, light, partial);
         pose.popPose();
         return true;
     }

@@ -86,6 +86,28 @@ class FrameTest {
         }
     }
 
+    /** Maneuver flight and the clips know only stiff arms and legs: their joints bend the right way, and hands and feet stay within two pixels of where they were put. */
+    @Test
+    void aStiffPoseGetsItsJoints() {
+        java.util.Random r = new java.util.Random(5);
+        for (int n = 0; n < 400; n++) {
+            Frame f = new Frame();
+            for (Frame.Joint j : Frame.Joint.ALL) {
+                float k = j == Frame.Joint.BODY ? .08F : 1;                       // the trunk of a clip carries its limbs along
+                f.read(j, j.rest.x, 24 - j.rest.y, -j.rest.z, (r.nextFloat() - .5F) * 2.4F * k, (r.nextFloat() - .5F) * .5F * k, (r.nextFloat() - .5F) * 1.2F * k);
+            }
+            f.joined();
+            Frame b = new Frame().set(f).limber(n % 2 * 26);
+            for (Bone[] limb : new Bone[][]{{Bone.UPPERARM_R, Bone.FOREARM_R, Bone.HAND_R}, {Bone.UPPERARM_L, Bone.FOREARM_L, Bone.HAND_L}, {Bone.THIGH_R, Bone.SHIN_R, Bone.FOOT_R}, {Bone.THIGH_L, Bone.SHIN_L, Bone.FOOT_L}}) {
+                int a = limb[0].ordinal(), c = limb[1].ordinal(), e = limb[2].ordinal();
+                assertTrue(b.at[e].distance(f.at[e]) < 2, limb[2] + " moved by " + b.at[e].distance(f.at[e]));
+                for (int k = 0; k < 2; k++) assertEquals(0, b.place(limb[k], limb[k + 1].pivot, new Vector3f()).distance(b.at[limb[k + 1].ordinal()]), 1e-3F, limb[k + 1].name());
+                float bend = new Quaternionf(b.turn[a]).conjugate().mul(b.turn[c]).getEulerAnglesXYZ(new Vector3f()).x;
+                assertTrue(limb[0].name().startsWith("UPPER") ? bend < .01F : bend > -.01F, limb[1] + " bends the wrong way: " + Math.toDegrees(bend));
+            }
+        }
+    }
+
     @Test
     void theMirrorImageIsTheSameBodyTheOtherWayRound() {
         Frame a = moving("saber", 60, 45), b = new Frame().set(a).mirror();

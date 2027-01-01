@@ -168,7 +168,7 @@ public final class QuantumWornMounts {
     }
 
     @Nullable
-    private static FrameCore visibleCore(ItemStack stack) {
+    public static FrameCore visibleCore(ItemStack stack) {
         if (!FcsClientConfig.coreAttachments() || !ArmorFeatureState.isEnabled(stack, FrameCore.KEY_VISUAL)) return null;
         return FrameCores.core(stack);
     }

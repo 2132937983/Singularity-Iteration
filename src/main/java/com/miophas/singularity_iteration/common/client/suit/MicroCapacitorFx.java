@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.armament.Mounts;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -190,19 +191,17 @@ public final class MicroCapacitorFx {
                 Cell c = cells[i];
                 if (c == null) continue;
                 switch (SLOTS[i]) {
-                    case HEAD -> part(pose, vc, model.head, HEAD, c, time, k, true);
-                    case CHEST -> part(pose, vc, model.body, BODY, c, time, k, true);
-                    case LEGS -> { part(pose, vc, model.rightLeg, LEG, c, time, k, false); part(pose, vc, model.leftLeg, LEG, c, time, k, false); }
-                    default -> { part(pose, vc, model.rightLeg, BOOT, c, time, k, false); part(pose, vc, model.leftLeg, BOOT, c, time, k, false); }
+                    case HEAD -> part(entity, model, pose, vc, model.head, HEAD, c, time, k, true);
+                    case CHEST -> part(entity, model, pose, vc, model.body, BODY, c, time, k, true);
+                    case LEGS -> { part(entity, model, pose, vc, model.rightLeg, LEG, c, time, k, false); part(entity, model, pose, vc, model.leftLeg, LEG, c, time, k, false); }
+                    default -> { part(entity, model, pose, vc, model.rightLeg, BOOT, c, time, k, false); part(entity, model, pose, vc, model.leftLeg, BOOT, c, time, k, false); }
                 }
             }
         }
 
-        private static void part(PoseStack pose, VertexConsumer vc, ModelPart part, Face f, Cell c, double time, float k, boolean core) {
+        private static void part(LivingEntity who, HumanoidModel<?> model, PoseStack pose, VertexConsumer vc, ModelPart part, Face f, Cell c, double time, float k, boolean core) {
             if (!part.visible) return;
-            pose.pushPose();
-            part.translateAndRotate(pose);
-            Matrix4f m = pose.last().pose();
+            Mounts.Plates on = Mounts.plates(who, model, part);
             boolean mk2 = c.tier >= 2;
             float[] col = mk2 ? WHITE_GOLD : GOLD;
             float r = mk2 ? 0.047F : 0.0875F, w = mk2 ? 0.0045F : 0.006F;
@@ -211,13 +210,15 @@ public final class MicroCapacitorFx {
             float flash = sinceFull >= 0 && sinceFull < 6 ? 1F - sinceFull / 6F : 0F;
             float breathe = c.ratio >= 0.999F ? 0.75F + 0.25F * Mth.sin((float) time * 0.11F) : 1F;
             float base = 0.55F * c.ratio * breathe;
-            for (float z : new float[]{f.front(), f.back()}) {
+            for (int side = -1; side <= 1; side += 2) {
+                float face = side < 0 ? f.front() : f.back();
                 for (float[] e : grid(f, r)) {
                     float a = charging ? (e[4] <= c.ratio ? 0.6F : 0.08F) : base;
                     a = Math.max(a, flash) * k;
-                    if (a < 0.02F) continue;
+                    float z = a < 0.02F ? Float.NaN : on.on(2, side, (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, face);
+                    if (Float.isNaN(z)) continue;
                     float[] cc = flash > 0.3F ? WHITE_GOLD : col;
-                    seg(vc, m, e[0], e[1], e[2], e[3], z, w, cc, a);
+                    seg(vc, on.at(pose, (e[1] + e[3]) / 2), e[0], e[1], e[2], e[3], z, w, cc, a);
                 }
                 // charging: small currents running along the fill line
                 if (charging) {
@@ -225,7 +226,7 @@ public final class MicroCapacitorFx {
                     for (int j = 0; j < 3; j++) {
                         float u = (float) ((time * 0.06 + j * 0.37) % 1.0);
                         float x = Mth.lerp(u, f.x0(), f.x1());
-                        seg(vc, m, x - 0.02F, y, x + 0.02F, y, z, 0.012F, WHITE_GOLD, 0.9F * k);
+                        seg(vc, on.at(pose, y), x - 0.02F, y, x + 0.02F, y, on.out(2, side, x, y, face) + side * 0.002F, 0.012F, WHITE_GOLD, 0.9F * k);
                     }
                 }
             }
@@ -242,13 +243,12 @@ public final class MicroCapacitorFx {
                         float u = s / 5F * reach;
                         float nx = Mth.lerp(u, px, tx) + (s < 5 ? (rs.nextFloat() - 0.5F) * 0.05F : 0);
                         float ny = Mth.lerp(u, py, ty) + (s < 5 ? (rs.nextFloat() - 0.5F) * 0.05F : 0);
-                        seg(vc, m, lx, ly, nx, ny, f.front() - 0.004F, 0.01F, GOLD, a);
+                        seg(vc, on.at(pose, (ly + ny) / 2), lx, ly, nx, ny, on.out(2, -1, (lx + nx) / 2, (ly + ny) / 2, f.front()) - 0.004F, 0.01F, GOLD, a);
                         lx = nx;
                         ly = ny;
                     }
                 }
             }
-            pose.popPose();
         }
 
         /** A thin quad from (x0, y0) to (x1, y1) lying in the face plane at depth z. */

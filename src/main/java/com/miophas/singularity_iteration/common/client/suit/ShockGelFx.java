@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.armament.Mounts;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -217,7 +218,7 @@ public final class ShockGelFx {
             for (ModelPart leg : new ModelPart[]{getParentModel().rightLeg, getParentModel().leftLeg}) {
                 if (!leg.visible) continue;
                 pose.pushPose();
-                leg.translateAndRotate(pose);
+                Mounts.into(pose, getParentModel(), leg, 0.77F);
                 Matrix4f m = pose.last().pose();
                 // the sole underside, just below the boot bottom (12 px down the leg, armour inflated by 1 px)
                 float y = 0.77F, h = 0.0625F + 0.125F + 0.006F;

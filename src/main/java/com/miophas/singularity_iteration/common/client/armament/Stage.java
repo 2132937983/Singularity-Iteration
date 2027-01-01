@@ -31,21 +31,22 @@ public final class Stage {
     final float[] gear;
     /** The body bends: it is not (only) the six stiff parts of the game. */
     final boolean bent;
-    /** Who moves it, and how much of the picture is its own movement, 0..1. */
+    /** Its own movement is in the picture, and with it what it holds. */
+    final boolean leads;
     final Puppet puppet;
-    final float own;
 
-    private Stage(LivingEntity who, HumanoidModel<?> model, Frame frame, float[] gear, Puppet puppet, float own) {
+    private Stage(LivingEntity who, HumanoidModel<?> model, Frame frame, float[] gear, Puppet puppet, float own, float loose) {
         this.who = who;
         this.model = model;
         this.frame = frame;
         this.gear = gear;
         this.puppet = puppet;
-        this.own = own;
-        bent = own > 0;
+        leads = own > 0;
+        bent = leads || loose > 0;
     }
 
-    static void set(LivingEntity who, HumanoidModel<?> model, Frame frame, float[] gear, Puppet puppet, float own) { now = new Stage(who, model, frame, gear, puppet, own); }
+    /** own: how much of the picture is the movement of {@code puppet}, 0..1; loose: how much the joints of a pose of the game are bent. */
+    static void set(LivingEntity who, HumanoidModel<?> model, Frame frame, float[] gear, Puppet puppet, float own, float loose) { now = new Stage(who, model, frame, gear, puppet, own, loose); }
 
     static void clear() { now = null; }
 
@@ -73,6 +74,10 @@ public final class Stage {
     /** What is known of {@code who}, while it is drawn. */
     @Nullable
     static Stage of(LivingEntity who) { return now != null && now.who == who ? now : null; }
+
+    /** Who is drawn with {@code m} now; null: nobody that we know of. */
+    @Nullable
+    static LivingEntity wearer(HumanoidModel<?> m) { return now != null && now.model == m ? now.who : null; }
 
     /** The bones that carry what is drawn now with the six parts of the game; null: those parts are all there is. */
     @Nullable

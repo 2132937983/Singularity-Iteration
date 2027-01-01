@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.armament.Mounts;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -209,15 +210,17 @@ public final class JammerFx {
             RandomSource r = RandomSource.create(p.tickCount * 4099L + p.getId());
             if (r.nextFloat() > (mk2 ? 0.6F : 0.4F)) return;
             pose.pushPose();
-            getParentModel().head.translateAndRotate(pose);
+            Mounts.into(pose, getParentModel(), getParentModel().head, 0);
             Matrix4f m = pose.last().pose();
             VertexConsumer vc = SiFxBuffers.glow(buffers);
+            Mounts.Plates on = Mounts.plates(entity, getParentModel(), getParentModel().head);
             float[] col = mk2 ? HOT : MAGENTA;
             float a = (mk2 ? 0.75F : 0.5F) * k;
             for (int side = -1; side <= 1; side += 2) {
                 int n = 2 + r.nextInt(mk2 ? 4 : 3);
                 for (int i = 0; i < n; i++) {
-                    float x = side * (0.2F + r.nextFloat() * 0.14F), y = -0.56F - r.nextFloat() * 0.1F, z = (r.nextFloat() - 0.5F) * 0.5F;
+                    float x = side * (0.2F + r.nextFloat() * 0.14F), up = r.nextFloat() * 0.1F, z = (r.nextFloat() - 0.5F) * 0.5F;
+                    float y = on.out(1, -1, x, -0.56F, z) - up;
                     float s = 0.012F + r.nextFloat() * 0.012F, al = a * (0.5F + 0.5F * r.nextFloat());
                     // a tiny cross of two quads so it shows from any side
                     vc.addVertex(m, x - s, y - s, z).setColor(col[0], col[1], col[2], al);

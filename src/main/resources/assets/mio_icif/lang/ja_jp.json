@@ -1200,7 +1200,7 @@
   "mio_icif.configuration.core.enabled.solar_array_2.tooltip": "スイッチ：ソーラーアレイ II",
   "item.mio_icif.module.item_core_solar_array_3": "ソーラーアレイ III コア",
   "core.mio_icif.solar_array_3": "ソーラーアレイ III",
-  "core.mio_icif.solar_array_3.desc": "サンクラウン：翼、額のサンコア、ソーラーファン。空の下で充電する：まずスーツ、次に携行装備。",
+  "core.mio_icif.solar_array_3.desc": "サンクラウン：段階的に開く両翼と、外側から光をパネルに集める 2 枚の反射鏡。空の下で充電する：まずスーツ、次に携行装備。",
   "mio_icif.configuration.core.enabled.solar_array_3": "ソーラーアレイ III",
   "mio_icif.configuration.core.enabled.solar_array_3.tooltip": "スイッチ：ソーラーアレイ III",
   "item.mio_icif.module.item_core_graviton": "グラビトン・バルワーク・コア",

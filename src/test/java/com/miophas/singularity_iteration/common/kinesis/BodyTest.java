@@ -140,6 +140,10 @@ class BodyTest {
                     in.height = r.nextFloat() * 100;
                     in.meetArmL = r.nextInt(2);
                     in.meetLegR = r.nextInt(2);
+                    in.way = r.nextInt(3) > 0 ? Way.NONE : Way.ALL[r.nextInt(Way.ALL.length)];
+                    in.astride = r.nextInt(2);
+                    in.wall = r.nextFloat() * 120 - 60;
+                    in.oar[0] = in.oar[1] = in.way == Way.RIDE && r.nextBoolean() ? r.nextFloat() * 6 : -1;
                 }
                 if (r.nextInt(60) == 0) in.hold = Hold.of(HOLDS[r.nextInt(HOLDS.length)]);
                 if (r.nextInt(40) == 0) b.strike(r.nextInt(3));
@@ -160,6 +164,46 @@ class BodyTest {
                     was[o.ordinal()] = q;
                 }
             }
+        }
+    }
+
+    private static Body on(Way way, String hold, float ahead, float up, float use) {
+        Body b = new Body();
+        Intent in = holding(hold);
+        in.way = way;
+        in.ground = false;
+        in.ahead = ahead;
+        in.up = up;
+        in.ready = in.work = use;
+        for (int i = 0; i < 180; i++) b.update(1 / 60F, in);
+        return b;
+    }
+
+    /** What the game cannot lay down for us has to be in the body: knees that bend on a seat, hands on the rungs, a swimmer who is as long as he can be. */
+    @Test
+    void everyWayIsRecognised() {
+        Body seat = on(Way.RIDE, "empty", 0, 0, 0);
+        for (Bone knee : new Bone[]{Bone.SHIN_L, Bone.SHIN_R}) {
+            float thigh = seat.pose.at(Bone.side(Bone.THIGH_L, knee == Bone.SHIN_L ? 1 : -1)).transform(new Vector3f(0, -1, 0)).z;
+            assertTrue(thigh > .5F, "the thigh of a rider points ahead: " + thigh);
+            assertTrue(angle(new Quaternionf(seat.pose.at(knee)), new Quaternionf(seat.pose.at(Bone.side(Bone.THIGH_L, knee == Bone.SHIN_L ? 1 : -1)))) > 40, "a rider has knees");
+        }
+        Body wall = on(Way.CLIMB, "empty", 0, 30, 0);
+        assertTrue(Math.max(at(wall, Bone.HAND_L, 6, 12, 0).y, at(wall, Bone.HAND_R, -6, 12, 0).y) > 24, "nobody holds the ladder");
+        Body swims = on(Way.SWIM, "empty", 90, 0, 0), stands = on(Way.NONE, "empty", 0, 0, 0);
+        assertTrue(Math.max(at(swims, Bone.HAND_L, 6, 12, 0).y, at(swims, Bone.HAND_R, -6, 12, 0).y) > Math.max(at(stands, Bone.HAND_L, 6, 12, 0).y, at(stands, Bone.HAND_R, -6, 12, 0).y) + 8, "no arm of a swimmer is ahead");
+    }
+
+    /** One hand may leave for the water or the wall; the one that holds the thing never does, and both are back when it is over. */
+    @Test
+    void whatIsHeldStaysInTheHandOnEveryWay() {
+        for (Way way : Way.ALL) for (String h : HOLDS) if (!h.equals("empty")) for (float use = 0; use <= 1; use++) {
+            Body b = on(way, h, 60, 0, use);
+            assertTrue(b.miss[1] < .6F, way + " with " + h + ", use " + use + ": right hand off by " + b.miss[1]);
+            Intent in = holding(h);
+            in.ready = 1;
+            for (int i = 0; i < 150; i++) b.update(1 / 60F, in);
+            assertTrue(b.miss[1] < .35F && (!in.hold.both() || b.miss[0] < .6F), "back on the ground from " + way + " with " + h + ": " + b.miss[0] + ", " + b.miss[1]);
         }
     }
 

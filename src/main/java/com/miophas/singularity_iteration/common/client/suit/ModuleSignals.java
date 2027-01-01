@@ -20,10 +20,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /** Read-only inputs for the socketed hardware. Only the local wearer owns HUD sensor results. */
-final class ModuleSignals {
+public final class ModuleSignals {
     private ModuleSignals() {}
 
-    static float level(LivingEntity e, ItemStack stack, String id, float partial) {
+    public static float level(LivingEntity e, ItemStack stack, String id, float partial) {
         // The expansion bay has its own component and no entry in the module registry.
         if ("quantum_bay_expander".equals(id))
             return SuitModules.bayLevel(stack) > 0 && SuitModules.energy(stack) > 0 ? 1F : 0F;

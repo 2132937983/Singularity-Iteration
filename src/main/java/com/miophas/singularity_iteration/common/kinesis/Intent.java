@@ -11,6 +11,11 @@ public final class Intent {
     /** Degrees: how fast it turns to the left, where it looks (down is positive), and how far beside the body. */
     public float turning, lookDown, lookLeft;
     public boolean ground = true, sneak, flying;
+    /** What it does instead of all that; then {@link #ahead} and its like are how it goes as the world sees it, and {@link #lookDown} counts from where its face points. */
+    public Way way = Way.NONE;
+    /** RIDE: 1 astride an animal, 0 on a seat; how far the left and the right oar are round (radians), below 0: it does not row. CLIMB: degrees from ahead to the wall, to the left. */
+    public float astride, wall;
+    public final float[] oar = {-1, -1};
     /** Pixels to the ground below. */
     public float height;
     public Hold hold = Hold.of("empty");

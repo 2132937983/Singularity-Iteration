@@ -17,7 +17,7 @@ def make(v='a'):
     {'a': arms_a, 'b': arms_b, 'c': arms_c}[v](a)
     {'a': back_a, 'b': back_b, 'c': back_c}[v](a)
     leg(a, v)
-    return a.mirror()
+    return a.mirror().jets(jet=('engine', (3.25, 14.75, -5.1)), sole=('vane', (2, 1.75, -3)))
 
 
 def helm_a(a):

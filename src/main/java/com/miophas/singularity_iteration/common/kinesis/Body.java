@@ -42,6 +42,7 @@ public final class Body {
     private float since = 9;
     private boolean cut, first = true;
     private Hold hold = Hold.of("empty");
+    private final Ways ways = new Ways();
 
     private static final float[][] STRIKE = {
         // time, palm x y z, pitch yaw roll, chest yaw, chest pitch, step
@@ -83,27 +84,28 @@ public final class Body {
 
     private static float sin(double x) { return (float) Math.sin(x); }
 
-    private float hands(Intent in) { return hold.both() && (!in.taken || hold.act() == Hold.Act.DRAW) ? 1 : 0; }
+    private float hands(Intent in) { return hold.both() && (!in.taken || hold.act() == Hold.Act.DRAW) && !(in.way.frees() && Math.max(ready.x, work.x) < .8F) && ways.leads * ways.much < .05F ? 1 : 0; }
 
     public void update(float dt, Intent in) {
         time += dt;
         if (in.hold != hold) { hold = in.hold; cut = true; strikeAt = -1; }
         float speed = (float) Math.sqrt(in.ahead * in.ahead + in.left * in.left), total = (float) Math.sqrt(speed * speed + in.up * in.up);
-        if (first) { onGround.set(in.ground ? 1 : 0); ready.set(in.ready); stance.set(hold.stance() * in.ready); both.set(hands(in)); }
-        float g = onGround.to(in.ground ? 1 : 0, in.ground ? 7 : 4, 1, dt), f = fly.to(in.flying && !in.ground ? 1 : 0, 1.8F, 1, dt);
-        float q = fast.to(in.flying && !in.ground ? soft(90, 330, total) : 0, 1.5F, 1, dt), drop = fall.to(!in.ground && !in.flying ? soft(40, 420, -in.up) : 0, 2.5F, 1, dt);
-        float up = tuck.to(!in.ground && !in.flying ? soft(-30, 60, in.up) : 0, 5, 1, dt), w = walk.to(in.ground ? soft(2, 30, speed) : 0, 4, 1, dt), r = run.to(soft(55, 92, speed), 3, 1, dt);
+        boolean feet = in.way == Way.NONE, stands = in.ground && feet, flies = in.flying && !in.ground && feet, falls = !in.ground && !in.flying && feet;
+        if (first) { onGround.set(stands ? 1 : 0); ready.set(in.ready); stance.set(hold.stance() * in.ready); both.set(hands(in)); }
+        float g = onGround.to(stands ? 1 : 0, stands ? 7 : 4, 1, dt), f = fly.to(flies ? 1 : 0, 1.8F, 1, dt);
+        float q = fast.to(flies ? soft(90, 330, total) : 0, 1.5F, 1, dt), drop = fall.to(falls ? soft(40, 420, -in.up) : 0, 2.5F, 1, dt);
+        float up = tuck.to(falls ? soft(-30, 60, in.up) : 0, 5, 1, dt), w = walk.to(stands ? soft(2, 30, speed) : 0, 4, 1, dt), r = run.to(soft(55, 92, speed), 3, 1, dt);
         float rd = ready.to(Math.max(in.ready, in.work), 3.2F, .85F, dt), wk = work.to(in.work, 4, .8F, dt), sn = sneak.to(in.sneak && in.ground ? 1 : 0, 4, 1, dt);
-        float tw = both.to(hands(in), 4, 1, dt), st = stance.to(hold.stance() * rd * (1 - w) * g, 3, 1, dt);
+        float tw = both.to(hands(in), ways.much > 0 ? 7 : 4, 1, dt), st = stance.to(hold.stance() * rd * (1 - w) * g, 3, 1, dt);
         for (int i = 0; i < 6; i++) meet[i].to(new float[]{in.meetHead, in.meetChest, in.meetArmL, in.meetArmR, in.meetLegL, in.meetLegR}[i], 2.2F, .85F, dt);
 
         // ---------------------------------------------------------------- landing: the legs take the fall
-        if (in.ground && !was) { float hit = Math.min(9, Math.max(0, -lastUp) * .021F); crouch.hit(hit * 21); chestHit.hit(hit * 34); lagY.hit(-hit * 16); }
-        was = in.ground;
+        if (stands && !was) { float hit = Math.min(9, Math.max(0, -lastUp) * .021F); crouch.hit(hit * 21); chestHit.hit(hit * 34); lagY.hit(-hit * 16); }
+        was = stands;
         crouch.to(0, 2.3F, .62F, dt);
         float accel = dt > 0 ? (in.ahead - lastAhead) / dt : 0, slide = dt > 0 ? (in.left - lastLeft) / dt : 0, lift = dt > 0 ? (in.up - lastUp) / dt : 0;
-        lastUp = in.up; lastAhead = in.ahead; lastLeft = in.left;
-        if (first) accel = slide = lift = 0;
+        lastUp = feet ? in.up : 0; lastAhead = in.ahead; lastLeft = in.left;
+        if (first || !feet) accel = slide = lift = 0;
 
         // ---------------------------------------------------------------- the strike
         float blow = 0, hitYaw = 0, hitPitch = 0, step = 0;
@@ -120,6 +122,8 @@ public final class Body {
                 hitYaw = key[6]; hitPitch = key[7]; step = key[8];
             }
         }
+
+        ways.update(dt, in, hold, Math.max(Math.max(rd, wk), key == null ? 0 : 1), time);
 
         // ---------------------------------------------------------------- legs: the feet stand where they stand
         float cycle = mix(18, mix(30, 39, r), soft(8, 60, speed)), share = mix(.62F, mix(.44F, .35F, r), soft(8, 60, speed));
@@ -206,14 +210,6 @@ public final class Body {
             pose.set(Bone.side(Bone.HIP_L, s == 0 ? 1 : -1), 0, 0, 0);
         }
         pose.matrices(bones);
-        // the head looks where the player looks, as far as a neck goes
-        Quaternionf carry = turnOf(Bone.CHEST), look = new Quaternionf().rotationYXZ(Pose.rad(in.lookLeft), Pose.rad(mix(in.lookDown, Math.max(-60, in.lookDown), q) + headHit.x - meet[0].x * 10), 0);
-        Quaternionf neck = new Quaternionf(carry).conjugate().mul(look);
-        float ang = (float) Math.toDegrees(2 * Math.acos(Math.min(1, Math.abs(neck.w))));
-        if (ang > 62) neck.slerp(new Quaternionf(), 1 - 62 / ang);
-        if (first) nod.set(neck); else nod.slerp(neck, 1 - (float) Math.exp(-dt * 26));
-        pose.at(Bone.HEAD).set(nod);
-
         // ---------------------------------------------------------------- legs reach for the feet
         Quaternionf hips = turnOf(Bone.PELVIS);
         for (int s = 0; s < 2; s++) {
@@ -249,6 +245,7 @@ public final class Body {
         Quaternionf lies = new Quaternionf().rotationYXZ(Pose.rad(h[4]), Pose.rad(h[3]), Pose.rad(h[5]));
         if (hold == Hold.of("empty") || key != null) free = key != null ? 0 : free;
         if (key != null) { at.set(key[0], key[1], key[2]); lies.rotationYXZ(Pose.rad(key[4]), Pose.rad(key[3]), Pose.rad(key[5])); }
+        ways.carry(at, lies);
         act(hold, at, lies, wk, in, 1);
         at.add(lagX.x, lagY.x + bounce * .4F * (1 + heavy), lagZ.x);
         lies.rotateX(Pose.rad(-lagY.x * 5 + bounce * 2.2F * heavy)).rotateY(Pose.rad(-lagX.x * 4));
@@ -275,6 +272,21 @@ public final class Body {
             pose.set(Bone.side(Bone.SHOULDER_L, side), 0, side * Math.max(0, -pu - 40) * .12F * side, side * Math.max(0, Math.abs(ro) - 30) * .22F);
             pose.set(ua, pu, 0, ro).set(Bone.side(Bone.FOREARM_L, side), Math.min(-4, el), 0, 0);
         }
+        if (ways.much > 0) {
+            palm.sub(pose.root);
+            ways.over(pose);
+            palm.add(pose.root);
+            miss[2] *= 1 - ways.much;
+            miss[3] *= 1 - ways.much;
+        }
+        // the head looks where the player looks, as far as a neck goes
+        Quaternionf carry = turnOf(Bone.CHEST), look = new Quaternionf().rotationYXZ(Pose.rad(in.lookLeft), Pose.rad(mix(in.lookDown, Math.max(-60, in.lookDown), q) + headHit.x - meet[0].x * 10), 0);
+        Quaternionf neck = new Quaternionf(carry).conjugate().mul(look);
+        float ang = (float) Math.toDegrees(2 * Math.acos(Math.min(1, Math.abs(neck.w))));
+        if (ang > 62) neck.slerp(new Quaternionf(), 1 - 62 / ang);
+        neck.slerp(ways.head(), ways.laid);
+        if (first) nod.set(neck); else nod.slerp(neck, 1 - (float) Math.exp(-dt * 26));
+        pose.at(Bone.HEAD).set(nod);
         pose.matrices(bones);
 
         // ---------------------------------------------------------------- carry the difference over a jump of the plan

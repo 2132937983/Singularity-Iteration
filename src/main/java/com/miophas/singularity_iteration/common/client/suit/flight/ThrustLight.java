@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.suit.flight;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.client.armament.Mounts;
 import com.miophas.singularity_iteration.common.client.field.FieldFrame;
 import com.miophas.singularity_iteration.common.client.field.FieldPipeline;
 import com.miophas.singularity_iteration.common.client.field.ThrustField;
@@ -21,6 +22,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -69,7 +71,7 @@ public final class ThrustLight {
     }
 
     /** Posed ports, in the same eye-relative coordinates as the coherent skin. */
-    private static boolean port(HumanoidModel<?> model, PoseStack pose, QuantumNozzles.Nozzle n, Vector3f position, Vector3f axis) {
+    private static boolean port(LivingEntity who, HumanoidModel<?> model, PoseStack pose, QuantumNozzles.Nozzle n, Vector3f position, Vector3f axis) {
         ModelPart part = switch (n.part()) {
             case BODY -> model.body;
             case RIGHT_ARM -> model.rightArm;
@@ -78,10 +80,21 @@ public final class ThrustLight {
             case LEFT_LEG -> model.leftLeg;
         };
         if (!part.visible || part.skipDraw) return false;
+        boolean jet = Mounts.jet(who, n.name(), position);                       // 0.1.12: out of the engine that is there
+        if (jet) pose.last().pose().transformPosition(position);
         pose.pushPose();
-        part.translateAndRotate(pose);
+        Mounts.into(pose, model, part, n.y() / 16);
         var transform = pose.last().pose();
-        transform.transformPosition(n.x() / 16, n.y() / 16, n.z() / 16, position);
+        if (!jet) {
+            float x = n.x() / 16, y = n.y() / 16, z = n.z() / 16;
+            if (n.kind() == QuantumNozzles.Kind.RCS) {                            // it blows along one axis: out to the face of the plate
+                Mounts.Plates on = Mounts.plates(who, model, part);
+                if (n.dx() != 0) x = on.out(0, n.dx() > 0 ? 1 : -1, x, y, z);
+                else if (n.dy() != 0) y = on.out(1, n.dy() > 0 ? 1 : -1, x, y, z);
+                else z = on.out(2, n.dz() > 0 ? 1 : -1, x, y, z);
+            }
+            transform.transformPosition(x, y, z, position);
+        }
         transform.transformDirection(n.dx(), n.dy(), n.dz(), axis).normalize();
         pose.popPose();
         return position.isFinite() && axis.isFinite();
@@ -102,7 +115,7 @@ public final class ThrustLight {
         for (var n : NozzleDraw.worn(p, partial)) {
             boolean sole = n.name().startsWith("sole_");
             if (!sole && n.kind() != QuantumNozzles.Kind.MAIN && !(pulls && !boots && n.name().equals("gyro"))) continue;
-            if (!port(model, pose, n, at, axis)) continue;
+            if (!port(p, model, pose, n, at, axis)) continue;
             ThrustField.quantum(f, f.eyeX + at.x, f.eyeY + at.y, f.eyeZ + at.z, pulls ? 1.5F : n.size(),
                 power * (sole && !pulls ? .6F : 1), coherence, (float) (p.getX() - p.xo), (float) (p.getZ() - p.zo), pulls);
         }
@@ -118,7 +131,7 @@ public final class ThrustLight {
         Vector3f at = new Vector3f(), axis = new Vector3f();
         for (int i = 0; i < nozzles.size(); i++) {
             var n = nozzles.get(i);
-            if (powers[i] <= .02F || n.kind() == QuantumNozzles.Kind.FIELD || !port(model, pose, n, at, axis)) continue;
+            if (powers[i] <= .02F || n.kind() == QuantumNozzles.Kind.FIELD || !port(p, model, pose, n, at, axis)) continue;
             ThrustField.fringe(f, f.eyeX + at.x, f.eyeY + at.y, f.eyeZ + at.z,
                 axis.x, axis.y, axis.z, n.size(), powers[i], coherence);
         }

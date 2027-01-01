@@ -106,12 +106,23 @@ public final class Shells {
     @Nullable
     public static Map<String, float[][]> live(Arms.Suit suit, EquipmentSlot slot, LivingEntity wearer) {
         Stage now = Stage.of(wearer);
-        return now == null || !now.bent ? null : faces(suit, slot, now.frame, now.gear, true);
+        if (now == null || !now.bent) return null;
+        Map<String, float[][]> out = faces(suit, slot, now.frame, now.gear, true);
+        Sockets.faces(suit, slot, wearer, now).forEach((joint, more) -> out.merge(joint, more, (a, b) -> {
+            float[][] both = Arrays.copyOf(a, a.length + b.length);
+            System.arraycopy(b, 0, both, a.length, b.length);
+            return both;
+        }));
+        return out;
     }
 
     static Map<String, float[][]> faces(Arms.Suit suit, EquipmentSlot slot, Frame body, float[] gear, boolean moved) {
         ArmsModel m = Arms.model(suit.file);
-        if (m == null) return Map.of();
+        return m == null ? Map.of() : faces(m, p -> Arms.slot(p) == slot, new Vector3f(), body, gear, moved);
+    }
+
+    /** in: how far it is moved within the space of its bone. */
+    static Map<String, float[][]> faces(ArmsModel m, Predicate<ArmsModel.Part> what, Vector3f in, Frame body, float[] gear, boolean moved) {
         Matrix4f[] local = new Matrix4f[m.parts.size()], back = new Matrix4f[6];
         m.pose(gear, local);
         for (Frame.Joint j : Frame.Joint.ALL) {
@@ -124,10 +135,10 @@ public final class Shells {
         Matrix3f turn = new Matrix3f();
         Vector3f v = new Vector3f();
         for (ArmsModel.Part p : m.parts) {
-            if (Arms.slot(p) != slot) continue;
+            if (!what.test(p)) continue;
             Bone b = Bone.of(p.bone);
             Frame.Joint j = Frame.joint(b);
-            at.set(back[j.ordinal()]).mul(body.matrix(b, new Matrix4f())).mul(local[p.index]);
+            at.set(back[j.ordinal()]).mul(body.matrix(b, new Matrix4f())).translate(in).mul(local[p.index]);
             at.normal(turn);
             for (int k = 0; k < p.faces.length; k++) {
                 float[] f = p.faces[k], q = Arrays.copyOf(f, moved ? FACE + 1 : FACE);

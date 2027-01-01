@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
 import net.minecraft.world.entity.EquipmentSlot;
+import com.miophas.singularity_iteration.common.client.armament.Mounts;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -423,38 +424,39 @@ public final class PassiveModuleFx {
             float bonus = coils && sync != null ? Mth.clamp((sync.coherence() - 100) / Math.max(1, sync.max() - 100), 0, 1) : 0;
             for (ModelPart leg : new ModelPart[]{getParentModel().rightLeg, getParentModel().leftLeg}) {
                 if (!leg.visible) continue;
-                pose.pushPose();
-                leg.translateAndRotate(pose);
-                Matrix4f m = pose.last().pose();
-                if (coils) coils(vc, m, bonus, (float) (time - fullAt), (float) (time - spentAt), k);
+                boolean left = leg == getParentModel().leftLeg;
+                Mounts.Plates on = Mounts.plates(entity, getParentModel(), leg);
+                Matrix4f m = on.at(pose, 0), low = on.at(pose, 0.45F);
+                if (coils) coils(vc, m, low, Math.abs(on.out(0, left ? 1 : -1, left ? 0.15F : -0.15F, 0.35F, 0)), bonus, (float) (time - fullAt), (float) (time - spentAt), k);
                 if (strip) {
                     float[] c = FxDraw.rgb(KINETIC);
-                    float a = (0.5F + 0.5F * Mth.sin((float) time * 2.6F + (leg == getParentModel().leftLeg ? 1.7F : 0))) * 0.8F * k;
-                    double x = leg == getParentModel().leftLeg ? 0.135 : -0.135;
-                    FxDraw.line(vc, m, x, 0.12, 0, x, 0.66, 0, new Vec3(x * 20, 0.4, 0), 0.025F, c[0], c[1], c[2], a);
+                    float a = (0.5F + 0.5F * Mth.sin((float) time * 2.6F + (left ? 1.7F : 0))) * 0.8F * k;
+                    float side = left ? 0.135F : -0.135F;
+                    float x = on.out(0, left ? 1 : -1, side, 0.25F, 0), x1 = on.out(0, left ? 1 : -1, side, 0.55F, 0);
+                    FxDraw.line(vc, m, x, 0.12, 0, x, 0.375, 0, new Vec3(x * 20, 0.4, 0), 0.025F, c[0], c[1], c[2], a);
+                    FxDraw.line(vc, low, x1, 0.375, 0, x1, 0.66, 0, new Vec3(x1 * 20, 0.4, 0), 0.025F, c[0], c[1], c[2], a);
                 }
-                pose.popPose();
             }
         }
 
-        /** Three rings round the leg (y down from the hip), lit one by one with {@code bonus}; the full ring; the arcs. */
-        private static void coils(VertexConsumer vc, Matrix4f m, float bonus, float sinceFull, float sinceSpent, float k) {
+        /** Three rings round the leg (y down from the hip), lit one by one with {@code bonus}; the full ring; the arcs. {@code low}: below the knee; {@code r0}: how thick the leg is. */
+        private static void coils(VertexConsumer vc, Matrix4f m, Matrix4f low, float r0, float bonus, float sinceFull, float sinceSpent, float k) {
             float[] c = FxDraw.rgb(COHERENCE);
             Vec3 up = new Vec3(0, 1, 0);
             for (int i = 0; i < 3; i++) {
                 float lit = Mth.clamp(bonus * 3 - i, 0, 1);
                 if (lit <= 0.02F) continue;
-                FxDraw.ring(vc, m, new Vec3(0, 0.22 + i * 0.13, 0), up, 0.15F, 0.035F, c[0], c[1], c[2], 0.75F * lit * k, 16);
+                FxDraw.ring(vc, i < 2 ? m : low, new Vec3(0, 0.22 + i * 0.13, 0), up, r0, 0.035F, c[0], c[1], c[2], 0.75F * lit * k, 16);
             }
             if (sinceFull >= 0 && sinceFull < 10) {
                 float u = sinceFull / 10;
-                FxDraw.ring(vc, m, new Vec3(0, 0.38, 0), up, 0.16F + 0.4F * u, 0.06F, c[0], c[1], c[2], 0.9F * (1 - u) * k, 24);
+                FxDraw.ring(vc, m, new Vec3(0, 0.38, 0), up, r0 + 0.01F + 0.4F * u, 0.06F, c[0], c[1], c[2], 0.9F * (1 - u) * k, 24);
             }
             if (sinceSpent >= 0 && sinceSpent < 7) {
                 float a = (1 - sinceSpent / 7) * k;
                 RandomSource r = RandomSource.create((long) (sinceSpent < 3.5F ? 1 : 2));
                 for (int j = 0; j < 4; j++) {
-                    double an = r.nextDouble() * Math.PI * 2, x = Math.cos(an) * 0.15, z = Math.sin(an) * 0.15, y = 0.22 + r.nextDouble() * 0.26;
+                    double an = r.nextDouble() * Math.PI * 2, x = Math.cos(an) * r0, z = Math.sin(an) * r0, y = 0.22 + r.nextDouble() * 0.26;
                     double nx = x * 2.2 + (r.nextDouble() - 0.5) * 0.1, ny = y - 0.12 - r.nextDouble() * 0.1, nz = z * 2.2;
                     FxDraw.line(vc, m, x, y, z, nx, ny, nz, new Vec3(x * 20, y, z * 20), 0.02F, 0.9F, 1F, 1F, a);
                 }

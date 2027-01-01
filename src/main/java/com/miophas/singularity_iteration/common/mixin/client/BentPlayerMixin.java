@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 0.1.12 (KINESIS): the hand is at the end of a bent arm, and a cloak hangs on the chest. */
+/** 0.1.12 (KINESIS): the hand is at the end of a bent arm, and a cloak hangs on the chest, unless a suit has its engines there. */
 @Mixin(PlayerModel.class)
 public abstract class BentPlayerMixin {
     @Shadow @Final private boolean slim;
@@ -27,6 +27,7 @@ public abstract class BentPlayerMixin {
 
     @WrapMethod(method = "renderCloak(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V")
     private void mio_icif$cloak(PoseStack pose, VertexConsumer buffer, int light, int overlay, Operation<Void> original) {
+        if (Bend.laden((PlayerModel<?>) (Object) this)) return;
         Bend.back(pose, ((PlayerModel<?>) (Object) this).crouching, 1.7F, 1.4F);
         original.call(pose, buffer, light, overlay);
         pose.popPose();

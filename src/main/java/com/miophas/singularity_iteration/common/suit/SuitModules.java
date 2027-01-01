@@ -258,6 +258,12 @@ public final class SuitModules {
     /** The keys of the units that run in a piece (whether they have work and energy is {@link #state}). */
     public static Set<String> runningKeys(ItemStack piece) { return running(piece).keys(); }
 
+    /** 0.1.12: the unit in each place of the bay that is seen from outside, null: a free place ({@link LoadRules#places}). */
+    public static String[] places(ItemStack piece) {
+        InstalledModules.Running r = running(piece);
+        return LoadRules.places(r.units(), r.keys()::contains, r.bay());
+    }
+
     /** True when the unit is installed in the piece and part of what runs. */
     public static boolean runs(ItemStack piece, String key) { return running(piece).keys().contains(UnitLineage.current(key)); }
 

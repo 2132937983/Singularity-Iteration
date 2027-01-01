@@ -3668,7 +3668,7 @@
   "mio_icif.configuration.core.enabled.solar_array_2.tooltip": "开关：太阳能阵列 II",
   "item.mio_icif.module.item_core_solar_array_3": "太阳能阵列 III 核心",
   "core.mio_icif.solar_array_3": "太阳能阵列 III",
-  "core.mio_icif.solar_array_3.desc": "太阳冠：双翼、额前的太阳核心与太阳能扇。在露天下充电：先充套装，再充随身装备。",
+  "core.mio_icif.solar_array_3.desc": "太阳冠：层层展开的双翼，外侧两片反射镜把光聚到板上。在露天下充电：先充套装，再充随身装备。",
   "mio_icif.configuration.core.enabled.solar_array_3": "太阳能阵列 III",
   "mio_icif.configuration.core.enabled.solar_array_3.tooltip": "开关：太阳能阵列 III",
   "item.mio_icif.module.item_core_graviton": "重力子壁垒核心",

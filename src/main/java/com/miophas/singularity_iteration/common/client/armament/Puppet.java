@@ -15,6 +15,7 @@ import com.miophas.singularity_iteration.common.item.tools.mio_icif_wrench_elc;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.common.kinesis.Frame;
 import com.miophas.singularity_iteration.common.kinesis.Intent;
+import com.miophas.singularity_iteration.common.kinesis.Way;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
@@ -29,10 +30,13 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -41,8 +45,8 @@ import org.joml.Vector3f;
 
 /**
  * 0.1.12 (KINESIS): one player as the bones of this mod move it. It reads what the player does (how it goes, where it looks, what its hands do) and nothing is sent for
- * it. The game poses its model first; then the two poses are mixed, and while the game's own has to be seen (swimming, riding, sleeping, a flight in maneuver mode, a
- * keyframe of the suit) it goes over into that one within a quarter of a second, and back.
+ * it. The game poses its model first; then the two poses are mixed. A flight in maneuver mode, a keyframe of the suit and the putting on of armour have poses of their own:
+ * then it goes over into that one within a quarter of a second, and back, and only the elbows and knees of that one are bent here.
  *
  * <p>Only who wears a piece of the three suits or holds one of the new things is moved like this. Everybody else is left to the game.
  */
@@ -61,7 +65,7 @@ final class Puppet {
     private final float[] gear = Shells.still();
     private double time = Double.NaN;
     /** How much of the picture is its own movement; how much of a pose from before a jump is gone. */
-    private float mine, over = 1, flight, power;
+    private float mine, loose, over = 1, flight, power;
     /** How much each arm is left to the game: left, right. */
     private final float[] lent = new float[2];
     /** The thing in front is led by the left hand: the whole body is its own mirror image. */
@@ -99,12 +103,54 @@ final class Puppet {
         return false;
     }
 
-    /** The game's own pose has to be seen: this body does not know that one yet. */
-    private static boolean leaves(Player p, HumanoidModel<?> m, boolean busy) {
-        if (busy || m.riding || m.swimAmount > 0 || p.isFallFlying() || p.isAutoSpinAttack() || p.isSleeping() || p.isSpectator() || p.deathTime > 0) return true;
-        if (p.getPose() != Pose.STANDING && p.getPose() != Pose.CROUCHING) return true;
-        if (p.onClimbable() && !p.onGround() || p.isInWater() && !p.onGround()) return true;
-        return Fittings.dressing(p) || BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).getNamespace().equals("slashblade");
+    /** Another mod leads this body. */
+    private static boolean leaves(Player p) { return p.isSpectator() || BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).getNamespace().equals("slashblade"); }
+
+    /** What the body does instead of standing, walking, falling and flying. */
+    private static Way way(Player p, HumanoidModel<?> m, float partial, boolean world) {
+        if (p.deathTime > 0) return Way.LIMP;
+        if (p.isSleeping()) return Way.SLEEP;
+        if (p.isAutoSpinAttack()) return Way.SPIN;
+        if (p.isFallFlying()) return Way.GLIDE;
+        if (m.riding) return Way.RIDE;
+        boolean wet = p.isInWater() || p.isInFluidType((type, height) -> p.canSwimInFluidType(type));
+        if (p.isVisuallySwimming()) return wet ? Way.SWIM : Way.CRAWL;
+        if (p.onGround() || p.getAbilities().flying || p.isPassenger()) return Way.NONE;
+        return wet ? Way.TREAD : world && p.onClimbable() ? Way.CLIMB : Way.NONE;
+    }
+
+    /** What belongs to a way: how the game has laid the body, what it sits on, where the ladder is. */
+    private void goes(Way way, Player p, float partial, float yaw) {
+        Intent in = actor.in;
+        in.way = way;
+        in.oar[0] = in.oar[1] = -1;
+        float flat = p.isFallFlying() ? 0 : p.getSwimAmount(partial);            // also while it gets up again
+        if (flat > 0) in.lookDown = Mth.lerp(flat, in.lookDown, p.isInWater() ? -90 : in.lookDown - 90);
+        switch (way) {
+            case GLIDE -> { float t = p.getFallFlyingTicks() + partial; in.lookDown = Mth.lerp(Math.min(1, t * t / 100), in.lookDown, -90); }
+            case SPIN -> in.lookDown = -90;
+            case SLEEP, LIMP -> in.lookDown = in.lookLeft = 0;
+            case CLIMB -> in.wall = (mirrored ? 1 : -1) * Mth.wrapDegrees(wall(p, yaw) - yaw);
+            case RIDE -> {
+                in.astride = p.getVehicle() instanceof LivingEntity ? 1 : 0;
+                if (p.getVehicle() instanceof Boat boat && boat.getFirstPassenger() == p)
+                    for (int s = 0; s < 2; s++) if (boat.getPaddleState(s)) in.oar[mirrored ? 1 - s : s] = boat.getRowingTime(s, partial);
+            }
+            default -> { }
+        }
+    }
+
+    /** Where the ladder or the vine is that {@code p} hangs on: the side that is nearest to ahead, as a yaw of the game. */
+    private static float wall(Player p, float yaw) {
+        BlockState on = p.level().getBlockState(p.getLastClimbablePos().orElse(p.blockPosition()));
+        if (on.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return on.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite().toYRot();
+        float best = yaw, off = 999;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            var side = PipeBlock.PROPERTY_BY_DIRECTION.get(d);
+            float turn = Math.abs(Mth.wrapDegrees(d.toYRot() - yaw));
+            if (on.hasProperty(side) && on.getValue(side) && turn < off) { best = d.toYRot(); off = turn; }
+        }
+        return best;
     }
 
     /**
@@ -117,24 +163,28 @@ final class Puppet {
         Arms.Thing main = Arms.thing(p.getMainHandItem()), off = Arms.thing(p.getOffhandItem());
         boolean suited = wears(p);
         Puppet it = last(p, world ? WORLD : WINDOW);
-        if (!suited && main == null && off == null && (it == null || it.mine <= 0)) return;
+        if (!suited && main == null && off == null && (it == null || it.mine <= 0 && it.loose <= 0)) return;
         if (it == null) it = of(p, world ? WORLD : WINDOW);
         it.step(m, p, partial, headYaw, headPitch, busy, world, suited, main, off);
     }
 
     private void step(HumanoidModel<?> m, Player p, float partial, float headYaw, float headPitch, boolean busy, boolean world, boolean suited, @Nullable Arms.Thing main, @Nullable Arms.Thing off) {
-        boolean wanted = (suited || main != null || off != null) && !leaves(p, m, busy);
-        float dt = advance(world ? (p.tickCount + partial) / 20.0 : Util.getMillis() / 1000.0, wanted);
+        boolean ours = (suited || main != null || off != null) && !leaves(p), keyed = busy || Fittings.dressing(p), wanted = ours && !keyed;
+        float dt = advance(world ? (p.tickCount + partial) / 20.0 : Util.getMillis() / 1000.0, wanted), yaw = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
         Stage.read(m, game);
+        loose = loose < 0 ? ours && keyed ? 1 : 0 : Mth.clamp(loose + (ours && keyed ? dt : -dt) / OVER, 0, 1);
+        if (loose > 0) game.mix(new Frame().set(game).limber(p.onGround() ? 0 : 26), soft(loose));
 
         lead(p, main, off);
         Intent in = actor.in;
-        if (world) moves(p, partial, Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO) * 20); else stands();
+        Way way = way(p, m, partial, world);
+        if (world) moves(p, partial, yaw, Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO) * 20, way); else stands();
         in.lookDown = headPitch;
         in.lookLeft = -headYaw * (mirrored ? -1 : 1);
         in.sneak = p.isCrouching();
+        goes(way, p, partial, yaw);
         holds(p, partial, main, off, dt);
-        if (world && thingIsWrench()) reach(p, p.getPosition(partial), new Vector3f(), Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot), 16 / .9375F / p.getScale()); else actor.held = null;
+        if (world && thingIsWrench()) reach(p, p.getPosition(partial), new Vector3f(), yaw, 16 / .9375F / p.getScale()); else actor.held = null;
         if (wanted || mine > 0) runs(dt);
         swept(p, partial, dt);
 
@@ -147,7 +197,7 @@ final class Puppet {
         shown.set(game).mix(own, w);
         if (over < 1) shown.set(new Frame().set(kept).mix(shown, soft(over)));
         if (w > 0) { Stage.write(shown, m); Stage.touch(m); }
-        Stage.set(p, m, shown, gear, this, w);
+        Stage.set(p, m, shown, gear, this, w, loose);
     }
 
     Frame own() { return own; }
@@ -163,7 +213,7 @@ final class Puppet {
         float dt = advance((p.tickCount + partial) / 20.0, true);
         actor.first = true;
         actor.sight.sway = 0;
-        moves(p, partial, p.getViewYRot(partial), Mth.wrapDegrees(p.getYRot() - p.yRotO) * 20);
+        moves(p, partial, p.getViewYRot(partial), Mth.wrapDegrees(p.getYRot() - p.yRotO) * 20, Way.NONE);
         actor.in.lookDown = p.getViewXRot(partial);
         actor.in.sneak = p.isCrouching();
         actor.in.taken = !p.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND).isEmpty();
@@ -189,6 +239,7 @@ final class Puppet {
             actor = new Actor();
             wield = new Wield();
             mine = wanted ? 1 : 0;
+            loose = -1;
             over = 1;
             tick = Integer.MIN_VALUE;
             time = now;
@@ -238,7 +289,7 @@ final class Puppet {
     }
 
     /** How it goes, in the direction {@code yaw} that it faces; between two ticks as the game moves it. turns: degrees a second, to the right. */
-    void moves(Player p, float partial, float yaw, float turns) {
+    void moves(Player p, float partial, float yaw, float turns, Way way) {
         Intent in = actor.in;
         if (p.tickCount != tick) {
             boolean next = p.tickCount == tick + 1;
@@ -252,7 +303,7 @@ final class Puppet {
         }
         Vec3 v = went.lerp(goes, partial).scale(20 * 16 / .9375 / p.getScale());
         float a = yaw * Mth.DEG_TO_RAD, s = mirrored ? -1 : 1;
-        boolean up = air > 0 && (v.y > 20 || air > 2);                           // a step down is no fall
+        boolean up = way != Way.NONE || air > 0 && (v.y > 20 || air > 2);         // a step down is no fall
         in.left = s * (float) (Math.cos(a) * v.x + Math.sin(a) * v.z);
         in.ahead = (float) (-Math.sin(a) * v.x + Math.cos(a) * v.z);
         in.ground = !up;
@@ -260,7 +311,7 @@ final class Puppet {
         in.height = up ? ground : 0;
         in.turning = -s * turns;
         // whether another player flies is not told; who stands in the air does
-        in.flying = up && (p.getAbilities().flying || p != Minecraft.getInstance().player && air > 8 && Math.abs(goes.y) < .03 && Math.abs(went.y) < .03);
+        in.flying = up && way == Way.NONE && (p.getAbilities().flying || p != Minecraft.getInstance().player && air > 8 && Math.abs(goes.y) < .03 && Math.abs(went.y) < .03);
     }
 
     /** Pixels to the ground, as far as it matters. */
@@ -276,7 +327,7 @@ final class Puppet {
     private void swept(Player p, float partial, float dt) {
         Intent in = actor.in;
         float total = (float) Math.sqrt(in.ahead * in.ahead + in.left * in.left + in.up * in.up);
-        float to = Flyers.inManeuver(p) ? Math.max(.35F, Math.min(1, Flyers.throttleOf(p, partial))) : in.flying && !in.ground ? Math.max(.35F, Math.min(1, total / 260)) : 0;
+        float to = in.way == Way.GLIDE || in.way == Way.SPIN ? 1 : in.way == Way.SWIM ? .5F : Flyers.inManeuver(p) ? Math.max(.35F, Math.min(1, Flyers.throttleOf(p, partial))) : in.flying && !in.ground ? Math.max(.35F, Math.min(1, total / 260)) : 0;
         flight += (to - flight) * (1 - (float) Math.exp(-dt * 6));
         power += (Math.max(mine > 0 ? in.work : 0, flight > .7F ? 1 : 0) - power) * (1 - (float) Math.exp(-dt * 5));
         gear[Gear.FLIGHT.ordinal()] = flight;

@@ -12,16 +12,6 @@ OUT = os.path.join(asset.ROOT, 'build/kinesis/assets')
 LAB = ('player', 'ref_')                                                          # not equipment: it stays in the workshop
 
 
-def far(a, small):
-    """The same thing for who stands far off: without the blocks that are thinner than that both ways. What was behind them is baked anew, so nothing is open."""
-    a.name += '_far%d' % round(small * 10)
-    for p in a.parts:
-        keep = [p.faces[k:k + 6] for k in range(0, len(p.faces), 6)]
-        size = [sorted(np.ptp(np.concatenate([[f.v.min(0), f.v.max(0)] for f in six]), axis=0)) for six in keep]
-        p.faces[:] = [f for six, z in zip(keep, size) if z[1] >= small or six[0].mat in block.GLOW for f in six]
-    return a
-
-
 def main(names):
     rows = []
     for d in ('suits', 'arms'):
@@ -36,9 +26,6 @@ def main(names):
                 r = block.build(a, out=OUT)
                 r['ships'] = not n.startswith(LAB) and not (ask and ':' in ask[0] and a.name[-2] == '_')
                 rows.append(r)
-                if '--far' in sys.argv and a.name.startswith('suit_') and r['ships']:
-                    for small in (1.6, 2.6):
-                        rows.append(dict(block.build(far(m.make(), small), out=OUT), ships=False))
                 if r['ships']:
                     os.makedirs(asset.OUT, exist_ok=True)
                     for e in ('.arms', '.png'):

@@ -10,7 +10,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * PROJECT KINESIS: pictures of a scene. Reel OUT.png CELLW CELLH COLUMNS spec... with a spec scene;suit=..;t=..[;yaw][;pitch][;size][;at=x,y,z][;floor=grass|stone|none][;label][;look][;item=another blade]
+ * PROJECT KINESIS: pictures of a scene. Reel OUT.png CELLW CELLH COLUMNS spec... with a spec scene;suit=..;t=..[;yaw][;pitch][;size][;at=x,y,z][;floor=grass|stone|none][;label][;look][;item=another blade][;core=quantum_solar_2,..][;open=0..1]
  * or Reel OUTDIR W H FPS spec from=.. to=.. : the frames of a film. The camera may move: yaw=a>b.
  */
 public final class Reel {
@@ -90,6 +90,14 @@ public final class Reel {
             }
             @Override public void ray(Vector3f a, Vector3f b, float width, int c, float s) { Vector3f p = new Vector3f(a), e = new Vector3f(b); late.add(() -> r.ray(p, e, width, (c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F, s, s)); }
         });
+        if (q.containsKey("core")) for (String n : q.get("core").split(",")) {    // what is plugged into the suit
+            ArmsModel m = Sheet.model(n.startsWith("bays") ? n : "core_" + n);
+            float[] g = x.suitGear.clone();
+            g[Gear.OPEN.ordinal()] = num(q, "open", u, 1);
+            Matrix4f[] local = new Matrix4f[m.parts.size()];
+            m.pose(g, local);
+            for (ArmsModel.Part p : m.parts) r.draw(p.faces, p.flags, new Matrix4f(x.body.bones[Bone.of(p.bone).ordinal()]).mul(local[p.index]), Sheet.tex(m.name), 1, null);
+        }
         late.forEach(Runnable::run);
         if (q.containsKey("bones")) for (Bone b : Bone.ALL) if (b.parent != null) r.ray(x.body.bones[b.parent.ordinal()].transformPosition(new Vector3f(b.parent.pivot)), x.body.bones[b.ordinal()].transformPosition(new Vector3f(b.pivot)), .5F, 1, .5F, .1F, 1, 1);
         BufferedImage im = r.image();

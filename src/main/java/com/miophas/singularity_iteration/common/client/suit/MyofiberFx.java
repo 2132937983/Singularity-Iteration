@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.armament.Mounts;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -233,22 +234,21 @@ public final class MyofiberFx {
                 ModelPart leg = legs[l];
                 if (!leg.visible) continue;
                 double phase = limbSwing * 0.6662 + (l == 0 ? 0 : Math.PI);
-                pose.pushPose();
-                leg.translateAndRotate(pose);
-                Matrix4f m = pose.last().pose();
+                Mounts.Plates on = Mounts.plates(entity, getParentModel(), leg);
                 for (int seg = 0; seg < 10; seg++) {
                     float s = (seg + 0.5F) / 10;
                     float b = fiber(p, tr, s, time, phase, mk2, self) * k;
                     if (b <= 0.02F) continue;
                     float y0 = seg * 0.07F, y1 = y0 + 0.062F;
-                    for (float z : new float[]{-0.165F, 0.165F}) {
+                    Matrix4f m = on.at(pose, y0 + 0.031F);
+                    for (int side = -1; side <= 1; side += 2) {
                         for (float x : xs) {
+                            float z = on.out(2, side, x, y0 + 0.031F, side * 0.165F);
                             strip(vc, m, x, y0, y1, z, 0.012F, MINT, b);
                             if (mk2 && b > 0.5F) strip(vc, m, x, y0, y1, z * 1.01F, 0.004F, new float[]{1, 1, 1}, (b - 0.5F) * 1.4F);
                         }
                     }
                 }
-                pose.popPose();
             }
             // the HF flow: up the body front, then down the sword arm
             float flow = (float) (time - tr.flowAt);
@@ -258,17 +258,17 @@ public final class MyofiberFx {
                     float u = (flow - 5) / 3;
                     ModelPart body = getParentModel().body;
                     pose.pushPose();
-                    body.translateAndRotate(pose);
+                    Mounts.into(pose, getParentModel(), body, 0);
                     float y = 0.75F - u * 0.75F;
-                    strip(vc, pose.last().pose(), 0, Math.max(0, y - 0.1F), y + 0.1F, -0.16F, 0.016F, MINT, a);
+                    strip(vc, pose.last().pose(), 0, Math.max(0, y - 0.1F), y + 0.1F, Mounts.plates(entity, getParentModel(), body).out(2, -1, 0, y, -0.16F), 0.016F, MINT, a);
                     pose.popPose();
                 } else {
                     float u = (flow - 8) / (FLOW - 8);
                     ModelPart arm = p.getMainArm() == HumanoidArm.RIGHT ? getParentModel().rightArm : getParentModel().leftArm;
                     pose.pushPose();
-                    arm.translateAndRotate(pose);
                     float y = -0.1F + u * 0.75F;
-                    strip(vc, pose.last().pose(), 0.0F, y - 0.1F, y + 0.1F, -0.16F, 0.016F, MINT, a);
+                    Mounts.into(pose, getParentModel(), arm, y);
+                    strip(vc, pose.last().pose(), 0.0F, y - 0.1F, y + 0.1F, Mounts.plates(entity, getParentModel(), arm).out(2, -1, 0, y, -0.16F), 0.016F, MINT, a);
                     pose.popPose();
                 }
             }

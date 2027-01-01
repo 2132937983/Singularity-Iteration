@@ -33,7 +33,7 @@ public final class Grip {
     /** In the place of the hand layer of the game; {@code pose}: the model of the body. False: the game puts it into the hand. */
     public static boolean led(LivingEntity body, ItemStack stack, HumanoidArm arm, PoseStack pose, MultiBufferSource buffers, int light) {
         Stage now = Stage.bent();
-        if (now == null || now.who != body) return false;
+        if (now == null || !now.leads || now.who != body) return false;
         Puppet p = now.puppet;
         Arms.Thing thing = p.wield.thing();
         InteractionHand hand = arm == body.getMainArm() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;

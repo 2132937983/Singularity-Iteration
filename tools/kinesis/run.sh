@@ -22,7 +22,7 @@ case "$1" in
     [ -f "$G" ] || { echo "missing $G (TeaVM 0.14.1, org.teavm:teavm-cli, all)"; exit 1; }
     mkdir -p "$W/joml" "$W/cls"
     [ -f "$W/joml/.done" ] || { java -cp "$G" tools/kinesis/web/Patch.java "$JOML" "$W/joml"; touch "$W/joml/.done"; }
-    javac -nowarn -d "$W/cls" -cp "$G:$JOML" $(find $M/armament $M/kinesis -name '*.java') tools/kinesis/src/Act.java tools/kinesis/web/Lab.java
+    javac -nowarn -d "$W/cls" -cp "$G:$JOML" $(find $M/armament $M/kinesis -name '*.java') tools/kinesis/src/Act.java tools/kinesis/src/Roam.java tools/kinesis/web/Lab.java
     java -Xmx1g -cp "tools/kinesis/web/sup:$G:$T/commons-cli-1.9.0.jar" org.teavm.cli.TeaVMRunner -p "$W/cls" -p "$W/joml" -p "$JOML" -p "$G" -t js -d "$W/out" -O2 -m Lab
     python3 -B tools/kinesis/web/page.py ;;
 esac

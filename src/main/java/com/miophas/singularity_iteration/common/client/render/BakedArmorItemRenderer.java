@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.client.render;
 
 import net.minecraft.client.renderer.LightTexture;
 import com.miophas.singularity_iteration.common.client.armament.Shells;
+import com.miophas.singularity_iteration.common.client.armament.Sockets;
 import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -83,6 +84,8 @@ public class BakedArmorItemRenderer extends BlockEntityWithoutLevelRenderer {
         Arms.Suit forged = model.forged(stack);
         if (forged != null) {      // 0.1.12
             drawAll(pose, SiRenderTypes.suitFoil(buffers, RenderType.armorCutoutNoCull(Shells.skin(forged)), stack.hasFoil()), geo, light, overlay, palette == null ? -1 : 0xFF000000 | palette.primary());
+            pose.scale(16, 16, 16);
+            Sockets.loose(forged, stack, pose.last(), buffers, light);
         } else if (palette == null) {
             drawAll(pose, SiRenderTypes.suitFoil(buffers, RenderType.armorCutoutNoCull(texture), stack.hasFoil()), geo, light, overlay, -1);
         } else {

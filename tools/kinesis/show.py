@@ -113,6 +113,12 @@ def films():
     F['eyes'] = ['%s;suit=suit_%s;first=1;from=%s;to=%s;floor=%s;label=第一人称：%s' % (s, u, a, b, 'stone' if s == 'iridium' else 'grass', l) for s, u, a, b, l in (('iridium', 'quantum', .4, 4, '铱钻头'), ('saw', 'nano', .3, 3, '链锯'), ('wrench', 'nano', .3, 3, '扳手'), ('scan', 'nano', .3, 3.6, '扫描仪'), ('nano', 'nano', .5, 3.4, '纳米剑'), ('quantum', 'quantum', .5, 3.4, '量子剑'), ('laser', 'nano', .5, 4.2, '镭射枪'), ('bow', 'nano', .5, 3.8, '弓'), ('shield', 'quantum', .5, 4, '盾'))]
     F['motion'] = ['%s;suit=suit_%s;yaw=%s;pitch=7;size=23;at=0,17,0;label=%s' % (s, u, y, l) for s, u, y, l in (('walk', 'nano', '70', '行走'), ('run', 'nano', '75', '疾跑与急停'), ('side', 'nano', '30', '横移与后退'), ('jump', 'quantum', '60', '起跳与落地'), ('fall', 'eclipse', '40', '高空坠落与落地'), ('drillwalk', 'nano', '60', '端着钻头走和跑'), ('run', 'none', '75', '没穿装甲的玩家，同一套动作'))]
     F['flight'] = ['fly;suit=suit_quantum;yaw=205>120;pitch=10;size=30;at=0,18,0;label=白弧飞行', 'fly;suit=suit_eclipse;yaw=160>215;pitch=8>20;size=31;at=0,18,0;label=日蚀飞行', 'fly;suit=suit_nano;yaw=205>70;pitch=8;size=28;at=0,18,0;label=墨脉飞行']
+    F['ways'] = ['%s;suit=suit_%s;from=%s;to=%s;yaw=%s;pitch=%s;size=%s;at=0,%s,0;floor=%s;label=%s' % x for x in (
+        ('swim_drill', 'nano', .5, 6.5, '70>95', 8, 30, 14, 'none', '带着钻头游泳，停下来用它'), ('crawl', 'quantum', .4, 4.5, '60', 12, 26, 8, 'stone', '匍匐'), ('climb', 'nano', .3, 7.5, '150>120', 6, 25, 18, 'none', '爬梯子：上、停、下、扭头'),
+        ('ride_bow', 'quantum', .3, 6.5, '70>40', 8, 26, 18, 'none', '骑马拉弓'), ('row', 'nano', .3, 5.5, '35', 14, 25, 15, 'none', '划船'), ('glide', 'eclipse', .3, 5.5, '60>130', 8, 32, 16, 'none', '鞘翅滑翔'), ('sleep_quantum_saber', 'quantum', .3, 3, '60', 30, 28, 6, 'none', '睡觉，剑放在胸前'))]
+    F['sockets'] = ['%s;suit=suit_%s;core=%s;open=%s;from=%s;to=%s;yaw=%s;pitch=%s;size=%s;at=0,%s,0;floor=%s;label=%s' % x for x in (
+        ('stand', 'nano', 'bays_nano,nano_solar_2', '0>1', .3, 3, '200>150', 12, 24, 20, 'stone', '墨脉：太阳能阵列展开；背脊上一格灯是一个舱位'), ('stand', 'quantum', 'bays_quantum,quantum_solar_3', '0>1', .3, 3, '200>150', 14, 27, 21, 'stone', '白弧：三号阵列，外侧是反射镜'),
+        ('stand', 'eclipse', 'bays_eclipse,eclipse_solar_3', '0>1', .3, 3, '200>150', 14, 28, 21, 'stone', '日蚀：三号阵列'), ('fly', 'eclipse', 'bays_eclipse,eclipse_propulsion', 0, .5, 5, '205>160', 10, 27, 18, 'none', '高级推进'), ('fly', 'eclipse', 'bays_eclipse,eclipse_graviton', 0, .5, 5, '205>160', 10, 27, 18, 'none', '重力子壁垒'))]
     return F
 
 

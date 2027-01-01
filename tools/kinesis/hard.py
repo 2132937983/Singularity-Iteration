@@ -552,3 +552,10 @@ class Asset:
         """A place on a part: where a hand, a spark or another thing goes. fwd and up give its attitude."""
         self.sockets.append((name, part, tuple(map(float, at)), tuple(map(float, fwd)), tuple(map(float, up))))
         return self
+
+    def jets(self, **at):
+        """Where a flame comes out of a pair of parts ..._l, ..._r: name=(part, place on the left side). It goes straight down."""
+        for name, (part, (x, y, z)) in at.items():
+            for side, s in (('_l', 1), ('_r', -1)):
+                self.socket(name + side, part + side, (s * x, y, z), (0, -1, 0), (0, 0, 1))
+        return self

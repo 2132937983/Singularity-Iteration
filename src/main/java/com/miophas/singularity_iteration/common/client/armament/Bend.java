@@ -17,6 +17,8 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -62,8 +64,9 @@ public final class Bend {
         faces(f, j, bones[1], h.lower, pose, vc, light, overlay, color, sx * SLIM, sy, sz * SLIM);
     }
 
+    /** Which part of a body {@code p} is; null: none that bends. */
     @Nullable
-    private static Frame.Joint joint(HumanoidModel<?> m, ModelPart p) {
+    static Frame.Joint joint(HumanoidModel<?> m, ModelPart p) {
         if (p == m.head || p == m.hat) return Frame.Joint.HEAD;
         if (p == m.body) return Frame.Joint.BODY;
         if (p == m.rightArm) return Frame.Joint.RIGHT_ARM;
@@ -236,6 +239,12 @@ public final class Bend {
         Frame.Joint j = right ? Frame.Joint.RIGHT_ARM : Frame.Joint.LEFT_ARM;
         pose.mulPose(now.frame.game(Stage.hand(right), new Matrix4f()).translate((j.rest.x + (slim ? right ? .5F : -.5F : 0)) / 16, (24 - j.rest.y) / 16, 0));
         return true;
+    }
+
+    /** One of the three chestplates is on, with its engines where a cloak would hang: as with the wings of the game, there is no cloak then. */
+    public static boolean laden(HumanoidModel<?> m) {
+        LivingEntity who = Stage.wearer(m);
+        return who != null && Worn.suit(who, EquipmentSlot.CHEST) != null;
     }
 
     /** What hangs on the back goes with the chest. {@code down}, {@code back}: how far the game has already moved it for who sneaks, pixels. Every call is followed by a {@code popPose}. */

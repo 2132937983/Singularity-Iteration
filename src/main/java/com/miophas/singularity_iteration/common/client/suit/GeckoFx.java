@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.armament.Mounts;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -307,11 +308,14 @@ public final class GeckoFx {
             for (ModelPart leg : new ModelPart[]{getParentModel().rightLeg, getParentModel().leftLeg}) {
                 if (!leg.visible) continue;
                 pose.pushPose();
-                leg.translateAndRotate(pose);
+                Mounts.into(pose, getParentModel(), leg, 0.76F);
                 Matrix4f m = pose.last().pose();
                 // a thin line round the sole edge (the boot bottom, 12 px down the leg, armour inflated by 1 px)
-                float y = 0.76F, h = 0.0625F + 0.125F + 0.004F, t = 0.012F;
-                float[][] c = {{-h, -h}, {h, -h}, {h, h}, {-h, h}};
+                float y = 0.745F, h = 0.0625F + 0.125F + 0.004F, t = 0.012F;
+                Mounts.Plates on = Mounts.plates(entity, getParentModel(), leg);
+                float x0 = on.out(0, -1, -h, 0.72F, 0), x1 = on.out(0, 1, h, 0.72F, 0);
+                float z0 = on.out(2, -1, 0, 0.72F, -h), z1 = on.out(2, 1, 0, 0.72F, h);
+                float[][] c = {{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}};
                 for (int i = 0; i < 4; i++) {
                     float[] p0 = c[i], p1 = c[(i + 1) % 4];
                     vc.addVertex(m, p0[0], y - t, p0[1]).setColor(col[0], col[1], col[2], a);

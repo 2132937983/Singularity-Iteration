@@ -93,7 +93,7 @@ You learn two recipes. A stonecutter makes all other parts.
 
 ## To place a module
 
-An outline shows the position before you click. Blue: the module fits. Red: a block or a player is in the way.
+An outline shows the position before you click. White: the module fits. Red: a block or a player is in the way.
 
 - On the ground, the module looks at you.
 - Against a plain wall, the module looks away from that wall.

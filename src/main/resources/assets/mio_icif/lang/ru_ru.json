@@ -8371,5 +8371,7 @@
   "use.mio_icif.bastion.spot": "Висит под потолком и светит вниз",
   "block.mio_icif.bastion.wall_r1": "Нарезная стена",
   "block.mio_icif.bastion.wall_r2": "Нарезная стена",
-  "block.mio_icif.bastion.wall_r3": "Нарезная стена"
+  "block.mio_icif.bastion.wall_r3": "Нарезная стена",
+  "mio_icif.configuration.lattice_view": "Отображение решётки базы",
+  "mio_icif.configuration.lattice_view.tooltip": "Сколько рамок, линий и подписей показывает решётка базы. ALL: предметы также сообщают о себе, когда вы рядом. TASKS: только во время работы. OFF: ничего; всё можно прочитать в окнах."
 }

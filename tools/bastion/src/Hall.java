@@ -293,8 +293,20 @@ public final class Hall {
     Gleam.Probe probe(State w, float x, float y, float z) {
         return probes.computeIfAbsent(w.on + "/" + Math.round(x * 4) + "/" + Math.round(y * 4) + "/" + Math.round(z * 4), k -> {
             List<Gleam.Source> from = sources(x, y + 1, z, 1);
-            return new Gleam(place(w), from).probe(x, y + .25F, z, 2, 5, (b, s) -> { float[] r = new float[3]; map(b, s, r); return r; });
+            return new Gleam(place(w), from).probe(x, y + .25F, z, 2, 5);
         });
+    }
+
+    /** What the screen shows of it. */
+    void seen(Gleam.Probe p, float y, float nx, float ny, float nz, float[] l) {
+        float[] m = new float[3];
+        map(p.level, p.sky, m);
+        p.at(y, nx, ny, nz, l);
+        for (int i = 0; i < 3; i++) l[i] *= m[i];
+    }
+    /** In the middle of a block, as the game asks for units. */
+    Gleam.Probe spot(State w, int x, int y, int z) {
+        return probes.computeIfAbsent(w.on + "/cell/" + x + "/" + y + "/" + z, k -> new Gleam(place(w), sources(x + .5F, y + .5F, z + .5F, 1)).probe(x + .5F, y + .5F, z + .5F, 0, 1));
     }
 
     void modules(State w, Map<String, Batch> out, List<float[]> cuts) {
@@ -411,7 +423,7 @@ public final class Hall {
                         continue;
                     }
                     if (probe != null) {
-                        probe.at(w.y, n.x, n.y, n.z, l);
+                        seen(probe, w.y, n.x, n.y, n.z, l);
                         for (int i = 0; i < 3; i++) v[c * 8 + 5 + i] = lit ? Math.max(glow, l[i]) : l[i];
                         continue;
                     }
@@ -685,6 +697,8 @@ public final class Hall {
         for (String k : new String[]{"things"}) for (JsonElement e : scene.getAsJsonArray(k)) thing(q, level, rims, e.getAsJsonObject(), things, clear, cuts);
         if (f.has("things")) for (JsonElement e : f.getAsJsonArray("things")) thing(q, level, rims, e.getAsJsonObject(), things, clear, cuts);
         if (scene.has("machines")) for (JsonElement e : scene.getAsJsonArray("machines")) machine(q, e.getAsJsonArray(), things, cuts);
+        if (f.has("ink")) for (JsonElement e : f.getAsJsonArray("ink"))
+            InkShow.draw(InkShow.read(e.getAsJsonArray()), nums(cam.get("eye")), nums(cam.get("at")), cam.has("fov") ? cam.get("fov").getAsFloat() : 70, h, this, q, things, clear);
         for (Batch b : things) s.add(b);
         for (Batch b : clear) s.add(b);
         s.add(sheets(scene, f));

@@ -8371,5 +8371,7 @@
   "use.mio_icif.bastion.spot": "挂在顶上，往下照",
   "block.mio_icif.bastion.wall_r1": "膛线墙板",
   "block.mio_icif.bastion.wall_r2": "膛线墙板",
-  "block.mio_icif.bastion.wall_r3": "膛线墙板"
+  "block.mio_icif.bastion.wall_r3": "膛线墙板",
+  "mio_icif.configuration.lattice_view": "堡垒数字层",
+  "mio_icif.configuration.lattice_view.tooltip": "堡垒里的定位框、连线和标签显示多少。ALL：走近时也会报出自己是什么。TASKS：只在有任务时显示。OFF：不显示，所有信息仍能在界面里看到。"
 }

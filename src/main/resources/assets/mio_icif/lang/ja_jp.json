@@ -8371,5 +8371,7 @@
   "use.mio_icif.bastion.spot": "天井から下を照らす",
   "block.mio_icif.bastion.wall_r1": "施条壁パネル",
   "block.mio_icif.bastion.wall_r2": "施条壁パネル",
-  "block.mio_icif.bastion.wall_r3": "施条壁パネル"
+  "block.mio_icif.bastion.wall_r3": "施条壁パネル",
+  "mio_icif.configuration.lattice_view": "要塞の格子表示",
+  "mio_icif.configuration.lattice_view.tooltip": "要塞の枠、線、ラベルをどこまで表示するか。ALL：近づくと自分が何かも示す。TASKS：作業中だけ表示する。OFF：表示しない。情報はすべて画面で確認できる。"
 }

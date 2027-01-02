@@ -87,12 +87,12 @@ final class SectionLight {
 
             @Override
             public int sky(int x, int y, int z) { return from.getBrightness(LightLayer.SKY, p.set(x0 + x, y0 + y, z0 + z)); }
-        }, real ? lamps(world, at) : List.of(), IrisCompat.shaderPackInUse());
+        }, real ? lamps(world, SectionPos.x(at), SectionPos.y(at), SectionPos.z(at)) : List.of(), IrisCompat.shaderPackInUse());
     }
 
-    private List<Gleam.Source> lamps(ClientLevel world, long at) {
+    /** The lamps that reach into a section, counted from its corner. */
+    static List<Gleam.Source> lamps(ClientLevel world, int sx, int sy, int sz) {
         List<Gleam.Source> out = new ArrayList<>();
-        int sx = SectionPos.x(at), sy = SectionPos.y(at), sz = SectionPos.z(at);
         for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) {
             ChunkAccess chunk = world.getChunkSource().getChunk(sx + cx, sz + cz, ChunkStatus.FULL, false);
             if (chunk == null) continue;

@@ -43,6 +43,15 @@ MODULES = {
     'col_lit': (('带灯独立柱', 'Lit Column', '灯付き独立柱', 'Колонна с лампой'), ('单独站立的柱子', 'A column that stands alone', '独立した柱', 'Отдельно стоящая колонна')),
     'spot': (('顶灯', 'Hall Lamp', '天井灯', 'Потолочная лампа'), ('挂在顶上，往下照', 'Hangs from a ceiling and shines down', '天井から下を照らす', 'Висит под потолком и светит вниз')),
 }
+# other words: key, then the four languages
+WORDS = {
+    'mio_icif.configuration.lattice_view': ('堡垒数字层', 'Bastion lattice view', '要塞の格子表示', 'Отображение решётки базы'),
+    'mio_icif.configuration.lattice_view.tooltip': (
+        '堡垒里的定位框、连线和标签显示多少。ALL：走近时也会报出自己是什么。TASKS：只在有任务时显示。OFF：不显示，所有信息仍能在界面里看到。',
+        'How many marks, lines and words the lattice of a base shows. ALL: also what things say of themselves when you come near. TASKS: only while something is being done. OFF: none; everything can still be read in the windows.',
+        '要塞の枠、線、ラベルをどこまで表示するか。ALL：近づくと自分が何かも示す。TASKS：作業中だけ表示する。OFF：表示しない。情報はすべて画面で確認できる。',
+        'Сколько рамок, линий и подписей показывает решётка базы. ALL: предметы также сообщают о себе, когда вы рядом. TASKS: только во время работы. OFF: ничего; всё можно прочитать в окнах.'),
+}
 RIFLED = ['wall_r0', 'wall_r1', 'wall_r2', 'wall_r3']
 BELOW = ('beam_lit', 'walk_lit', 'spot')                    # their lamps look down: in a slot one sees them from below
 LAYER = dict(window='glass', walk='cutout', walk_lit='cutout', walk_turn='cutout')
@@ -122,6 +131,8 @@ def words():
     keys = [{}, {}, {}, {}]
     for n, (name, use) in {**SHEETS, **MODULES}.items():
         for i in range(4): keys[i][f'block.mio_icif.bastion.{n}'] = name[i]; keys[i][f'use.mio_icif.bastion.{n}'] = use[i]
+    for k, v in WORDS.items():
+        for i in range(4): keys[i][k] = v[i]
     for n in RIFLED[1:]:
         for i in range(4): keys[i][f'block.mio_icif.bastion.{n}'] = MODULES['wall_r0'][0][i]
     for lang, new in zip(LANGS, keys):

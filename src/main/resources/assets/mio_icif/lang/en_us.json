@@ -8371,5 +8371,7 @@
   "use.mio_icif.bastion.spot": "Hangs from a ceiling and shines down",
   "block.mio_icif.bastion.wall_r1": "Rifled Wall",
   "block.mio_icif.bastion.wall_r2": "Rifled Wall",
-  "block.mio_icif.bastion.wall_r3": "Rifled Wall"
+  "block.mio_icif.bastion.wall_r3": "Rifled Wall",
+  "mio_icif.configuration.lattice_view": "Bastion lattice view",
+  "mio_icif.configuration.lattice_view.tooltip": "How many marks, lines and words the lattice of a base shows. ALL: also what things say of themselves when you come near. TASKS: only while something is being done. OFF: none; everything can still be read in the windows."
 }

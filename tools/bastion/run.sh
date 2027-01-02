@@ -10,7 +10,7 @@ MC=build/moddev/artifacts/neoforge-21.1.218-client-extra-aka-minecraft-resources
 OUT=build/bastion/classes
 M=src/main/java/com/miophas/singularity_iteration/common
 SRC="$M/armament $M/kinesis $M/advent tools/bastion/src"
-[ -d "$M/bastion" ] && SRC="$SRC $M/bastion/plan $M/bastion/build"      # not block/: that needs the game
+[ -d "$M/bastion" ] && SRC="$SRC $M/bastion/plan $M/bastion/build $M/bastion/view"      # not block/: that needs the game
 mkdir -p "$OUT"
 if [ ! -f "$OUT/.stamp" ] || [ -n "$(find $SRC -name '*.java' -newer "$OUT/.stamp" | head -1)" ]; then
   javac -nowarn -implicit:class -sourcepath src/main/java -d "$OUT" -cp "$JOML:$GSON" $(find $SRC -name '*.java')

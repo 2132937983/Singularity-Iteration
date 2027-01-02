@@ -82,11 +82,13 @@ public final class Gleam {
     /** Six directions at a few heights: the light for what moves. A corner takes the three that it looks at. */
     public static final class Probe {
         private final float y, step;
-        private final float[][] cubes;      // for each height: +x -x +y -y +z -z, each red green blue as the screen shows it
+        private final float[][] cubes;      // for each height: +x -x +y -y +z -z, each red green blue
+        /** What goes into the light map of the game: the same for the whole thing. */
+        public final int level, sky;
 
-        private Probe(float y, float step, float[][] cubes) { this.y = y; this.step = step; this.cubes = cubes; }
+        private Probe(float y, float step, float[][] cubes, int level, int sky) { this.y = y; this.step = step; this.cubes = cubes; this.level = level; this.sky = sky; }
 
-        /** Light at a height, for what looks along n (one long): out 0..2. */
+        /** The colour of a corner at a height, for what looks along n (one long), drawn at {@link #level} and {@link #sky}: out 0..2. */
         public void at(float at, float nx, float ny, float nz, float[] out) {
             float h = Math.max(0, Math.min(cubes.length - 1.0001F, (at - y) / step));
             int i = (int) h;
@@ -97,17 +99,19 @@ public final class Gleam {
         }
     }
 
-    /** What stands between y and y + high. map: the light map of the game, {block, sky} to red green blue. */
-    public Probe probe(float x, float y, float z, float high, int heights, java.util.function.BiFunction<Float, Float, float[]> map) {
+    /** What stands between y and y + high. */
+    public Probe probe(float x, float y, float z, float high, int heights) {
         float[][] c = new float[heights][18];
         float[] o = new float[5];
-        for (int i = 0; i < heights; i++) for (int d = 0; d < 6; d++) {
-            int s = (d & 1) == 0 ? 1 : -1;
-            at(x, y + high * i / Math.max(1, heights - 1), z, d < 2 ? s : 0, d / 2 == 1 ? s : 0, d > 3 ? s : 0, 1, 0, 0, o);
-            float[] m = map.apply(o[3], o[4]);
-            for (int k = 0; k < 3; k++) c[i][d * 3 + k] = o[k] * m[k];
-        }
-        return new Probe(y, high / Math.max(1, heights - 1), c);
+        int level = 0, sky = 0;
+        for (int turn = 0; turn < 2; turn++)      // once to see how high the level has to be, once to write for it
+            for (int i = 0; i < heights; i++) for (int d = 0; d < 6; d++) {
+                int s = (d & 1) == 0 ? 1 : -1;
+                at(x, y + high * i / Math.max(1, heights - 1), z, d < 2 ? s : 0, d / 2 == 1 ? s : 0, d > 3 ? s : 0, 1, level, sky, o);
+                if (turn == 0) { level = Math.max(level, (int) o[3]); sky = Math.max(sky, Math.round(o[4])); }
+                else System.arraycopy(o, 0, c[i], d * 3, 3);
+            }
+        return new Probe(y, high / Math.max(1, heights - 1), c, level, sky);
     }
 
     /** What shines itself. */

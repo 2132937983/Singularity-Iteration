@@ -54,7 +54,7 @@ static void times(GLuint p, int w, int h, const float *in, float foot) {
         glActiveTexture(GL_TEXTURE3); GLuint o = texture(GL_RGBA8, GL_RGBA, W, H, 0), fb; glGenFramebuffers(1, &fb); glBindFramebuffer(GL_FRAMEBUFFER, fb); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, o, 0); glViewport(0, 0, W, H);
         glUseProgram(copy); double plain = pass_ms();
         glUseProgram(p); glUniform2f(glGetUniformLocation(p, "Size"), W, H); glUniform2f(glGetUniformLocation(p, "OutSize"), W, H); glUniform1f(glGetUniformLocation(p, "Foot"), foot * h / H);
-        printf("TIME %dx%d lattice %.3f ms, a plain copy %.3f ms, %s\n", W, H, pass_ms(), plain, glGetString(GL_RENDERER));
+        fprintf(stderr, "TIME %dx%d lattice %.3f ms, a plain copy %.3f ms, %s\n", W, H, pass_ms(), plain, glGetString(GL_RENDERER));
         glDeleteTextures(1, &a); glDeleteTextures(1, &b); glDeleteTextures(1, &o); glDeleteFramebuffers(1, &fb);
     }
 }

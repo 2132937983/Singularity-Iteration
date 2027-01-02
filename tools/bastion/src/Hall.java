@@ -25,7 +25,7 @@ public final class Hall {
     static final Path DIR = Path.of(System.getProperty("arms", "build/kinesis/assets"));
     static final Map<String, ArmsModel> MODELS = new java.util.concurrent.ConcurrentHashMap<>();
     static final Map<String, Tex> TEX = new java.util.concurrent.ConcurrentHashMap<>();
-    static final String[] DIRS = {"build/lattice/assets", "build/bastion/assets", DIR.toString()};
+    static final String[] DIRS = {"src/main/resources/assets/mio_icif/bastion", "src/main/resources/assets/mio_icif/armament", "build/lattice/assets", "build/bastion/assets", DIR.toString()};
     static ZipFile JAR;
 
     record Tex(int w, int h, int[] p) {
@@ -44,6 +44,12 @@ public final class Hall {
     }
 
     static Tex tex(String n) {
+        int tint = n.indexOf('#');      // grass_block_top#91BD59: a sheet that the game colours
+        if (tint >= 0) {
+            Tex b = tex(n.substring(0, tint));
+            int c = Integer.parseInt(n.substring(tint + 1), 16);
+            return TEX.computeIfAbsent(n, k -> new Tex(b.w, b.h, java.util.stream.IntStream.of(b.p).map(q -> q & 0xFF000000 | (q >> 16 & 255) * (c >> 16 & 255) / 255 << 16 | (q >> 8 & 255) * (c >> 8 & 255) / 255 << 8 | (q & 255) * (c & 255) / 255).toArray()));
+        }
         return TEX.computeIfAbsent(n, k -> {
             try {
                 for (String d : DIRS) if (Files.exists(Path.of(d, k + ".png"))) return Tex.of(ImageIO.read(Path.of(d, k + ".png").toFile()));
@@ -533,6 +539,13 @@ public final class Hall {
     static float[] nums(JsonElement e) { JsonArray a = e.getAsJsonArray(); float[] f = new float[a.size()]; for (int i = 0; i < f.length; i++) f[i] = a.get(i).getAsFloat(); return f; }
 
     // ---------------------------------------------------------------------------------------------- the picture
+    static Matrix4f both(JsonObject cam, float asp) {
+        float[] e = nums(cam.get("eye")), a = nums(cam.get("at"));
+        float fov = cam.has("fov") ? cam.get("fov").getAsFloat() : 70, size = cam.has("size") ? cam.get("size").getAsFloat() : 0;
+        Matrix4f m = size > 0 ? new Matrix4f().ortho(-size * asp, size * asp, -size, size, .05F, 400) : new Matrix4f().perspective(Math.toRadians(fov), asp, .05F, 400);
+        return m.mul(new Matrix4f().lookAt(new Vector3f(e[0], e[1], e[2]), new Vector3f(a[0], a[1], a[2]), new Vector3f(0, 1, 0)));
+    }
+
     static final class Shot {
         final int W, H;
         final float[] z, r, g, b;
@@ -544,12 +557,7 @@ public final class Hall {
         Shot(int W, int H, JsonObject cam, boolean wide) {
             this.W = W; this.H = H; this.wide = wide;
             z = new float[W * H]; r = new float[W * H]; g = new float[W * H]; b = new float[W * H];
-            float[] e = nums(cam.get("eye")), a = nums(cam.get("at"));
-            float fov = cam.has("fov") ? cam.get("fov").getAsFloat() : 70, asp = W / (float) H;
-            Matrix4f view = new Matrix4f().lookAt(new Vector3f(e[0], e[1], e[2]), new Vector3f(a[0], a[1], a[2]), new Vector3f(0, 1, 0));
-            if (cam.has("size")) both.ortho(-cam.get("size").getAsFloat() * asp, cam.get("size").getAsFloat() * asp, -cam.get("size").getAsFloat(), cam.get("size").getAsFloat(), .05F, 400);
-            else both.perspective(Math.toRadians(fov), asp, .05F, 400);
-            both.mul(view);
+            both.set(both(cam, W / (float) H));
         }
 
         void back(int top, int low) {
@@ -699,12 +707,14 @@ public final class Hall {
         for (String k : new String[]{"things"}) for (JsonElement e : scene.getAsJsonArray(k)) thing(q, level, rims, e.getAsJsonObject(), things, clear, cuts);
         if (f.has("things")) for (JsonElement e : f.getAsJsonArray("things")) thing(q, level, rims, e.getAsJsonObject(), things, clear, cuts);
         if (scene.has("machines")) for (JsonElement e : scene.getAsJsonArray("machines")) machine(q, e.getAsJsonArray(), things, cuts);
+        if (f.has("machines")) for (JsonElement e : f.getAsJsonArray("machines")) machine(q, e.getAsJsonArray(), things, cuts);      // those that change
         if (f.has("gear")) for (JsonElement e : f.getAsJsonArray("gear")) {
             List<JsonObject> more = new ArrayList<>();
             var ink = GearShow.show(e.getAsJsonObject(), more);
             for (JsonObject o : more) thing(q, level, rims, o, things, clear, cuts);
             InkShow.draw(ink, nums(cam.get("eye")), nums(cam.get("at")), cam.has("fov") ? cam.get("fov").getAsFloat() : 70, h, this, q, things, clear);
         }
+        if (f.has("held")) for (JsonElement e : f.getAsJsonArray("held")) thing(q, level, rims, GearShow.held(e.getAsJsonObject()), things, clear, cuts);
         if (f.has("parts")) for (JsonElement e : f.getAsJsonArray("parts")) thing(q, level, rims, GearShow.part(e.getAsJsonObject()), things, clear, cuts);
         if (f.has("leaves")) for (JsonElement e : f.getAsJsonArray("leaves")) thing(q, level, rims, GearShow.leaves(e.getAsJsonObject()), things, clear, cuts);
         if (f.has("ink")) for (JsonElement e : f.getAsJsonArray("ink"))
@@ -721,7 +731,7 @@ public final class Hall {
             s.tris.clear();
             List<Batch> over = new ArrayList<>(), ink = new ArrayList<>();
             if (sight.has("colour")) {      // where they are already: what is as near as what is there counts
-                for (JsonElement e : sight.getAsJsonArray("colour")) thing(q, level, rims, e.getAsJsonObject(), over, over, cuts);
+                for (JsonElement e : sight.getAsJsonArray("colour")) thing(q, level, rims, e.getAsJsonObject().has("what") ? GearShow.held(e.getAsJsonObject()) : e.getAsJsonObject(), over, over, cuts);
                 for (int i = 0; i < s.z.length; i++) s.z[i] += 2e-5F;
                 for (Batch b : over) s.add(b);
                 s.draw();
@@ -743,6 +753,15 @@ public final class Hall {
             g.setColor(new Color(0, 0, 0, 150)); g.fillRect(0, h - th - pad * 2, tw + pad * 4, th + pad * 2);
             g.setColor(Color.WHITE); g.drawString(t, pad * 2, h - pad - g.getFontMetrics().getDescent());
         }
+        if (scene.has("note")) {
+            Graphics2D g = im.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setFont(new Font("PingFang SC", Font.PLAIN, Math.max(10, h / 56)));
+            String t = scene.get("note").getAsString();
+            int x = w - g.getFontMetrics().stringWidth(t) - h / 60, y = h - h / 60;
+            g.setColor(new Color(0, 0, 0, 150)); g.drawString(t, x + 1, y + 1);
+            g.setColor(new Color(255, 255, 255, 170)); g.drawString(t, x, y);
+        }
         return im;
     }
 
@@ -757,7 +776,9 @@ public final class Hall {
         JsonArray f = s.getAsJsonArray("frames");
         boolean film = s.has("film");
         int ss = s.has("ss") ? s.get("ss").getAsInt() : film ? 2 : 3;
-        IntStream n = IntStream.range(a.length > 2 ? Integer.parseInt(a[2]) : 0, a.length > 3 ? Integer.parseInt(a[3]) : f.size());
+        int lead = s.has("lead") ? s.get("lead").getAsInt() : 0;      // frames before the first one: only for the places of the words
+        if (film) SightShow.lay(f, w, h, s.has("rate") ? s.get("rate").getAsInt() : 30);
+        IntStream n = IntStream.range(a.length > 2 ? Integer.parseInt(a[2]) : lead, a.length > 3 ? Integer.parseInt(a[3]) : f.size());
         if (s.has("modules")) {
             long t = System.nanoTime();
             State q = hall.states.computeIfAbsent(-1L, k -> hall.new State(k));

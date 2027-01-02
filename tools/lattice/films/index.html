@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>晶格计划五段演示</title>
+<meta name="claude:search" content="《奇点迭代》晶格计划的演示页：五段离线渲染影片，和一个可以拖动的正常画面、晶格画面对照。影片讲进入晶格、查缺电原因、武装基地、一把剑的后勤、整座基地。深色页面，大幅画面。离线预览，不是游戏录像。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0c0d;color:#eef0f0;font:16px/1.7 "Noto Sans SC","PingFang SC",sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.15;font-weight:700}h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3vw,32px)}
+p{margin:0;max-width:42em}a{color:inherit}
+.in{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+header .in{padding-block:clamp(24px,4vw,48px) 20px;display:grid;gap:12px}
+.soft{color:#a9b0b1}
+.pair{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000;touch-action:pan-y;--x:52%}
+.pair img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
+.pair .top{clip-path:inset(0 0 0 var(--x))}
+.pair::after{content:"";position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff}
+.pair input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.pair span{position:absolute;top:12px;padding:2px 10px;background:#0b0c0dcc;font-size:14px;pointer-events:none}
+.pair span:nth-of-type(1){left:12px}.pair span:nth-of-type(2){right:12px}
+.pair:focus-within{outline:2px solid #fff;outline-offset:2px}
+.picks{display:flex;gap:8px;flex-wrap:wrap;padding-block:12px 0}
+button{min-height:44px;padding:0 16px;border:1px solid #596062;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer}
+button[aria-pressed=true]{background:#eef0f0;color:#0b0c0d;border-color:#eef0f0}
+button:focus-visible,summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+section{padding-block:clamp(40px,6vw,76px) 0}
+.film{display:grid;gap:18px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:2px 28px}
+ol button{width:100%;min-height:44px;padding:8px 0;border:0;border-top:1px solid #33383a;text-align:left;display:flex;gap:12px;align-items:baseline}
+ol button time{color:#ff6a5c;font-variant-numeric:tabular-nums;flex:none;width:3em}
+ol button:hover{border-top-color:#eef0f0}
+.truth{margin-top:clamp(48px,7vw,90px);background:#eef0f0;color:#111415}
+.truth .in{padding-block:clamp(32px,5vw,60px);display:grid;gap:20px}
+dl{margin:0;display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:0 24px}
+dt,dd{margin:0;padding:12px 0;border-top:1px solid #b9bfc0}dt{font-weight:700}
+@media(max-width:600px){dl{grid-template-columns:minmax(0,1fr)}dd{border:0;padding-top:0}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>晶格计划：同一座基地，两种看法</h1>
+<p class="soft">左边是平时，右边是打开晶格以后。拖动画面可以对照同一时刻。这些都是离线画面，不是游戏录像。</p>
+</div></header>
+<div class="in">
+<div class="pair" id="pair"><img id="a" alt="平时的画面" src="img/pair_hall_a.jpg"><img id="b" class="top" alt="晶格画面" src="img/pair_hall_b.jpg"><span>平时</span><span>晶格</span><input type="range" id="cut" min="0" max="100" value="52" step="0.5" aria-label="拖动，对照平时和晶格"></div>
+<div class="picks" id="picks"></div>
+</div>
+<main id="films"></main>
+<div class="truth"><div class="in">
+<h2>哪些是真的，哪些还没有验证</h2>
+<dl>
+<dt>正式资源的离线预览</dt><dd>建筑、机器、战甲、器械的模型和贴图，直接读模组里的文件。</dd>
+<dt>正式着色器</dt><dd>晶格画面由模组自己的着色器在真实显卡上算出来。</dd>
+<dt>正式代码</dt><dd>进入和离开的节奏、电流分配、线条、标签位置、器械交接、开门的快慢，都由模组自己的程序算。</dd>
+<dt>演示设定</dt><dd>机器的读数、电量、剩余时间、镜头和僚机的飞行路线。字体也不是游戏里的字体。</dd>
+<dt>已经写进模组</dt><dd>五段里出现的功能都已经在 0.1.11.487 的代码里。</dd>
+<dt>还没有验证</dt><dd>没有启动过游戏。帧率、光影包兼容、多人服务器和实际手感都没有测。</dd>
+</dl>
+</div></div>
+<script>
+{
+const $ = i => document.getElementById(i);
+const PAIRS = [['hall', '大厅'], ['fault', '缺电的厂房'], ['yard', '发电场'], ['home', '僚机返航']];
+const FILMS = [
+  ['enter', '进入数字现实', '同一座基地从平时进入晶格，再回来。中间放慢四倍看一次。', [[2, '扫过整座基地'], [7.6, '放慢四倍'], [15, '认出设备'], [18, '墙里和地下的线路'], [23, '看一台机器'], [26, '让它工作'], [28.3, '恢复']]],
+  ['grid', '找到停电的原因', '一排机器停了三台。沿着供电线路往回找，找到满载的变压器，再并一台。', [[0, '三台停着'], [4, '打开晶格'], [7.2, '量到了什么'], [9.1, '电从哪来'], [13, '原因'], [18, '并一台变压器'], [20.6, '都够用']]],
+  ['base', '武装基地', '从大门走到指挥室，再看一架僚机出去和回来。', [[5, '主闸门'], [9, '大厅'], [15.6, '升降台'], [19, '栈桥'], [23, '指挥室'], [29, '器械壁'], [39, '出击'], [45, '返航']]],
+  ['gear', '一把剑的后勤', '储存、充电、修理、跟着战甲走、召回。别的战甲缺剑时，这把有名字的不会被拿走。', [[3, '储存'], [6.4, '登记和充电'], [11.4, '关联'], [18, '调取'], [22.6, '部署'], [26.4, '位置留着'], [30.4, '回收'], [35, '别的战甲缺剑'], [38.6, '珍贵的受保护']]],
+  ['whole', '整座基地', '从发电场沿线路走进厂房和大厅，召回一架僚机，然后恢复平时。', [[5, '打开晶格'], [9.4, '沿线路走'], [12.6, '电力设施'], [15.8, '生产区'], [20.4, '进基地'], [29, '聚焦僚机'], [32.4, '召回'], [42.6, '恢复']]],
+];
+const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+$('cut').addEventListener('input', e => $('pair').style.setProperty('--x', e.target.value + '%'));
+$('picks').innerHTML = PAIRS.map(([k, n], i) => `<button type="button" data-k="${k}" aria-pressed="${i === 0}">${n}</button>`).join('');
+$('picks').addEventListener('click', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  for (const x of 'ab') $(x).src = `img/pair_${k}_${x}.jpg`;
+  for (const b of $('picks').children) b.setAttribute('aria-pressed', b === e.target);
+});
+$('films').innerHTML = FILMS.map(([k, n, p, at]) => `<section><div class="in film"><h2>${n}</h2><p class="soft">${p}</p><video id="v-${k}" controls playsinline preload="none" poster="img/${k}.jpg" src="film/${k}.mp4"></video><ol>${at.map(([s, t]) => `<li><button type="button" data-v="${k}" data-s="${s}"><time>${clock(s)}</time>${t}</button></li>`).join('')}</ol></div></section>`).join('');
+$('films').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  const v = $('v-' + b.dataset.v), go = () => { v.currentTime = +b.dataset.s; v.play().catch(() => {}); };
+  for (const o of document.querySelectorAll('video')) if (o !== v) o.pause();
+  if (v.readyState) go(); else { v.addEventListener('loadedmetadata', go, { once: true }); v.load(); }
+});
+}
+</script>
+</body>
+</html>

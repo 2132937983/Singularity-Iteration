@@ -12,10 +12,12 @@ def plan(name):
     return json.loads(o[o.index('{'):])
 
 
-def building(name, w=960, h=600, day=1.0, suits=True, ss=2):
+def building(name, w=960, h=600, day=1.0, suits=True, ss=2, land=None, ground='grass_block_top'):
+    """land: (x0, z0, x1, z1) of the ground round it."""
     p = plan(name); lo, size = p['low'], p['size']
-    s = Live([lo[0] - 8, lo[1] - 3, lo[2] - 8], [lo[0] + size[0] + 8, lo[1] + size[1] + 6, lo[2] + size[2] + 14], w, h, day=day, ss=ss)
-    s.fill(lo[0] - 8, lo[1] - 3, lo[2] - 8, lo[0] + size[0] + 8, lo[1] + 1, lo[2] + size[2] + 14, 'grass_block_top')
+    a = land or (lo[0] - 8, lo[2] - 8, lo[0] + size[0] + 8, lo[2] + size[2] + 14)
+    s = Live([a[0], lo[1] - 3, a[1]], [a[2], lo[1] + size[1] + 6, a[3]], w, h, day=day, ss=ss)
+    s.fill(a[0], lo[1] - 3, a[1], a[2], lo[1] + 1, a[3], ground)
     for b in p['blocks']: s.d['blocks'].append(b)
     for m in p['modules']:                                       # where a module stands there is no ground
         for c in p['cells'].get('%s/%d' % (m[0], m[4]), []): s.fill(m[1] + c[0], m[2] + c[1], m[3] + c[2], m[1] + c[0] + 1, m[2] + c[1] + 1, m[3] + c[2] + 1)

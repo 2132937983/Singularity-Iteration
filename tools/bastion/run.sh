@@ -19,6 +19,6 @@ if [ ! -f "$OUT/.stamp" ] || [ -n "$(find $SRC -name '*.java' -newer "$OUT/.stam
   touch "$OUT/.stamp"
 fi
 case "$1" in
-  java) shift; exec java -Xmx${HEAP:-3g} -XX:+UseParallelGC -Djava.util.concurrent.ForkJoinPool.common.parallelism=7 -Dmc="$MC" -cp "$OUT:$JOML:$GSON:$MORE" "$@" ;;
+  java) shift; exec java -Xmx${HEAP:-3g} -XX:+UseParallelGC -Djava.util.concurrent.ForkJoinPool.common.parallelism=${PAR:-7} -Dmc="$MC" -cp "$OUT:$JOML:$GSON:$MORE" "$@" ;;
   classes) ;;
 esac

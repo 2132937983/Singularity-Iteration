@@ -14,7 +14,9 @@ import org.joml.*;
 final class GridShow {
     private GridShow() { }
 
-    static void draw(Ink ink, JsonObject o, float[] eye) {
+    interface Shown { float at(float x, float y, float z); }
+
+    static void draw(Ink ink, JsonObject o, float[] eye, Shown shown) {
         double clock = o.get("clock").getAsDouble();
         Vector3f here = new Vector3f(eye[0], eye[1], eye[2]);
         int number = 0;
@@ -43,6 +45,7 @@ final class GridShow {
                 lost = result.dissipated().toDouble();
                 for (int d = 0; d < result.deliveries(); d++) { out[result.source(d)] += result.arrived(d); in[result.receiver(d)] += result.arrived(d); }
                 field.watch(cables, 100);
+                field.sort(registry::islandAt, 1);
                 field.take(run, new IslandFlow(plan, result, new double[s.length]));
                 field.advance(1);
             }
@@ -50,10 +53,11 @@ final class GridShow {
             for (var at : cables) for (int axis = 0; axis < 3; axis++)
                 if (cables.contains(new Position(at.x() + (axis == 0 ? 1 : 0), at.y() + (axis == 1 ? 1 : 0), at.z() + (axis == 2 ? 1 : 0)))) links.add(new Stroke(at.x(), at.y(), at.z(), axis, 1, number, Strokes.figures(field.flow(at, axis))));
             float alpha = l.has("dim") ? .3F : 1;
-            for (var stroke : Strokes.join(links, 31)) GridInk.cable(ink, stroke, clock, alpha, l.has("burns") ? Ink.STOP : GridInk.colour(packet), here);
-            for (int i = 0; i < gives.length; i++) joint(ink, gives[i], (float) out[i], alpha, packet, here);
-            for (int i = 0; i < takes.length; i++) joint(ink, takes[i], (float) -in[i], alpha, packet, here);
-            System.out.printf("line %d: %d cables, arrived %s of %s, lost %.2f%n", number++, cables.size(), Arrays.toString(in), Arrays.toString(out), lost);
+            for (var stroke : Strokes.join(links, 31)) GridInk.cable(ink, stroke, clock, alpha * shown.at(stroke.x() + .5F, stroke.y() + .5F, stroke.z() + .5F), l.has("burns") ? Ink.STOP : GridInk.colour(packet), here);
+            for (int i = 0; i < gives.length; i++) joint(ink, gives[i], (float) out[i], alpha * shown.at(gives[i][0], gives[i][1], gives[i][2]), packet, here);
+            for (int i = 0; i < takes.length; i++) joint(ink, takes[i], (float) -in[i], alpha * shown.at(takes[i][0], takes[i][1], takes[i][2]), packet, here);
+            if (!o.has("quiet")) System.out.printf("line %d: %d cables, arrived %s of %s, lost %.2f%n", number, cables.size(), Arrays.toString(in), Arrays.toString(out), lost);
+            number++;
         }
     }
 

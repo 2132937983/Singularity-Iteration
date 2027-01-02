@@ -84,7 +84,7 @@ class Scene:
     def draw(self, name, out=None):
         os.makedirs(os.path.join(OUT, 'scenes'), exist_ok=True)
         p = os.path.join(OUT, 'scenes', name + '.json')
-        json.dump(self.d, open(p, 'w'))
+        json.dump(self.d, open(p, 'w'), default=float)
         o = out or os.path.join(OUT, 'show')
         subprocess.run(['sh', os.path.join(HERE, 'run.sh'), 'java', 'Hall', p, o], cwd=ROOT, check=True)
         return o

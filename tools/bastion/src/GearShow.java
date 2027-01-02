@@ -103,6 +103,12 @@ final class GearShow {
         return w;
     }
 
+    /** What somebody holds, or what flies by itself: {"what": "quantum_saber:saber", "hand": [x, y, z, yaw, pitch]}. */
+    static JsonObject held(JsonObject o) {
+        float[] h = Hall.nums(o.get("hand"));
+        return thing(o.get("what").getAsString(), new Matrix4f().translate(h[0], h[1], h[2]).rotateY((float) java.lang.Math.toRadians(h[3])).rotateX((float) java.lang.Math.toRadians(h[4])));
+    }
+
     private static JsonArray row(float... v) { JsonArray a = new JsonArray(); for (float f : v) a.add(f); return a; }
     private static JsonArray mat(Matrix4f m) { return row(m.get(new float[16])); }
 

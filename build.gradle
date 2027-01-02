@@ -335,6 +335,36 @@ tasks.named('jar').configure {
     preserveFileTimestamps = false
     reproducibleFileOrder = true
     from sourceSets.core.output
+    // 0.1.11.493: the same files in less room. The entries of the folders go (a reader makes them from the names of the files), and every
+    // file is packed as tight as deflate can. The sizes are written before each file, so that none needs a record behind it.
+    doLast {
+        File jar = archiveFile.get().asFile, small = new File(temporaryDir, jar.name)
+        temporaryDir.mkdirs()
+        new java.util.zip.ZipFile(jar).withCloseable { from ->
+            new java.util.zip.ZipOutputStream(new BufferedOutputStream(new FileOutputStream(small))).withCloseable { to ->
+                to.level = 9
+                byte[] room = new byte[65536]
+                java.util.Collections.list(from.entries()).findAll { !it.directory }.each { entry ->
+                    byte[] all = from.getInputStream(entry).withCloseable { it.readAllBytes() }
+                    def deflater = new java.util.zip.Deflater(9, true)
+                    deflater.input = all
+                    deflater.finish()
+                    long packed = 0
+                    while (!deflater.finished()) packed += deflater.deflate(room)
+                    deflater.end()
+                    def out = new java.util.zip.ZipEntry(entry.name)
+                    out.timeLocal = entry.timeLocal
+                    out.size = all.length
+                    out.crc = entry.crc
+                    out.compressedSize = packed
+                    to.putNextEntry(out)
+                    to.write(all, 0, all.length)
+                    to.closeEntry()
+                }
+            }
+        }
+        java.nio.file.Files.move(small.toPath(), jar.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
 }
 
 def coreJar = tasks.register('coreJar', Jar) {

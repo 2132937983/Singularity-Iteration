@@ -23,6 +23,17 @@ public record Plan(Route route, Formation formation, Tempo tempo, int seed, int 
 
     public Plan settle(int ticks) { return new Plan(route, formation, tempo, seed, ticks); }
 
+    /** 0.1.11.470: out of a bay that looks {@code turn} eighths of a circle round from +z to +x, or back into it. */
+    public static Plan docked(Route route, Tempo tempo, int turn, int piece) { return docked(route, Berth.of(route), tempo, turn, piece); }
+
+    /** f: the way of the suit, for a tool that comes with it. */
+    public static Plan docked(Route route, Formation f, Tempo tempo, int turn, int piece) {
+        return new Plan(route, f, tempo, turn & 7, Berth.settle(f, tempo, piece));
+    }
+
+    /** Where the suit in the bay looks, in radians from +z to +x. */
+    public float bay() { return (seed & 7) * 0.7853982F; }
+
     public Plan route(Route r) { return new Plan(r, formation.suits(r) ? formation : Formation.FLIGHT, tempo, seed, settle); }
 
     /** A number in 0..1 that is fixed for this call and {@code key}. */

@@ -8373,5 +8373,17 @@
   "block.mio_icif.bastion.wall_r2": "Нарезная стена",
   "block.mio_icif.bastion.wall_r3": "Нарезная стена",
   "mio_icif.configuration.lattice_view": "Отображение решётки базы",
-  "mio_icif.configuration.lattice_view.tooltip": "Сколько рамок, линий и подписей показывает решётка базы. ALL: предметы также сообщают о себе, когда вы рядом. TASKS: только во время работы. OFF: ничего; всё можно прочитать в окнах."
+  "mio_icif.configuration.lattice_view.tooltip": "Сколько рамок, линий и подписей показывает решётка базы. ALL: предметы также сообщают о себе, когда вы рядом. TASKS: только во время работы. OFF: ничего; всё можно прочитать в окнах.",
+  "block.mio_icif.bastion.cradle": "Место для костюма",
+  "use.mio_icif.bastion.cradle": "С бронёй в руке — повесить, пустой рукой — надеть или вернуть, с пультом арсенала — показать комплект из него",
+  "message.mio_icif.cradle.on": "Облачение: %s дет.",
+  "message.mio_icif.cradle.off": "Возвращается на место: %s дет.",
+  "message.mio_icif.cradle.empty": "Место пусто, и на вас нет ничего, что можно повесить",
+  "message.mio_icif.cradle.halted": "Остановлено: ненадетые детали вернулись на место",
+  "lattice.mio_icif.parts": "Детали %s / %s",
+  "lattice.mio_icif.cradle.on": "ПКМ пустой рукой: надеть",
+  "lattice.mio_icif.cradle.off": "ПКМ пустой рукой: вернуть",
+  "lattice.mio_icif.cradle.stop": "ПКМ пустой рукой: остановить",
+  "lattice.mio_icif.cradle.put": "ПКМ: повесить",
+  "lattice.mio_icif.cradle.empty": "Пусто: ПКМ с бронёй, чтобы повесить"
 }

@@ -95,6 +95,6 @@ public class ArmoryRemoteItem extends Item {
     @Override
     public boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos,
                                       Player player) {
-        return level.getBlockState(pos).getBlock() instanceof ArmorShowcaseBlock || level.getBlockState(pos).getBlock() instanceof ArmoryHangarBlock;
+        return level.getBlockState(pos).getBlock() instanceof ArmorShowcaseBlock || level.getBlockState(pos).getBlock() instanceof CradleBlock || level.getBlockState(pos).getBlock() instanceof ArmoryHangarBlock;
     }
 }

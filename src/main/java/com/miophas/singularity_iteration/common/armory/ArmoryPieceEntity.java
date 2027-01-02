@@ -20,12 +20,15 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import com.miophas.singularity_iteration.common.advent.Berth;
 import com.miophas.singularity_iteration.common.advent.Body;
 import com.miophas.singularity_iteration.common.advent.Course;
 import com.miophas.singularity_iteration.common.advent.Curve;
 import com.miophas.singularity_iteration.common.advent.Custody;
 import com.miophas.singularity_iteration.common.advent.Plan;
+import com.miophas.singularity_iteration.common.advent.Route;
 import com.miophas.singularity_iteration.common.advent.Schedule;
+import com.miophas.singularity_iteration.common.advent.Tempo;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -232,6 +235,35 @@ public class ArmoryPieceEntity extends Entity {
     /** 0.1.11.463: how its parts come and go. */
     public Plan plan() { return plan; }
 
+    @Nullable private Bay bay;
+
+    /** 0.1.11.470 (BASTION): the bay it comes from or goes to, hand in hand with its wearer; null: it flies. */
+    @Nullable
+    public Bay bay() { return bay; }
+
+    /** An echo goes by {@code p}; one that only has to get into its bay keeps to the way of the bay. */
+    private ArmoryPieceEntity goes(Plan p) { return bay == null ? as(p) : into(bay, p.route()); }
+
+    /** An echo goes back into {@code bay}: all pieces end together, so the one that was put on last is the first to move. */
+    private ArmoryPieceEntity into(Bay bay, Route route) {
+        Plan p = Plan.docked(route, Tempo.STANDARD, bay.turn(), piece().ordinal());
+        int back = Berth.back(p.formation(), p.tempo(), piece().ordinal());
+        entityData.set(DATA_DURATION, back);
+        entityData.set(DATA_LAUNCH, level().getGameTime() + Math.max(0, Berth.whole(p.formation(), p.tempo()) - back));
+        return as(p);
+    }
+
+    /** Somebody else stood at the bay, or this is the second thought of the same player: what is not worn yet goes back. False: nothing was on its way. */
+    static boolean halt(ServerPlayer player, Bay at) {
+        boolean any = false;
+        for (ArmoryPieceEntity e : List.copyOf(UNDER_WAY.getOrDefault(player.getUUID(), List.of()))) {
+            if (e.bay == null || e.age(0) >= e.duration() || e.bay.feet().distanceToSqr(at.feet()) > 0.01) continue;
+            e.giveBack(player);
+            any = true;
+        }
+        return any;
+    }
+
     @Nullable private ArmoryFlight.Way way;
 
     /** 0.1.11.445: the way through a full-size hall, or null: this piece has nothing to do with one. */
@@ -242,6 +274,7 @@ public class ArmoryPieceEntity extends Entity {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (key == DATA_PLAN) plan = Plan.unpack(entityData.get(DATA_PLAN));
+        if (key == DATA_PLAN || key == DATA_START || key == DATA_END || key == DATA_MODE) bay = Bay.of(plan, isReturn() ? new Vec3(entityData.get(DATA_END)) : start());
         if (key != DATA_SEAT && key != DATA_MOUTH && key != DATA_GATE && key != DATA_THROUGH) return;
         Vector3f seat = entityData.get(DATA_SEAT);
         Direction through = entityData.get(DATA_THROUGH);
@@ -322,6 +355,12 @@ public class ArmoryPieceEntity extends Entity {
 
     /** The middle of the piece (before its parts go their own ways, and after they are home). */
     public Vec3 flightPosition(float partialTick) {
+        if (bay != null) {      // between its place in the bay and the one on the body
+            Entity wearer = target();
+            Vec3 hang = bay.hang(piece());
+            float k = age(partialTick) / duration();
+            return wearer == null ? hang : hang.lerp(ArmoryFlight.dockPoint(wearer, partialTick, piece()), Curve.glide(isReturn() ? 1 - k : k));
+        }
         if (isReturn()) return returnPosition(partialTick);
         float a = age(partialTick);
         if (a <= 0) return hatchPosition(a);
@@ -428,8 +467,12 @@ public class ArmoryPieceEntity extends Entity {
             return;
         }
         missingOwnerTicks = 0;
+        if (bay != null && age(0) < duration() && bay.left(wearer)) {      // who walks away leaves the rest of it where it hangs
+            giveBack(player);
+            return;
+        }
         Vec3 now = wearer.position();
-        if (stood != null && age(0) > 0) {
+        if (bay == null && stood != null && age(0) > 0) {
             Vec3 went = now.subtract(stood);
             if (went.lengthSqr() > 144 && went.subtract(wearer.getKnownMovement()).lengthSqr() > 100) entityData.set(DATA_START, start().add(went).toVector3f());      // a teleport: it was round the wearer, and it stays there
         }
@@ -551,7 +594,9 @@ public class ArmoryPieceEntity extends Entity {
         }
         ServerLevel level = (ServerLevel) level();
         ArmoryPieceEntity away = echoHome(level, wearer, old, piece, ArmoryFlight.dockPoint(wearer, 1.0F, piece), armory, set);
-        level.addFreshEntity(away.as(new Plan(away.plan().route(), away.plan().formation(), plan.tempo(), away.plan().seed(), plan.tempo().settle)));
+        // 0.1.11.470: into a bay it goes at once, without waiting for the others
+        if (away.bay != null) away.entityData.set(DATA_LAUNCH, level.getGameTime());
+        level.addFreshEntity(away.bay != null ? away : away.as(new Plan(away.plan().route(), away.plan().formation(), plan.tempo(), away.plan().seed(), plan.tempo().settle)));
     }
 
     /**
@@ -591,6 +636,8 @@ public class ArmoryPieceEntity extends Entity {
     static ArmoryPieceEntity echoHome(ServerLevel level, Entity from, ItemStack copy, ArmoryPiece piece, Vec3 at, @Nullable GlobalPos home, int set) {
         if (home != null && home.dimension() == level.dimension() && level.isLoaded(home.pos())) {
             Vec3 top = null;
+            ArmoryPieceEntity in = into(level, from, copy, piece, at, home, set);
+            if (in != null) return in;
             if (level.getBlockEntity(home.pos()) instanceof mio_icif_armory box) {
                 ArmoryHangarBlockEntity hall = box.hallFor(set);
                 if (hall != null && hall.seat(set, piece).distanceTo(at) <= ArmoryFlight.LOCAL_LAUNCH_RANGE) {
@@ -604,6 +651,18 @@ public class ArmoryPieceEntity extends Entity {
             if (top != null && top.distanceTo(at) <= ArmoryFlight.LOCAL_LAUNCH_RANGE) return echo(level, from, copy, piece, at, top);
         }
         return echo(level, from, copy, piece, at, homeTarget(level, home, at));
+    }
+
+    /** 0.1.11.470 (BASTION): the suit has a bay and its wearer stands before it: the pieces go off and into it, the one that was put on last first. Null: it is not so. */
+    @Nullable
+    private static ArmoryPieceEntity into(ServerLevel level, Entity from, ItemStack copy, ArmoryPiece piece, Vec3 at, GlobalPos home, int set) {
+        var block = level.getBlockEntity(home.pos());
+        ArmorShowcaseBlockEntity pod = block instanceof mio_icif_armory box ? set < 0 ? null : box.podFor(set) : block instanceof ArmorShowcaseBlockEntity s ? s : null;
+        Bay bay = pod == null ? null : pod.bay();
+        if (bay == null || !(from instanceof LivingEntity body) || !bay.reaches(body)) return null;
+        pod.refreshLink();      // it is in there already, and its picture comes after it
+        ArmoryPieceEntity e = echo(level, from, copy, piece, at, bay.feet());
+        return e.into(bay, e.plan().route());
     }
 
     /** Fly-home target: the home block's top when close, else a point high up towards it. */
@@ -635,6 +694,7 @@ public class ArmoryPieceEntity extends Entity {
     static int burstPurge(ServerPlayer player, List<ArmoryPiece> pieces, GlobalPos home, Store store) {
         ServerLevel level = (ServerLevel) player.level();
         int purged = 0;
+        boolean loud = false;
         boolean eclipse = SuitCall.eclipse(player.getItemBySlot(EquipmentSlot.CHEST));
         for (ArmoryPiece piece : pieces) {
             ItemStack old = player.getItemBySlot(piece.slot);
@@ -653,10 +713,11 @@ public class ArmoryPieceEntity extends Entity {
             Vec3 at = ArmoryFlight.dockPoint(player, 1.0F, piece);
             ArmoryPieceEntity echo = echoHome(level, player, copy, piece, at, home, kept.set());
             echo.armory = home;
-            level.addFreshEntity(echo.as(SuitCall.leave(player, SuitCall.route(copy, eclipse))));
+            level.addFreshEntity(echo.goes(SuitCall.leave(player, SuitCall.route(copy, eclipse))));
+            loud |= echo.bay == null;      // into a bay it is put back, and not thrown off
             purged++;
         }
-        if (purged > 0) {
+        if (loud) {
             Vec3 c = player.position().add(0, player.getBbHeight() * 0.55, 0);
             level.playSound(null, c.x, c.y, c.z, mio_icif_sounds.ARMORY_PURGE.get(),
                 SoundSource.PLAYERS, 1.0F, 0.85F);
@@ -691,12 +752,26 @@ public class ArmoryPieceEntity extends Entity {
         return stack;
     }
 
+    /** 0.1.11.470: half on and not wanted any more: what is stored already goes back into its bay from where it is now. Null: it has no bay, or there is nobody to see it. */
+    @Nullable
+    private ArmoryPieceEntity turned(ItemStack copy) {
+        Entity wearer = target();
+        if (bay == null || stranded || wearer == null || copy.isEmpty() || !(level() instanceof ServerLevel level)) return null;
+        ArmoryPieceEntity e = echo(level, wearer, copy, piece(), position(), bay.feet());
+        e.as(Plan.docked(plan.route(), plan.formation(), Tempo.STANDARD, bay.turn(), piece().ordinal()));
+        e.entityData.set(DATA_DURATION, Berth.back(plan.formation(), Tempo.STANDARD, piece().ordinal()));
+        e.entityData.set(DATA_LAUNCH, level.getGameTime() - Berth.behind(plan.formation(), plan.tempo(), Tempo.STANDARD, piece().ordinal(), age(0)));
+        return e;
+    }
+
     /** Failure path: item back to the Armory, else to the player, else onto the ground. */
     private void giveBack(@Nullable ServerPlayer player) {
         if (!custody.pass(Custody.Holder.HOME)) return;
         ItemStack stack = item().copy();
+        ArmoryPieceEntity back = turned(stack.copy());
         entityData.set(DATA_ITEM, ItemStack.EMPTY);
         ItemStack rest = storeHome(stack, piece());
+        if (back != null && rest.isEmpty()) level().addFreshEntity(back);
         ArmoryDispatch.hand(rest, player, stranded && player != null && player.isAlive() ? player : this);
         discard();
     }

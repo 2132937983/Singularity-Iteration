@@ -56,14 +56,15 @@ public final class Dress {
         Plan plan = new Plan(route, Formation.valueOf(q.getOrDefault("formation", "ORBIT")), tempo, Integer.parseInt(q.getOrDefault("seed", "4")), tempo.settle);
         float[] contact = new float[6];
         int turn = 0;
-        for (int p : plan.formation().order()) if (p <= Formation.HEAD) contact[p] = turn++ * tempo.stagger;
+        boolean docked = plan.formation().docked();
+        for (int p : plan.formation().order()) if (p <= Formation.HEAD) contact[p] = docked ? Berth.contact(plan.formation(), tempo, p) : turn++ * tempo.stagger;
         List<Piece> out = new ArrayList<>();
         for (int k = 0; k < 4; k++) for (String file : files) {
             int number = k;
             ArmsModel m = Sheet.model(file);
             Map<String, float[][]> mesh = Hull.rest(m, k);
             if (mesh.isEmpty()) continue;
-            Choreography c = new Choreography(Assembly.of(m, p -> Hull.piece(p) == number, mesh), plan, 2);
+            Choreography c = new Choreography(Assembly.of(m, p -> Hull.piece(p) == number, mesh), docked ? Plan.docked(route, tempo, Integer.parseInt(q.getOrDefault("turn", "0")), SLOT[k]) : plan, 2);
             out.add(new Piece(m, k, mesh, c, new Welcome(c), contact[SLOT[k]]));
             break;
         }
@@ -113,15 +114,19 @@ public final class Dress {
 
         Choreography.Place place = new Choreography.Place();
         Vector3f start = new Vector3f(-6, 3.5F, 9);
+        float[] bay = {0, .45F, -1.9F};                                          // where a suit hangs that is gone into from its bay: behind the wearer
+        if (q.containsKey("bay")) { String[] v = q.get("bay").split(","); for (int i = 0; i < 3; i++) bay[i] = Float.parseFloat(v[i]); }
         for (Piece p : all) {
             float since = t - p.contact, fly = Course.fly(36, p.way.plan.settle());
-            Course.bundle(p.way.plan, SLOT[p.number], b, start, fly, (since + fly) / fly, b.bundle, b.bundleTurn);
+            boolean docked = p.way.plan.formation().docked();
+            if (docked) { b.bundle.set(bay[0], bay[1], bay[2]); b.bundleTurn.rotationY(p.way.plan.bay()); }
+            else Course.bundle(p.way.plan, SLOT[p.number], b, start, fly, (since + fly) / fly, b.bundle, b.bundleTurn);
             Matrix4f[] built = new Matrix4f[p.model.parts.size()];
             p.model.pose(Hull.still(), built);
             for (Assembly.Part part : p.way.assembly.parts) {
                 ArmsModel.Part from = p.model.parts.get(part.source);
                 p.way.at(part.index, since, b, place);
-                if (since < -fly - 2) continue;
+                if (!docked && since < -fly - 2) continue;
                 if (place.home) { r.draw(from.faces, from.flags, f.matrix(Bone.of(from.bone), new Matrix4f()).mul(built[part.source]), Sheet.tex(p.model.name), 1, null); continue; }
                 if (!place.there) continue;
                 float[][] mine = Arrays.copyOfRange(p.mesh.get(part.mesh), part.faces[0], part.faces[1] + 1);

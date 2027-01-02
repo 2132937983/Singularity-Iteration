@@ -48,6 +48,9 @@ class ChoreographyTest {
         for (String s : OTHERS) for (int i = HELMET; i <= BOOTS; i++) if (!mesh(s + ":" + i).isEmpty()) ALL.add(s + ":" + i);
     }
 
+    /** Everything that is worn: a model and the number of the piece. */
+    static List<String> worn() { return ALL; }
+
     private static Route route(String piece) { return piece.startsWith("suit_nano") ? Route.NANO : piece.startsWith("suit_quantum") ? Route.QUANTUM : piece.startsWith("suit_eclipse") ? Route.ECLIPSE : Route.CARRIER; }
 
     private static Body body(float yaw) {
@@ -72,13 +75,14 @@ class ChoreographyTest {
     @Test
     void nothingGoesHomeBeforeWhatCarriesIt() {
         for (String piece : ALL) for (Formation f : Formation.VALUES) for (int seed = 0; seed < 24; seed++) {
+            if (f.docked() && !f.suits(route(piece))) continue;      // a way out of a bay is made for one kind of suit
             Assembly a = assembly(piece);
             for (Tempo tempo : Tempo.VALUES) for (int detail = 1; detail < 3; detail++) {
                 Schedule s = new Schedule(a, new Plan(Route.QUANTUM, f, tempo, seed, tempo.settle), detail);
                 for (Assembly.Part p : a.parts) {
                     assertTrue(s.lock[p.index] <= tempo.settle + 1e-3F, p.id);
                     assertTrue(s.leave[p.index] < s.lock[p.index] && s.swing[p.index] < s.stand[p.index] && s.stand[p.index] <= s.press[p.index] && s.press[p.index] < s.lock[p.index], p.id);
-                    if (detail == 2) for (int n : p.need) if (a.parts.get(n).kind != Assembly.Kind.LINING) {
+                    if (detail == 2) if (f != Formation.RING) for (int n : p.need) if (a.parts.get(n).kind != Assembly.Kind.LINING) {      // the ring does not ask what carries what
                         assertTrue(s.lock[n] <= s.lock[p.index] + 1e-3F, piece + " " + f + " " + seed + ": " + p.id + " before " + a.parts.get(n).id);
                     }
                 }
@@ -210,7 +214,7 @@ class ChoreographyTest {
         Vector3f last = new Vector3f(), before = new Vector3f();
         for (String piece : ALL) for (Formation f : Formation.VALUES) for (Tempo tempo : Tempo.VALUES) for (int seed = 0; seed < 4; seed++) {
             Route route = route(piece);
-            if (!f.suits(route) || f == Formation.PHASE || f == Formation.ORBIT && tempo != Tempo.FULL && tempo != Tempo.STANDARD) continue;
+            if (!f.suits(route) || f.docked() || f == Formation.PHASE || f == Formation.ORBIT && tempo != Tempo.FULL && tempo != Tempo.STANDARD) continue;
             Assembly a = assembly(piece);
             Choreography c = new Choreography(a, new Plan(route, f, tempo, seed, tempo.settle), 2);
             float step = 0.05F;
@@ -250,7 +254,7 @@ class ChoreographyTest {
         Choreography.Place place = new Choreography.Place();
         Set<String> bad = new HashSet<>();
         for (String piece : ALL) for (Formation f : Formation.VALUES) for (int seed = 0; seed < 6; seed++) {
-            if (f == Formation.PHASE || f == Formation.UNFOLD || f == Formation.GROW) continue;
+            if (f == Formation.PHASE || f == Formation.UNFOLD || f == Formation.GROW || f == Formation.HATCH || f == Formation.RING) continue;
             for (float side = -1; side <= 1; side += 2) {
                 b.bundle.set(side * 1.3F, 1.5F, 2.3F);
                 Choreography c = new Choreography(assembly(piece), new Plan(Route.QUANTUM, f, Tempo.STANDARD, seed, 20), 2);

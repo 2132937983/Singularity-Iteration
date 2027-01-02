@@ -3,6 +3,8 @@ package com.miophas.singularity_iteration.common.armory;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -33,6 +35,7 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyB
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -92,6 +95,13 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
     private boolean physical;
 
     public boolean physical() { return physical; }
+
+    /** 0.1.11.470 (BASTION): where the suit hangs, when this is a bay of a base ({@link CradleBlock}) and not a pod; null: a pod. */
+    @Nullable
+    public Bay bay() {
+        BlockState state = getBlockState();
+        return state.getBlock() instanceof CradleBlock c ? c.bay(state, worldPosition) : null;
+    }
 
     /** 0.1.11.292: this pod is the launch point of the linked Armory suit (registered with the Armory). */
     private boolean launchPod;
@@ -237,6 +247,8 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
 
     /** Top of the mannequin, where summoned pieces launch from and purged pieces land. */
     public Vec3 launchTop() {
+        Bay bay = bay();
+        if (bay != null) return bay.mouth();
         // 0.1.11.292: the iris in the top cap of the pod
         return Vec3.atCenterOf(worldPosition).add(0, 1.55, 0);
     }
@@ -250,7 +262,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         if (stack.isEmpty()) return ItemStack.EMPTY;
         items.set(piece.column(), ItemStack.EMPTY);
         // the pieces of a set let go in one tick: one sound for all
-        changed(level != null && level.getGameTime() != tookAt ? mio_icif_sounds.SHOWCASE_TAKE.get() : null);
+        changed(bay() == null && level != null && level.getGameTime() != tookAt ? mio_icif_sounds.SHOWCASE_TAKE.get() : null);
         if (level != null) tookAt = level.getGameTime();
         return stack;
     }
@@ -263,7 +275,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         items.set(piece.column(), stack.copyWithCount(1));
         ItemStack rest = stack.copy();
         rest.shrink(1);
-        changed(mio_icif_sounds.SHOWCASE_PLACE.get());
+        changed(bay() == null ? mio_icif_sounds.SHOWCASE_PLACE.get() : null);      // in a bay one hears it arrive, and that is later
         return rest;
     }
 
@@ -328,6 +340,67 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         changed(SoundEvents.ITEM_FRAME_ROTATE_ITEM);
     }
 
+    // ------------------------------------------------------------------ 0.1.11.470 (BASTION): a bay
+    @Nullable private UUID pressedBy;
+    private long pressed;
+
+    /** Only its owner puts anything into a bay or takes it out. A key that is kept down counts once: the game sends it again every few ticks, and the second would stop what the first began. */
+    boolean admits(Player player) {
+        long now = level == null ? 0 : level.getGameTime();
+        boolean again = player.getUUID().equals(pressedBy) && now - pressed >= 0 && now - pressed < 6;
+        pressedBy = player.getUUID();
+        pressed = now;
+        if (again) return false;
+        claim(player);
+        if (owner == null || owner.equals(player.getUUID()) || player.hasPermissions(2)) return true;
+        player.displayClientMessage(Component.translatable("message.mio_icif.showcase.not_owner"), true);
+        return false;
+    }
+
+    /** What a click with {@code held} puts into a bay: what one wears or works and fights with, and what is meant for the bay itself. Anything else is no business of it. */
+    public boolean takes(ItemStack held) {
+        if (held.getItem() instanceof ArmoryRemoteItem || held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)) return true;
+        return ArmoryRules.isSummonable(held) && !(held.getItem() instanceof BlockItem) && (ArmoryRules.naturalSlot(held) != null || held.getMaxStackSize() == 1);
+    }
+
+    /** An empty hand at a bay: on with the suit, or back with it; and when it is on its way: stop. */
+    void dress(ServerPlayer player) {
+        Bay bay = bay();
+        if (bay == null || !player.isAlive() || player.isSpectator()) return;
+        mio_icif_armory armory = linkedArmory();
+        Component said;
+        if (ArmoryPieceEntity.halt(player, bay)) {
+            if (armory != null) armory.halted();
+            said = Component.translatable("message.mio_icif.cradle.halted");
+        } else if (link == null) said = hasOwnOutfit() ? don(player, bay) : doff(player);
+        else if (armory == null) said = Component.translatable("message.mio_icif.armory.missing");
+        else if (!armory.isOwner(player)) said = Component.translatable("message.mio_icif.armory.not_owner");
+        else if (armory.deployed(linkedSuit)) said = Component.translatable("message.mio_icif.hangar.out", armory.setName(linkedSuit));
+        else said = armory.pieceCount(linkedSuit) > 0 ? armory.summon(player, linkedSuit).message() : ArmoryRemoteService.returnSuit(player, armory, linkedSuit);
+        player.displayClientMessage(said, true);
+    }
+
+    /** One takes it from the bay with one's own hands: it costs nothing, and no Armory has to know. */
+    private Component don(ServerPlayer player, Bay bay) {
+        if (!(level instanceof ServerLevel world)) return Component.translatable("message.mio_icif.armory.failed");
+        List<ArmoryPiece> pieces = new ArrayList<>();
+        for (ArmoryPiece p : ArmoryFlight.SEQUENCE) if (ArmoryRules.isSummonable(item(p)) && !ArmoryPieceEntity.bound(player, player.getItemBySlot(p.slot))) pieces.add(p);
+        if (pieces.isEmpty()) return Component.translatable("message.mio_icif.showcase.empty");
+        GlobalPos home = GlobalPos.of(world.dimension(), worldPosition);
+        var sent = ArmoryDispatch.send(player, player, pieces, new ArmoryDispatch.Origin(this::takePiece, this::storePiece, home, 0, launchTop(), null, this));
+        if (sent.pieces() == 0) return Component.translatable("message.mio_icif.armory.failed");
+        player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.of(home));      // the remote sends it back to here
+        return Component.translatable("message.mio_icif.cradle.on", sent.pieces());
+    }
+
+    private Component doff(ServerPlayer player) {
+        List<ArmoryPiece> worn = ArmoryRemoteService.returnable(player);
+        if (worn.isEmpty() || level == null) return Component.translatable("message.mio_icif.cradle.empty");
+        int n = ArmoryPieceEntity.burstPurge(player, worn, GlobalPos.of(level.dimension(), worldPosition), -1, this::storePiece);
+        player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.NONE);
+        return Component.translatable("message.mio_icif.cradle.off", n);
+    }
+
     private void useRemote(Player player, ItemStack remote) {
         GlobalPos target = remote.get(ArmoryComponents.TARGET.get());
         // 0.1.11.445: a stranger could link another player's pod, or put a pod of their own into the way of another player's suit
@@ -390,7 +463,9 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
             ArmorShowcaseBlock.growUpper(level, pos, state);
         }
         long phase = Math.floorMod(pos.asLong(), 20);
-        if (showcase.link != null && level.getGameTime() % 20 == phase) showcase.refreshLink();
+        // 0.1.11.470: a bay is looked at while its suit goes on, so it must not show what has left a moment ago
+        int every = state.getBlock() instanceof CradleBlock ? 5 : 20;
+        if (showcase.link != null && level.getGameTime() % every == phase % every) showcase.refreshLink();
         // 0.1.8.0: dock chain scan (every 2 s) and the contactless charger (every 1 s), spread over ticks
         if (level.getGameTime() % DOCK_SCAN == Math.floorMod(pos.asLong(), DOCK_SCAN)) showcase.scanDock();
         if (level.getGameTime() % 20 == (phase + 10) % 20 && level instanceof ServerLevel world) showcase.chargeOutfit(world);

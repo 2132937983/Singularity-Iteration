@@ -24,7 +24,13 @@ public enum Formation {
     /** Quantum: each part is there in several phases at once; they close on one place. */
     PHASE,
     /** Eclipse: everything unfolds from one point. */
-    UNFOLD;
+    UNFOLD,
+    /** 0.1.11.470: out of a bay ({@link Berth}), by a field: an exploded drawing that closes. */
+    DRAWING,
+    /** Out of a bay, nano: the suit opens on its hinges and shuts round its wearer. */
+    HATCH,
+    /** Out of a bay, eclipse: its ring goes up round its wearer. */
+    RING;
 
     static final Formation[] VALUES = values();
 
@@ -35,10 +41,15 @@ public enum Formation {
         return switch (this) {
             case GROW -> route == Route.NANO;
             case PHASE -> route == Route.QUANTUM;
-            case UNFOLD -> route == Route.ECLIPSE;
+            case UNFOLD, RING -> route == Route.ECLIPSE;
+            case HATCH -> route == Route.NANO;
+            case DRAWING -> route == Route.QUANTUM || route == Route.CARRIER;
             default -> true;
         };
     }
+
+    /** 0.1.11.470: the suit hangs within reach, and its wearer stands before it: {@link Berth} has the time and the places. */
+    public boolean docked() { return this == DRAWING || this == HATCH || this == RING; }
 
     /** The order of the six pieces (the numbers of {@code ArmoryPiece}: {@link #FEET} ... {@link #MAIN}). The helmet closes the suit. */
     public int[] order() {

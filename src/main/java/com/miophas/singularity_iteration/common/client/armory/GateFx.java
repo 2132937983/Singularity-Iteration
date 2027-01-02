@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.client.armory;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlockEntity;
+import com.miophas.singularity_iteration.common.armory.CradleBlock;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
@@ -47,12 +48,15 @@ public final class GateFx {
             var be = level.getBlockEntity(BlockPos.containing(at.x, at.y - dy, at.z));
             if (be instanceof mio_icif_armory || be instanceof ArmorShowcaseBlockEntity) return false;
         }
+        // 0.1.11.470: before a bay of a base
+        BlockPos p = BlockPos.containing(at);
+        for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 0, 1))) if (level.getBlockState(q).getBlock() instanceof CradleBlock) return false;
         return true;
     }
 
     /** Once a client tick per piece (from its effects): opens its gate when the time comes. */
     static void tick(ArmoryPieceEntity piece) {
-        if (!FcsClientConfig.armoryFx() || GATES.containsKey(piece.getId())) return;
+        if (!FcsClientConfig.armoryFx() || piece.bay() != null || GATES.containsKey(piece.getId())) return;
         float age = piece.age(0);
         if (piece.isReturn()) {
             int duration = piece.duration();

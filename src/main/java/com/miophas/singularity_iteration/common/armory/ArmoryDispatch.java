@@ -2,9 +2,11 @@
 package com.miophas.singularity_iteration.common.armory;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.advent.Berth;
 import com.miophas.singularity_iteration.common.advent.Body;
 import com.miophas.singularity_iteration.common.advent.Course;
 import com.miophas.singularity_iteration.common.advent.Plan;
+import com.miophas.singularity_iteration.common.advent.Route;
 import com.miophas.singularity_iteration.common.advent.Tempo;
 import org.joml.Vector3f;
 import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
@@ -33,12 +35,15 @@ import org.jetbrains.annotations.Nullable;
 final class ArmoryDispatch {
     private ArmoryDispatch() {}
 
+    /** Ticks a client gets to hear of a suit before it moves. */
+    private static final int AT_ONCE = 2;
+
     /** Where a suit is: how a piece is taken out and put back, the block it belongs to, its row there, and its way out. */
     record Origin(Function<ArmoryPiece, ItemStack> take, BiFunction<ArmoryPiece, ItemStack, ItemStack> back, GlobalPos home, int set, Vec3 top,
-                  @Nullable ArmoryHangarBlockEntity hall) {}
+                  @Nullable ArmoryHangarBlockEntity hall, @Nullable ArmorShowcaseBlockEntity pod) {}
 
-    /** {@code latest}: ticks until the last piece is worn; {@code flight}: the longest way (blocks); {@code went}: the pieces under way. */
-    record Sent(long latest, double flight, List<ArmoryPiece> went) {
+    /** {@code latest}: ticks until the last piece is worn; {@code flight}: the longest way (blocks); {@code went}: the pieces under way; {@code near}: out of a bay, and nothing flies. */
+    record Sent(long latest, double flight, List<ArmoryPiece> went, boolean near) {
         int pieces() { return went.size(); }
     }
 
@@ -88,6 +93,9 @@ final class ArmoryDispatch {
         SuitCall.Call call = SuitCall.plan(owner, wearer, SuitCall.leading(List.copyOf(taken.values()), eclipse), same ? from.top.distanceTo(wearer.position()) : Double.POSITIVE_INFINITY);
         Plan plan = call.plan();
         Tempo tempo = plan.tempo();
+        // 0.1.11.470 (BASTION): the suit hangs in a bay and somebody stands before it: it does not fly, it is put on
+        Bay bay = from.pod == null || !same || tempo == Tempo.MINIMAL ? null : from.pod.bay();
+        if (bay != null && !bay.reaches(wearer)) bay = null;
         int lead = tempo.lead(from.hall == null ? 0 : ArmoryFlight.SEQUENCE_LEAD, call.danger());      // the ring of the hall has to open
         Body body = new Body().standing((float) Math.toRadians(wearer.yBodyRot));
         Vec3 feet = wearer.position(), forward = ArmoryFlight.forward(wearer.yBodyRot);
@@ -102,16 +110,24 @@ final class ArmoryDispatch {
             ItemStack item = taken.get(p);
             // the chest of somebody in the air holds him at once and shuts over the legs: it takes as long as the rest
             int turn = went.size(), settle = p == ArmoryPiece.CHEST && turn == 0 ? Math.max(tempo.settle, close - tempo.settle / 2) : tempo.settle;
-            Plan own = plan.route(p.isArmor() ? SuitCall.route(item, eclipse) : plan.route()).settle(settle);
+            Route route = p.isArmor() ? SuitCall.route(item, eclipse) : plan.route();
+            Plan own = bay == null ? plan.route(route).settle(settle) : Plan.docked(route, tempo, bay.turn(), p.ordinal());
+            settle = own.settle();
             Vec3 dock = ArmoryFlight.dockPoint(feet, wearer.getBbHeight(), wearer.yBodyRot, p);
             Vec3 start = ArmoryFlight.launchPoint(dock, from.top, same, p);
             Vector3f meet = Course.meeting(own, p.ordinal(), body, start.subtract(feet).toVector3f(), new Vector3f());
             Vec3 meeting = feet.add(meet.x, meet.y, meet.z);
             ArmoryFlight.Way way = null;
-            if (from.hall != null && same && from.hall.seat(from.set, p).distanceTo(dock) <= ArmoryFlight.LOCAL_LAUNCH_RANGE) way = from.hall.way(from.set, p, meeting);
+            if (bay == null && from.hall != null && same && from.hall.seat(from.set, p).distanceTo(dock) <= ArmoryFlight.LOCAL_LAUNCH_RANGE) way = from.hall.way(from.set, p, meeting);
             if (way != null) start = way.mouth();
             double length = way != null ? ArmoryFlight.leaveLength(way, meeting, forward, p) : start.distanceTo(meeting) * 1.15;
             int delay = lead + turn * tempo.stagger, duration = tempo.flight(length);
+            if (bay != null) {      // one line of time for all of them: see Berth
+                start = bay.feet();
+                length = start.distanceTo(feet);
+                delay = AT_ONCE;
+                duration = Berth.contact(own.formation(), tempo, p.ordinal());
+            }
             ArmoryPieceEntity e = (wearer == owner ? ArmoryPieceEntity.deliver(to, owner, item, p, start, from.home, from.set, delay, duration)
                 : ArmoryPieceEntity.deliverTo(to, owner, wearer, item, p, start, from.home, from.set, delay, duration)).by(way).as(own).whole(pieces.size() > 1);
             boolean flies;
@@ -131,6 +147,7 @@ final class ArmoryDispatch {
             latest = Math.max(latest, delay + duration + settle);
         }
         if (!went.isEmpty()) SuitCall.sent(owner, latest);
-        return new Sent(latest, flight, went);
+        if (from.pod != null) from.pod.refreshLink();      // what it shows has left
+        return new Sent(latest, flight, went, bay != null);
     }
 }

@@ -55,6 +55,8 @@ public final class Choreography {
     public final Plan plan;
     public final Schedule schedule;
     private final int detail;
+    /** 0.1.11.470: it comes out of a bay; null: it does not. */
+    private final Berth berth;
     /** Nano: the nearest frame of every part, and the way to its near and far end, in pixels. */
     private final float[] near, far;
     private final Vector3f[] source;
@@ -65,11 +67,15 @@ public final class Choreography {
     private final float[] r3 = new float[3];
     private float spin;
 
-    public Choreography(Assembly assembly, Plan plan, int detail) {
+    public Choreography(Assembly assembly, Plan plan, int detail) { this(assembly, plan, detail, -1); }
+
+    /** piece: which one it is (a number of {@link Formation}); -1: to be seen from where it lies. */
+    public Choreography(Assembly assembly, Plan plan, int detail, int piece) {
         this.assembly = assembly;
         this.plan = plan;
         this.detail = Math.min(detail, plan.tempo().detail);
-        schedule = new Schedule(assembly, plan, this.detail);
+        berth = !plan.formation().docked() ? null : piece < 0 ? new Berth(assembly, plan) : new Berth(assembly, plan, piece);
+        schedule = new Schedule(assembly, plan, this.detail, berth);
         int n = assembly.parts.size();
         near = new float[n];
         far = new float[n];
@@ -128,11 +134,11 @@ public final class Choreography {
     /** Whether the part {@code i} is home and whole {@code t} ticks after the contact: the armour layer of the wearer has it from then on. */
     public boolean home(int i, float t) {
         Assembly.Part p = assembly.parts.get(i);
-        return grows(p) ? front(t) >= far[i] : t >= schedule.lock[i];
+        return berth == null && grows(p) ? front(t) >= far[i] : t >= schedule.lock[i];
     }
 
     /** What does not fly grows where it belongs: the lining always, and everything but the frames of a nano suit. */
-    public boolean grows(Assembly.Part p) { return p.kind == Assembly.Kind.LINING || plan.route() == Route.NANO && !carries(p) && detail > 0; }
+    public boolean grows(Assembly.Part p) { return berth != null ? berth.grows(p) : p.kind == Assembly.Kind.LINING || plan.route() == Route.NANO && !carries(p) && detail > 0; }
 
     /** How far the growth has come from the nearest frame, in pixels. */
     private float front(float t) {
@@ -144,9 +150,18 @@ public final class Choreography {
     /** The part {@code i}, {@code t} ticks after the contact of its piece. */
     public Place at(int i, float t, Body body, Place out) { return place(i, t, body, out, false); }
 
+    /** 0.1.11.470: see {@link Berth#station}. */
+    public float station(int i, float t, Body body, Vector3f out) {
+        if (berth == null) return 0;
+        Assembly.Part p = assembly.parts.get(i);
+        body.of(p).transformPosition(p.middle[0] / 16, p.middle[1] / 16, p.middle[2] / 16, dock);
+        return berth.station(p, t, body, dock, out);
+    }
+
     /** A piece that comes off: {@code t} ticks after it was released, over {@code ticks}. What closed last opens first. */
     public Place leaving(int i, float t, float ticks, Body body, Place out) {
         float u = Math.max(0, t) / ticks;
+        if (berth != null) return place(i, berth.leaving(u), body, out, true);
         return place(i, schedule.last - u * (schedule.last - schedule.first + schedule.parting[i]), body, out, true);
     }
 
@@ -170,9 +185,13 @@ public final class Choreography {
         out.source.set(source[i]);
         out.home = t >= s.lock[i];
         out.there = true;
-        out.blow = out.home && !leaving ? Curve.ring(t - s.lock[i], 5.5F, 1.1F + 0.4F * p.weight) : 0;
+        out.blow = out.home && !leaving && (berth == null || !berth.grows(p)) ? Curve.ring(t - s.lock[i], 5.5F, 1.1F + 0.4F * p.weight) : 0;
 
-        if (grows(p)) {
+        if (berth != null && !out.home) {
+            berth.place(p, t, b, dock, seat, near[i], far[i], out);
+            return out;
+        }
+        if (berth == null && grows(p)) {
             out.pos.set(dock);
             out.turn.set(seat);
             float front = front(t);
@@ -266,7 +285,7 @@ public final class Choreography {
 
     /** A nano frame is as much thicker as the rest still has to grow. */
     private void stock(Place out, float t, Assembly.Part p) {
-        if (plan.route() != Route.NANO || !p.slides()) return;
+        if (plan.route() != Route.NANO || !p.slides() || berth != null) return;
         float u = Curve.span(t, firstLock(), schedule.last);
         float deep = Math.abs(p.axis[0]) * p.reach[0] + Math.abs(p.axis[1]) * p.reach[1] + Math.abs(p.axis[2]) * p.reach[2];
         out.stock = Math.min(0.9F, 1.1F / Math.max(0.1F, deep)) * (1 - u);      // 0.1.11.469: two pixels at most, however deep it is

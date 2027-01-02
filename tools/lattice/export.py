@@ -43,8 +43,25 @@ MODULES = {
     'col_lit': (('带灯独立柱', 'Lit Column', '灯付き独立柱', 'Колонна с лампой'), ('单独站立的柱子', 'A column that stands alone', '独立した柱', 'Отдельно стоящая колонна')),
     'spot': (('顶灯', 'Hall Lamp', '天井灯', 'Потолочная лампа'), ('挂在顶上，往下照', 'Hangs from a ceiling and shines down', '天井から下を照らす', 'Висит под потолком и светит вниз')),
 }
+# modules that do something: they have a recipe of their own and are not cut from a wall
+DEVICES = {
+    'cradle': (('整备位', 'Suit Bay', '整備ベイ', 'Место для костюма'), ('手持装备点它放上去；空手点它穿上或放回；拿武装库遥控器点它显示其中一套',
+        'Use it with gear to hang it up, with an empty hand to put the suit on or back, with an Armory Remote to show a suit of that Armory',
+        '装備を持って使うと掛ける。素手で使うと着る・戻す。武装庫リモコンで使うとその一式を映す',
+        'С бронёй в руке — повесить, пустой рукой — надеть или вернуть, с пультом арсенала — показать комплект из него')),
+}
 # other words: key, then the four languages
 WORDS = {
+    'lattice.mio_icif.parts': ('部件 %s / %s', 'Parts %s / %s', '部品 %s / %s', 'Детали %s / %s'),
+    'lattice.mio_icif.cradle.on': ('空手右键：穿上', 'Use with an empty hand: put it on', '素手で右クリック：着る', 'ПКМ пустой рукой: надеть'),
+    'lattice.mio_icif.cradle.off': ('空手右键：放回', 'Use with an empty hand: put it back', '素手で右クリック：戻す', 'ПКМ пустой рукой: вернуть'),
+    'lattice.mio_icif.cradle.stop': ('空手右键：停下', 'Use with an empty hand: stop', '素手で右クリック：中止', 'ПКМ пустой рукой: остановить'),
+    'lattice.mio_icif.cradle.put': ('右键：放上去', 'Use: hang it up', '右クリック：掛ける', 'ПКМ: повесить'),
+    'lattice.mio_icif.cradle.empty': ('空：拿着装备右键放上去', 'Empty: use with gear to hang it up', '空：装備を持って右クリックで掛ける', 'Пусто: ПКМ с бронёй, чтобы повесить'),
+    'message.mio_icif.cradle.on': ('着装中：%s 件', 'Suiting up: %s pieces', '装着中：%s 個', 'Облачение: %s дет.'),
+    'message.mio_icif.cradle.off': ('正在放回整备位：%s 件', 'Going back into the bay: %s pieces', '整備ベイへ戻しています：%s 個', 'Возвращается на место: %s дет.'),
+    'message.mio_icif.cradle.empty': ('整备位是空的，你身上也没有可以放上去的装备', 'The bay is empty, and you wear nothing that could go into it', '整備ベイは空で、掛けられる装備も着ていない', 'Место пусто, и на вас нет ничего, что можно повесить'),
+    'message.mio_icif.cradle.halted': ('已停下：还没穿上的部件回到整备位', 'Stopped: what you do not wear yet is back in the bay', '中止：まだ着ていない部品は整備ベイへ戻った', 'Остановлено: ненадетые детали вернулись на место'),
     'mio_icif.configuration.lattice_view': ('堡垒数字层', 'Bastion lattice view', '要塞の格子表示', 'Отображение решётки базы'),
     'mio_icif.configuration.lattice_view.tooltip': (
         '堡垒里的定位框、连线和标签显示多少。ALL：走近时也会报出自己是什么。TASKS：只在有任务时显示。OFF：不显示，所有信息仍能在界面里看到。',
@@ -55,7 +72,7 @@ WORDS = {
 RIFLED = ['wall_r0', 'wall_r1', 'wall_r2', 'wall_r3']
 BELOW = ('beam_lit', 'walk_lit', 'spot')                    # their lamps look down: in a slot one sees them from below
 LAYER = dict(window='glass', walk='cutout', walk_lit='cutout', walk_turn='cutout')
-ITEMS = list(SHEETS) + list(MODULES)
+ITEMS = list(SHEETS) + list(MODULES) + list(DEVICES)
 BLOCKS = ITEMS + RIFLED[1:]
 LANGS = ('zh_cn', 'en_us', 'ja_jp', 'ru_ru')
 
@@ -111,7 +128,9 @@ def recipes():
         'result': {'count': 16, 'id': 'mio_icif:bastion/hull_light'}}, '#c:plates/iron')
     recipe('bastion/wall_a', {'type': 'minecraft:crafting_shaped', 'category': 'building', 'key': {'H': {'tag': 'mio_icif:bastion_sheets'}}, 'pattern': ['HH', 'HH'],
         'result': {'count': 2, 'id': 'mio_icif:bastion/wall_a'}}, '#mio_icif:bastion_sheets')
-    for n in ITEMS:
+    recipe('bastion/cradle', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'key': {'H': {'tag': 'mio_icif:bastion_sheets'}, 'S': {'item': 'mio_icif:producer/block_armor_showcase'}},
+        'pattern': ['HHH', 'HSH', 'HHH'], 'result': {'count': 1, 'id': 'mio_icif:bastion/cradle'}}, 'mio_icif:producer/block_armor_showcase')
+    for n in [*SHEETS, *MODULES]:
         tag = 'mio_icif:bastion_sheets' if n in SHEETS else 'mio_icif:bastion_modules'
         recipe(f'bastion/cut_{n}', {'type': 'minecraft:stonecutting', 'ingredient': {'tag': tag}, 'result': {'id': f'mio_icif:bastion/{n}', 'count': 1}}, '#' + tag)
 
@@ -129,7 +148,7 @@ def tags():
 
 def words():
     keys = [{}, {}, {}, {}]
-    for n, (name, use) in {**SHEETS, **MODULES}.items():
+    for n, (name, use) in {**SHEETS, **MODULES, **DEVICES}.items():
         for i in range(4): keys[i][f'block.mio_icif.bastion.{n}'] = name[i]; keys[i][f'use.mio_icif.bastion.{n}'] = use[i]
     for k, v in WORDS.items():
         for i in range(4): keys[i][k] = v[i]

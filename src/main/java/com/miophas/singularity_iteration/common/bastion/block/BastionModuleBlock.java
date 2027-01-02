@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -39,18 +40,26 @@ public class BastionModuleBlock extends Block {
     private static final VoxelShape[] PLATES = new VoxelShape[64];
 
     private final Kit.Kind kind;
-    private final VoxelShape[][] shapes;
+    /** What one points at, and what one bumps into: the same but for a few. */
+    private final VoxelShape[][] shapes, walls;
 
-    private BastionModuleBlock(Kit.Kind kind, Properties properties) {
+    /** Only by way of {@link #make}. */
+    protected BastionModuleBlock(Kit.Kind kind, Properties properties) {
         super(properties);
         this.kind = kind;
-        shapes = new VoxelShape[kind.turns()][];
+        shapes = shapes(kind, true);
+        walls = Arrays.stream(kind.boxes()).anyMatch(b -> b.length > 6) ? shapes(kind, false) : shapes;
+        registerDefaultState(stateDefinition.any().setValue(part(kind), 0).setValue(turn(kind), 0));
+    }
+
+    private static VoxelShape[][] shapes(Kit.Kind kind, boolean all) {
+        VoxelShape[][] shapes = new VoxelShape[kind.turns()][];
         Map<String, VoxelShape> same = new HashMap<>();      // the rows of a wall are alike, and the game asks for every state while it starts
         for (int t = 0; t < shapes.length; t++) {
             Kit.Layout l = Kit.layout(kind, t);
             shapes[t] = new VoxelShape[l.cells().length];
             for (int p = 0; p < shapes[t].length; p++) {
-                List<float[]> boxes = l.solid(p);
+                List<float[]> boxes = l.solid(p, all);
                 shapes[t][p] = same.computeIfAbsent(Arrays.deepToString(boxes.toArray()), k -> {
                     VoxelShape s = Shapes.empty();
                     for (float[] b : boxes) s = Shapes.or(s, Block.box(b[0], b[1], b[2], b[3], b[4], b[5]));
@@ -58,14 +67,17 @@ public class BastionModuleBlock extends Block {
                 });
             }
         }
-        registerDefaultState(stateDefinition.any().setValue(part(kind), 0).setValue(turn(kind), 0));
+        return shapes;
     }
 
-    public static BastionModuleBlock of(Kit.Kind kind, BlockBehaviour.Properties properties) {
+    public static BastionModuleBlock of(Kit.Kind kind, BlockBehaviour.Properties properties) { return make(kind, properties, BastionModuleBlock::new); }
+
+    /** A module that does more than stand there has a class of its own. */
+    public static BastionModuleBlock make(Kit.Kind kind, BlockBehaviour.Properties properties, BiFunction<Kit.Kind, BlockBehaviour.Properties, BastionModuleBlock> how) {
         making = kind;
         try {
             // A block that "does not occlude" is never asked for its shape by the light. So a wall, which has one, must be one that does.
-            return new BastionModuleBlock(kind, (kind.shut() == Kit.Shut.BACK ? properties : properties.noOcclusion()).lightLevel(state -> light(kind, state)));
+            return how.apply(kind, (kind.shut() == Kit.Shut.BACK ? properties : properties.noOcclusion()).lightLevel(state -> light(kind, state)));
         } finally {
             making = null;
         }
@@ -119,6 +131,9 @@ public class BastionModuleBlock extends Block {
     // ------------------------------------------------------------------ what one bumps into, and what light does
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return shapes[state.getValue(turn(kind))][part(state)]; }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return walls[state.getValue(turn(kind))][part(state)]; }
 
     /**
      * The sides that are shut by a plate: light goes in and out at the front. The game also hides what stands behind such a plate. Behind a straight wall nobody sees that; behind

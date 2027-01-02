@@ -8373,5 +8373,17 @@
   "block.mio_icif.bastion.wall_r2": "Rifled Wall",
   "block.mio_icif.bastion.wall_r3": "Rifled Wall",
   "mio_icif.configuration.lattice_view": "Bastion lattice view",
-  "mio_icif.configuration.lattice_view.tooltip": "How many marks, lines and words the lattice of a base shows. ALL: also what things say of themselves when you come near. TASKS: only while something is being done. OFF: none; everything can still be read in the windows."
+  "mio_icif.configuration.lattice_view.tooltip": "How many marks, lines and words the lattice of a base shows. ALL: also what things say of themselves when you come near. TASKS: only while something is being done. OFF: none; everything can still be read in the windows.",
+  "block.mio_icif.bastion.cradle": "Suit Bay",
+  "use.mio_icif.bastion.cradle": "Use it with gear to hang it up, with an empty hand to put the suit on or back, with an Armory Remote to show a suit of that Armory",
+  "message.mio_icif.cradle.on": "Suiting up: %s pieces",
+  "message.mio_icif.cradle.off": "Going back into the bay: %s pieces",
+  "message.mio_icif.cradle.empty": "The bay is empty, and you wear nothing that could go into it",
+  "message.mio_icif.cradle.halted": "Stopped: what you do not wear yet is back in the bay",
+  "lattice.mio_icif.parts": "Parts %s / %s",
+  "lattice.mio_icif.cradle.on": "Use with an empty hand: put it on",
+  "lattice.mio_icif.cradle.off": "Use with an empty hand: put it back",
+  "lattice.mio_icif.cradle.stop": "Use with an empty hand: stop",
+  "lattice.mio_icif.cradle.put": "Use: hang it up",
+  "lattice.mio_icif.cradle.empty": "Empty: use with gear to hang it up"
 }

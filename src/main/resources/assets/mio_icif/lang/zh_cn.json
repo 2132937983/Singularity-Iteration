@@ -8373,5 +8373,17 @@
   "block.mio_icif.bastion.wall_r2": "膛线墙板",
   "block.mio_icif.bastion.wall_r3": "膛线墙板",
   "mio_icif.configuration.lattice_view": "堡垒数字层",
-  "mio_icif.configuration.lattice_view.tooltip": "堡垒里的定位框、连线和标签显示多少。ALL：走近时也会报出自己是什么。TASKS：只在有任务时显示。OFF：不显示，所有信息仍能在界面里看到。"
+  "mio_icif.configuration.lattice_view.tooltip": "堡垒里的定位框、连线和标签显示多少。ALL：走近时也会报出自己是什么。TASKS：只在有任务时显示。OFF：不显示，所有信息仍能在界面里看到。",
+  "block.mio_icif.bastion.cradle": "整备位",
+  "use.mio_icif.bastion.cradle": "手持装备点它放上去；空手点它穿上或放回；拿武装库遥控器点它显示其中一套",
+  "message.mio_icif.cradle.on": "着装中：%s 件",
+  "message.mio_icif.cradle.off": "正在放回整备位：%s 件",
+  "message.mio_icif.cradle.empty": "整备位是空的，你身上也没有可以放上去的装备",
+  "message.mio_icif.cradle.halted": "已停下：还没穿上的部件回到整备位",
+  "lattice.mio_icif.parts": "部件 %s / %s",
+  "lattice.mio_icif.cradle.on": "空手右键：穿上",
+  "lattice.mio_icif.cradle.off": "空手右键：放回",
+  "lattice.mio_icif.cradle.stop": "空手右键：停下",
+  "lattice.mio_icif.cradle.put": "右键：放上去",
+  "lattice.mio_icif.cradle.empty": "空：拿着装备右键放上去"
 }

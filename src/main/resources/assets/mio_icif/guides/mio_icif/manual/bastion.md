@@ -29,12 +29,13 @@ item_ids:
   - mio_icif:bastion/col_mid
   - mio_icif:bastion/col_lit
   - mio_icif:bastion/spot
+  - mio_icif:bastion/cradle
 ---
 
 # Bastion Parts
 
 These parts build halls, shafts and galleries around your machines.
-The parts are for building only: they use no EU and store nothing.
+The parts are for building only: they use no EU and store nothing. Only the Suit Bay stores a set of gear.
 
 ## Plain blocks
 
@@ -101,6 +102,26 @@ An outline shows the position before you click. White: the module fits. Red: a b
 - At the end of a wall, a corner column starts a corner of 45 degrees. Sneak to keep the line straight.
 - On top of a wall, the next module stands in line with it.
 - On the front of a wall, a gallery lines up with the wall at the height you point at.
+
+## The Suit Bay
+
+<Row>
+  <ItemImage id="mio_icif:bastion/cradle" scale="3" />
+</Row>
+
+A Suit Bay holds four pieces of armor and two items for the hands. Stand in front of it, and it puts the armor on you piece by piece.
+
+<RecipesFor id="mio_icif:bastion/cradle" />
+
+- Use it with armor, a weapon or a tool: the item goes into the bay. You get the old item back.
+- Use it with an empty hand: you put the suit on. Use it again to stop. The pieces that you do not wear yet go back into the bay.
+- Use an empty bay with an empty hand: your gear goes into the bay.
+- Use it with an Armory Remote: the bay shows a suit of that Armory. Use it again for the next suit. Sneak to stop this.
+
+The gear of the bay itself costs no EU. A suit of an Armory uses the EU of that Armory when you put it on.
+
+You can walk while you put a suit on. If you go more than 6 blocks away, the pieces that you do not wear yet go back into the bay.
+If you call the suit from far away with the remote, it flies to you.
 
 ## To build a hall with eight sides
 

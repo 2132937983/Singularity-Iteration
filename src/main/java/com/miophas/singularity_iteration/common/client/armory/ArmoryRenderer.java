@@ -202,7 +202,7 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
      * 0.1.11.298: the flying pieces of the level, found once a game tick: every hatch on screen searched the 48-block cube
      * round it each frame (and again in the shadow pass).
      */
-    static List<ArmoryPieceEntity> pieces(Level level) {
+    public static List<ArmoryPieceEntity> pieces(Level level) {
         long now = level.getGameTime();
         if (level != piecesIn || now != piecesAt) {
             piecesIn = level;

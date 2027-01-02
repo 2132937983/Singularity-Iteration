@@ -1088,6 +1088,10 @@
     {
       "id": "mio_icif:bastion/wall_r3",
       "required": false
+    },
+    {
+      "id": "mio_icif:bastion/cradle",
+      "required": false
     }
   ]
 }

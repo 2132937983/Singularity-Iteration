@@ -7,8 +7,8 @@ The chamber: eight sides. Straight walls stand in the row 14, slanted ones on x 
 import json, math, sys
 
 R2 = math.sqrt(2)
-SIZE = dict(walk=(4, 2, 2), walk_lit=(4, 2, 2), walk_turn=(1, 2, 1), spot=(1, 1, 1), beam=(4, 1, 1), beam_lit=(4, 1, 1), corner_base=(3, 2, 3), corner_mid=(3, 4, 3), corner_lit=(3, 4, 3), anchor=(1, 1, 1))
-FINE = {'walk_turn', 'corner_base', 'corner_mid', 'corner_lit', 'anchor'}
+SIZE = dict(walk=(4, 2, 2), walk_lit=(4, 2, 2), walk_turn=(1, 2, 1), spot=(1, 1, 1), cradle=(3, 4, 3), beam=(4, 1, 1), beam_lit=(4, 1, 1), corner_base=(3, 2, 3), corner_mid=(3, 4, 3), corner_lit=(3, 4, 3), anchor=(1, 1, 1))
+FINE = {'cradle', 'walk_turn', 'corner_base', 'corner_mid', 'corner_lit', 'anchor'}
 
 
 def foot(name, turn):
@@ -69,8 +69,8 @@ def chamber(top=22, roof=True):
     for k in range(8):
         a = k * 45; things.append(dict(m='drum', at=[0, 0, 0], yaw=a, fixed=1))
         if k not in (3, 4, 5):
-            s, c = math.sin(math.radians(a)), math.cos(math.radians(a)); p = [s * 7.5, 0, c * 7.5]
-            things.append(dict(m='cradle', at=p, yaw=a + 180, lamp=[2.6, .86, .94, 1])); lights.append([p[0], 3, p[2], 11]); things.append(dict(m=('suit_quantum', 'suit_nano')[k % 2], at=[p[0], .45, p[2]], yaw=a + 180, size=.9375))
+            x, z = [math.floor(v * (7.5 if k % 2 == 0 else 8)) + .5 for v in (math.sin(math.radians(a)) + 1e-9, math.cos(math.radians(a)) + 1e-9)]; p = [x, 0, z]
+            put('cradle', x, 0, z, (k + 4) % 8); things.append(dict(m=('suit_quantum', 'suit_nano')[k % 2], at=[p[0], .45, p[2]], yaw=a + 180, size=.9375))
     things.append(dict(m='lift', at=[0, .12, 0], fixed=1, lamp=[6, .86, .94, 1])); things.append(dict(m='ram', at=[0, 0, 0]))
     for a in range(16): things.append(dict(m='parapet', at=[math.sin(math.radians(a * 22.5)) * 9.72, -1.06, math.cos(math.radians(a * 22.5)) * 9.72], yaw=a * 22.5 + 180, size=.98, fixed=1))
     return mods, things, blocks, lights

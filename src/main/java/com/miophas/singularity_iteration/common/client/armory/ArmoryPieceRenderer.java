@@ -5,10 +5,13 @@ import com.miophas.singularity_iteration.common.advent.Curve;
 import com.miophas.singularity_iteration.common.advent.Schedule;
 import com.miophas.singularity_iteration.common.armory.ArmoryFlight;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
+import com.miophas.singularity_iteration.common.client.bastion.RoomLight;
+import com.miophas.singularity_iteration.common.armory.Bay;
 import com.miophas.singularity_iteration.common.client.advent.FittingRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -53,7 +56,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
 
     @Override
     public void render(ArmoryPieceEntity entity, float entityYaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        if (!renderPiece(entity, partialTick, pose, buffers, light)) return;
+        if (!renderPiece(entity, partialTick, pose, buffers, light) || entity.bay() != null) return;      // 0.1.11.470: out of a bay nothing flies
         Vec3 at = entity.flightPosition(partialTick);
         Vec3 origin = entity.getPosition(partialTick);
         // 0.1.10.31 (A-6): ion trail and phase-shock/re-entry glow
@@ -88,7 +91,8 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         boolean ret = entity.isReturn();
         float age = entity.age(partialTick);
         int flight = entity.duration();
-        if (stack.isEmpty() || ret && (age < 0 || age > flight + 1)) return false;
+        Bay bay = entity.bay();
+        if (stack.isEmpty() || ret && (age < 0 && bay == null || age > flight + 1)) return false;      // 0.1.11.470: what goes back into a bay waits for its turn on the body
         if (!ret && age < -ArmoryFlight.HATCH_TICKS) return false;          // still inside the Armory
         Vec3 origin = entity.getPosition(partialTick);
         if (entity.piece().isArmor() && !entity.isStraight() && FittingRenderer.draw(entity, partialTick, pose, buffers, light, origin)) return true;
@@ -103,7 +107,11 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         // 0.1.11.445: in a bay of the hall a piece is square to the suit that stands there: when it lets go, and when it comes to rest
         ArmoryFlight.Way way = entity.way();
         float square = bodyYaw, left = flight - age;
-        if (ret) {
+        if (bay != null) {
+            k = 1;
+            square = Mth.rotLerp(RoomLight.share(entity, partialTick), bodyYaw, bay.yaw());
+            if (entity.level() instanceof ClientLevel level) buffers = RoomLight.in(level, bay.feet(), RoomLight.share(entity, partialTick), buffers);
+        } else if (ret) {
             k = 1 - Curve.glide(age, ArmoryFlight.PURGE_TICKS - 4, ArmoryFlight.PURGE_TICKS + 6);
             if (way != null && left < 20 && k == 0) {
                 k = (float) ArmoryFlight.ease((20 - left) / 12);
@@ -145,7 +153,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
     public boolean shouldRender(ArmoryPieceEntity entity, Frustum frustum, double x, double y, double z) {
         if (super.shouldRender(entity, frustum, x, y, z)) return true;
         Entity target = entity.target();
-        return target != null && (entity.isReturn() ? entity.age(0) < 24 : entity.since(0) > -24)
+        return target != null && (entity.bay() != null || entity.isReturn() ? entity.age(0) < 24 : entity.since(0) > -24)
             && target.shouldRender(x, y, z) && frustum.isVisible(target.getBoundingBox().inflate(3));
     }
 

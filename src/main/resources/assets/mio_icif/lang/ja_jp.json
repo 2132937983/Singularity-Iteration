@@ -8373,5 +8373,17 @@
   "block.mio_icif.bastion.wall_r2": "施条壁パネル",
   "block.mio_icif.bastion.wall_r3": "施条壁パネル",
   "mio_icif.configuration.lattice_view": "要塞の格子表示",
-  "mio_icif.configuration.lattice_view.tooltip": "要塞の枠、線、ラベルをどこまで表示するか。ALL：近づくと自分が何かも示す。TASKS：作業中だけ表示する。OFF：表示しない。情報はすべて画面で確認できる。"
+  "mio_icif.configuration.lattice_view.tooltip": "要塞の枠、線、ラベルをどこまで表示するか。ALL：近づくと自分が何かも示す。TASKS：作業中だけ表示する。OFF：表示しない。情報はすべて画面で確認できる。",
+  "block.mio_icif.bastion.cradle": "整備ベイ",
+  "use.mio_icif.bastion.cradle": "装備を持って使うと掛ける。素手で使うと着る・戻す。武装庫リモコンで使うとその一式を映す",
+  "message.mio_icif.cradle.on": "装着中：%s 個",
+  "message.mio_icif.cradle.off": "整備ベイへ戻しています：%s 個",
+  "message.mio_icif.cradle.empty": "整備ベイは空で、掛けられる装備も着ていない",
+  "message.mio_icif.cradle.halted": "中止：まだ着ていない部品は整備ベイへ戻った",
+  "lattice.mio_icif.parts": "部品 %s / %s",
+  "lattice.mio_icif.cradle.on": "素手で右クリック：着る",
+  "lattice.mio_icif.cradle.off": "素手で右クリック：戻す",
+  "lattice.mio_icif.cradle.stop": "素手で右クリック：中止",
+  "lattice.mio_icif.cradle.put": "右クリック：掛ける",
+  "lattice.mio_icif.cradle.empty": "空：装備を持って右クリックで掛ける"
 }

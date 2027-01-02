@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "H": {
+      "tag": "mio_icif:bastion_sheets"
+    },
+    "S": {
+      "item": "mio_icif:producer/block_armor_showcase"
+    }
+  },
+  "pattern": [
+    "HHH",
+    "HSH",
+    "HHH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mio_icif:bastion/cradle"
+  }
+}

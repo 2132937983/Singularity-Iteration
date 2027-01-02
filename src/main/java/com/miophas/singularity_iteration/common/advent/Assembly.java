@@ -42,11 +42,14 @@ public final class Assembly {
         public int depth;
         /** 0.1.11.469: the bone that carries it (a {@link Bone}), -1: the whole joint does; and its number in the model it was built with, -1: none. */
         public int bone = -1, source = -1;
+        /** 0.1.11.470: its name, and after it the names of what it hangs on. */
+        public String[] line;
 
         /** Faces {@code from} to {@code to} of a mesh part. {@code axis} null: it closes round the limb in two halves. */
         private Part(int index, String mesh, String id, String pack, Kind kind, int weight, int layer, float[] axis, int from, int to) {
             this.index = index;
             this.id = id;
+            line = new String[]{id};
             this.mesh = mesh;
             this.pack = pack;
             this.kind = kind;
@@ -209,6 +212,9 @@ public final class Assembly {
             run[j.ordinal()] += c.faces.length;
             p.bone = b.ordinal();
             p.source = c.index;
+            List<String> line = new ArrayList<>();
+            for (ArmsModel.Part at = c; ; at = m.parts.get(at.parent)) { line.add(at.name); if (at.parent < 0) break; }
+            p.line = line.toArray(new String[0]);
             index.put(c.index, i);
             parts.add(p);
             from.add(c);

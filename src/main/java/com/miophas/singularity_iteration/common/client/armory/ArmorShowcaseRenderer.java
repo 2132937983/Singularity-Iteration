@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.client.armory;
 
 import com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlock;
 import com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlockEntity;
+import com.miophas.singularity_iteration.common.armory.Bay;
 import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
 import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ShowcasePodRules;
@@ -84,25 +85,32 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
     /** Build-up time, ticks. */
     static final float BUILD_TICKS = 24F;
     private MannequinRenderer renderer;
+    private CradleFigure hanging;
 
     public ArmorShowcaseRenderer(BlockEntityRendererProvider.Context context) {
         this.context = context;
     }
 
     private MannequinRenderer renderer() {
-        if (renderer == null) {
-            Minecraft mc = Minecraft.getInstance();
-            var entityContext = new EntityRendererProvider.Context(mc.getEntityRenderDispatcher(), mc.getItemRenderer(),
-                mc.getBlockRenderer(), mc.getEntityRenderDispatcher().getItemInHandRenderer(), mc.getResourceManager(),
-                mc.getEntityModels(), mc.font);
-            renderer = new MannequinRenderer(entityContext);
-        }
+        if (renderer == null) renderer = new MannequinRenderer(context());
         return renderer;
+    }
+
+    private static EntityRendererProvider.Context context() {
+        Minecraft mc = Minecraft.getInstance();
+        return new EntityRendererProvider.Context(mc.getEntityRenderDispatcher(), mc.getItemRenderer(), mc.getBlockRenderer(),
+            mc.getEntityRenderDispatcher().getItemInHandRenderer(), mc.getResourceManager(), mc.getEntityModels(), mc.font);
     }
 
     @Override
     public void render(ArmorShowcaseBlockEntity showcase, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (showcase.getLevel() == null) return;
+        Bay bay = showcase.bay();
+        if (bay != null) {      // 0.1.11.470: not a pod but a bay of a base
+            if (hanging == null) hanging = new CradleFigure(context());
+            hanging.draw(showcase, bay, partialTick, pose, buffers);
+            return;
+        }
         ArmorStand stand = STANDS.computeIfAbsent(showcase, s -> mannequin(s));
         boolean any = false;
         long hash = 1;
@@ -310,6 +318,7 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
     @Override
     public AABB getRenderBoundingBox(ArmorShowcaseBlockEntity showcase) {
         var p = showcase.getBlockPos();
+        if (showcase.bay() != null) return new AABB(p.getX() - 1, p.getY(), p.getZ() - 1, p.getX() + 2, p.getY() + 3, p.getZ() + 2);
         return new AABB(p.getX() - 0.5, p.getY(), p.getZ() - 0.5, p.getX() + 1.5, p.getY() + 4.2, p.getZ() + 1.5);
     }
 
@@ -495,7 +504,7 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
     }
 
     /** Armour stand renderer with the graphite mannequin texture (the body is invisible in hologram mode). */
-    static final class MannequinRenderer extends ArmorStandRenderer {
+    static class MannequinRenderer extends ArmorStandRenderer {
         MannequinRenderer(EntityRendererProvider.Context context) {
             super(context);
             // 0.1.10.30: the light of a displayed nano or quantum suit

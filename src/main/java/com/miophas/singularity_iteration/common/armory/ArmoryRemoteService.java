@@ -249,7 +249,7 @@ public final class ArmoryRemoteService {
 
         GlobalPos home = GlobalPos.of(world.dimension(), showcase.getBlockPos());
         ArmoryDispatch.Sent sent = ArmoryDispatch.send(player, player, flying,
-            new ArmoryDispatch.Origin(showcase::takePiece, showcase::storePiece, home, 0, showcase.launchTop(), null));
+            new ArmoryDispatch.Origin(showcase::takePiece, showcase::storePiece, home, 0, showcase.launchTop(), null, showcase));
         if (sent.pieces() == 0) {
             payment.cancel();
             return Component.translatable("message.mio_icif.armory.failed");

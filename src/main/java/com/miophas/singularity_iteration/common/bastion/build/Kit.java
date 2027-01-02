@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.bastion.build;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -42,13 +43,14 @@ public final class Kit {
      * @param light  the block light its lamps give, for the game and for what does not belong to a base; 0: no lamp
      * @param power  how bright its lamps are for the modules around ({@link Gleam})
      * @param colour of its lamps, 0xRRGGBB
-     * @param boxes  what one bumps into: x0 y0 z0 x1 y1 z1
+     * @param boxes  what one bumps into: x0 y0 z0 x1 y1 z1; with a seventh number: what one can only point at
      * @param lamps  a point of each cell that holds a lamp: x y z
      */
     public record Kind(String name, Family family, int w, int h, int d, float step, Shut shut, int light, float power, int colour, float[][] boxes, float[][] lamps) {
         public int turns() { return Math.round(360 / step); }
         public float yaw(int turn) { return turn * step; }
-        public boolean slanted(int turn) { return step == 45 && (turn & 1) != 0; }
+        /** Aslant a wall takes a row of cells like stairs. What is as deep as it is wide stays in its square and only turns in it. */
+        public boolean slanted(int turn) { return step == 45 && family != Family.SMALL && (turn & 1) != 0; }
         /** How many parts it has at most, over all turns. */
         public int parts() {
             int n = 0;
@@ -121,12 +123,16 @@ public final class Kit {
             return false;
         }
 
-        /** What one bumps into inside of a part: boxes x0 y0 z0 x1 y1 z1 in pixels of its cell. A slanted one is made of steps of a quarter block. */
-        public List<float[]> solid(int part) {
+        /** What one can point at inside of a part: boxes x0 y0 z0 x1 y1 z1 in pixels of its cell. A slanted one is made of steps of a quarter block. */
+        public List<float[]> solid(int part) { return solid(part, true); }
+
+        /** The same; all: also what one walks through. */
+        public List<float[]> solid(int part, boolean all) {
             List<float[]> out = new ArrayList<>();
             int[] at = cells[part];
             double a = Math.toRadians(kind.yaw(turn)), c = Math.cos(a), s = Math.sin(a);
             for (float[] b : kind.boxes) {
+                if (b.length > 6 && !all) continue;
                 float y0 = Math.max(0, b[1] - at[1] * 16), y1 = Math.min(16, b[4] - at[1] * 16);
                 if (y1 <= y0) continue;
                 if (Math.abs(Math.sin(a * 2)) < 1e-4) {
@@ -204,7 +210,14 @@ public final class Kit {
             add(new Kind(n + "_lit", Family.COLUMN, 3, 4, 3, 22.5F, Shut.CORE, 9, 8, WARM, shaft, points(new float[]{0}, UPWARDS, -15.2F, 15.2F)));
         }
         add(new Kind("spot", Family.SMALL, 1, 1, 1, 45, Shut.OPEN, 12, 16, DAY, box(-8, 1, -8, 8, 16, 8), points(new float[]{0}, new float[]{.6F}, 0)));
+        // where a suit hangs: a foot, a spine, a lamp that reaches over it; the suit itself is no wall
+        float[][] cradle = Arrays.copyOf(box(-20, 0, -20, 20, 7, 20, -16, 7, -24, 16, 48, -12, -10, 48, -24, 10, 54, 10), 4);
+        cradle[3] = new float[]{-5.6F, 7, -5.6F, 5.6F, 38, 5.6F, 1};
+        add(new Kind("cradle", Family.SMALL, 3, 4, 3, 45, Shut.OPEN, 11, 11, DAY, cradle, points(new float[]{-7.5F, 0, 7.5F}, new float[]{49}, -3.5F, 2, 7.5F)));
     }
+
+    /** How high a suit hangs in its bay, blocks over the floor. */
+    public static final float HANGS = .45F;
 
     public static Kind of(String name) {
         Kind k = KINDS.get(name);

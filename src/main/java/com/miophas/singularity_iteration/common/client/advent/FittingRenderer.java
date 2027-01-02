@@ -13,6 +13,9 @@ import com.miophas.singularity_iteration.common.advent.Curve;
 import com.miophas.singularity_iteration.common.advent.Route;
 import com.miophas.singularity_iteration.common.armory.ArmoryFlight;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
+import com.miophas.singularity_iteration.common.armory.Bay;
+import com.miophas.singularity_iteration.common.bastion.view.Ink;
+import com.miophas.singularity_iteration.common.client.bastion.RoomLight;
 import com.miophas.singularity_iteration.common.client.armory.PieceFx;
 import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
@@ -88,10 +91,11 @@ public final class FittingRenderer {
         if (!back && since >= f.way.schedule.last && worn) return true;
         Vec3 feet = target != null ? target.getPosition(partial) : e.start();
         Body b = stand(e, f, target, feet, partial);
-        if (target != null && since > -Choreography.PARTING) light = mc.getEntityRenderDispatcher().getPackedLightCoords(target, partial);
+        Bay bay = e.bay();
+        if (target != null && (bay != null || since > -Choreography.PARTING)) light = mc.getEntityRenderDispatcher().getPackedLightCoords(target, partial);
 
         int n = f.places.length;
-        float ticks = 13 * Math.max(0.5F, f.way.schedule.scale) + 5, age = e.age(partial);
+        float ticks = bay != null ? e.duration() : 13 * Math.max(0.5F, f.way.schedule.scale) + 5, age = e.age(partial);
         for (int i = 0; i < n; i++) {
             if (back) f.way.leaving(i, age, ticks, b, f.places[i]);
             else f.way.at(i, since, b, f.places[i]);
@@ -106,6 +110,8 @@ public final class FittingRenderer {
             }
         }
 
+        MultiBufferSource fx = buffers;      // what shines goes past the lamps of the room
+        if (bay != null && mc.level != null) buffers = RoomLight.in(mc.level, bay.feet(), RoomLight.share(e, partial), buffers);
         pose.pushPose();
         pose.translate(feet.x - origin.x, feet.y - origin.y, feet.z - origin.z);
         Map<String, float[][]> faces = f.faces();
@@ -133,23 +139,48 @@ public final class FittingRenderer {
         if (stack.hasFoil()) bodies(f, faces, pose, buffers.getBuffer(f.baked != null || f.worn != null ? SiRenderTypes.SUIT_ARMOR_GLINT : RenderType.armorEntityGlint()), light, -1);
         if (!IrisCompat.isShadowPass()) {
             float[] tone = tone(f.way.plan.route(), stack);
-            lamps(f, stack, pose, buffers, tone, back, since);
+            lamps(f, stack, pose, fx, tone, back, since);
             if (FcsClientConfig.motionFx()) {
-                edges(f, faces, pose, buffers, tone);
-                if (!back && FxBudget.tier(feet) == FxLodRules.NEAR) forces(f, b, since, pose, buffers, tone, feet);
+                edges(f, faces, pose, fx, tone);
+                if (!back && FxBudget.tier(feet) == FxLodRules.NEAR) forces(f, b, since, pose, fx, tone, feet);
             }
         }
         pose.popPose();
         return true;
     }
 
+    /** 0.1.11.470 (BASTION): the places round the wearer that are kept free for the parts that come, as crosses in the colour of the suit. {@code ink}: from any origin near by. */
+    public static void stations(ArmoryPieceEntity e, float partial, Ink ink) {
+        Fitting f = Fittings.of(e);
+        Entity target = e.target();
+        if (f.way == null || target == null || e.isReturn()) return;
+        Vec3 feet = target.getPosition(partial), eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Body b = stand(e, f, target, feet, partial);
+        float[] tone = tone(f.way.plan.route(), e.item());
+        int colour = (int) (tone[0] * 255) << 16 | (int) (tone[1] * 255) << 8 | (int) (tone[2] * 255);
+        float since = e.since(partial);
+        for (Assembly.Part p : f.way.assembly.parts) {
+            float k = f.way.station(p.index, since, b, A);
+            if (k <= 0) continue;
+            A.add((float) (feet.x - ink.ox), (float) (feet.y - ink.oy), (float) (feet.z - ink.oz));
+            if (A.distanceSquared((float) (eye.x - ink.ox), (float) (eye.y - ink.oy), (float) (eye.z - ink.oz)) > .2F) ink.cross(A, .035F + .012F * p.weight, .85F * k, 1.4F, colour);
+        }
+    }
+
     private static int detail(ArmoryPieceEntity e, Fitting f, float partial) {
-        if (f.way != null && (e.isReturn() || e.since(partial) > -SETTLED)) return f.detail();
+        if (f.way != null && (e.isReturn() || e.bay() != null || e.since(partial) > -SETTLED)) return f.detail();
         return 2 - FxBudget.tier(e.target() == null ? e.position() : e.target().position());
     }
 
     /** The body of the wearer, with the piece as a whole beside it. */
     private static Body stand(ArmoryPieceEntity e, Fitting f, Entity target, Vec3 feet, float partial) {
+        Bay bay = e.bay();
+        if (bay != null) {      // 0.1.11.470: the piece as a whole stays where it hangs, and its parts come from there
+            Body b = target != null ? Bodies.of(target, partial) : f.alone.standing(0);
+            b.bundle.set((float) (bay.feet().x - feet.x), (float) (bay.feet().y - feet.y), (float) (bay.feet().z - feet.z));
+            b.bundleTurn.rotationY(e.plan().bay());
+            return b;
+        }
         float age = e.age(partial), since = e.since(partial);
         boolean back = e.isReturn();
         int piece = e.piece().ordinal(), flight = e.duration();
@@ -311,7 +342,7 @@ public final class FittingRenderer {
                 continue;
             }
             if (!at.there || at.spread > 0.001F) continue;
-            if ((route == Route.NANO || route == Route.CARRIER) && (p.weight >= 2 || p.kind == Assembly.Kind.FRAME) && t > s.leave[i]) {
+            if (!f.way.plan.formation().docked() && (route == Route.NANO || route == Route.CARRIER) && (p.weight >= 2 || p.kind == Assembly.Kind.FRAME) && t > s.leave[i]) {
                 float dt = 0.6F;
                 f.way.at(i, t - dt, b, BEFORE);
                 f.way.at(i, t + dt, b, AFTER);

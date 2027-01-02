@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.bastion.block;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.armory.CradleBlock;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -29,6 +30,8 @@ public final class BastionRegistry {
     public static final Map<String, DeferredBlock<BastionModuleBlock>> MODULES = new LinkedHashMap<>();
     /** The walls of the shaft: one item, four pictures. */
     private static final String RIFLED = "wall_r";
+    /** Where a suit hangs ({@link CradleBlock}). */
+    public static final String CRADLE = "cradle";
 
     private static Block.Properties metal() { return Block.Properties.of().mapColor(MapColor.METAL).strength(3, 20).sound(SoundType.METAL).requiresCorrectToolForDrops(); }
 
@@ -37,7 +40,7 @@ public final class BastionRegistry {
             DeferredBlock<Block> block = BLOCKS.register("bastion/" + name, () -> new Block(metal()));
             ALL.add(ITEMS.register("bastion/" + name, () -> new BlockItem(block.get(), new Item.Properties())));
         }
-        for (Kit.Kind kind : Kit.all()) MODULES.put(kind.name(), BLOCKS.register("bastion/" + kind.name(), () -> BastionModuleBlock.of(kind, metal().pushReaction(PushReaction.BLOCK))));
+        for (Kit.Kind kind : Kit.all()) MODULES.put(kind.name(), BLOCKS.register("bastion/" + kind.name(), () -> kind.name().equals(CRADLE) ? CradleBlock.of(kind, metal().pushReaction(PushReaction.BLOCK)) : BastionModuleBlock.of(kind, metal().pushReaction(PushReaction.BLOCK))));
         for (String name : MODULES.keySet()) {
             boolean rifled = name.startsWith(RIFLED);
             if (rifled && !name.equals(RIFLED + 0)) continue;

@@ -23,8 +23,8 @@ public record Stand(Kind kind, int turn, int x, int y, int z) {
         return new Stand(k, Math.floorMod(turn, k.turns()), (int) Math.round(x), y, (int) Math.round(z));
     }
 
-    private double mx() { return x + layout().cx(); }
-    private double mz() { return z + layout().cz(); }
+    public double mx() { return x + layout().cx(); }
+    public double mz() { return z + layout().cz(); }
 
     /** Nothing to go on from. p: the cell it is put into; face: the side of the block that was pointed at; yaw: where the builder looks; hx, hz: the place pointed at. */
     public static Stand free(Kind k, int px, int py, int pz, int face, float yaw, double hx, double hz) {

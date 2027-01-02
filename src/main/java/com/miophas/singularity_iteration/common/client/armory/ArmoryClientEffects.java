@@ -62,6 +62,10 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
         Fittings.tick(piece);
         ArrivalHud.see(piece);
         if (piece.isStraight()) return;   // 0.1.11.64 (Q3): the pieces of a Clean Slate fly home bare (no sparks, ion trail or gate)
+        if (piece.bay() != null) {
+            docked(piece);
+            return;
+        }
         if (FcsClientConfig.motionFx()) PieceFx.record(piece);   // 0.1.10.31 ion trail
         GateFx.tick(piece);                                         // 0.1.10.32 transfer gates of far summons
         float age = piece.age(0);
@@ -70,6 +74,33 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
         } else {
             tickDeliver(piece, age);
         }
+    }
+
+    // ------------------------------------------------------------------ 0.1.11.470 (BASTION): out of a bay, and back into it
+    /** Nothing flies and nothing burns. One hears the bay let go, what holds the parts, each part that closes; on the way back every piece that comes off, and the bay that takes the suit. */
+    private void docked(ArmoryPieceEntity piece) {
+        float age = piece.age(0);
+        if (age < 0) return;
+        Route route = piece.plan().route();
+        PieceVoice voice = PieceVoice.of(route);
+        boolean blade = ArmoryPieceRenderer.isDrawnBlade(piece.item());
+        if (!piece.isReturn()) {
+            once(piece, UNLOCK, () -> { if (leads(piece)) play(piece, mio_icif_sounds.ARMORY_UNLOCK.get(), 0.6F, 0.95F); });
+            if (age >= 4) once(piece, LAUNCH, () -> { if (leads(piece)) play(piece, route == Route.QUANTUM ? voice.launch : voice.part); });
+            piece.fxFlags |= UNFOLD;      // said already, once for the suit
+            if (piece.piece().isArmor()) close(piece, route, voice);
+            else if (age >= piece.duration()) grip(piece, blade);
+            return;
+        }
+        once(piece, UNLOCK, () -> play(piece, (piece.piece() == ArmoryPiece.HEAD ? mio_icif_sounds.ARMOR_VISOR_OPEN : mio_icif_sounds.ARMORY_UNLOCK).get(), 0.5F, 0.97F + RANDOM.nextFloat() * 0.06F));
+        if (piece.duration() - age < 1.5F) once(piece, LATCH, () -> { if (leads(piece)) play(piece, mio_icif_sounds.ARMORY_LATCH.get(), 0.7F, 0.9F); });
+    }
+
+    /** One piece speaks for all that go the same way with the same wearer. */
+    private static boolean leads(ArmoryPieceEntity piece) {
+        for (ArmoryPieceEntity o : ArmoryRenderer.pieces(piece.level()))
+            if (o != piece && o.bay() != null && !o.isRemoved() && o.isReturn() == piece.isReturn() && o.target() == piece.target() && o.piece().ordinal() < piece.piece().ordinal()) return false;
+        return true;
     }
 
     // ------------------------------------------------------------------ delivery
@@ -315,7 +346,7 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
             float age = piece.age(0), flight = piece.duration();
             boolean back = piece.isReturn();
             if (!back && piece.piece().isArmor()) closing = closing(piece, closing);
-            if (age < 0 || age >= (back ? flight : Course.fly(piece.duration(), piece.plan().settle()))) continue;
+            if (piece.bay() != null || age < 0 || age >= (back ? flight : Course.fly(piece.duration(), piece.plan().settle()))) continue;
             float t = back ? (age - ArmoryFlight.PURGE_TICKS) / Math.max(1, flight - ArmoryFlight.PURGE_TICKS) : age / flight;
             if (t < 0 || back && t > 0.95F) continue;
             Route route = piece.plan().route();

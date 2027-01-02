@@ -98,7 +98,7 @@ public final class Fitting {
         }
         if (a == null || a.parts.isEmpty()) return false;
         failed = false;
-        way = new Choreography(a, plan, wanted);
+        way = new Choreography(a, plan, wanted, piece.piece().ordinal());
         welcome = new Welcome(way);
         places = new Choreography.Place[a.parts.size()];
         for (int i = 0; i < places.length; i++) places[i] = new Choreography.Place();

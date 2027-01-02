@@ -18,7 +18,10 @@ public final class Schedule {
 
     private static final float BEFORE = 2F;
 
-    public Schedule(Assembly assembly, Plan plan, int detail) {
+    public Schedule(Assembly assembly, Plan plan, int detail) { this(assembly, plan, detail, plan.formation().docked() ? new Berth(assembly, plan) : null); }
+
+    /** berth: null for what does not come out of a bay. */
+    Schedule(Assembly assembly, Plan plan, int detail, Berth berth) {
         int n = assembly.parts.size();
         leave = new float[n];
         swing = new float[n];
@@ -28,7 +31,14 @@ public final class Schedule {
         parting = new float[n];
         swinging = new float[n];
         last = plan.settle();
-        scale = scale(plan.settle());
+        scale = berth == null ? scale(plan.settle()) : Math.max(0.24F, Berth.pace(plan.tempo()));
+        if (berth != null) {
+            berth.tell(this);
+            float early = 0;
+            for (float at : leave) early = Math.min(early, at);
+            first = early;
+            return;
+        }
         float[] rank = ranks(assembly, plan);
         float begin = Math.min(BEFORE, last * 0.3F);
         boolean together = plan.route() == Route.ECLIPSE || detail == 0;      // one point, one moment

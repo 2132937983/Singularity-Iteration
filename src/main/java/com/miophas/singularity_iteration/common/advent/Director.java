@@ -88,6 +88,7 @@ public final class Director {
             case GROW -> falls ? 0.4F : 1.5F;
             case PHASE -> falls || flies ? 0.5F : hurry ? 0.6F : 1.05F;
             case UNFOLD -> 2.2F;
+            case DRAWING, HATCH, RING -> 0;      // 0.1.11.470: only a suit that hangs in a bay comes that way
         };
     }
 }

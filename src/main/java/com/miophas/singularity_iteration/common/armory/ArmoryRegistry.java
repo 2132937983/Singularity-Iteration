@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.armory;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.bastion.block.BastionRegistry;
 import net.minecraft.resources.ResourceLocation;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.api.energy.storage.EUApi;
@@ -111,7 +112,8 @@ public final class ArmoryRegistry {
         BLOCK_ENTITIES.register("armory", () -> BlockEntityType.Builder.of(mio_icif_armory::new, ARMORY.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ArmorShowcaseBlockEntity>> SHOWCASE_ENTITY =
-        BLOCK_ENTITIES.register("armor_showcase", () -> BlockEntityType.Builder.of(ArmorShowcaseBlockEntity::new, SHOWCASE.get()).build(null));
+        BLOCK_ENTITIES.register("armor_showcase", () -> BlockEntityType.Builder.of(ArmorShowcaseBlockEntity::new, SHOWCASE.get(),
+            BastionRegistry.MODULES.get(BastionRegistry.CRADLE).get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ArmoryHangarBlockEntity>> HANGAR_ENTITY =
         BLOCK_ENTITIES.register("armory_hangar", () -> BlockEntityType.Builder.of(ArmoryHangarBlockEntity::new, HANGAR.get()).build(null));

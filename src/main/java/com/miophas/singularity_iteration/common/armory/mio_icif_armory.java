@@ -226,6 +226,9 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         return n;
     }
 
+    /** 0.1.11.470: a suit that was on its way out of its bay stays there after all: the next call need not wait for it. */
+    void halted() { busyUntil = level == null ? 0 : Math.min(busyUntil, level.getGameTime() + 5); }
+
     public boolean isBusy() {
         return level != null && level.getGameTime() < busyUntil;
     }
@@ -517,11 +520,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (sent.pieces() < flying.size()) cost = cost(sent.pieces(), straight, sameDimension);
         ArmoryDispatch.settle(payment, this, cost);
         busyUntil = world.getGameTime() + sent.latest() + 20;
-        // Sequence start: warning buzzer and the launch hatch opening (each launch roars on its own).
-        world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_ALARM.get(),
-            SoundSource.BLOCKS, 1.0F, 1.0F);
-        world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_HATCH.get(),
-            SoundSource.BLOCKS, 1.0F, 1.0F);
+        if (!sent.near()) opens(world);
         playerLevel.playSound(null, player.blockPosition(), mio_icif_sounds.POWER_WARM.get(), SoundSource.PLAYERS, 0.7F, 1.1F);
 
         // 0.1.8.0: this suit came from the Armory, so "return" sends it here (not to a projector); 0.1.11.466: each piece notes its place as it is put on
@@ -570,10 +569,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (sent.pieces() < flying.size()) cost = cost(sent.pieces(), straight, sameDimension);
         ArmoryDispatch.settle(payment, this, cost);
         busyUntil = world.getGameTime() + sent.latest() + 20;
-        world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_ALARM.get(),
-            SoundSource.BLOCKS, 1.0F, 1.0F);
-        world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_HATCH.get(),
-            SoundSource.BLOCKS, 1.0F, 1.0F);
+        if (!sent.near()) opens(world);
         log.addFirst(new ArmoryLogEntry(System.currentTimeMillis(), world.getGameTime(), ownerOrName(player),
             setName(set), cost, sameDimension ? straight : -1, sent.flight(), sent.pieces(),
             wearer.level().dimension().location().toString()));
@@ -584,9 +580,15 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             wearer.getDisplayName(), cost), cost);
     }
 
+    /** The warning buzzer and the launch hatch (each launch roars on its own). */
+    private void opens(ServerLevel world) {
+        world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_ALARM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_HATCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
     private ArmoryDispatch.Origin origin(int set) {
         return new ArmoryDispatch.Origin(p -> getItemHandler().extractItem(slotOf(set, p), 64, false), (p, stack) -> store(set, p, stack),
-            GlobalPos.of(level.dimension(), worldPosition), set, launchTopFor(set), hallFor(set));
+            GlobalPos.of(level.dimension(), worldPosition), set, launchTopFor(set), hallFor(set), podFor(set));
     }
 
     /** 0.1.11.445: a suit from a display pod is on its way, paid by this Armory: until it is worn no other call runs into it, and the log has it. */
@@ -775,7 +777,8 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
 
     /** Repair and charge speed factor of suit {@code set}: {@link HangarRules#BOOST} on a rack, else 1. */
     public int serviceBoost(int set) {
-        return onRack(set) ? HangarRules.BOOST : 1;
+        ArmorShowcaseBlockEntity pod = onRack(set) ? null : podFor(set);
+        return pod == null && onRack(set) || pod != null && pod.bay() != null ? HangarRules.BOOST : 1;      // 0.1.11.470: a bay of a base serves it as a rack does
     }
 
     /** Where a Wingman of suit {@code set} takes off and lands: its pod, else the hangar pad, else the Armory. */

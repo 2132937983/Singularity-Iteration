@@ -27,16 +27,36 @@ final class SightShow {
             float asp = s.W / (float) s.H, tan = (float) java.lang.Math.tan(java.lang.Math.toRadians(fov) / 2);
             Matrix4f p = new Matrix4f().perspective((float) java.lang.Math.toRadians(fov), asp, .05F, 400);
             Vector3f look = new Vector3f(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]).normalize(), right = new Vector3f(look).cross(0, 1, 0).normalize(), up = new Vector3f(right).cross(look);
-            List<String> c = new ArrayList<>(List.of("build/bastion/pass", "src/main/resources/assets/mio_icif/shaders/program/lattice_sight.fsh", "" + s.W, "" + s.H, in.toString(), out.toString()));
+            List<String> c = new ArrayList<>(List.of("build/bastion/pass", shader(o), "" + s.W, "" + s.H, in.toString(), out.toString()));
             Object[] u = {"Strength", o.has("strength") ? o.get("strength").getAsFloat() : 1, "Front", o.get("front").getAsFloat(), "DepthA", p.m22(), "DepthB", p.m32(), "TanX", tan * asp, "TanY", tan,
-                "LookX", look.x, "LookY", look.y, "LookZ", look.z, "UpX", up.x, "UpY", up.y, "UpZ", up.z, "EyeX", eye[0] - java.lang.Math.floor(eye[0]), "EyeY", eye[1] - java.lang.Math.floor(eye[1]), "EyeZ", eye[2] - java.lang.Math.floor(eye[2])};
+                "LookX", look.x, "LookY", look.y, "LookZ", look.z, "UpX", up.x, "UpY", up.y, "UpZ", up.z, "EyeX", eye[0] - java.lang.Math.floor(eye[0]), "EyeY", eye[1] - java.lang.Math.floor(eye[1]), "EyeZ", eye[2] - java.lang.Math.floor(eye[2]),
+                "CellX", java.lang.Math.floor(eye[0]), "CellY", java.lang.Math.floor(eye[1]), "CellZ", java.lang.Math.floor(eye[2])};
             for (int i = 0; i < u.length; i += 2) c.add(u[i] + "=" + u[i + 1]);
+            // what is known: [x0, y0, z0, x1, y1, z1, how much of its colour it keeps, 1: it does not work]
+            if (o.has("known")) {
+                float[] m = new float[128]; int k = 0;
+                for (JsonElement e : o.getAsJsonArray("known")) {
+                    float[] f = Hall.nums(e);
+                    for (int i = 0; i < 3; i++) { m[k * 8 + i] = f[i] - (float) java.lang.Math.floor(eye[i]); m[k * 8 + 4 + i] = f[3 + i] - (float) java.lang.Math.floor(eye[i]); }
+                    m[k * 8 + 3] = f[6]; m[k * 8 + 7] = f[7];
+                    if (++k == 16) break;
+                }
+                for (int g = 0; g < 8; g++) { StringBuilder t = new StringBuilder("Box" + g + "="); for (int i = 0; i < 16; i++) t.append(i == 0 ? "" : ",").append(m[g * 16 + i]); c.add(t.toString()); }
+            }
             int code = new ProcessBuilder(c).inheritIO().start().waitFor();
             if (code != 0) throw new IllegalStateException("the shader: " + code);
             FloatBuffer f = ByteBuffer.wrap(Files.readAllBytes(out)).order(ByteOrder.nativeOrder()).asFloatBuffer();
             for (int i = 0; i < n; i++) { s.r[i] = f.get(i * 3); s.g[i] = f.get(i * 3 + 1); s.b[i] = f.get(i * 3 + 2); }
             Files.delete(in); Files.delete(out);
         } catch (Exception e) { throw new RuntimeException(e); }
+    }
+
+    /** The shader of the mod, or a trial look: tools/bastion/looks/common.glsl and the body that "look" names. */
+    private static String shader(JsonObject o) throws java.io.IOException {
+        if (!o.has("look")) return "src/main/resources/assets/mio_icif/shaders/program/lattice_sight.fsh";
+        java.nio.file.Path all = java.nio.file.Path.of("build/bastion/" + o.get("look").getAsString() + ".fsh"), from = java.nio.file.Path.of("tools/bastion/looks");
+        Files.writeString(all, Files.readString(from.resolve("common.glsl")) + Files.readString(from.resolve(o.get("look").getAsString() + ".glsl")));
+        return all.toString();
     }
 
     private static Vector3f v(JsonElement e) { float[] f = Hall.nums(e); return new Vector3f(f[0], f[1], f[2]); }

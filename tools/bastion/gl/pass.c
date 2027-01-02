@@ -43,7 +43,9 @@ int main(int c, char **v) {
     glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, colour); glUniform1i(glGetUniformLocation(p, "DiffuseSampler"), 0);
     glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, depth); glUniform1i(glGetUniformLocation(p, "DepthSampler"), 1);
     glUniform2f(glGetUniformLocation(p, "OutSize"), w, h);
-    for (int i = 6; i < c; i++) { char *e = strchr(v[i], '='); if (!e) continue; *e = 0; GLint at = glGetUniformLocation(p, v[i]); if (at < 0) fprintf(stderr, "no uniform %s\n", v[i]); glUniform1f(at, atof(e + 1)); }
+    for (int i = 6; i < c; i++) { char *e = strchr(v[i], '='); if (!e) continue; *e = 0; GLint at = glGetUniformLocation(p, v[i]); if (at < 0) { fprintf(stderr, "no uniform %s\n", v[i]); continue; }
+        float m[16]; int k = 0; for (char *t = e + 1; t && k < 16; t = strchr(t, ','), t = t ? t + 1 : 0) m[k++] = atof(t);
+        if (k == 16) glUniformMatrix4fv(at, 1, GL_FALSE, m); else if (k == 4) glUniform4fv(at, 1, m); else if (k == 3) glUniform3fv(at, 1, m); else glUniform1f(at, m[0]); }
     glDrawArrays(GL_TRIANGLES, 0, 3); glReadPixels(0, 0, w, h, GL_RGB, GL_FLOAT, in);
     if (glGetError()) { fprintf(stderr, "OpenGL error\n"); return 5; }
     flip(in, w, h, 3); f = fopen(v[5], "wb"); fwrite(in, sizeof(float), px * 3, f); fclose(f);

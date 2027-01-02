@@ -98,12 +98,22 @@ public final class ArmsWheel {
 
         @Override public String sign() { return WheelAction.PIECE_CALL.icon; }
 
+        /** 0.1.11.485: what it takes along from the gear walls. */
+        private List<ArmorySnapshot.Kit> kit() { return last() == null ? List.of() : last().kit(set); }
+
+        /** What it is for, by what comes: the first thing that it takes along is in the hand when the suit brings none. */
+        private Mission mission(ArmorySnapshot s) {
+            List<ItemStack> row = new ArrayList<>(whole(s));
+            for (int i = 0; i < row.size(); i++) if (ArmoryPiece.COLUMNS[i] == ArmoryPiece.MAINHAND && row.get(i).isEmpty() && !kit().isEmpty()) row.set(i, kit().getFirst().look());
+            return Mission.of(row);
+        }
+
         /** The tool tells the suits apart better than the chestplate: most of them look the same. */
         @Override public ItemStack item() {
             List<ItemStack> row = whole(last());
             for (ArmoryPiece p : new ArmoryPiece[] {ArmoryPiece.MAINHAND, ArmoryPiece.OFFHAND, ArmoryPiece.CHEST, ArmoryPiece.HEAD, ArmoryPiece.LEGS, ArmoryPiece.FEET})
-                for (int i = 0; i < row.size(); i++) if (ArmoryPiece.COLUMNS[i] == p && !row.get(i).isEmpty()) return row.get(i);
-            return ItemStack.EMPTY;
+                for (int i = 0; i < row.size(); i++) if (ArmoryPiece.COLUMNS[i] == p && !row.get(i).isEmpty()) return !p.isArmor() || kit().isEmpty() ? row.get(i) : kit().getFirst().look();
+            return kit().isEmpty() ? ItemStack.EMPTY : kit().getFirst().look();
         }
 
         @Override public Component text(@Nullable CommandWheelClient.Target at) {
@@ -116,7 +126,9 @@ public final class ArmsWheel {
             if (s == null || s.status() != ArmorySnapshot.OK) return Component.translatable("gui.mio_icif.command.arms.asking");
             int n = s.pieces(set), others = 0;
             for (int i = 0; i < mio_icif_armory.SETS; i++) if (i != set && body(s, i) && !s.deployed(i) && s.repairLeft(i) == 0) others++;
-            Component line = Component.translatable("gui.mio_icif.command.arms.suit", Component.translatable(Mission.of(whole(s)).key()), n, Quantity.compact(cost(s, n)));
+            int along = (int) kit().stream().filter(ArmorySnapshot.Kit::ready).count();
+            Component line = Component.translatable("gui.mio_icif.command.arms.suit", Component.translatable(mission(s).key()), n + along, Quantity.compact(cost(s, n + along)));
+            for (ArmorySnapshot.Kit k : kit()) if (k.missing()) return Component.empty().append(line).append(" · ").append(k.why());      // what does not come is said before he goes
             return others == 0 ? line : Component.translatable("gui.mio_icif.command.arms.with_squad", line);
         }
 
@@ -138,6 +150,7 @@ public final class ArmsWheel {
             if (shut != null) return shut;
             if (s.deployed(set)) return Component.translatable("gui.mio_icif.command.arms.out");
             int n = s.pieces(set);
+            if (n == 0 && kit().stream().anyMatch(ArmorySnapshot.Kit::ready)) return null;      // 0.1.11.485: a set of tools, or what a worn suit has left behind
             if (n == 0) return Component.translatable(worn(s, set) ? "gui.mio_icif.command.arms.worn" : "gui.mio_icif.command.arms.empty");
             long cost = cost(s, n);
             return s.energy() < cost ? Component.translatable("message.mio_icif.armory.no_energy", cost, s.energy()) : null;
@@ -163,7 +176,10 @@ public final class ArmsWheel {
         }
         private static boolean dressed() {
             Player p = Minecraft.getInstance().player;
-            return p != null && !ArmoryRemoteService.returnable(p).isEmpty();
+            if (p == null) return false;
+            if (!ArmoryRemoteService.returnable(p).isEmpty()) return true;
+            for (int set = 0; last() != null && set < mio_icif_armory.SETS; set++) if (last().kit(set).stream().anyMatch(ArmorySnapshot.Kit::with)) return true;
+            return false;
         }
         @Override public boolean enabled(boolean orderable, boolean aimed) {
             ArmorySnapshot s = last();

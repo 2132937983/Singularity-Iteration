@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.common.util.Quantity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -33,7 +34,7 @@ public final class ArmorySight {
     }
 
     /** The Armory, and each of its suits that has a place of its own. drums: the magazines near by. */
-    public static void armory(ServerPlayer player, mio_icif_armory armory, List<ArmorShowcaseBlockEntity> drums, List<Mark> out) {
+    public static void armory(ServerPlayer player, mio_icif_armory armory, List<ArmorShowcaseBlockEntity> drums, Function<mio_icif_armory, GearCall.Survey> walls, List<Mark> out) {
         if (!armory.isOwner(player)) return;
         BlockPos at = armory.getBlockPos();
         long have = armory.storedEnergy(), most = armory.getEnergyStorage().getCapacity();
@@ -44,8 +45,8 @@ public final class ArmorySight {
             if (n > 0) full++;
             if (armory.deployed(set)) away++;
             BlockPos place = place(armory, set, drums);
-            if (place == null || n == 0 && set != worn && !armory.deployed(set)) continue;
-            out.add(suit(player, armory, set, place, worn == set, paired));
+            if (place == null || n == 0 && set != worn && !armory.deployed(set) && armory.carries(set).isEmpty()) continue;
+            out.add(suit(player, armory, set, place, worn == set, paired, armory.carries(set).isEmpty() ? List.of() : GearCall.outlook(walls.apply(armory), set)));
         }
         List<Component> rows = new ArrayList<>(List.of(Component.translatable(K + "holds", full, away)));
         ArmoryMaintenance m = armory.maintenance();
@@ -57,7 +58,7 @@ public final class ArmorySight {
     }
 
     /** Seconds, for somebody who reads them in passing: above a minute to the next five, so that not every second has news. */
-    private static int about(int ticks) {
+    public static int about(int ticks) {
         int s = Math.ceilDiv(Math.max(0, ticks), 20);
         return s > 60 ? Math.ceilDiv(s, 5) * 5 : s;
     }
@@ -79,7 +80,7 @@ public final class ArmorySight {
         return null;
     }
 
-    private static Mark suit(ServerPlayer player, mio_icif_armory armory, int set, BlockPos place, boolean worn, boolean paired) {
+    private static Mark suit(ServerPlayer player, mio_icif_armory armory, int set, BlockPos place, boolean worn, boolean paired, List<GearCall.Out> kit) {
         int n = armory.pieceCount(set), body = 0;
         float charge = -1, whole = 1;
         List<Component> lacks = new ArrayList<>();
@@ -93,7 +94,7 @@ public final class ArmorySight {
         }
         boolean served = armory.deployed(set), same = player.level() == armory.getLevel();
         long price = mio_icif_armory.cost(n, same ? player.position().distanceTo(armory.getBlockPos().getCenter()) : -1, same);
-        boolean works = n > 0 && armory.maintenance().state() == ArmoryMaintenance.WORKING;
+        boolean works = n > 0 && armory.maintenance().state() != ArmoryMaintenance.IDLE && armory.maintenance().suitEta()[set] >= 0, tools = kit.stream().anyMatch(k -> !k.with() && k.why() == null);
         int mend = Math.ceilDiv(armory.repairLeft(set), 20), tended = works ? about(armory.maintenance().suitEta()[set]) : 0;      // 0.1.11.484: what the service itself reckons with
         if (mend == 0 && whole < 1) mend = tended;
         // what is not here to be called is out: until the houses share their suits nobody else gives it back
@@ -102,8 +103,9 @@ public final class ArmorySight {
         WingmanEntity back = served ? returns(player, armory, set) : null;
         WingmanHomeward.Route route = back == null ? null : back.homeward.route();
         Status status = back != null ? Status.GOING_HOME : served ? Status.SERVING : v.status();
-        Component why = worn ? Component.translatable("gui.mio_icif.command.arms.worn") : served ? Component.translatable("gui.mio_icif.command.arms.out")
-            : n == 0 ? Component.translatable("gui.mio_icif.command.arms.empty") : !paired ? Component.translatable("gui.mio_icif.command.arms.no_remote")
+        boolean row = n == 0 && !worn && !served && !kit.isEmpty();      // a set of tools without a suit
+        Component why = worn && !tools ? Component.translatable("gui.mio_icif.command.arms.worn") : served ? Component.translatable("gui.mio_icif.command.arms.out")
+            : n == 0 && !tools ? Component.translatable("gui.mio_icif.command.arms.empty") : !paired ? Component.translatable("gui.mio_icif.command.arms.no_remote")
             : armory.isBusy() ? Component.translatable("message.mio_icif.armory.busy")
             : armory.storedEnergy() < price ? Component.translatable("message.mio_icif.armory.no_energy", price, armory.storedEnergy()) : null;
         List<Component> rows = new ArrayList<>();
@@ -113,12 +115,16 @@ public final class ArmorySight {
             for (int i = 0; i < names.length; i++) names[i] = lacks.get(i);
             rows.add(Component.translatable(K + "lacks", Mark.line(names)));
         }
+        if (!kit.isEmpty()) {      // 0.1.11.485: what it takes along, and the first thing that keeps one of them away
+            rows.add(Component.translatable(K + "along", Mark.line(kit.stream().map(GearCall.Out::name).toArray())));
+            kit.stream().filter(k -> k.why() != null).findFirst().ifPresent(k -> rows.add(k.why()));
+        }
         if (n > 0 && !works && armory.maintenance().state() != ArmoryMaintenance.IDLE && armory.maintenance().suitEta()[set] < 0) rows.add(Component.translatable(K + "stands_still"));
         if (armory.career(set, WingmanRank.SORTIE) > 0) rows.add(Component.translatable(K + "career", armory.career(set, WingmanRank.SORTIE), armory.career(set, WingmanRank.KILL)));
         return new Mark(Mark.Kind.SUIT, place, set, armory.getBlockPos(), Component.literal(armory.setName(set)),
-            Mark.line(Component.translatable("armory.mio_icif.status." + status.name().toLowerCase(Locale.ROOT)), route != null ? Quantity.duration(about(route.ticks())) : v.seconds() > 0 && !served ? Quantity.duration(v.seconds()) : null),
-            status == Status.NO_POWER, rows, charge, works && (mend > 0 || charge >= 0 && charge < FULL), why == null, why == null ? Component.translatable(K + "call") : why,
-            n > 0 ? Component.translatable(K + (armory.serviceFirst() == set ? "usual" : "first")) : Component.empty());
+            row ? Component.translatable(K + "tool_set") : Mark.line(Component.translatable("armory.mio_icif.status." + status.name().toLowerCase(Locale.ROOT)), route != null ? Quantity.duration(about(route.ticks())) : v.seconds() > 0 && !served ? Quantity.duration(v.seconds()) : null),
+            status == Status.NO_POWER, rows, charge, works && (mend > 0 || charge >= 0 && charge < FULL), why == null, why == null ? Component.translatable(K + (n == 0 ? "call_tools" : "call")) : why,
+            n > 0 || !kit.isEmpty() ? Component.translatable(K + (armory.serviceFirst() == set ? "usual" : "first")) : Component.empty());
     }
 
     /** "Charge 83% · whole 97%" */

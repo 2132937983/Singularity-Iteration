@@ -87,6 +87,13 @@ public final class House {
         return out;
     }
 
+    /** 0.1.11.485: a gear wall of {@code armory} is not loaded: what is not found may hang there. */
+    public static boolean sleeping(mio_icif_armory armory) {
+        Long id = armory.getLevel() instanceof ServerLevel ? NUMBERS.get(at(armory)) : null;
+        if (id != null) for (long m : net.members(id)) if (!net.awake(m) && net.kind(m) == Net.Kind.RACK) return true;
+        return false;
+    }
+
     private static List<BlockEntity> around(mio_icif_armory armory) {
         Long id = armory.getLevel() instanceof ServerLevel ? NUMBERS.get(at(armory)) : null;
         if (id == null) return List.of();

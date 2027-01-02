@@ -108,6 +108,13 @@ public class ArmoryPieceEntity extends Entity {
     private final Custody custody = new Custody();
     /** 0.1.11.463: a piece for the main hand: the place of the pack it was called into, and what lay there then. */
     private int hand = -1;
+    /** 0.1.11.485: it is for the pack: {@link #hand} is the place it had there last, and nothing makes room for it. */
+    private boolean packs;
+
+    void packed(int slot) {
+        packs = true;
+        hand = slot;
+    }
     private Item held = Items.AIR;
     /** 0.1.11.469 (KINESIS): the stack itself that lay there, and how it was then. Null after a restart: only {@link #held} is saved. */
     @Nullable private ItemStack lay, was;
@@ -498,6 +505,7 @@ public class ArmoryPieceEntity extends Entity {
     /** The place of the pack a piece for the main hand goes to: where it was called into as long as nobody put something else there, else a free one; -1: none. */
     private int place(ServerPlayer player) {
         var inv = player.getInventory();
+        if (packs) return Custody.stow(hand, hand >= 0 && hand < 9 && inv.items.get(hand).isEmpty(), spare(player), inv.getFreeSlot());
         return Custody.grasp(hand, hand >= 0 && hand < 9 && untouched(inv), inv.selected, inv.getSelected().isEmpty(), inv.getFreeSlot());
     }
 
@@ -903,7 +911,10 @@ public class ArmoryPieceEntity extends Entity {
         tag.putInt("Suit", suit);
         tag.putLong("Plan", plan.pack());
         if (whole) tag.putBoolean("Whole", true);
-        if (hand >= 0) {
+        if (packs) {
+            tag.putBoolean("Packs", true);
+            tag.putInt("Hand", hand);
+        } else if (hand >= 0) {
             tag.putInt("Hand", hand);
             tag.putString("Held", BuiltInRegistries.ITEM.getKey(held).toString());
         }
@@ -924,6 +935,7 @@ public class ArmoryPieceEntity extends Entity {
         suit = tag.getInt("Suit");
         whole = tag.getBoolean("Whole");
         if (tag.contains("Plan")) entityData.set(DATA_PLAN, tag.getLong("Plan"));      // not there in a save from before 0.1.11.463: the plain way
+        packs = tag.getBoolean("Packs");
         hand = tag.contains("Hand") ? tag.getInt("Hand") : -1;
         ResourceLocation was = ResourceLocation.tryParse(tag.getString("Held"));
         held = was == null ? Items.AIR : BuiltInRegistries.ITEM.get(was);

@@ -49,6 +49,15 @@ class CustodyTest {
         assertEquals(0, Custody.grasp(-1, false, 0, true, 0), "a save from before");
     }
 
+    /** 0.1.11.485 (LATTICE): what comes along and is not for the hand. */
+    @Test
+    void whatComesAlongPushesNothingAway() {
+        assertEquals(4, Custody.stow(4, true, 9, 0), "where it was last");
+        assertEquals(9, Custody.stow(4, false, 9, 0), "something lies there now: beside it, and the free hand stays free");
+        assertEquals(0, Custody.stow(-1, false, -1, 0), "only the hand is free");
+        assertEquals(-1, Custody.stow(4, false, -1, -1), "no room: it goes home");
+    }
+
     /** 0.1.11.469 (KINESIS): a second pickaxe of the same kind is not the one that lay there. */
     @Test
     void aDoubleIsNotTheSame() {

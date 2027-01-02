@@ -3,17 +3,20 @@ package com.miophas.singularity_iteration.common.armory;
 
 import com.miophas.singularity_iteration.common.advent.Tempo;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
-import com.miophas.singularity_iteration.common.bastion.house.Gear;
 import com.miophas.singularity_iteration.common.bastion.house.House;
 import com.miophas.singularity_iteration.common.bastion.plan.Asset;
 import com.miophas.singularity_iteration.common.bastion.plan.Loadout;
+import com.miophas.singularity_iteration.common.bastion.plan.Packing;
+import com.miophas.singularity_iteration.common.bastion.sight.Mark;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -62,7 +65,7 @@ public final class GearCall {
         if (armory.cancelled(player, player, -1, List.of(ArmoryPiece.MAINHAND))) return Component.translatable("message.mio_icif.armory.cancelled");
         Component name = wall.item(place).getHoverName();
         long price = mio_icif_armory.cost(1, far(player, wall, place), player.level() == wall.getLevel());
-        ArmoryDispatch.Sent sent = send(player, armory, wall, place, price, false, 0);
+        ArmoryDispatch.Sent sent = send(player, armory, wall, place, price, false, 0, ArmoryDispatch.HAND);
         if (sent == null) return Component.translatable("message.mio_icif.armory.no_energy", price, armory.storedEnergy());
         if (sent.pieces() == 0) return Component.translatable("message.mio_icif.armory.failed");
         armory.noteShowcase(player, name.getString(), price, far(player, wall, place), sent);
@@ -71,11 +74,11 @@ public final class GearCall {
 
     /** Null: the Armory has not enough for it. */
     @Nullable
-    private static ArmoryDispatch.Sent send(ServerPlayer player, mio_icif_armory armory, GearWallBlockEntity wall, int place, long price, boolean suit, long by) {
+    private static ArmoryDispatch.Sent send(ServerPlayer player, mio_icif_armory armory, GearWallBlockEntity wall, int place, long price, boolean suit, long by, int to) {
         var payment = armory.reserveEnergy(price);
         if (payment == null) return null;
         var from = new ArmoryDispatch.Origin(p -> wall.fetch(place, suit), wall::storePiece, at(wall), 0, wall.mouth(place), null, null);
-        ArmoryDispatch.Sent sent = ArmoryDispatch.send(player, player, List.of(ArmoryPiece.MAINHAND), from, SuitCall.pressed(player) ? 0 : ArmoryFlight.HATCH_TICKS, by);
+        ArmoryDispatch.Sent sent = ArmoryDispatch.send(player, player, List.of(ArmoryPiece.MAINHAND), from, SuitCall.pressed(player) ? 0 : ArmoryFlight.HATCH_TICKS, by, to);
         if (sent.pieces() == 0) payment.cancel();
         else payment.commit();
         return sent;
@@ -134,14 +137,44 @@ public final class GearCall {
         return false;
     }
 
-    /** The suit goes home, and with it what came with it. Returns how many things. */
-    static int follow(ServerPlayer player, mio_icif_armory armory) {
-        int n = 0;
+    /** What came with a suit and is with {@code player} now. */
+    private record Came(GearWallBlockEntity wall, int slot, long number) { }
+
+    private static List<Came> came(ServerPlayer player, mio_icif_armory armory) {
+        List<Came> out = new ArrayList<>();
         for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < GearWall.PLACES; i++) {
             int slot = w.withSuit(i) && w.belongsTo(player) ? pocket(player, w.waits(i)) : -1;
-            if (slot >= 0 && back(player, w, slot)) n++;
+            if (slot >= 0) out.add(new Came(w, slot, w.waits(i)));
+        }
+        return out;
+    }
+
+    /** Something came with a suit, or a row without a suit, and is still with him. */
+    static boolean anyCame(ServerPlayer player, mio_icif_armory armory) { return !came(player, armory).isEmpty(); }
+
+    /** Suit {@code set} (-1: none) goes home, and with it what came with it. Returns how many things. Where each was in the quick bar is kept for the next time. */
+    static int follow(ServerPlayer player, mio_icif_armory armory, int set) {
+        armory.expectsNothing(player.getUUID());
+        int n = 0;
+        for (Came c : came(player, armory)) if (back(player, c.wall, c.slot)) {
+            armory.lay(set, c.number, c.slot);
+            n++;
         }
         return n;
+    }
+
+    /** What came without a suit goes home by itself; the Armory pays as for anything else that does. Null: there is nothing. */
+    @Nullable
+    static Component homeAlone(ServerPlayer player, mio_icif_armory armory) {
+        List<Came> all = came(player, armory);
+        if (all.isEmpty()) return null;
+        boolean same = player.level() == armory.getLevel();
+        long price = mio_icif_armory.cost(all.size(), same ? player.position().distanceTo(armory.launchTop()) : -1, same) / 2;
+        var payment = armory.reserveEnergy(price);
+        if (payment == null) return Component.translatable("message.mio_icif.armory.no_energy", price, armory.storedEnergy());
+        int n = follow(player, armory, -1);
+        if (n == 0) payment.cancel(); else payment.commit();
+        return n == 0 ? Component.translatable("message.mio_icif.armory.failed") : say("home_all", n);
     }
 
     // ------------------------------------------------------------------ along with a suit
@@ -151,7 +184,121 @@ public final class GearCall {
         return worn >= 0 ? worn : armory.serviceFirst();
     }
 
-    /** His suit takes what hangs at {@code place} along from now on, or no more. One thing may be meant for several suits. */
+    /** One thing in a wall, and where. */
+    private record Spot(Asset asset, GearWallBlockEntity wall, int place, Loadout.Use use) { }
+
+    /** 0.1.11.485: all that hangs in the walls of an Armory or has its place there, seen once for all that is asked about it in the same moment. */
+    public static final class Survey {
+        private final ServerPlayer player;
+        private final mio_icif_armory armory;
+        private final List<Spot> spots = new ArrayList<>();
+        /** One of the walls is not loaded: what is not found may hang there. */
+        private final boolean asleep;
+
+        private Survey(ServerPlayer player, mio_icif_armory armory) {
+            this.player = player;
+            this.armory = armory;
+            asleep = House.sleeping(armory);
+            for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < GearWall.PLACES; i++) {
+                Asset a = w.belongsTo(player) ? w.asset(i) : null;
+                if (a != null) spots.add(new Spot(a, w, i, w.item(i).isEmpty() ? Loadout.Use.WORN : w.job(i) != null ? Loadout.Use.MOVING : Loadout.Use.FREE));
+            }
+        }
+
+        private Spot at(Asset a) {
+            for (Spot s : spots) if (s.asset == a) return s;
+            throw new IllegalArgumentException("not one of them");
+        }
+
+        /** He has it, or one that may stand in for it. */
+        private boolean has(Loadout.Want w) {
+            if (pocket(player, w.piece()) >= 0) return true;
+            for (long n : w.spares()) if (pocket(player, n) >= 0) return true;
+            return false;
+        }
+
+        /** How those of {@code wants} stand that he has not with him. What is not found while a wall sleeps, or lies somewhere else of his, is not lost. */
+        private List<Loadout.Pick> picks(List<Loadout.Want> wants) {
+            List<Loadout.Want> open = wants.stream().filter(w -> !has(w)).toList();
+            if (open.isEmpty()) return List.of();
+            List<Loadout.Pick> out = new ArrayList<>();
+            for (Loadout.Pick p : new Loadout("", open).fit(spots.stream().map(Spot::asset).toList(), a -> at(a).use).picks()) {
+                boolean lost = p.asset() == null && (p.gap() == Loadout.Gap.NOT_OWNED || p.gap() == Loadout.Gap.ASK_FIRST);
+                Loadout.Gap gap = lost && elsewhere(p.want().piece()) != null ? Loadout.Gap.IN_USE : lost && asleep ? Loadout.Gap.OUT_OF_REACH : p.gap();
+                out.add(gap == p.gap() ? p : new Loadout.Pick(p.want(), null, gap, p.ask(), false));
+            }
+            return out;
+        }
+
+        /** Where else of his {@code number} lies; null: nobody knows. */
+        @Nullable
+        private Component elsewhere(long number) {
+            if (number == 0) return null;
+            for (int set = 0; set < mio_icif_armory.SETS; set++) for (ArmoryPiece p : ArmoryPiece.COLUMNS) if (HomeTag.of(armory.piece(set, p)) == number) return say("gap.in_suit", armory.setName(set));
+            var chest = player.getEnderChestInventory();
+            for (int i = 0; i < chest.getContainerSize(); i++) if (HomeTag.of(chest.getItem(i)) == number) return say("gap.in_ender");
+            return null;
+        }
+
+        private Component name(Loadout.Want w) {
+            for (Spot s : spots) if (s.asset.id() == w.piece() && !s.wall.item(s.place).isEmpty()) return s.wall.item(s.place).getHoverName();
+            ResourceLocation id = ResourceLocation.tryParse(w.type());
+            return id == null ? Component.literal(w.type()) : new ItemStack(BuiltInRegistries.ITEM.get(id)).getHoverName();
+        }
+
+        private ItemStack look(Loadout.Want w, @Nullable Asset a) {
+            if (a != null) { Spot s = at(a); return s.wall.item(s.place); }
+            int slot = pocket(player, w.piece());
+            if (slot >= 0) return player.getInventory().getItem(slot);
+            ResourceLocation id = ResourceLocation.tryParse(w.type());
+            return id == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(id));
+        }
+
+        /** What keeps it away; and when another one would do that only he can allow, which one. */
+        private Component why(Loadout.Pick p) {
+            Component where = elsewhere(p.want().piece()), why = where != null ? where : say("gap." + p.gap().name().toLowerCase(Locale.ROOT));
+            Component line = say("gap", name(p.want()), why);
+            if (p.ask() == null) return line;
+            Spot s = at(p.ask());
+            return Mark.line(line, say("gap.ask", s.wall.item(s.place).getHoverName()));
+        }
+    }
+
+    public static Survey survey(ServerPlayer player, mio_icif_armory armory) { return new Survey(player, armory); }
+
+    /** One thing that a suit takes along, as it stands now. look: how it looks; why: what keeps it away, null: nothing. */
+    public record Out(ItemStack look, Component name, boolean with, boolean standIn, @Nullable Component why) { }
+
+    /** What suit {@code set} takes along, in its order. */
+    public static List<Out> outlook(Survey s, int set) {
+        List<Loadout.Want> kit = s.armory.carries(set);
+        if (kit.isEmpty()) return List.of();
+        List<Loadout.Pick> picks = s.picks(kit);
+        List<Out> out = new ArrayList<>();
+        for (Loadout.Want w : kit) {
+            Loadout.Pick p = picks.stream().filter(x -> x.want().equals(w)).findFirst().orElse(null);
+            ItemStack look = s.look(w, p == null ? null : p.asset());
+            out.add(new Out(look, look.isEmpty() ? s.name(w) : look.getHoverName(), p == null, p != null && p.standIn(), p != null && p.asset() == null ? s.why(p) : null));
+        }
+        return out;
+    }
+
+    /** What the next click with the sneak key does to the thing at {@code place}, for suit {@code set}; empty: nothing. */
+    public static Component offer(Survey s, GearWallBlockEntity wall, int place, int set) {
+        Asset a = set < 0 ? null : wall.asset(place);
+        if (a == null) return Component.empty();
+        List<Loadout.Want> kit = s.armory.carries(set);
+        Packing.Next n = Packing.next(kit, a, s.picks(kit));
+        if (wall.item(place).isEmpty() && !stays(n.step())) return Component.empty();
+        return Component.translatable("lattice.mio_icif.sight.gear.step." + n.step().name().toLowerCase(Locale.ROOT), s.armory.setName(set), n.about() == null ? Component.empty() : s.name(n.about()));
+    }
+
+    /** It is about something that the suit takes along already: that can be said of it while it is out, too. */
+    private static boolean stays(Packing.Step step) {
+        return switch (step) { case LIKE, ABLE, ONLY, LEAVE, UNSPARE -> true; default -> false; };
+    }
+
+    /** One click with the sneak key: what his suit takes along changes by one step ({@link Packing}). One thing may be meant for several suits. */
     public static Component carry(ServerPlayer player, GearWallBlockEntity wall, int place) {
         if (!wall.belongsTo(player)) return say("not_owner");
         mio_icif_armory armory = House.armory(wall);
@@ -160,48 +307,38 @@ public final class GearCall {
         if (a == null) return say("empty");
         int set = suit(player, armory);
         if (set < 0) return say("no_suit");
-        Loadout.Want now = armory.carries(set);
-        boolean off = now != null && now.piece() == a.id();
-        if (!off && wall.item(place).isEmpty()) return say("elsewhere");
-        Component name = (off && wall.item(place).isEmpty() ? wall.ghost(place) : wall.item(place)).getHoverName();
-        armory.carry(set, off ? null : Gear.want(a));
-        return say(off ? "alone_again" : "along", armory.setName(set), name);
+        List<Loadout.Want> kit = armory.carries(set);
+        Survey s = survey(player, armory);
+        Packing.Next n = Packing.next(kit, a, s.picks(kit));
+        boolean out = wall.item(place).isEmpty();
+        if (out && !stays(n.step())) return say("elsewhere");
+        Component name = (out ? wall.ghost(place) : wall.item(place)).getHoverName(), about = n.about() == null ? Component.empty() : s.name(n.about());
+        armory.carry(set, Packing.done(kit, a, n));
+        return say("step." + n.step().name().toLowerCase(Locale.ROOT), armory.setName(set), name, about);
     }
 
-    /** What came of it: ticks until it is there, and what has to be said, or null. news: it is not what was said before. */
-    record Along(long latest, @Nullable Component said, boolean news) {
-        Along(long latest, @Nullable Component said) { this(latest, said, latest == 0); }
-    }
-
-    /** One thing in a wall, and where. */
-    private record Spot(Asset asset, GearWallBlockEntity wall, int place, Loadout.Use use) { }
-
-    /** All that hangs in the walls of {@code armory} or has its place there, and whether it can be had now. */
-    private static List<Spot> spots(ServerPlayer player, mio_icif_armory armory) {
-        List<Spot> out = new ArrayList<>();
-        for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < GearWall.PLACES; i++) {
-            Asset a = w.belongsTo(player) ? w.asset(i) : null;
-            if (a != null) out.add(new Spot(a, w, i, w.item(i).isEmpty() ? Loadout.Use.WORN : w.job(i) != null ? Loadout.Use.MOVING : Loadout.Use.FREE));
+    /** What came of it. latest: ticks until the last one is there; cost: what was paid for at once; with: what comes; gaps: what does not, and why. */
+    record Along(long latest, long cost, List<Component> with, List<Component> gaps) {
+        @Nullable
+        Component said() {
+            if (with.isEmpty() && gaps.isEmpty()) return null;
+            List<Object> parts = new ArrayList<>();
+            if (!with.isEmpty()) parts.add(say("with", Mark.line(with.toArray())));
+            parts.addAll(gaps);
+            return Mark.line(parts.toArray());
         }
-        return out;
     }
 
-    private static Spot at(List<Spot> spots, Asset a) {
-        for (Spot s : spots) if (s.asset == a) return s;
-        throw new IllegalArgumentException("not one of them");
+    /**
+     * Something that leaves its wall at {@code at}, to be there at {@code by}, or that is tried again until {@code until} (all in game time of the Armory). Until then it hangs where it is.
+     * number: the thing that is meant; said: the one that was announced; to: where in the pack; home: it goes the other way.
+     */
+    record Later(UUID who, int set, long number, long said, int to, long at, long by, long until, boolean home) {
+        Later again(long now) { return new Later(who, set, number, said, to, now + AGAIN, Math.max(by, now + AGAIN), until, home); }
     }
 
-    /** What keeps what it takes along away; and when another one would do that only he can allow, which one. */
-    private static Component gap(Loadout.Pick pick, List<Spot> spots) {
-        Component why = say("gap." + pick.gap().name().toLowerCase(Locale.ROOT));
-        if (pick.ask() == null) return why;
-        Spot s = at(spots, pick.ask());
-        Component name = s.wall.item(s.place).getHoverName();
-        return pick.gap() == Loadout.Gap.ASK_FIRST ? say("gap.ask_first", name) : Component.empty().append(why).append(" · ").append(say("gap.ask_too", name));
-    }
-
-    /** Something that leaves its wall at {@code at}, to be there at {@code by} (game time of the Armory). Until then it hangs where it is. */
-    record Later(UUID who, int set, long at, long by) { }
+    /** Ticks between two tries; and how long something that will be there in a moment is waited for. */
+    private static final int AGAIN = 20, WAITS = 600;
 
     /** Ticks before the suit is shut at which the thing leaves its wall: as long as its way takes. */
     private static int ahead(ServerPlayer player, GearWallBlockEntity wall, int place) {
@@ -209,38 +346,79 @@ public final class GearCall {
         return ArmoryFlight.HATCH_TICKS + Tempo.STANDARD.flight(far < 0 ? Double.MAX_VALUE : far * 1.15);
     }
 
-    /** The time has come. It is looked for anew: somebody may have taken it. */
-    static void due(mio_icif_armory armory, Later l) {
+    /** The time of {@code l} has come. It is looked for anew: somebody may have taken it. open: what else of the same call is still to come, which has its own claims. */
+    static void due(mio_icif_armory armory, Later l, List<Later> open) {
         ServerPlayer p = armory.getLevel() == null || armory.getLevel().getServer() == null ? null : armory.getLevel().getServer().getPlayerList().getPlayer(l.who);
         if (p == null || !p.isAlive() || p.isSpectator() || !armory.isOwner(p)) return;
-        Along a = along(p, armory, l.set, Math.max(1, l.by - armory.getLevel().getGameTime()), true);
-        if (a.news && a.said != null) p.displayClientMessage(a.said, true);
+        long now = armory.getLevel().getGameTime();
+        if (l.home) {
+            for (Came c : came(p, armory)) if (c.number == l.number) back(p, c.wall, c.slot);
+            return;
+        }
+        List<Loadout.Want> wants = armory.carries(l.set).stream().filter(w -> w.piece() == l.number || open.stream().anyMatch(o -> !o.home && o.set == l.set && o.who.equals(l.who) && o.number == w.piece())).toList();
+        Survey s = survey(p, armory);
+        Loadout.Pick pick = s.picks(wants).stream().filter(x -> x.want().piece() == l.number).findFirst().orElse(null);
+        if (pick == null) return;      // he has it, or it is not wanted any more
+        if (pick.asset() == null) {
+            if (pick.gap() == Loadout.Gap.ON_ITS_WAY && now < l.until) armory.later(l.again(now));
+            else p.displayClientMessage(s.why(pick), true);
+            return;
+        }
+        Spot spot = s.at(pick.asset());
+        Component name = spot.wall.item(spot.place).getHoverName();
+        long price = mio_icif_armory.cost(1, far(p, spot.wall, spot.place), p.level() == spot.wall.getLevel());
+        ArmoryDispatch.Sent sent = send(p, armory, spot.wall, spot.place, price, true, SuitCall.pressed(p) ? 0 : Math.max(1, l.by - now), l.to);
+        if (sent == null) {
+            if (now < l.until) armory.later(l.again(now));
+            else p.displayClientMessage(say("gap", name, say("gap.power")), true);
+        } else if (sent.pieces() > 0 && pick.asset().id() != l.said) p.displayClientMessage(pick.standIn() ? say("stand_in", s.name(pick.want()), name) : say("with", name), true);
     }
 
-    /** Suit {@code set} is on its way to {@code player}: what it takes along comes with it, and is there when the suit is shut ({@code by}); in a fight as soon as it can. */
-    static Along along(ServerPlayer player, mio_icif_armory armory, int set, long by) { return along(player, armory, set, by, SuitCall.pressed(player)); }
-
-    private static Along along(ServerPlayer player, mio_icif_armory armory, int set, long by, boolean now) {
-        Loadout.Want want = armory.carries(set);
-        if (want == null || pocket(player, want.piece()) >= 0) return new Along(0, null);      // he has it
-        List<Spot> spots = spots(player, armory);
-        Loadout.Pick pick = new Loadout(armory.setName(set), List.of(want)).fit(spots.stream().map(Spot::asset).toList(), a -> at(spots, a).use).picks().getFirst();
-        if (pick.asset() == null) return new Along(0, gap(pick, spots));
-        Spot spot = at(spots, pick.asset());
-        GearWallBlockEntity wall = spot.wall;
-        int place = spot.place;
-        Component name = wall.item(place).getHoverName();
-        Component with = say(pick.standIn() ? "stand_in" : "with", name);
-        int ahead = ahead(player, wall, place);
-        if (!now && by > ahead) {
-            long time = armory.getLevel().getGameTime();
-            armory.later(new Later(player.getUUID(), set, time + by - ahead, time + by));
-            wall.readies(by - ahead);
-            return new Along(by, with);
+    /**
+     * Suit {@code set} is on its way to {@code player}: what it takes along comes with it, and is there when the suit is shut ({@code by}); in a fight as soon as it can. None of it ever
+     * holds up the suit. bare: the suit brings nothing for the hand, so the first thing comes into it; the others come to free places of the pack and push nothing away.
+     * swaps: it takes the place of another suit: what came with that one goes home when this one is shut.
+     */
+    static Along along(ServerPlayer player, mio_icif_armory armory, int set, long by, boolean bare, boolean swaps) {
+        armory.expectsNothing(player.getUUID());
+        List<Loadout.Want> kit = armory.carries(set);
+        long time = armory.getLevel().getGameTime(), latest = 0, cost = 0;
+        if (swaps) for (Came c : came(player, armory)) if (kit.stream().noneMatch(w -> w.piece() == c.number || w.spares().contains(c.number)))
+            armory.later(new Later(player.getUUID(), set, c.number, 0, 0, time + by + AGAIN, 0, 0, true));
+        List<Component> with = new ArrayList<>(), gaps = new ArrayList<>();
+        if (kit.isEmpty()) return new Along(0, 0, with, gaps);
+        Survey s = survey(player, armory);
+        boolean now = SuitCall.pressed(player), hand = bare && kit.stream().noneMatch(s::has);      // one of them may be in his hand already, and that one stays there
+        for (Loadout.Pick pick : s.picks(kit)) {
+            Loadout.Want want = pick.want();
+            int to = hand ? ArmoryDispatch.HAND : want.slot() >= 0 ? want.slot() : ArmoryDispatch.PACK;
+            if (pick.asset() == null) {
+                gaps.add(s.why(pick));
+                if (pick.gap() == Loadout.Gap.ON_ITS_WAY) armory.later(new Later(player.getUUID(), set, want.piece(), 0, to, time + AGAIN, time + by, time + WAITS, false));
+                continue;
+            }
+            hand = false;
+            Spot spot = s.at(pick.asset());
+            Component name = spot.wall.item(spot.place).getHoverName(), come = pick.standIn() ? say("stands", name, s.name(want)) : name;
+            int ahead = ahead(player, spot.wall, spot.place);
+            if (!now && by > ahead) {
+                armory.later(new Later(player.getUUID(), set, want.piece(), pick.asset().id(), to, time + by - ahead, time + by, time + by + WAITS, false));
+                spot.wall.readies(by - ahead);
+                with.add(come);
+                latest = Math.max(latest, by);
+                continue;
+            }
+            long price = mio_icif_armory.cost(1, far(player, spot.wall, spot.place), player.level() == spot.wall.getLevel());
+            ArmoryDispatch.Sent sent = send(player, armory, spot.wall, spot.place, price, true, now ? 0 : by, to);
+            if (sent == null) {
+                gaps.add(say("gap", name, say("gap.power")));
+                armory.later(new Later(player.getUUID(), set, want.piece(), pick.asset().id(), to, time + AGAIN, time + by, time + WAITS, false));
+            } else if (sent.pieces() > 0) {
+                with.add(come);
+                cost += price;
+                latest = Math.max(latest, sent.latest());
+            }
         }
-        long price = mio_icif_armory.cost(1, far(player, wall, place), player.level() == wall.getLevel());
-        ArmoryDispatch.Sent sent = send(player, armory, wall, place, price, true, SuitCall.pressed(player) ? 0 : by);
-        if (sent == null) return new Along(0, say("gap.power"));
-        return new Along(sent.latest(), sent.pieces() == 0 ? null : with, pick.standIn());      // it may have been the thing itself when he called
+        return new Along(latest, cost, with, gaps);
     }
 }

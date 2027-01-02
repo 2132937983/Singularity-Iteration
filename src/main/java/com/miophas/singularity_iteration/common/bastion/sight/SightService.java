@@ -11,6 +11,7 @@ import com.miophas.singularity_iteration.common.bastion.block.GateBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.house.House;
 import com.miophas.singularity_iteration.common.bastion.plan.Asset;
+import com.miophas.singularity_iteration.common.bastion.plan.Loadout;
 import com.miophas.singularity_iteration.common.bastion.sight.SightPackets.Part;
 import com.miophas.singularity_iteration.common.bastion.sight.SightPackets.View;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
@@ -19,10 +20,15 @@ import com.miophas.singularity_iteration.common.lattice.LatticeAccess;
 import com.miophas.singularity_iteration.common.lattice.LatticeReader;
 import com.miophas.singularity_iteration.common.lattice.LatticeReading;
 import com.miophas.singularity_iteration.common.tuning.SiTuningValues;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -119,10 +125,12 @@ public final class SightService {
             things.add(be);
             if (be instanceof ArmorShowcaseBlockEntity s && s.isDrum()) drums.add(s);
         }
+        Map<mio_icif_armory, GearCall.Survey> seen = new IdentityHashMap<>();      // 0.1.11.485: what hangs in all the walls of an Armory, looked at once
+        Function<mio_icif_armory, GearCall.Survey> walls = a -> seen.computeIfAbsent(a, x -> GearCall.survey(player, x));
         for (BlockEntity be : things) {
-            if (be instanceof mio_icif_armory a) ArmorySight.armory(player, a, drums, out);
+            if (be instanceof mio_icif_armory a) ArmorySight.armory(player, a, drums, walls, out);
             else if (be instanceof ArmorShowcaseBlockEntity s) ArmorySight.outfit(player, s, out);
-            else if (be instanceof GearWallBlockEntity w) wall(player, w, out);
+            else if (be instanceof GearWallBlockEntity w) wall(player, w, walls, out);
             else if (be instanceof GateBlockEntity g) gate(g, out);
         }
         ArmorySight.wingmen(player, reach(), out);
@@ -131,34 +139,44 @@ public final class SightService {
         return out.size() > MOST ? List.copyOf(out.subList(0, MOST)) : out;
     }
 
-    private static void wall(ServerPlayer player, GearWallBlockEntity wall, List<Mark> out) {
+    private static void wall(ServerPlayer player, GearWallBlockEntity wall, Function<mio_icif_armory, GearCall.Survey> walls, List<Mark> out) {
         mio_icif_armory armory = House.armory(wall);
         BlockPos home = armory == null ? null : armory.getBlockPos();
         Component bars = GearCall.bars(player, wall), name = wall.getBlockState().getBlock().getName();
         int mine = armory == null || !armory.isOwner(player) ? -1 : GearCall.suit(player, armory);
+        GearCall.Survey survey = mine < 0 ? null : walls.apply(armory);
         for (int i = 0; i < GearWall.PLACES; i++) {
             ItemStack s = wall.item(i);
             Asset a = wall.asset(i);
             if (s.isEmpty() && a == null) continue;
             List<Component> rows = new ArrayList<>();
-            List<Object> suits = new ArrayList<>();
-            if (armory != null && a != null) for (int set = 0; set < mio_icif_armory.SETS; set++) if (armory.carries(set) != null && armory.carries(set).piece() == a.id()) suits.add(armory.setName(set));
-            boolean meant = mine >= 0 && a != null && armory.carries(mine) != null && armory.carries(mine).piece() == a.id();
-            Component second = mine < 0 || a == null || s.isEmpty() && !meant ? Component.empty() : Component.translatable(GEAR + (meant ? "leave" : "along"), armory.setName(mine));
+            List<Object> suits = new ArrayList<>(), stands = new ArrayList<>();
+            Loadout.Want meant = null;
+            if (armory != null && a != null) for (int set = 0; set < mio_icif_armory.SETS; set++) for (Loadout.Want w : armory.carries(set)) {
+                if (w.piece() == a.id()) { suits.add(armory.setName(set)); if (set == mine) meant = w; }
+                else if (w.spares().contains(a.id())) stands.add(armory.setName(set));
+            }
+            Component second = survey == null ? Component.empty() : GearCall.offer(survey, wall, i, mine);
+            List<Component> plans = new ArrayList<>();
+            if (!suits.isEmpty()) plans.add(Component.translatable(GEAR + "suits", Mark.line(suits.toArray())));
+            if (!stands.isEmpty()) plans.add(Component.translatable(GEAR + "stands", Mark.line(stands.toArray())));
+            if (meant != null) plans.add(Component.translatable(GEAR + "swap." + meant.swap().name().toLowerCase(Locale.ROOT)));
             float charge = -1;
             if (s.isEmpty()) {      // it is out, and its place is kept
                 boolean with = GearCall.pocket(player, a.id()) >= 0;
                 rows.add(Component.translatable(GEAR + (with ? "with_you" : "away")));
-                if (!suits.isEmpty()) rows.add(Component.translatable(GEAR + "suits", Mark.line(suits.toArray())));
+                rows.addAll(plans);
                 out.add(new Mark(Mark.Kind.GEAR, wall.getBlockPos(), i, home, wall.ghost(i).getHoverName(), Component.translatable(GEAR + "kept"), false, rows, charge, false, with && bars == null,
                     !with ? Component.empty() : bars == null ? Component.translatable(GEAR + "home") : bars, second));
                 continue;
             }
             float whole = s.isDamageableItem() ? 1 - (float) s.getDamageValue() / s.getMaxDamage() : 1;
             charge = ArmoryItemEnergy.fraction(s);
-            rows.add(ArmorySight.health(charge, whole));
-            if (!suits.isEmpty()) rows.add(Component.translatable(GEAR + "suits", Mark.line(suits.toArray())));
-            boolean moves = wall.job(i) != null, tended = armory != null && armory.maintenance().state() == ArmoryMaintenance.WORKING && (whole < 1 || ArmoryItemEnergy.room(s) > 0);
+            int left = armory == null ? 0 : armory.maintenance().left(s);
+            rows.add(Mark.line(ArmorySight.health(charge, whole), left > 0 ? Component.translatable(GEAR + "ready_in", Quantity.duration(ArmorySight.about(left))) : left < 0 && armory.maintenance().state() != ArmoryMaintenance.IDLE ? Component.translatable(GEAR + "no_power") : null));
+            rows.addAll(plans);
+            if (a != null && a.treasured()) rows.add(Component.translatable(GEAR + "safe"));      // it is somebody's own: it says so before anybody fears for it
+            boolean moves = wall.job(i) != null, tended = left > 0;
             out.add(new Mark(Mark.Kind.GEAR, wall.getBlockPos(), i, home, s.getHoverName(), armory == null ? Component.translatable(GEAR + "alone") : name, false, rows, charge, tended, !moves && bars == null,
                 moves ? Component.empty() : bars == null ? Component.translatable(GEAR + "bring") : bars, second));
         }

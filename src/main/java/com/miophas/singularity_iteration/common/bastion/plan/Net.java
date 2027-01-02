@@ -79,6 +79,9 @@ public final class Net {
     }
 
     public Node node(long id) { return nodes.get(id); }
+    /** Null: nobody knows it. */
+    public Kind kind(long id) { return nodes.containsKey(id) ? nodes.get(id).kind : null; }
+
     public boolean awake(long id) { return nodes.containsKey(id) && !asleep.contains(id); }
     /** 0: it stands alone. */
     public long hub(long id) { return hub.getOrDefault(id, 0L); }

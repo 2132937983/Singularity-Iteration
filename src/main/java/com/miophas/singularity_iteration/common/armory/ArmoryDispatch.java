@@ -81,10 +81,13 @@ final class ArmoryDispatch {
      * 0.1.11.463: the suit leaves. What goes on round {@code wearer} (the owner or a companion) decides how long it takes and which
      * way it comes ({@link SuitCall}); nothing that is worn comes off before the piece that replaces it is there.
      */
-    static Sent send(ServerPlayer owner, LivingEntity wearer, List<ArmoryPiece> pieces, Origin from) { return send(owner, wearer, pieces, from, 0, 0); }
+    static Sent send(ServerPlayer owner, LivingEntity wearer, List<ArmoryPiece> pieces, Origin from) { return send(owner, wearer, pieces, from, 0, 0, HAND); }
 
-    /** 0.1.11.470: {@code later}: ticks before the first one leaves, at least; {@code by}: none of them is there before that many ticks. */
-    static Sent send(ServerPlayer owner, LivingEntity wearer, List<ArmoryPiece> pieces, Origin from, int later, long by) {
+    /** 0.1.11.485: where a tool comes to: into the hand, and what is there goes away; or into a free place of the pack, and nothing is moved. 0 to 8: that place of the quick bar when it is free, else another one. */
+    static final int HAND = -1, PACK = -2;
+
+    /** 0.1.11.470: {@code later}: ticks before the first one leaves, at least; {@code by}: none of them is there before that many ticks. {@code into}: see {@link #HAND}. */
+    static Sent send(ServerPlayer owner, LivingEntity wearer, List<ArmoryPiece> pieces, Origin from, int later, long by, int into) {
         ServerLevel to = (ServerLevel) wearer.level();
         boolean same = to.dimension() == from.home.dimension();
         Map<ArmoryPiece, ItemStack> taken = new EnumMap<>(ArmoryPiece.class);
@@ -133,6 +136,7 @@ final class ArmoryDispatch {
             }
             ArmoryPieceEntity e = (wearer == owner ? ArmoryPieceEntity.deliver(to, owner, item, p, start, from.home, from.set, delay, duration)
                 : ArmoryPieceEntity.deliverTo(to, owner, wearer, item, p, start, from.home, from.set, delay, duration)).by(way).as(own).whole(pieces.size() > 1);
+            if (into != HAND && p == ArmoryPiece.MAINHAND) e.packed(into);
             boolean flies;
             try {
                 flies = to.addFreshEntity(e);

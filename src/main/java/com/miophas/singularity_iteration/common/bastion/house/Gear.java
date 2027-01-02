@@ -59,9 +59,6 @@ public final class Gear {
         return "";
     }
 
-    /** This one. When it is a plain one, another plain one is as good; what somebody has made his own is not replaced by anything that he has not named. */
-    public static Loadout.Want want(Asset a) { return new Loadout.Want(a.id(), a.type(), a.family(), a.traits(), 0, a.treasured() ? Loadout.Swap.THIS : Loadout.Swap.SAME, false, Set.of()); }
-
     public static CompoundTag write(Loadout.Want w) {
         CompoundTag t = new CompoundTag();
         t.putLong("Piece", w.piece());
@@ -73,6 +70,7 @@ public final class Gear {
         if (!needs.isEmpty()) { t.put("Needs", needs); t.putIntArray("Levels", levels); }
         t.putString("Swap", w.swap().name());
         if (!w.spares().isEmpty()) t.putLongArray("Spares", List.copyOf(w.spares()));
+        if (w.slot() >= 0) t.putInt("Slot", w.slot());
         return t;
     }
 
@@ -88,6 +86,6 @@ public final class Gear {
         for (Loadout.Swap s : Loadout.Swap.values()) if (s.name().equals(t.getString("Swap"))) swap = s;
         Set<Long> spares = new HashSet<>();
         for (long n : t.getLongArray("Spares")) spares.add(n);
-        return new Loadout.Want(t.getLong("Piece"), t.getString("Type"), t.getString("Family"), needs, 0, swap, false, spares);
+        return new Loadout.Want(t.getLong("Piece"), t.getString("Type"), t.getString("Family"), needs, 0, swap, false, spares, t.contains("Slot") ? t.getInt("Slot") : -1);
     }
 }

@@ -20,6 +20,9 @@ class GearTest {
             Want w = new Want(-11, "mio_icif:drill", "pickaxe", Map.of("minecraft:efficiency", 5, "minecraft:fortune", 3), 0, s, false, Set.of(22L, -33L));
             assertEquals(w, Gear.read(Gear.write(w)));
         }
+        Want placed = new Want(5, "a:b", "", Map.of(), 0, Swap.SAME, false, Set.of()).slot(8);
+        assertEquals(8, Gear.read(Gear.write(placed)).slot());
+        assertEquals(-1, placed.slot(9).slot(), "only the quick bar");
         Want plain = new Want(1, "a:b", "", Map.of(), 0, Swap.SAME, false, Set.of());
         assertEquals(plain, Gear.read(Gear.write(plain)));
         assertNull(Gear.read(new CompoundTag()));
@@ -49,8 +52,8 @@ class GearTest {
     }
 
     @Test void whatIsSomebodysOwnIsReplacedByNothing() {
-        assertEquals(Swap.SAME, Gear.want(new Asset(1, "a", "", Map.of(), 1, 1, Care.PLAIN, 0)).swap());
-        assertEquals(Swap.THIS, Gear.want(new Asset(1, "a", "", Map.of("x", 2), 1, 1, Care.WORKED, 0)).swap());
-        assertEquals(Swap.THIS, Gear.want(new Asset(1, "a", "", Map.of(), 1, 1, Care.UNIQUE, 0)).swap());
+        assertEquals(Swap.SAME, Want.of(new Asset(1, "a", "", Map.of(), 1, 1, Care.PLAIN, 0)).swap());
+        assertEquals(Swap.THIS, Want.of(new Asset(1, "a", "", Map.of("x", 2), 1, 1, Care.WORKED, 0)).swap());
+        assertEquals(Swap.THIS, Want.of(new Asset(1, "a", "", Map.of(), 1, 1, Care.UNIQUE, 0)).swap());
     }
 }

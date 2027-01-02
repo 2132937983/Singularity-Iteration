@@ -12,9 +12,6 @@ import java.util.List;
  * carried to and fro.
  */
 public final class Bays {
-    /** How much the house may do by itself. Each level does what the ones before it do. */
-    public enum Auto { /** Nothing. */ HAND, /** It says what it would do. */ HINT, /** It charges and mends what stands in a bay. */ TEND, /** It brings suits to the bays. */ CARRY, /** It also swaps worn tools and fills up supplies. */ RUN }
-
     /** What a move must save at least, seconds. */
     public static final double WORTH = 15;
 

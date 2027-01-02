@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.bastion.house.Gear;
 import com.miophas.singularity_iteration.common.bastion.house.House;
 import com.miophas.singularity_iteration.common.bastion.plan.Loadout;
 import com.miophas.singularity_iteration.common.bastion.plan.Net;
+import com.miophas.singularity_iteration.common.bastion.plan.Packing;
 import com.miophas.singularity_iteration.common.bastion.sight.Mark;
 import com.miophas.singularity_iteration.common.armory.mind.Logbook;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
@@ -55,6 +56,7 @@ import com.miophas.singularity_iteration.common.suit.core.FrameCoreItem;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import com.miophas.singularity_iteration.core.api.armory.ArmoryEvent;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.IntStream;
@@ -176,27 +178,43 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
 
     // ------------------------------------------------------------------ 0.1.11.470 (BASTION): what is round it
     private boolean unloads;
-    /** What each suit takes along from a gear wall, or null. */
-    private final Loadout.Want[] carries = new Loadout.Want[SETS];
+    /** What each suit takes along from the gear walls: wishes, never the things (0.1.11.485: several). The first one is for the hand. */
+    private final List<List<Loadout.Want>> carries = new ArrayList<>(Collections.nCopies(SETS, List.of()));
 
-    /** Not kept: what leaves a wall in a moment to go with a suit that is under way. */
-    @Nullable private GearCall.Later later;
+    /** Not kept: what leaves a wall in a moment to go with a suit that is under way, and what goes home when that suit is shut. */
+    private final List<GearCall.Later> later = new ArrayList<>();
 
-    void later(GearCall.Later l) { later = l; }
+    void later(GearCall.Later l) { later.add(l); }
+
+    /** 0.1.11.485: nothing more comes to {@code who} from the last call: there is another one, or the suit goes home. */
+    void expectsNothing(UUID who) { later.removeIf(l -> l.who().equals(who)); }
 
     private void due(long now) {
-        GearCall.Later l = later;
-        if (l == null || now < l.at() && l.at() - now < 1200) return;
-        later = null;
-        GearCall.due(this, l);
+        if (later.isEmpty()) return;
+        for (GearCall.Later l : List.copyOf(later)) if (now >= l.at() || l.at() - now >= 1200) {
+            if (later.remove(l)) GearCall.due(this, l, List.copyOf(later));
+        }
     }
 
-    @Nullable
-    public Loadout.Want carries(int set) { return set < 0 || set >= SETS ? null : carries[set]; }
+    public List<Loadout.Want> carries(int set) { return set < 0 || set >= SETS ? List.of() : carries.get(set); }
 
-    void carry(int set, @Nullable Loadout.Want what) {
-        carries[set] = what;
+    void carry(int set, List<Loadout.Want> what) {
+        carries.set(set, List.copyOf(what));
+        maintenance.markDirty();
         setChanged();
+    }
+
+    /** 0.1.11.485: the thing {@code number} went home with suit {@code set} from place {@code slot} of the pack: that is where it comes to the next time, when nothing lies there. */
+    void lay(int set, long number, int slot) {
+        if (set < 0 || set >= SETS || carries.get(set).stream().noneMatch(w -> w.piece() == number)) return;
+        carries.set(set, carries.get(set).stream().map(w -> w.piece() == number ? w.slot(slot) : w).toList());
+        setChanged();
+    }
+
+    /** 0.1.11.485: {@code number} is what suit {@code set} takes along (-1: what any of them does). */
+    boolean means(int set, long number) {
+        for (int i = 0; i < SETS; i++) if (set < 0 || set == i) for (Loadout.Want w : carries.get(i)) if (w.piece() == number) return true;
+        return false;
     }
 
     @Override
@@ -280,7 +298,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
 
     /** 0.1.11.470: a suit that was on its way out of its bay stays there after all: the next call need not wait for it. */
     void halted() {
-        later = null;
+        later.clear();
         busyUntil = level == null ? 0 : Math.min(busyUntil, level.getGameTime() + 5);
     }
 
@@ -427,6 +445,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     /** 0.1.11.466: suit {@code own} when nothing lies there and no Wingman flies from it, else the first such suit, or -1. */
     int freeSet(int own) {
         if (own >= 0 && own < SETS && free(own)) return own;
+        for (int s = 0; s < SETS; s++) if (free(s) && carries(s).isEmpty()) return s;      // 0.1.11.485: a row that is a set of tools is the last choice
         for (int s = 0; s < SETS; s++) if (free(s)) return s;
         return -1;
     }
@@ -557,7 +576,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
                     && EnchantmentHelper.has(worn, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) continue;
             flying.add(p);
         }
-        if (flying.isEmpty()) return SummonResult.fail("message.mio_icif.armory.empty", setName(set));
+        if (flying.isEmpty()) return only == null && !carries(set).isEmpty() ? tools(player, set) : SummonResult.fail("message.mio_icif.armory.empty", setName(set));
         if (cancelled(player, player, set, flying)) return SummonResult.fail("message.mio_icif.armory.cancelled");
 
         boolean sameDimension = player.level() == world;
@@ -591,12 +610,27 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         setChanged();
         sync();
         Component said = Component.translatable("message.mio_icif.armory.summoned", setName(set), cost);
-        if (only == null && !flying.contains(ArmoryPiece.MAINHAND)) {      // 0.1.11.470: what hangs in a wall for this suit comes with it
-            GearCall.Along with = GearCall.along(player, this, set, sent.latest());
+        if (only == null) {      // 0.1.11.470: what hangs in a wall for this suit comes with it
+            GearCall.Along with = GearCall.along(player, this, set, sent.latest(), !flying.contains(ArmoryPiece.MAINHAND), flying.stream().anyMatch(ArmoryPiece::isArmor));
             busyUntil = Math.max(busyUntil, world.getGameTime() + with.latest() + 20);
             if (with.said() != null) said = Mark.line(said, with.said());
         }
         return new SummonResult(true, said, cost);
+    }
+
+    /** 0.1.11.485: a row without a suit is a set of tools; and of a suit that is worn already, what it takes along and is not there comes after it. */
+    private SummonResult tools(ServerPlayer player, int set) {
+        if (cancelled(player, player, set, List.of(ArmoryPiece.MAINHAND))) return SummonResult.fail("message.mio_icif.armory.cancelled");
+        GearCall.Along with = GearCall.along(player, this, set, 0, true, false);
+        Component said = with.said();
+        if (said == null) return SummonResult.fail("message.mio_icif.gear_wall.all_here", setName(set));
+        if (with.with().isEmpty()) return new SummonResult(false, said, 0);
+        busyUntil = level.getGameTime() + with.latest() + 20;
+        note(new ArmoryLogEntry(System.currentTimeMillis(), level.getGameTime(), ownerOrName(player), setName(set), with.cost(),
+            player.level() == level ? player.position().distanceTo(Vec3.atCenterOf(worldPosition)) : -1, 0, with.with().size(), player.level().dimension().location().toString()));
+        setChanged();
+        sync();
+        return new SummonResult(true, Mark.line(Component.literal(setName(set)), said), with.cost());
     }
 
     /**
@@ -1566,8 +1600,8 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             tag.putIntArray("ArmoryCareer", careerArray());   // 0.1.11.312 (audit P12)
             tag.putInt("ArmoryCareerRows", careerRows);   // 0.1.11.450
             ListTag along = new ListTag();   // 0.1.11.470
-            for (int set = 0; set < SETS; set++) if (carries[set] != null) {
-                CompoundTag t = Gear.write(carries[set]);
+            for (int set = 0; set < SETS; set++) for (Loadout.Want w : carries.get(set)) {      // 0.1.11.485: several with the same number, in their order
+                CompoundTag t = Gear.write(w);
                 t.putInt("Set", set);
                 along.add(t);
             }
@@ -1590,9 +1624,12 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             for (Tag raw : tag.getList("ArmorySorties", Tag.TAG_COMPOUND)) {
                 if (raw instanceof CompoundTag t && t.hasUUID("Sortie") && t.getInt("Set") >= 0 && t.getInt("Set") < SETS) sorties[t.getInt("Set")] = t.getUUID("Sortie");
             }
-            Arrays.fill(carries, null);   // 0.1.11.470 (absent in older saves: none takes anything along)
-            for (Tag raw : tag.getList("ArmoryCarries", Tag.TAG_COMPOUND))
-                if (raw instanceof CompoundTag t && t.getInt("Set") >= 0 && t.getInt("Set") < SETS) carries[t.getInt("Set")] = Gear.read(t);
+            Collections.fill(carries, List.of());   // 0.1.11.470 (absent in older saves: none takes anything along)
+            for (Tag raw : tag.getList("ArmoryCarries", Tag.TAG_COMPOUND)) {
+                int set = raw instanceof CompoundTag t ? t.getInt("Set") : -1;
+                Loadout.Want w = set < 0 || set >= SETS || carries.get(set).size() >= Packing.MOST ? null : Gear.read((CompoundTag) raw);
+                if (w != null) carries.set(set, Stream.concat(carries.get(set).stream(), Stream.of(w)).toList());
+            }
             readLinks(tag);
             if (tag.contains("ArmoryIcons")) readIcons(tag, s.registries());
             readRepair(tag);

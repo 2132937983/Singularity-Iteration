@@ -46,4 +46,10 @@ public final class Custody {
         if (called >= 0 && called < 9 && same) return called;
         return emptyHand ? selected : free;
     }
+
+    /**
+     * 0.1.11.485 (LATTICE): the place in the pack for something that comes along and is not for the hand: where it was last when nothing lies there now ({@code open}), else a free place beside
+     * the hand, else any free one; -1: none, and it goes home. It never pushes anything away.
+     */
+    public static int stow(int last, boolean open, int beside, int free) { return last >= 0 && open ? last : beside >= 0 ? beside : free; }
 }

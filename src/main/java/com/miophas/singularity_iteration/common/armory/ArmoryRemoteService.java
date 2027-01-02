@@ -201,7 +201,7 @@ public final class ArmoryRemoteService {
         else if (armory == null) snapshot = ArmorySnapshot.of(target, ArmorySnapshot.MISSING);
         else if (armory.owner() == null) snapshot = ArmorySnapshot.of(target, ArmorySnapshot.UNBOUND);
         else if (!armory.isOwner(player)) snapshot = ArmorySnapshot.of(target, ArmorySnapshot.NOT_OWNER);
-        else snapshot = ArmorySnapshot.of(target, armory, ArmorySnapshot.OK, wornSet(player, armory));
+        else snapshot = ArmorySnapshot.of(target, armory, ArmorySnapshot.OK, wornSet(player, armory), GearCall.survey(player, armory));
         List<ShowcaseView> views = new ArrayList<>();
         if (target != null) {
             for (ArmorShowcaseBlockEntity showcase : showcases(player, armory)) {
@@ -276,7 +276,10 @@ public final class ArmoryRemoteService {
         if (!(armory.getLevel() instanceof ServerLevel world)) return Component.translatable("message.mio_icif.armory.failed");
         List<ArmoryPiece> worn = returnable(player);
         worn.removeIf(p -> !p.isArmor() && GearCall.hangs(armory, player.getItemBySlot(p.slot)));      // 0.1.11.470: it has its place in a gear wall: what came with the suit goes there with it, anything else stays
-        if (worn.isEmpty()) return Component.translatable("message.mio_icif.armory.nothing_worn");
+        if (worn.isEmpty()) {
+            Component tools = bay >= 0 ? null : GearCall.homeAlone(player, armory);      // 0.1.11.485: a set of tools without a suit
+            return tools != null ? tools : Component.translatable("message.mio_icif.armory.nothing_worn");
+        }
         // 0.1.8.0 auto return: a suit summoned from a holo projector goes back to that projector;
         // when every Armory suit position is in use, an empty docked projector takes it.
         ArmorShowcaseBlockEntity projector = bay >= 0 ? null : originProjector(player);
@@ -304,7 +307,7 @@ public final class ArmoryRemoteService {
             if (kept.rest().isEmpty()) player.setData(ArmoryRegistry.ORIGIN, after);      // 0.1.11.469 (KINESIS): with no room for it there it stays with the player, and is still from there
             return kept;
         });
-        GearCall.follow(player, armory);
+        GearCall.follow(player, armory, set);
         return Component.translatable("message.mio_icif.armory.returned", n, armory.setName(set));
     }
 
@@ -384,7 +387,7 @@ public final class ArmoryRemoteService {
         if (payment == null) return Component.translatable("message.mio_icif.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
         payment.commit();
         int n = ArmoryPieceEntity.burstPurge(player, worn, GlobalPos.of(world.dimension(), projector.getBlockPos()), -1, projector::storePiece);
-        GearCall.follow(player, armory);
+        GearCall.follow(player, armory, -1);
         player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.NONE);
         String label = projector.label().isEmpty() ? projector.getBlockPos().toShortString() : projector.label();
         return Component.translatable("message.mio_icif.projector.returned", n, label);

@@ -62,7 +62,7 @@ public final class ArmoryAdvice {
     @Nullable
     public static No first(Facts f) {
         if (!f.owner) return new No("message.mio_icif.armory.not_owner");
-        return f.pieces == 0 ? new No("message.mio_icif.armory.empty", f.name) : null;
+        return null;      // 0.1.11.485: a row without a suit, too: it can be a set of tools
     }
 
     /** {@code ticks} as m:ss or h:mm:ss, rounded up; dashes for a time nobody knows. */

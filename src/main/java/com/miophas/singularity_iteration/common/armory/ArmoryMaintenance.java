@@ -3,10 +3,13 @@ package com.miophas.singularity_iteration.common.armory;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.house.House;
 import com.miophas.singularity_iteration.common.bastion.plan.Share;
+import com.miophas.singularity_iteration.common.bastion.plan.Turns;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
 import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -14,7 +17,8 @@ import java.util.function.Consumer;
  * paying with the Armory's EU (or mana for Botania gear), and estimates how long it will
  * take until everything is done.
  *
- * <p>All pieces are serviced in parallel, each at a fixed rate, inside a per-tick EU budget.
+ * <p>All pieces are serviced in parallel, each at a fixed rate, inside a per-tick EU budget. Who gets how much of it when it is not
+ * enough for all: {@link Turns}.
  * A reserve is always kept so a summon never fails because maintenance drained the tank.
  * The estimate is the slowest of: the slowest piece at its service rate, the EU budget,
  * the EU still missing at the current income, and the same for mana.
@@ -105,16 +109,18 @@ public final class ArmoryMaintenance {
         int[] boosts = boosts();
         long budget = Math.min(armory.maintenanceBudget() * maxBoost(boosts) * SERVICE_TICKS, Math.max(0, curEnergy - SUMMON_RESERVE));
         repairStep = armory.repairPerTick() * SERVICE_TICKS;
-        for (int i = -1; i < mio_icif_armory.SETS; i++) {
-            int set = i < 0 ? armory.serviceFirst() : i;      // 0.1.11.445: the suit its owner wants first, then the others
-            if (set < 0 || i >= 0 && set == armory.serviceFirst()) continue;
-            for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
-                ItemStack stack = armory.piece(set, piece);
-                if (stack.isEmpty()) continue;
-                budget -= service(stack, budget, boosts[set]);
-            }
-        }
-        gear(budget);
+        pace.clear();
+        int first = armory.serviceFirst();      // 0.1.11.445: the suit its owner wants first, then the others; 0.1.11.485: with what it takes along
+        List<Hung> meant = new ArrayList<>(), walls = new ArrayList<>();
+        for (Hung h : hung()) (first >= 0 && armory.means(first, h.number) ? meant : walls).add(h);
+        if (first >= 0) budget -= suit(first, budget, boosts[first]);
+        budget -= tend(meant, budget);
+        long open = 0;
+        for (Hung h : walls) open += h.want;
+        long kept = Turns.kept(budget, open);
+        budget -= kept;
+        for (int set = 0; set < mio_icif_armory.SETS; set++) if (set != first) budget -= suit(set, budget, boosts[set]);
+        tend(walls, kept + budget);
         if (spentThisTick > 0) armory.spendEnergy(spentThisTick);
         if (manaSpentThisTick > 0) armory.spendMana(manaSpentThisTick);
         if (spentThisTick > 0 || manaSpentThisTick > 0 || repairedThisTick) armory.markStorageChanged();
@@ -137,25 +143,59 @@ public final class ArmoryMaintenance {
         return report;
     }
 
-    /** 0.1.11.470 (BASTION): what hangs in the gear walls of this Armory gets what the suits leave, each thing as much as the others as long as it can take it ({@link Share}). */
-    private void gear(long budget) {
-        List<GearWallBlockEntity> walls = House.walls(armory);
-        if (walls.isEmpty()) return;
-        List<ItemStack> things = new ArrayList<>();
-        for (GearWallBlockEntity w : walls) for (int i = 0; i < GearWall.PLACES; i++) if (!w.item(i).isEmpty()) things.add(w.item(i));
+    /** Services suit {@code set}; returns the EU it spent. */
+    private long suit(int set, long budget, int boost) {
+        long spent = 0;
+        for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
+            ItemStack stack = armory.piece(set, piece);
+            if (!stack.isEmpty()) spent += service(stack, budget - spent, boost);
+        }
+        return spent;
+    }
+
+    /** One thing in a gear wall. want: what it can take in one service. */
+    private record Hung(GearWallBlockEntity wall, ItemStack thing, long number, long want) { }
+
+    private List<Hung> hung() {
+        List<Hung> out = new ArrayList<>();
+        for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < GearWall.PLACES; i++) {
+            ItemStack s = w.item(i);
+            if (s.isEmpty()) continue;
+            long mend = needsRepair(s) && !ArmoryMana.isManaGear(s) ? Math.min(repairStep, s.getDamageValue()) * REPAIR_EU_PER_POINT : 0;
+            out.add(new Hung(w, s, HomeTag.of(s), mend + Math.min(boosted(ArmoryItemEnergy.rate(s), SERVICE_TICKS), ArmoryItemEnergy.room(s))));
+        }
+        return out;
+    }
+
+    /** 0.1.11.470 (BASTION): what hangs in the gear walls shares {@code budget} as long as it can take it ({@link Share}); what a suit takes along gets more than the rest. Returns the EU spent. */
+    private long tend(List<Hung> things, long budget) {
+        if (things.isEmpty()) return 0;
         long[] want = new long[things.size()];
         double[] weight = new double[want.length];
         for (int i = 0; i < want.length; i++) {
-            ItemStack s = things.get(i);
-            long mend = needsRepair(s) && !ArmoryMana.isManaGear(s) ? Math.min(repairStep, s.getDamageValue()) * REPAIR_EU_PER_POINT : 0;
-            want[i] = mend + Math.min(boosted(ArmoryItemEnergy.rate(s), SERVICE_TICKS), ArmoryItemEnergy.room(s));
-            weight[i] = 1;
+            want[i] = things.get(i).want;
+            weight[i] = Turns.weight(armory.means(-1, things.get(i).number));
         }
         long[] gets = Share.of(budget, 0, want, weight);
-        long spent = spentThisTick;
-        int mana = manaSpentThisTick;
-        for (int i = 0; i < want.length; i++) service(things.get(i), gets[i], 1);
-        if (spentThisTick > spent || manaSpentThisTick > mana) for (GearWallBlockEntity w : walls) w.tended();
+        long all = 0;
+        for (int i = 0; i < want.length; i++) {
+            Hung h = things.get(i);
+            int mana = manaSpentThisTick;
+            long spent = service(h.thing, gets[i], 1);
+            if (spent > 0 && h.number != 0) pace.put(h.number, (double) spent / SERVICE_TICKS);
+            if (spent > 0 || manaSpentThisTick > mana) h.wall.tended();
+            all += spent;
+        }
+        return all;
+    }
+
+    /** EU a tick that each thing in a wall got in the last service, by its number. */
+    private final Map<Long, Double> pace = new HashMap<>();
+
+    /** 0.1.11.485: ticks until {@code thing} in a gear wall is whole and full, by what it got in the last service; 0: it is, -1: it gets nothing now. */
+    public int left(ItemStack thing) {
+        long open = ArmoryItemEnergy.room(thing) + (needsRepair(thing) && !ArmoryMana.isManaGear(thing) ? thing.getDamageValue() * REPAIR_EU_PER_POINT : 0);
+        return Turns.left(open, pace.getOrDefault(HomeTag.of(thing), 0.0));
     }
 
     /** Services one piece within {@code budget} EU; returns the EU it spent. */
@@ -164,15 +204,16 @@ public final class ArmoryMaintenance {
         if (needsRepair(stack)) {
             int points = Math.min(repairStep * boost, stack.getDamageValue());
             if (ArmoryMana.isManaGear(stack)) {
+                points = Math.min(points, (armory.mana() - manaSpentThisTick) / ArmoryMana.MANA_PER_DURABILITY);      // 0.1.11.485: as much as there is for, not all or nothing
                 int cost = points * ArmoryMana.MANA_PER_DURABILITY;
-                if (armory.mana() - manaSpentThisTick >= cost) {
+                if (points > 0) {
                     stack.setDamageValue(stack.getDamageValue() - points);
                     manaSpentThisTick += cost;
                     manaUsed += cost;
                     repairedPoints += points;
                     repairedThisTick = true;
                 }
-            } else if (budget - spent >= points * REPAIR_EU_PER_POINT) {
+            } else if ((points = (int) Math.min(points, (budget - spent) / REPAIR_EU_PER_POINT)) > 0) {
                 stack.setDamageValue(stack.getDamageValue() - points);
                 spent += points * REPAIR_EU_PER_POINT;
                 repairedPoints += points;
@@ -270,8 +311,11 @@ public final class ArmoryMaintenance {
         long slowest = 0;
         int[] boosts = boosts();
         long budget = armory.maintenanceBudget() * maxBoost(boosts);
-        for (int set = 0; set < mio_icif_armory.SETS; set++) {
-            long suitSlowest = 0, suitEu = eu;
+        long have = Math.max(0, armory.storedEnergy() - SUMMON_RESERVE);
+        for (int i = -1; i < mio_icif_armory.SETS; i++) {
+            int set = i < 0 ? armory.serviceFirst() : i;
+            if (set < 0 || i >= 0 && set == armory.serviceFirst()) continue;
+            long suitSlowest = 0;
             for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
                 ItemStack stack = armory.piece(set, piece);
                 if (stack.isEmpty()) continue;
@@ -279,7 +323,7 @@ public final class ArmoryMaintenance {
                 slowest = Math.max(slowest, ticks);
                 suitSlowest = Math.max(suitSlowest, ticks);
             }
-            suitEta[set] = (int) Math.min(Integer.MAX_VALUE, Math.max(suitSlowest, ceil(eu - suitEu, budget)));
+            suitEta[set] = suitSlowest == 0 ? 0 : Turns.until(suitSlowest, eu, budget, have, euIncome);      // 0.1.11.485: those before it have their turn first
         }
         for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < GearWall.PLACES; i++) if (!w.item(i).isEmpty()) slowest = Math.max(slowest, lacks(w.item(i), 1, budget));      // 0.1.11.470
         int mana = manaLacks;
@@ -293,17 +337,16 @@ public final class ArmoryMaintenance {
         }
         long eta = Math.max(slowest, ceil(eu, budget));
         state = WORKING;
-        long euAvailable = Math.max(0, armory.storedEnergy() - SUMMON_RESERVE);
-        if (eu > euAvailable) {
-            if (euIncome < 0.5) { state = NEED_POWER; eta = ETA_UNKNOWN; }
-            else eta = Math.max(eta, (long) Math.ceil((eu - euAvailable) / euIncome));
+        if (eu > have) {
+            if (euIncome < Turns.NOTHING) { state = NEED_POWER; eta = ETA_UNKNOWN; }
+            else eta = Math.max(eta, (long) Math.ceil((eu - have) / euIncome));
         }
         if (eta != ETA_UNKNOWN && mana > armory.mana()) {
             if (manaIncome < 0.5) { state = NEED_MANA; eta = ETA_UNKNOWN; }
             else eta = Math.max(eta, (long) Math.ceil((mana - armory.mana()) / manaIncome));
         }
         etaTicks = eta == ETA_UNKNOWN ? ETA_UNKNOWN : (int) Math.min(Integer.MAX_VALUE, eta);
-        if (eta == ETA_UNKNOWN) for (int set = 0; set < suitEta.length; set++) if (suitEta[set] > 0) suitEta[set] = ETA_UNKNOWN;
+        if (state == NEED_MANA) for (int set = 0; set < suitEta.length; set++) if (suitEta[set] > 0) suitEta[set] = ETA_UNKNOWN;
     }
 
     private static long ceil(long a, long b) {

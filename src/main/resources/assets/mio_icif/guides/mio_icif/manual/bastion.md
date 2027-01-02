@@ -204,14 +204,30 @@ An empty place remembers the item that you took.
 
 An Armory of yours less than 48 blocks away takes care of the wall:
 
-- It charges and repairs the items in the wall, after the suits.
-- Sneak and point at a place with an empty hand: the item goes along with a suit. Do this again to stop it.
+- It charges and repairs the items in the wall. If there is not enough power for all, the suits come first, but the walls always get a quarter.
+- Sneak and use a place with an empty hand: the item goes along with a suit.
+
+### Items that go along with a suit
 
 That suit is the one that you wear. If you wear none, it is the suit that the Armory charges first.
-When you call that suit, the item comes with it. It comes to your hand when the suit closes.
-When you send the suit home, the item goes back to its place.
-If the item is not in a wall, the Armory can send another plain one of the same type. This is only possible when your item is plain too.
-An item with an enchantment, a name, modules or other changes never comes in place of another one. The message tells you which one could help, and you can take it yourself.
+
+- A suit takes up to four items along. One item can go along with several suits.
+- When you call that suit, the items come with it. They arrive when the suit closes.
+- The first item comes to your hand. The others go to free places in your inventory. Nothing is pushed away.
+- When you send the suit home, the items go back to their places. The next time, they come to the same place in your hotbar.
+- When you change to another suit, the items of the last suit go home.
+- A suit never waits for an item. If one is missing, the message tells you which one and why.
+
+A place without a suit can take items along too. This makes a set of tools. In the Armory, set the empty place to be charged first. Then point at the items.
+
+What comes when the item is not in a wall? Sneak and use it again to change the rule:
+
+- A plain item: first "a plain one of the same type", then "a plain one for the same work", then "only this one", then it stays here.
+- An enchanted item: first "only this one", then "one that is enchanted as well", then it stays here.
+- An item with a name or other changes: only this one, then it stays here.
+
+The Armory never uses an item with an enchantment, a name, modules or other changes in place of another one without asking.
+If such an item could help, the message tells you its name. Sneak and use that item once to allow it. Do this again to stop it.
 
 ## Doors and gates
 
@@ -282,7 +298,7 @@ Look at one of them and use it. The label tells you what will happen.
 - A Wingman: it flies home.
 - A weapon or a tool in a Gear Wall: it flies to your hand.
 - A place that waits for its item: the item goes back from your inventory.
-- A weapon or a tool, with sneak: it goes along with your suit, or stops this.
+- A weapon or a tool, with sneak: it goes along with your suit, or the rule changes. The label tells you what the next use does.
 - A door, a gate or a Sky Gate: it opens, as when you stand before it.
 
 A line goes from each suit to its Armory. A cross moves along the line while the Armory charges or repairs the suit.

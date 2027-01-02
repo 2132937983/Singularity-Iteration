@@ -43,14 +43,14 @@ public class Scale {
             Net.Node one = nodes.get(7);
             System.out.printf("bases %3d, blocks %5d: all at once      %8.1f us, one block away and back %.2f us%n", q[0], nodes.size(), all, time(3000, () -> { t.remove(one.id()); t.put(one); }));
         }
-        Mesh m = new Mesh();
-        for (int x = 0; x < 32; x++) for (int y = 0; y < 8; y++) m.put(Mesh.at(x, y, 0), 63);
-        long mid = Mesh.at(15, 3, 0);
-        System.out.printf("a wall of 256 cells: one away and back     %8.1f us, a way across it %.1f us%n", time(500, () -> { m.remove(mid); m.put(mid, 63); }), time(500, () -> m.route(Mesh.at(0, 0, 0), Mesh.at(31, 7, 0))));
-        Ledger l = new Ledger();
-        long[] k = {0};
-        for (int i = 0; i < 1000; i++) l.open(l.number(), 1, 1, 9, 0, 1 << 30, List.of(1000L + i));
-        System.out.printf("1000 open orders: order, six leave, arrive %8.2f us%n", time(5000, () -> { long o = l.number(); var p = List.of(1L, 2L, 3L, 4L, 5L, 6L); l.open(o, 1, 1, 9, k[0]++, 1 << 30, p); for (long x : p) l.leave(o, x, 3); for (long x : p) l.arrive(o, x); }));
+        // 0.1.11.485: one look of the lattice view at an Armory with 6 suits of 4 things each and n things in its walls
+        for (int n : new int[]{9, 48, 300}) {
+            List<Asset> all = new ArrayList<>();
+            for (int i = 0; i < n; i++) all.add(new Asset(i + 1, "t" + r.nextInt(20), "f" + r.nextInt(6), Map.of(), r.nextDouble(), 1, Nature.Care.values()[r.nextInt(3)], 1));
+            List<List<Loadout.Want>> kits = new ArrayList<>();
+            for (int k = 0; k < 6; k++) { List<Loadout.Want> w = new ArrayList<>(); for (int i = 0; i < Packing.MOST; i++) w.add(Loadout.Want.of(all.get(r.nextInt(n)))); kits.add(w); }
+            System.out.printf("gear %3d: what six suits take along       %8.1f us%n", n, time(500, () -> { for (var w : kits) new Loadout("", w).fit(all, x -> Loadout.Use.FREE); }));
+        }
         System.out.printf("nothing happens:                            0 (nothing is asked every tick)%n");
     }
 }

@@ -33,19 +33,27 @@ public record Loadout(String name, List<Want> wants) {
      * @param charge what it should have at least, 0 to 1
      * @param must   without it the loadout is not ready; otherwise it is only nice to have
      * @param spares pieces that the player named to stand in for it, however much they are his own
+     * @param slot   the place of the quick bar that it had when it went home last, -1: none (0.1.11.485)
      */
-    public record Want(long piece, String type, String family, Map<String, Integer> needs, double charge, Swap swap, boolean must, Set<Long> spares) {
-        public Want { needs = Map.copyOf(needs); spares = Set.copyOf(spares); }
+    public record Want(long piece, String type, String family, Map<String, Integer> needs, double charge, Swap swap, boolean must, Set<Long> spares, int slot) {
+        public Want { needs = Map.copyOf(needs); spares = Set.copyOf(spares); slot = slot < 0 || slot > 8 ? -1 : slot; }
+
+        public Want(long piece, String type, String family, Map<String, Integer> needs, double charge, Swap swap, boolean must, Set<Long> spares) { this(piece, type, family, needs, charge, swap, must, spares, -1); }
 
         public Want(long piece, String type, String family, Set<String> needs, double charge, Swap swap, boolean must) { this(piece, type, family, Asset.once(needs), charge, swap, must, Set.of()); }
 
-        public Want swap(Swap s) { return new Want(piece, type, family, needs, charge, s, must, spares); }
+        /** This one. When it is a plain one, another plain one is as good; what somebody has made his own is not replaced by anything that he has not named. */
+        public static Want of(Asset a) { return new Want(a.id(), a.type(), a.family(), a.traits(), 0, a.treasured() ? Swap.THIS : Swap.SAME, false, Set.of()); }
+
+        public Want swap(Swap s) { return new Want(piece, type, family, needs, charge, s, must, spares, slot); }
+
+        public Want slot(int at) { return new Want(piece, type, family, needs, charge, swap, must, spares, at); }
 
         /** {@code id} may stand in for it, or may not any more. */
         public Want spare(long id, boolean may) {
             Set<Long> next = new HashSet<>(spares);
             if (may) next.add(id); else next.remove(id);
-            return new Want(piece, type, family, needs, charge, swap, must, next);
+            return new Want(piece, type, family, needs, charge, swap, must, next, slot);
         }
     }
 

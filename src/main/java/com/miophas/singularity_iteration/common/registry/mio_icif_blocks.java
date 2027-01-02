@@ -162,6 +162,7 @@ import com.miophas.singularity_iteration.common.machine.GeneratorMachines;
 import com.miophas.singularity_iteration.common.machine.storage.ChargePadBlock;
 import com.miophas.singularity_iteration.common.machine.storage.StorageBoxBlock;
 import com.miophas.singularity_iteration.common.machine.storage.StorageTier;
+import com.miophas.singularity_iteration.common.machine.substation.SubstationBlock;
 import com.miophas.singularity_iteration.common.machine.HeatKineticMachines;
 import com.miophas.singularity_iteration.common.machine.StandardMachines;
 import java.util.ArrayList;
@@ -337,6 +338,8 @@ public class mio_icif_blocks {
     /** 0.1.11.476: stores for short, high power (docs/design/grid.md). */
     public static final DeferredBlock<StorageBoxBlock> FLYWHEEL = registerBlock("wiring/block_flywheel", () -> new StorageBoxBlock(StorageTier.FLYWHEEL, () -> mio_icif_block_entities.FLYWHEEL.get(), machine(5.0f, 8.0f)));
     public static final DeferredBlock<StorageBoxBlock> SMES = registerBlock("wiring/block_smes", () -> new StorageBoxBlock(StorageTier.SMES, () -> mio_icif_block_entities.SMES.get(), machine(5.0f, 8.0f)));
+    /** 0.1.11.477: joins lines of any voltage over one direct-current bus. */
+    public static final DeferredBlock<SubstationBlock> SUBSTATION = registerBlock("wiring/block_substation", () -> new SubstationBlock(machine(5.0f, 8.0f)));
     public static final DeferredBlock<mio_icif_gesu_core> GESU_CORE = registerBlock("wiring/block_gesu_core", () -> new mio_icif_gesu_core(machine(10.0f, 20.0f)));
 
     // 注册 GESU 输入模块(IV)方块

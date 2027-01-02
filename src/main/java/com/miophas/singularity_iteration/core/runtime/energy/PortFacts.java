@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.energy.ICableEnergyNode;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyPacketSource;
+import com.miophas.singularity_iteration.core.api.energy.IOverloadFreeEnergySource;
 import com.miophas.singularity_iteration.core.api.energy.grid.IEnergySource;
 import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyTile;
 import com.miophas.singularity_iteration.core.api.energy.grid.ILocatableTile;
@@ -286,8 +287,7 @@ final class PortFacts {
      *   <li>Otherwise the packet size is {@code portPacket}, at least 1 EU.</li>
      *   <li>The packet count is the source packet count, clamped to
      *       {@code [0, EnergyPacketPolicy.MAX_PACKETS_PER_ROUND]}, or 1 for a non-source.</li>
-     *   <li>Generators and demand sources can send a partial last packet.
-     *       Storage blocks send full packets only.</li>
+     *   <li>Every source can send a partial last packet.</li>
      * </ul>
      *
      * @param known 0.1.11.399: an earlier policy of the tile, given again when it still holds, or {@code null}
@@ -330,6 +330,11 @@ final class PortFacts {
         return limit != null ? limit : EnergyNodeRegistry.fuseLimit(type);
     }
 
+    /** 0.1.11.477: a source whose packets never burn or blow up anything: a creative generator, a substation. */
+    static boolean harmless(Port source) {
+        return source.tile() instanceof GridHub || source.tile() instanceof IOverloadFreeEnergySource free && free.ignoresOverload();
+    }
+
     /** Converts a block position to a conductor registry position. */
     static ConductorRegistry.Position point(BlockPos at) { return new ConductorRegistry.Position(at.getX(), at.getY(), at.getZ()); }
 
@@ -353,6 +358,7 @@ final class PortFacts {
     /** The packet limit of a sink for the explosion test, or {@code null} when it has none. */
     static Long receiverLimit(Port sink) {
         if (sink.foreign() != null) return null;   // 0.1.11.1: a foreign block takes FE; it has no packet limit
+        if (sink.tile() instanceof GridHub) return null;   // 0.1.11.477: a substation takes every voltage
         var receiverType = BuiltInRegistries.BLOCK.getKey(sink.state().getBlock());
         Long receiverLimit = tierReceiverLimit(sink.tile());
         if (receiverLimit == null) receiverLimit = EnergyNodeRegistry.storagePacket(receiverType);

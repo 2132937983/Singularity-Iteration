@@ -73,7 +73,8 @@ final class LabScreen {
         this.w = w;
         this.h = h;
         var shot = MENUS.getCompound(block);
-        if (shot.isEmpty()) throw new IllegalArgumentException("no recorded menu " + block);
+        // a menu that is newer than the record shows what the scene says; it has no slots here
+        if (shot.isEmpty() && state.isEmpty()) throw new IllegalArgumentException("no recorded menu " + block);
         this.menu = (AbstractContainerMenu) UNSAFE.allocateInstance(Class.forName("com.miophas.singularity_iteration.common.menu." + menu));
         var numbers = shot.getCompound("values");
         for (Field field : fields(this.menu.getClass())) {

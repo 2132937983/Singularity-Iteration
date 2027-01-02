@@ -513,7 +513,7 @@ public class mio_icif_creativeTabs {
         // 0.1.11.177: the voltage checker is hidden (still registered, so placed ones survive)
         // transformers
         add(o, mio_icif_blocks.TRANSFORMER_LV_MV, mio_icif_blocks.TRANSFORMER_MV_HV, mio_icif_blocks.TRANSFORMER_HV_EV, mio_icif_blocks.TRANSFORMER_EV_SC,
-            mio_icif_blocks.TRANSFORMER_IV_LUV, mio_icif_blocks.TRANSFORMER_LUV_ZPMV);
+            mio_icif_blocks.TRANSFORMER_IV_LUV, mio_icif_blocks.TRANSFORMER_LUV_ZPMV, mio_icif_blocks.SUBSTATION);
         // wireless power, the grid-tie interface (Energy Converter id; a legacy block from 0.1.10.39 to 0.1.11.0) and the terminal
         add(o, mio_icif_blocks.WIRELESS_POWER_TRANSMISSION_NODE, mio_icif_blocks.ENERGY_CONVERTER, mio_icif_blocks.ENERGY_TERMINAL);
     }

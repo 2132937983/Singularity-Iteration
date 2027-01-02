@@ -296,6 +296,45 @@ class IslandClearingTest {
         }
     }
 
+    /** 0.1.11.477: a substation gives after the generators, charges only with what it may, and never a fuller station: in both engines. */
+    @Test
+    void aSubstationGivesItsPlaceToTheLineFirst() {
+        var graph = new ConductorGraph(new long[3], new int[][] {{0, 1}, {1, 2}});
+        long p = 2048;
+        int[][] cases = {   // generator, load, what the station may charge with, its level, that of the other, what the other asks; generator, station give; battery, other get
+            {2, 2, 0, 60, 70, 0,  2, 0, 0, 0},      // the line helps itself
+            {2, 2, 4, 70, 70, 0,  2, 4, 4, 0},      // and the station charges its battery
+            {1, 3, 4, 70, 70, 0,  1, 4, 2, 0},      // the station adds the rest, and charges with what is left of the part it may
+            {0, 2, 0, 50, 50, 0,  0, 2, 0, 0},      // below the upper mark it charges nothing
+            {0, 0, 0, 50, 20, 3,  0, 3, 0, 3},      // an emptier station gets what it asks for
+            {0, 0, 0, 22, 20, 3,  0, 0, 0, 0},      // one that is hardly emptier nothing
+            {0, 1, 8, 90, 30, 2,  0, 8, 4, 3},      // loads and the other station first, then batteries and the other's room
+        };
+        for (int[] c : cases) {
+            long budget = 8 * p;
+            var sources = List.of(new FairShareDistributor.Source(new EnergyAmount(c[0] * p, 0), p, 0),
+                new FairShareDistributor.Source(new EnergyAmount(budget, 0), p, 0, 0, true, 7, 1, c[3], DispatchRule.NO_LIMIT, 2, new EnergyAmount(budget - c[2] * p, 0)));
+            var receivers = List.of(new FairShareDistributor.Receiver(new EnergyAmount(c[1] * p, 0), new EnergyAmount(c[1] * p, 0), 0),
+                new FairShareDistributor.Receiver(new EnergyAmount(4 * p, 0), new EnergyAmount(4 * p, 0), 1, EnergyAmount.ZERO, 1, true, -1, 0, 40),
+                new FairShareDistributor.Receiver(new EnergyAmount(3 * p, 0), new EnergyAmount(3 * p, 0), 1, new EnergyAmount(c[5] * p, 0), 1, true, 8, 1, c[4], 100),
+                new FairShareDistributor.Receiver(new EnergyAmount(4 * p, 0), new EnergyAmount(4 * p, 0), 1, new EnergyAmount(4 * p, 0), 1, true, 7, 1, 0, 100));   // a cabinet of the same station
+            if (c[0] > 0) receivers = List.of(receivers.get(0), receivers.get(1), new FairShareDistributor.Receiver(EnergyAmount.ZERO, EnergyAmount.ZERO, 1), new FairShareDistributor.Receiver(EnergyAmount.ZERO, EnergyAmount.ZERO, 1));
+            int[] sourceAt = {0, 1}, receiverAt = {2, 0, 1, 2}, own = {-1, -1};
+            var island = new Island(graph, FlowTree.of(graph.tree(0), new int[] {0, 1, 2, 0, 1, 2}), sourceAt, receiverAt, own, sources, receivers);
+            var plan = island.plan();
+            for (int t = 0; t < 4; t++) {
+                var whole = IslandClearing.settle(plan, sources, receivers, LineLoss.LOSSLESS, t);
+                var window = island.window(LineLoss.LOSSLESS, t);
+                String what = Arrays.toString(c) + " at " + t;
+                double[] clearing = {eu(whole.debit(0)), eu(whole.debit(1)), eu(whole.credit(1)), eu(whole.credit(2)), eu(whole.credit(3))};
+                double[] round = {eu(window.debit(0)), eu(window.debit(1)), eu(window.credit(1)), eu(window.credit(2)), eu(window.credit(3))};
+                double[] right = {c[6] * p, c[7] * p, c[8] * p, c[9] * p, 0};
+                org.junit.jupiter.api.Assertions.assertArrayEquals(right, clearing, 1e-3, what + ": " + Arrays.toString(clearing));
+                org.junit.jupiter.api.Assertions.assertArrayEquals(right, round, 1e-3, what + " in the window: " + Arrays.toString(round));
+            }
+        }
+    }
+
     @Test
     void theBooksAreExactForEveryRuleAndSize() {
         for (int seed = 0; seed < 3000; seed++) {

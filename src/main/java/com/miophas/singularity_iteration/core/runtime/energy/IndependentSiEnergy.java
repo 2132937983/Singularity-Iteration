@@ -33,6 +33,7 @@ import com.miophas.singularity_iteration.core.runtime.energy.engine.ConductorReg
 import com.miophas.singularity_iteration.core.runtime.energy.engine.PacketAllowance;
 import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.HubRule;
 import com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.PlatformTopology;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
@@ -1257,6 +1258,12 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     public GridSurvey.Limits limits(ServerLevel level, BlockPos at) {
         var grid = asked(level);
         return grid == null ? null : GridSurvey.limits(grid, at);
+    }
+
+    /** 0.1.11.477: the line of a substation cabinet, see {@link GridSurvey#hubLine}. */
+    public HubRule.Line hubLine(ServerLevel level, BlockPos at, Direction side, int station, long most) {
+        var grid = asked(level);
+        return grid == null ? HubRule.Line.NONE : GridSurvey.hubLine(this, level, grid, at, side, station, most);
     }
 
     /** 0.1.11.474: a number that changes when a cable or an endpoint of the level comes, goes or changes, and 0 without a grid. */

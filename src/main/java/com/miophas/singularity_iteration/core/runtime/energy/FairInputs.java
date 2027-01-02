@@ -13,6 +13,7 @@ import com.miophas.singularity_iteration.core.runtime.energy.engine.ConductorReg
 import com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.FairShareDistributor;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.HubRule;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.PacketAllowance;
 import java.util.ArrayList;
@@ -82,6 +83,10 @@ final class FairInputs {
                     : ((GridExchangePort) source.tile()).exchangeLoadsOnly();
                 fairSources.add(new FairShareDistributor.Source(budgets.get(i), source.packet(), loadsOnly ? 1 : 0,
                     loadsOnly ? rule.rank(true, false, fill(source)) : 0, !loadsOnly));   // a foreign battery keeps nothing back: it is not ours to ration
+                continue;
+            }
+            if (source.tile() instanceof GridHub hub) {
+                fairSources.add(HubRule.source(hub.hubState(), budgets.get(i), source.packet(), rule, hub.hubStation(), hubBus(grid, source)));
                 continue;
             }
             boolean storage = isStorage(source);
@@ -155,6 +160,12 @@ final class FairInputs {
         return bus;
     }
 
+    /** 0.1.11.477: the line of a substation cabinet, as a number that no battery on it has: only other stations compare with it. */
+    private static int hubBus(WorldGrid grid, Port port) {
+        int run = GridSurvey.run(grid, port.position(), port.outputs() | port.inputs());
+        return run < 0 ? -1 : 1 << 30 | run;
+    }
+
     /** Adds the conductor components at the output faces of {@code at} to {@code gives} and at its input faces to {@code takes}. */
     static void collectRuns(ConductorRegistry.Snapshot graph, BlockPos at, int outputs, int inputs,
             it.unimi.dsi.fastutil.ints.IntSet gives, it.unimi.dsi.fastutil.ints.IntSet takes) {
@@ -174,6 +185,7 @@ final class FairInputs {
      */
     static EnergyAmount room(WorldGrid grid, Port sink) {
         var space = sink.quote().exactAmount().roomBelow(sink.capacity());
+        if (sink.tile() instanceof GridHub hub) return space.min(EnergyAmount.of(hub.hubState().takes()));
         if (!(sink.tile() instanceof GridExchangePort)) return space;
         var rated = ratedInput(grid, sink);
         return rated == null ? EnergyAmount.ZERO : space.min(rated);
@@ -197,6 +209,10 @@ final class FairInputs {
             if (sink.tile() instanceof GridExchangePort tie) {
                 fairReceivers.add(new FairShareDistributor.Receiver(room.get(r), ratedInput(grid, sink), 1, EnergyAmount.ZERO,
                     FairShareDistributor.NORMAL_TIER, !tie.exchangeSurplusOnly()));
+                continue;
+            }
+            if (sink.tile() instanceof GridHub hub) {
+                fairReceivers.add(HubRule.receiver(hub.hubState(), room.get(r), hub.hubStation(), hubBus(grid, sink)));
                 continue;
             }
             boolean storage = sink.transformer() == null && isStorage(sink);

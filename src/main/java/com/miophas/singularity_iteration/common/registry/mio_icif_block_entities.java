@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.machine.generator.KineticGenerat
 import com.miophas.singularity_iteration.common.machine.solar.SolarPanelBlock;
 import com.miophas.singularity_iteration.common.machine.storage.StorageBoxBlock;
 import com.miophas.singularity_iteration.common.machine.storage.StorageBoxBlockEntity;
+import com.miophas.singularity_iteration.common.machine.substation.SubstationBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.pipe.FluidPipeBlockEntity;
 
 import com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator;
@@ -212,6 +213,7 @@ public class mio_icif_block_entities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> EESU_CHARGER = type("eesu_charger", StorageBoxBlock::create, mio_icif_blocks.EESU_CHARGER);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> FLYWHEEL = type("flywheel", StorageBoxBlock::create, mio_icif_blocks.FLYWHEEL);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> SMES = type("smes", StorageBoxBlock::create, mio_icif_blocks.SMES);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SubstationBlockEntity>> SUBSTATION = type("substation", SubstationBlockEntity::new, mio_icif_blocks.SUBSTATION);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_gesu_core_entity>> GESU_CORE = type("gesu_core", mio_icif_gesu_core_entity::new, mio_icif_blocks.GESU_CORE);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GesuInputPort>> GESU_INPUT_IV = type("gesu_input_iv", GesuInputPort::new, mio_icif_blocks.GESU_INPUT_IV);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GesuOutputPort>> GESU_OUTPUT_IV = type("gesu_output_iv", GesuOutputPort::iv, mio_icif_blocks.GESU_OUTPUT_IV);

@@ -39,11 +39,13 @@ public final class FeMachineBridge {
     }
     private boolean input(@Nullable Direction side) {
         if (owner instanceof AbstractEnergyStorageBlockEntity box) return side != null && box.canConsumePowerFromSide(side);
+        if (owner instanceof GridHub hub) return side != null && (hub.hubFaces() & 1 << side.ordinal()) != 0 && hub.hubState().takes() > 0;
         return !owner.isPowerSource() && owner.canConnect(side);
     }
     private boolean output(@Nullable Direction side) {
         if (side == null) return false;
         if (owner instanceof AbstractEnergyStorageBlockEntity box) return box.canProvidePowerFromSide(side);
+        if (owner instanceof GridHub hub) return (hub.hubFaces() & 1 << side.ordinal()) != 0 && hub.hubState().gives();
         // Custom source prefabs may explicitly publish FE through supportsFeCapability().
         if (owner instanceof DemandEnergySource demand && (demand.outputFaces() & (1 << side.ordinal())) == 0) return false;
         return owner.isPowerSource() && owner.canConnect(side);

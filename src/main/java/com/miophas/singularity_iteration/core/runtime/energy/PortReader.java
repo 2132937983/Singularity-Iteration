@@ -157,6 +157,7 @@ final class PortReader {
             }
             // 0.1.11.1: the grid-tie interface reports its SI faces (never the face toward the other network)
             if (tile instanceof GridExchangePort tie) { inputs = tie.exchangeInputs(); outputs = tie.exchangeOutputs(); }
+            if (tile instanceof GridHub hub) inputs = outputs = hub.hubFaces();   // 0.1.11.477: both ways through one face
             // 0.1.10.4: a machine closes single faces through IEnergyBlock#canConnect(side)
             // (the reactor coolant injectors close the faces that touch the reactor). The base
             // class opens all six faces, so other machines keep their faces.

@@ -10,7 +10,6 @@ import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.ap
 import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.receiverLimit;
 import static com.miophas.singularity_iteration.core.runtime.energy.SupplyProbes.noteProbes;
 
-import com.miophas.singularity_iteration.core.api.energy.IOverloadFreeEnergySource;
 import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyConductor;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
@@ -287,7 +286,7 @@ final class GridClearing {
                     if (debits[s].isZero()) { shown[s] = pushed[s] = 0; continue; }
                     // as FairShareDistributor.Delivery: a source whose offer is below a packet pushes what it has
                     shown[s] = sources[s].foreign() != null ? 0 : Math.min((double) sources[s].packet(), budgets.get(s).toDouble());
-                    boolean harmless = sources[s].tile() instanceof IOverloadFreeEnergySource never && never.ignoresOverload();
+                    boolean harmless = PortFacts.harmless(sources[s]);
                     pushed[s] = harmless ? 0 : shown[s];
                     free |= harmless;
                     loudest = Math.max(loudest, pushed[s]);

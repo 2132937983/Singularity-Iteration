@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.energy;
 
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot.Category;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
+import com.miophas.singularity_iteration.common.machine.substation.SubstationBlockEntity;
 import com.miophas.singularity_iteration.common.energy.SupplyChain.Block;
 import com.miophas.singularity_iteration.common.energy.SupplyChain.Found;
 import com.miophas.singularity_iteration.common.energy.SupplyChain.Run;
@@ -96,6 +97,13 @@ final class SupplyLines implements SupplyChain.Reader {
 
     @Override public Collection<Run> inputs(Block block) {
         var at = BlockPos.of(block.at());
+        // 0.1.11.477: what reaches a line through a substation comes from the lines of its other cabinets
+        if (level.getBlockEntity(at) instanceof SubstationBlockEntity cabinet) {
+            var out = new ArrayList<Run>();
+            if (cabinet.station() != null) for (var other : cabinet.station().cabinets())
+                if (other != cabinet && other.open()) for (Run run : runs(other.getBlockPos(), other.hubFaces())) if (!out.contains(run)) out.add(run);
+            return out;
+        }
         return runs(at, inputs(at));
     }
 
@@ -182,7 +190,7 @@ final class SupplyLines implements SupplyChain.Reader {
             return;
         }
         BlockEntity device = NetworkWalker.categorize(be) != null ? be : NetworkWalker.contactOwner(be, at);
-        if (device == null) return;
+        if (device == null || !NetworkWalker.touches(device, side.getOpposite())) return;
         long key = device.getBlockPos().asLong();
         line.touching.put(key, line.touching.get(key) | 1 << side.getOpposite().ordinal());
     }

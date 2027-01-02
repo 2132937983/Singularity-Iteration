@@ -1793,7 +1793,8 @@
       "wiring/block_gesu_output_iv",
       "wiring/block_gesu_output_luv",
       "wiring/block_tesu_input",
-      "wiring/block_tesu_output"
+      "wiring/block_tesu_output",
+      "wiring/block_substation"
     ],
     "macerator": [
       "producer/block_powder_elc",

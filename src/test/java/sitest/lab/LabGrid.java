@@ -4,8 +4,10 @@ import com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule
 import com.miophas.singularity_iteration.core.runtime.energy.engine.DomainDistributor;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.FairShareDistributor;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.HubRule;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode.DispatchMode;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.RouteCosts;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.LongToDoubleFunction;
@@ -49,8 +51,41 @@ final class LabGrid {
         }
     }
 
+    /** A cabinet of a substation: its line, its station and what the game's {@link HubRule} told it. */
+    static final class Cabinet extends Node implements HubRule.Cabinet {
+        final LabGrid line;
+        final int id, station;
+        final HubRule.Memory memory = new HubRule.Memory();
+        boolean open = true;
+        EnergyAmount exact = EnergyAmount.ZERO;
+        int priority = 1;
+        Cabinet(String name, LabGrid line, int id, int station, long packet) {
+            super(name, 1L << 25, packet * HubRule.MODULES, packet);
+            this.line = line; this.id = id; this.station = station;
+            line.cabinets.add(this);
+        }
+        @Override public EnergyAmount stored() { return exact; }
+        @Override public long capacity() { return capacity; }
+        @Override public boolean open() { return open; }
+        @Override public int priority() { return priority; }
+        @Override public HubRule.Memory memory() { return memory; }
+        @Override public void move(BigInteger units) { exact = EnergyAmount.fromUnits(exact.units().add(units)); stored = value(exact); }
+        /** As {@code GridSurvey.hubLine}: storage counts as it is, another station with what is behind it. */
+        @Override public HubRule.Line line() {
+            int lowest = 100, highest = 0;
+            for (var s : line.stores) { lowest = Math.min(lowest, s.peak ? DispatchRule.peakTakes(fill(s)) : fill(s)); if (!s.peak) highest = Math.max(highest, fill(s)); }
+            for (var c : line.cabinets) if (c.station != station) {
+                lowest = Math.min(lowest, c.memory.state().lowest() + 1);
+                highest = Math.max(highest, c.memory.state().highest() - 1);
+            }
+            return new HubRule.Line(id, packet, lowest, highest);
+        }
+    }
+
     final List<Maker> makers = new ArrayList<>();
     final List<Node> stores = new ArrayList<>(), loads = new ArrayList<>();
+    /** 0.1.11.477: the cabinets of substations on this line. */
+    final List<Cabinet> cabinets = new ArrayList<>();
     DispatchRule rule;
     /** EU lost in the line for each EU delivered: cable loss per block x blocks / packet. */
     final double loss;
@@ -82,6 +117,10 @@ final class LabGrid {
                 -1, 0, s.peak ? DispatchRule.PEAK_GIVES : fill(s),
                 DispatchRule.NO_LIMIT, rule.lastTier(true, fill(s))));
         }
+        for (var c : cabinets) if (c.stored >= 1) {
+            from.add(c);
+            sources.add(HubRule.source(c.memory.state(), c.exact.min(EnergyAmount.of(c.packet * c.memory.modules())), 1000, rule, c.station, 1));
+        }
         var to = new ArrayList<Node>();
         var receivers = new ArrayList<FairShareDistributor.Receiver>();
         for (var l : loads) if (l.room() >= 1) {
@@ -93,6 +132,7 @@ final class LabGrid {
             receivers.add(new FairShareDistributor.Receiver(amount(s.room()), amount(s.rate), 1, EnergyAmount.ZERO, FairShareDistributor.NORMAL_TIER, true, -1, 0,
                 s.peak ? DispatchRule.peakTakes(fill(s)) : fill(s)));
         }
+        for (var c : cabinets) { to.add(c); receivers.add(HubRule.receiver(c.memory.state(), c.exact.roomBelow(c.capacity), c.station, 1)); }
         if (from.isEmpty() || to.isEmpty()) return;
         int[] ids = new int[from.size()], contacts = new int[to.size()];
         var routes = new ArrayList<RouteCosts>();
@@ -105,8 +145,14 @@ final class LabGrid {
         }
         var round = FairShareDistributor.allocate(sources, List.of(new DomainDistributor.Domain(ids, routes)), contacts, receivers, shared,
             loss > 0 ? FairShareDistributor.LineLoss.PROPORTIONAL : FairShareDistributor.LineLoss.LOSSLESS, now);
-        for (int i = 0; i < from.size(); i++) { double eu = value(round.debit(i)); from.get(i).stored -= eu; from.get(i).out += eu; }
-        for (int i = 0; i < to.size(); i++) { double eu = value(round.credit(i)); to.get(i).stored += eu; to.get(i).in += eu; }
+        for (int i = 0; i < from.size(); i++) {
+            double eu = value(round.debit(i)); from.get(i).stored -= eu; from.get(i).out += eu;
+            if (from.get(i) instanceof Cabinet c) c.move(round.debit(i).units().negate());
+        }
+        for (int i = 0; i < to.size(); i++) {
+            double eu = value(round.credit(i)); to.get(i).stored += eu; to.get(i).in += eu;
+            if (to.get(i) instanceof Cabinet c) c.move(round.credit(i).units());
+        }
         dissipated += value(round.dissipated());
     }
 
@@ -117,6 +163,7 @@ final class LabGrid {
         for (var n : makers) sum += n.stored;
         for (var n : stores) sum += n.stored;
         for (var n : loads) sum += n.stored;
+        for (var n : cabinets) sum += n.stored;
         return sum;
     }
 

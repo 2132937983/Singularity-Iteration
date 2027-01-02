@@ -172,6 +172,7 @@
     "mio_icif:wiring/block_eesu_charger",
     "mio_icif:wiring/block_flywheel",
     "mio_icif:wiring/block_smes",
+    "mio_icif:wiring/block_substation",
     "mio_icif:wiring/block_eu_breaker_cable",
     "mio_icif:wiring/block_eu_detector_cable",
     "mio_icif:wiring/block_eu_fuse_cable",

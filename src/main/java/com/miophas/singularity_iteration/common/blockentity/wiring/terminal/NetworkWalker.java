@@ -4,6 +4,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import com.miophas.singularity_iteration.core.api.energy.EnergyNodeProfile;
 import com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry;
 import com.miophas.singularity_iteration.core.runtime.energy.EnergyPool;
+import com.miophas.singularity_iteration.core.runtime.energy.GridHub;
 import com.miophas.singularity_iteration.core.api.energy.ICableEnergyNode;
 import com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
@@ -190,9 +191,20 @@ public final class NetworkWalker {
         return be instanceof IndependentSpecialCableBlockEntity special && special.conducts();
     }
 
-    /** Returns true for a transformer (only the engine transformer since 0.1.11.274). */
+    /** Returns true for a transformer, and for a cabinet of a substation (0.1.11.477), which is one between its line and the others. */
     public static boolean isTransformer(@Nullable BlockEntity be) {
-        return be instanceof IndependentTransformerBlockEntity;
+        return be instanceof IndependentTransformerBlockEntity || be instanceof GridHub;
+    }
+
+    /** 0.1.11.477: whether {@code be} and what lies {@code side} of it can touch: a substation cabinet has its line on the front alone. */
+    public static boolean touches(@Nullable BlockEntity be, Direction side) {
+        return !(be instanceof GridHub hub) || (hub.hubFaces() & 1 << side.ordinal()) != 0;
+    }
+
+    /** The same for two blocks beside each other; the cabinets of one station join through every other face. */
+    private static boolean touch(@Nullable BlockEntity be, Direction side, @Nullable BlockEntity next) {
+        if (be instanceof GridHub a && next instanceof GridHub b) return a.hubStation() == b.hubStation();
+        return touches(be, side) && touches(next, side.getOpposite());
     }
 
     /** Transformers and storage boxes: they buffer energy and start a new voltage segment. */
@@ -385,6 +397,7 @@ public final class NetworkWalker {
                 BlockPos next = origin.relative(side);
                 if (visited.contains(next.asLong()) || !level.isLoaded(next)) continue;
                 BlockEntity be = level.getBlockEntity(next);
+                if (!touch(originBe, side, be)) continue;
                 if (isConductor(be)) {
                     r.originSubnets.add(flood(level, next, r, visited, devices, buffers, maxConductors, maxDevices));
                 } else if (originIsBuffer && system && isBuffer(be)) {
@@ -410,10 +423,12 @@ public final class NetworkWalker {
                 BlockPos b = buffers.poll();
                 // A buffer can be queued from several sides. Expand it only once.
                 if (!expanded.add(b.asLong())) continue;
+                BlockEntity buffer = level.getBlockEntity(b);
                 for (Direction side : Direction.values()) {
                     BlockPos next = b.relative(side);
                     if (visited.contains(next.asLong()) || !level.isLoaded(next)) continue;
                     BlockEntity be = level.getBlockEntity(next);
+                    if (!touch(buffer, side, be)) continue;
                     if (isConductor(be)) {
                         int flooded = flood(level, next, r, visited, devices, buffers, maxConductors, maxDevices);
                         touch(r, b, flooded);   // 0.1.10.22: the buffer links its own sub-network and this one
@@ -506,7 +521,7 @@ public final class NetworkWalker {
                 if (visited.contains(key)) continue;
                 if (!level.isLoaded(next)) { r.edges++; continue; }
                 BlockEntity be = level.getBlockEntity(next);
-                if (be == null) continue;
+                if (be == null || !touches(be, side.getOpposite())) continue;
                 if (isConductor(be)) {
                     // Both cables must accept the shared face, and the colours must match.
                     if (be instanceof ICableEnergyNode cable && cable.isDirectionBlocked(side.getOpposite())) continue;

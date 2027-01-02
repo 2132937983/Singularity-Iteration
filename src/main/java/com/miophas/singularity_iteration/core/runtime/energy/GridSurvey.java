@@ -5,19 +5,23 @@ import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.po
 import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.receiverLimit;
 import static com.miophas.singularity_iteration.core.runtime.energy.SupplyProbes.isLoad;
 
-import com.miophas.singularity_iteration.core.api.energy.IOverloadFreeEnergySource;
 import com.miophas.singularity_iteration.core.api.energy.grid.GridReading;
 import com.miophas.singularity_iteration.core.runtime.energy.Routing.RoutingView;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ConductorRegistry;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.HubRule;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.LineMeter;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
@@ -81,7 +85,7 @@ public final class GridSurvey {
         }
         for (int r : lines.receivers(run)) {
             var port = grid.portTable.at(lines.view.sinks().get(r).position());
-            if (port == null) continue;
+            if (port == null || port.tile() instanceof GridHub) continue;   // a substation is among the sources already
             if (PortFacts.isStorage(port)) {
                 if (!stores.add(store(port))) continue;
                 stored += stored(port); capacity += capacity(port);
@@ -141,7 +145,7 @@ public final class GridSurvey {
         double packet = 0;
         for (int s : lines.sources(run)) {
             var port = grid.portTable.at(lines.view.sources().get(s).position());
-            if (port == null || port.foreign() != null || port.tile() instanceof IOverloadFreeEnergySource free && free.ignoresOverload()) continue;
+            if (port == null || port.foreign() != null || PortFacts.harmless(port)) continue;
             double most = Math.min(port.packet(), port.transformer() != null ? port.packet() : port.capacity());
             if (most > packet) { packet = most; loudest = port; }
         }
@@ -183,6 +187,63 @@ public final class GridSurvey {
         return Double.POSITIVE_INFINITY;
     }
 
+    /** 0.1.11.477: the run of cables at the first of {@code faces} of a block that has one, or -1. */
+    static int run(WorldGrid grid, BlockPos at, int faces) {
+        var view = grid.routingView;
+        if (view == null) return -1;
+        for (var side : PortFacts.SIDES) {
+            if ((faces & 1 << side.ordinal()) == 0) continue;
+            var next = point(at.relative(side));
+            if (view.graph().contains(next) && view.graph().permits(next, side.getOpposite().ordinal())) return view.graph().componentOf(next);
+        }
+        return -1;
+    }
+
+    /**
+     * 0.1.11.477: what a substation cabinet at {@code at} sees through {@code side}: the largest standard packet that every cable
+     * and every block of its line bears, and how full the storage there is. It looks through everything on the run: not for every
+     * tick. {@code station}: the number of its own station, whose other cabinets do not count.
+     */
+    static HubRule.Line hubLine(IndependentSiEnergy engine, ServerLevel level, WorldGrid grid, BlockPos at, Direction side, int station, long most) {
+        var lines = lines(grid);
+        if (lines == null) return HubRule.Line.NONE;
+        int run = run(grid, at, 1 << side.ordinal());
+        if (run < 0) {
+            var port = grid.portTable.at(at.relative(side));
+            if (port == null || port.tile() instanceof GridHub) return HubRule.Line.NONE;
+            Long bears = receiverLimit(port);
+            return line(HubRule.Line.TOUCHING, bears == null ? most : bears, most, List.of(port), station);
+        }
+        var ports = new ArrayList<Port>();
+        double limit = limit(engine, level, grid, lines, point(at.relative(side)));
+        for (int r : lines.receivers(run)) {
+            var port = grid.portTable.at(lines.view.sinks().get(r).position());
+            if (port == null) continue;
+            Long bears = receiverLimit(port);
+            if (bears != null) limit = Math.min(limit, bears);
+            if (PortFacts.isStorage(port) || port.tile() instanceof GridHub) ports.add(port);
+        }
+        return line(run, limit, most, ports, station);
+    }
+
+    private static HubRule.Line line(int id, double limit, long most, List<Port> ports, int station) {
+        int lowest = 100, highest = 0;
+        for (var port : ports) {
+            if (port.tile() instanceof GridHub hub) {
+                // another station counts with what is behind it, a little less for each one on the way
+                if (hub.hubStation() == station) continue;
+                lowest = Math.min(lowest, hub.hubState().lowest() + 1);
+                highest = Math.max(highest, hub.hubState().highest() - 1);
+            } else if (PortFacts.isStorage(port)) {
+                int fill = FairInputs.fill(port);
+                boolean peak = FairInputs.peak(port);
+                lowest = Math.min(lowest, peak ? DispatchRule.peakTakes(fill) : fill);
+                if (!peak) highest = Math.max(highest, fill);
+            }
+        }
+        return new HubRule.Line(id, HubRule.packet(limit, most), lowest, highest);
+    }
+
     /**
      * What a block can do in one tick, as the settlement sees it.
      *
@@ -195,7 +256,9 @@ public final class GridSurvey {
 
     static @Nullable Limits limits(WorldGrid grid, BlockPos at) {
         var port = grid.portTable.at(at);
-        return port == null ? null : new Limits(port.outputs() == 0 ? 0 : (double) port.packet() * port.packets(), port.inputs(), port.outputs(),
+        // 0.1.11.477: a substation puts more modules to work when it needs them; its limit is all of them
+        int packets = port == null ? 0 : port.tile() instanceof GridHub ? HubRule.MODULES : port.packets();
+        return port == null ? null : new Limits(port.outputs() == 0 ? 0 : (double) port.packet() * packets, port.inputs(), port.outputs(),
             port.quote() != null && !port.quote().outputEnabled() && PortFacts.isStorage(port));
     }
 }

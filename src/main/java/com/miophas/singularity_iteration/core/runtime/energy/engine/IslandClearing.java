@@ -138,7 +138,7 @@ public final class IslandClearing {
     /** Sources with the same rights in a stage. */
     private record Pool(int lead, int rank, boolean charges, int[] members) { }
 
-    private record Rights(int rank, int sourceClass, boolean charges, int chargeLimit, int lastTier, int bus, int fill, int group, int alone) { }
+    private record Rights(int rank, int sourceClass, boolean charges, int chargeLimit, int lastTier, boolean hub, int bus, int fill, int group, int alone) { }
 
     /** The work of one settlement. */
     private static final class Round {
@@ -149,6 +149,8 @@ public final class IslandClearing {
         private final long rotation;
         private final int count;
         private final long[] budget, room, rate, relay, offered;
+        /** 0.1.11.477: what a substation does not give to storage. */
+        private final long[] keep;
         private final double[] perMilli;
         private final Result result;
         /** What the first step wants: to each receiver, from each source (with the loss it expects). */
@@ -170,11 +172,12 @@ public final class IslandClearing {
             for (var source : sources) offer = saturatingAdd(offer, source.budget().fraction() == 0 ? source.budget().whole() : saturatingAdd(source.budget().whole(), 1));
             int bits = FairShareDistributor.gridBits(offer);
             long all = 1L << FairShareDistributor.SUM_BITS - bits, most = offer <= all ? offer : all / Math.max(1, count), mostRoom = Math.min(offer, all);
-            budget = new long[count]; offered = new long[count]; perMilli = new double[count];
+            budget = new long[count]; offered = new long[count]; perMilli = new double[count]; keep = new long[count];
             for (int s = 0; s < count; s++) {
                 var source = sources.get(s);
                 offered[s] = budget[s] = FairShareDistributor.toGrid(source.budget(), bits, most);
                 perMilli[s] = 1 / (1000.0 * source.packet());
+                if (source.hub()) keep[s] = FairShareDistributor.toGrid(source.keep(), bits, most);
             }
             room = new long[n]; rate = new long[n]; relay = new long[n];
             int[][] sizes = new int[FairShareDistributor.TIERS][2];
@@ -229,7 +232,7 @@ public final class IslandClearing {
 
         private boolean give(Pool pool, int stage, int[] loads, int[] stores, boolean relays) {
             long left = 0;
-            for (int s : pool.members) left = saturatingAdd(left, budget[s] - pledged[s]);
+            for (int s : pool.members) left = saturatingAdd(left, free(s, stage));
             if (left <= 0) return false;
             int n = 0;
             if (stage < 2) for (int r : loads) n = candidate(n, pool.lead, r, stage);
@@ -239,9 +242,11 @@ public final class IslandClearing {
             long planned = 0;
             for (int i = 0; i < n; i++) { wanted[cells[i]] += share[i]; planned |= share[i]; }
             if (planned == 0) return false;
-            pledge(pool, left, Math.min(left, (long) Math.ceil(cost)));
+            pledge(pool, stage, left, Math.min(left, (long) Math.ceil(cost)));
             return true;
         }
+
+        private long free(int s, int stage) { return stage < 2 ? budget[s] - pledged[s] : Math.max(0, budget[s] - pledged[s] - keep[s]); }
 
         /** Notes receiver {@code r} for a water filling when the sources of {@code lead} may serve it in this stage. */
         private int candidate(int n, int lead, int r, int stage) {
@@ -256,7 +261,7 @@ public final class IslandClearing {
                 default -> space;
             };
             if (demand <= 0) return n;
-            if (stage >= 2 && receiver.fill() >= source.chargeLimit()) return n;
+            if (stage >= 2 && receiver.chargeFill() >= source.chargeLimit()) return n;
             if (source.sourceClass() == 1 && !receiver.fromStorage()) return n;
             if (source.group() >= 0 && source.group() == receiver.group()) return n;
             if (source.bus() >= 0 && source.bus() == receiver.bus() && source.fill() < receiver.fill() + FairShareDistributor.LEVEL_MARGIN) return n;
@@ -323,22 +328,22 @@ public final class IslandClearing {
         }
 
         /** Every source of the pool pledges the same part of what it has left. */
-        private void pledge(Pool pool, long left, long cost) {
+        private void pledge(Pool pool, int stage, long left, long cost) {
             long open = cost;
             double part = cost / (double) left;
             for (int s : pool.members) {
-                long has = budget[s] - pledged[s], gives = cost == left ? has : Math.min(Math.min(has, open), (long) Math.floor(has * part));
+                long has = free(s, stage), gives = cost == left ? has : Math.min(Math.min(has, open), (long) Math.floor(has * part));
                 pledge(s, gives);
                 open -= gives;
             }
             int n = pool.members.length;
             for (int k = 0, i = (int) Math.floorMod(rotation, (long) n); k < n && open > 0; k++, i = i + 1 == n ? 0 : i + 1) {
                 int s = pool.members[i];
-                long gives = Math.min(budget[s] - pledged[s], Math.max(1, open / n));
+                long gives = Math.min(free(s, stage), Math.max(1, open / n));
                 pledge(s, gives);
                 open -= gives;
             }
-            for (int s : pool.members) { if (open <= 0) break; long gives = Math.min(budget[s] - pledged[s], open); pledge(s, gives); open -= gives; }
+            for (int s : pool.members) { if (open <= 0) break; long gives = Math.min(free(s, stage), open); pledge(s, gives); open -= gives; }
         }
 
         private void pledge(int s, long gives) { pledged[s] += gives; }
@@ -358,13 +363,13 @@ public final class IslandClearing {
             for (int s = 0; s < count; s++) {
                 if (budget[s] <= 0) continue;
                 var x = sources.get(s);
-                boolean full = toStorage && x.sourceClass() == 1;
+                boolean full = toStorage && (x.sourceClass() == 1 || x.hub());
                 boolean single = plan.alone[s] || plan.sourceNode[s] < 0 || toStorage && plan.own[s] >= 0 && x.bus() < 0;
                 int bus = full ? x.bus() : NONE, fill = full && x.bus() >= 0 ? x.fill() : 0, group = full ? x.group() : NONE, limit = charging ? x.chargeLimit() : 0;
                 boolean charges = charging && x.chargesStorage();
-                if (last == null || last.rank != x.rank() || last.sourceClass != x.sourceClass() || last.charges != charges || last.chargeLimit != limit || last.lastTier != x.lastTier()
+                if (last == null || last.rank != x.rank() || last.sourceClass != x.sourceClass() || last.charges != charges || last.chargeLimit != limit || last.lastTier != x.lastTier() || last.hub != x.hub()
                         || last.bus != bus || last.fill != fill || last.group != group || last.alone != (single ? s : NONE)) {
-                    last = new Rights(x.rank(), x.sourceClass(), charges, limit, x.lastTier(), bus, fill, group, single ? s : NONE);
+                    last = new Rights(x.rank(), x.sourceClass(), charges, limit, x.lastTier(), x.hub(), bus, fill, group, single ? s : NONE);
                     lastMembers = found.get(last);
                     if (lastMembers == null) { found.put(last, lastMembers = new ArrayList<>()); order.add(last); }
                 }
@@ -372,9 +377,10 @@ public final class IslandClearing {
             }
             var pools = new ArrayList<Pool>(order.size());
             // 0.1.11.475: of one rank, a store that keeps its last energy for critical loads gives after the fuller ones
-            for (int rank = 0; rank <= FairShareDistributor.MAX_RANK; rank++) for (int served = FairShareDistributor.TIERS - 1; served >= 0; served--) {
+            // 0.1.11.477: and a substation after the generators of the line
+            for (int rank = 0; rank <= FairShareDistributor.MAX_RANK; rank++) for (int late = 0; late < 2; late++) for (int served = FairShareDistributor.TIERS - 1; served >= 0; served--) {
                 var same = new ArrayList<Pool>();
-                for (var rights : order) if (rights.rank == rank && rights.lastTier == served) {
+                for (var rights : order) if (rights.rank == rank && rights.hub == (late == 1) && rights.lastTier == served) {
                     int[] members = found.get(rights).stream().mapToInt(Integer::intValue).toArray();
                     same.add(new Pool(members[0], rank, rights.charges, members));
                 }

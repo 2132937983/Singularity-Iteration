@@ -65,7 +65,7 @@ final class PortTable {
         for (int i = 0; i < next.size(); i++) {
             var port = next.get(i);
             index.put(port.position().asLong(), i);
-            live |= port.tile() instanceof GridExchangePort;
+            live |= port.tile() instanceof GridExchangePort || port.tile() instanceof GridHub;
             sourceAt[i] = isRoutedSource(port) ? sources.size() : -1;
             sinkAt[i] = port.inputs() != 0 ? sinks.size() : -1;
             if (sourceAt[i] >= 0) sources.add(port);

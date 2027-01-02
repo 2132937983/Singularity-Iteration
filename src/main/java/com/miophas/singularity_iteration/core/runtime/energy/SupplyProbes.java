@@ -46,7 +46,7 @@ final class SupplyProbes {
     }
 
     static boolean isLoad(Port sink) {
-        return sink.foreign() == null ? sink.transformer() == null && !(sink.tile() instanceof GridExchangePort) && !isStorage(sink) : sink.foreign().role == null;
+        return sink.foreign() == null ? sink.transformer() == null && !(sink.tile() instanceof GridExchangePort) && !(sink.tile() instanceof GridHub) && !isStorage(sink) : sink.foreign().role == null;
     }
 
     static int loadTier(Port sink) {

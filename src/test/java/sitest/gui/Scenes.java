@@ -55,6 +55,11 @@ final class Scenes {
     /** A curve of the chart recorder ({@code Recorder}: a value times 4, a mark in the low bits). */
     static IntUnaryOperator chart(double top, double depth) { return i -> (int) Math.round(top * (1 - depth * (0.5 + 0.5 * Math.sin(i / 9.0)))) * 4; }
 
+    /** Five cabinets as their menu packs them: two lines that give, two that get, one that is off. */
+    private static final int[] STATION = {
+        -61_440, 15 | 1 << 5 | 2 << 7 | 2 << 10 | 1 << 18, 0, 30_720, 11 | 0 << 5 | 3 << 7 | 15 << 10 | 1 << 18 | 1 << 19, 0,
+        24_576, 9 | 1 << 5 | 3 << 7 | 32 << 10 | 1 << 18, 0, 0, 13 | 2 << 5 | 2 << 7 | 1 << 10 | 1 << 18, 0, 0, 7 | 1 << 5 | 3 << 7 | 1 << 10 | 1 << 16 | 1 << 18, 0};
+
     static List<Scene> power() {
         var out = new ArrayList<Scene>();
         out.add(plant("coal", "mio_icif_gui_Thermal_Generator", "generator.ThermalGeneratorMenu", "generator/block_thermal_generator", makes(20, 17.6, 412, 0.7),
@@ -152,6 +157,8 @@ final class Scenes {
         out.add(new Scene("oilrig", "OilRigScreen", "oilrig.OilRigPanelMenu", "oilrig/block_oil_rig_panel", 176, 166, null, List.of(), of()));
         out.add(new Scene("resin", "ResinCollectorScreen", "producer.ResinCollectorMenu", "producer/block_resin_collector", 176, 149, null, List.of(), of()));
         out.add(new Scene("batbox", "mio_icif_gui_bat_box", "storage.BatBoxMenu", "wiring/block_mfe", 176, 240, null, List.of(), of()));
+        out.add(new Scene("substation", "SubstationScreen", "wiring.SubstationMenu", "wiring/block_substation", 176, 199, null, List.of(), of(
+            "count", 5, "level", 713, "stored", 21_400_000L, "rows", (IntUnaryOperator) i -> i < 15 ? STATION[i] : 0)));
         out.add(new Scene("distiller", "mio_icif_gui_solar_distiller", "producer.SolarDistillerMenu", "producer/block_solar_distiller", 176, 240, null, List.of(), of()));
         out.add(new Scene("miner", "MinerScreen", "producer.MinerMenu", "producer/block_miner_elc", 176, 240, null, List.of(), of()));
         out.add(new Scene("miner_adv", "AdvancedMinerScreen", "producer.AdvancedMinerMenu", "producer/block_advanced_miner_elc", 176, 240, null, List.of(), of()));

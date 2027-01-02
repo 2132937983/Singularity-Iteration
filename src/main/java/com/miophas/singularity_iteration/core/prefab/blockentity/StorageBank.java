@@ -10,13 +10,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import java.util.Arrays;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 0.1.11.268: battery boxes of one tier next to each other (on any of the six faces) work as one bank, like the solar panels'
  * grid-tie ({@code SolarGrid}):
  * <ul>
  *   <li>the bank holds what its boxes hold: each keeps its own storage and capacity, and once a tick the energy is moved,
- *       exactly, to the boxes it is drawn from (by cables, charged items or a charge pad), in proportion to what each gave;
+ *       exactly, to the boxes it is drawn from (by cables, charged items or a charge pad), in proportion to what each gave
+ *       (every other box keeps what it may send in a tick, so that its line can start to draw: 0.1.11.477);
  *       while nothing draws (or for {@link #FOLLOW_TICKS} after the last draw) it is spread by capacity, so a box that
  *       is fed passes it on;</li>
  *   <li>the whole bank sends as many packets a tick as there are boxes (at most the network's
@@ -179,7 +181,7 @@ public final class StorageBank {
         for (var m : members) if (m.isRemoved()) { valid = false; return; }
         // in units of 2^-52 EU (0.1.11.272: the old grid's whole-EU path is gone)
         int shift = EnergyAmount.FRACTION_BITS;
-        BigInteger[] have = new BigInteger[n], room = new BigInteger[n], target = new BigInteger[n], weight = new BigInteger[n];
+        BigInteger[] have = new BigInteger[n], room = new BigInteger[n], weight = new BigInteger[n];
         double[] draw = new double[n];
         BigInteger total = BigInteger.ZERO;
         boolean drawn = false;
@@ -212,31 +214,15 @@ public final class StorageBank {
         }
         if (roomTotal.signum() <= 0 || total.compareTo(roomTotal) > 0) { remember(have, shift); return; }
         // the weights: what each box gave (to the boxes drawn from), else each box's own capacity
-        BigInteger weights = BigInteger.ZERO;
+        BigInteger[] ready = new BigInteger[n];
         for (int i = 0; i < n; i++) {
+            var m = members.get(i);
             weight[i] = draw != null ? BigInteger.valueOf(draw[i] > 1e-6 ? Math.max(1, Math.round(draw[i] * 1024)) : 0)
-                : BigInteger.valueOf(members.get(i).ownCapacity());
-            weights = weights.add(weight[i]);
+                : BigInteger.valueOf(m.ownCapacity());
+            ready[i] = draw == null ? BigInteger.ZERO : BigInteger.valueOf(m.getPacketSize()).multiply(BigInteger.valueOf(m.getPacketCount())).shiftLeft(shift);
         }
-        if (weights.signum() <= 0) { remember(have, shift); return; }
-        BigInteger given = BigInteger.ZERO;
-        for (int i = 0; i < n; i++) {
-            target[i] = total.multiply(weight[i]).divide(weights).min(room[i]);
-            given = given.add(target[i]);
-        }
-        // what is left (rounding, or more than a box holds) goes to boxes with room, the weighted ones first
-        BigInteger left = total.subtract(given);
-        for (int pass = 0; pass < 2 && left.signum() > 0; pass++) {
-            for (int i = 0; i < n && left.signum() > 0; i++) {
-                if (pass == 0 && weight[i].signum() == 0) continue;
-                BigInteger space = room[i].subtract(target[i]);
-                if (space.signum() <= 0) continue;
-                BigInteger put = space.min(left);
-                target[i] = target[i].add(put);
-                left = left.subtract(put);
-            }
-        }
-        if (left.signum() != 0) { remember(have, shift); return; }
+        BigInteger[] target = shares(total, room, weight, ready);
+        if (target == null) { remember(have, shift); return; }
         // take first, then give: every write stays within the box's capacity
         for (int pass = 0; pass < 2; pass++) {
             for (int i = 0; i < n; i++) {
@@ -249,6 +235,45 @@ public final class StorageBank {
             }
         }
         remember(target, shift);
+    }
+
+    /**
+     * 0.1.11.477: how {@code total} is spread over the boxes. Each first gets what it may send in a tick ({@code ready}), all of them
+     * together at most half of the total, the rest goes by {@code weight}. Before, a box that did not give held nothing while another one
+     * gave, so the line on it could never start to draw. {@code null} when it does not fit or nothing has a weight.
+     */
+    static BigInteger @Nullable [] shares(BigInteger total, BigInteger[] room, BigInteger[] weight, BigInteger[] ready) {
+        int n = room.length;
+        BigInteger weights = BigInteger.ZERO, asked = BigInteger.ZERO, half = total.shiftRight(1);
+        for (int i = 0; i < n; i++) {
+            weights = weights.add(weight[i]);
+            asked = asked.add(ready[i].min(room[i]));
+        }
+        if (weights.signum() <= 0) return null;
+        var out = new BigInteger[n];
+        BigInteger rest = total;
+        for (int i = 0; i < n; i++) {
+            out[i] = ready[i].min(room[i]);
+            if (asked.compareTo(half) > 0) out[i] = out[i].multiply(half).divide(asked);
+            rest = rest.subtract(out[i]);
+        }
+        BigInteger left = rest;
+        for (int i = 0; i < n; i++) {
+            BigInteger put = rest.multiply(weight[i]).divide(weights).min(room[i].subtract(out[i]));
+            out[i] = out[i].add(put);
+            left = left.subtract(put);
+        }
+        // what is left (rounding, or more than a box holds) goes to boxes with room, the weighted ones first
+        for (int pass = 0; pass < 2 && left.signum() > 0; pass++) {
+            for (int i = 0; i < n && left.signum() > 0; i++) {
+                if (pass == 0 && weight[i].signum() == 0) continue;
+                BigInteger put = room[i].subtract(out[i]).min(left);
+                if (put.signum() <= 0) continue;
+                out[i] = out[i].add(put);
+                left = left.subtract(put);
+            }
+        }
+        return left.signum() == 0 ? out : null;
     }
 
     /** What each box holds after the balance, to see next tick what was drawn from it. */

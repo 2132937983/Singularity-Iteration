@@ -22,6 +22,7 @@ import com.miophas.singularity_iteration.common.menu.oilrig.OilRigPanelMenu;
 import com.miophas.singularity_iteration.common.menu.producer.*;
 import com.miophas.singularity_iteration.common.menu.storage.*;
 import com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu;
+import com.miophas.singularity_iteration.common.menu.wiring.SubstationMenu;
 import com.miophas.singularity_iteration.common.menu.wiring.TesuOutputMenu;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
@@ -193,6 +194,9 @@ public class mio_icif_menus {
     // Laser defence towers (both variants share one menu)
     public static final DeferredHolder<MenuType<?>, MenuType<LaserTowerMenu>> LASER_TOWER_MENU_TYPE = menu("laser_tower_menu", LaserTowerMenu::new);
     public static final DeferredHolder<MenuType<?>, MenuType<CreativeGeneratorMenu>> CREATIVE_GENERATOR_MENU_TYPE = menu("creative_generator_menu", CreativeGeneratorMenu::new);
+
+    /** 0.1.11.477: a substation: its bus and its lines. */
+    public static final DeferredHolder<MenuType<?>, MenuType<SubstationMenu>> SUBSTATION_MENU_TYPE = menu("substation_menu", SubstationMenu::new);
 
     // 0.1.11.191: the TESU output port's screen (its output in EU/t)
     public static final DeferredHolder<MenuType<?>, MenuType<TesuOutputMenu>> TESU_OUTPUT_MENU_TYPE = opened("tesu_output_menu", TesuOutputMenu::new);

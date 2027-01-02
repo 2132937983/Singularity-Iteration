@@ -138,6 +138,7 @@ public class mio_icif_screens {
         event.register(LASER_TOWER_MENU_TYPE.get(), LaserTowerScreen::new);
         event.register(CREATIVE_GENERATOR_MENU_TYPE.get(), CreativeGeneratorScreen::new);
         event.register(TESU_OUTPUT_MENU_TYPE.get(), TesuOutputScreen::new);
+        event.register(SUBSTATION_MENU_TYPE.get(), SubstationScreen::new);
         event.register(CHUNK_LOADER_MENU_TYPE.get(), ChunkLoaderScreen::new);
         event.<GESUCoreMenu, StorageCoreScreen<GESUCoreMenu>>register(GESU_CORE_MENU_TYPE.get(), StorageCoreScreen::gesu);
         event.<TesuControllerMenu, StorageCoreScreen<TesuControllerMenu>>register(TESU_CONTROLLER_MENU_TYPE.get(), StorageCoreScreen::tesu);

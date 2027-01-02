@@ -263,6 +263,13 @@ public final class GuiLab {
         var lab = new GuiLab(out);
         String only = args.length > 1 ? args[1] : "";
         if (only.equals("bench")) { lab.bench(); return; }
+        if (only.startsWith("=")) {     // =name: that one window, in every language asked for
+            var all = new java.util.ArrayList<>(Scenes.power());
+            all.addAll(Scenes.others());
+            all.removeIf(s -> !s.name().equals(only.substring(1)));
+            for (String language : args.length > 2 && !args[2].isEmpty() ? args[2].split(",") : new String[] {"zh_cn"}) lab.real(only.substring(1), language, 1, all);
+            return;
+        }
         if ("eras".contains(only)) lab.eras();
         if ("process".contains(only)) lab.process();
         if ("windows".contains(only)) lab.windows();

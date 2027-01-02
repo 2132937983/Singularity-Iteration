@@ -69,6 +69,10 @@ In every other order a reactor runs at the feed that you set. Its screen tells h
 
 Each network can have its own order: use the order button on the Overview page of the Energy Terminal panel. The server config `dispatchMode` applies to all networks without an order of their own.
 
+## Several lines: the substation
+
+A transformer joins two lines and works in one direction. A [substation](machines/wiring_block_substation.md) joins as many lines as it has cabinets (since 0.1.11.477). It finds the right voltage for each line, and energy goes where it is needed. Use it where several generators, stores and factories shall help each other. For one machine or one fixed step of voltage a transformer stays the cheap and simple choice.
+
 ## Why a machine has no power
 
 When a machine has no power or too little, a strip appears above its screen and its status lamp changes colour. Hover over the strip, the lamp or the energy display to see the reason, what the machine received and needed in the last second, and what to do. The EU meter shows this line whenever you right-click a machine with it, and Jade shows it too. The energy terminal's device list uses the same reasons, and its alarm for a critical load that is short names the reason.

@@ -7,7 +7,6 @@ import static com.miophas.singularity_iteration.core.runtime.energy.PathProfiles
 import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.fuseLimit;
 import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.receiverLimit;
 
-import com.miophas.singularity_iteration.core.api.energy.IOverloadFreeEnergySource;
 import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyConductor;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.GridSamples.PendingWire;
@@ -97,7 +96,7 @@ final class WindowEffects {
         // A source's tier only caps its offer. A partial delivery is not a full packet.
         // 0.1.10.11: a debug source (IOverloadFreeEnergySource, the creative generator) never causes overload effects; its
         // deliveries are metered with their real voltage. 0.1.11.1: FE from a foreign block has no packet voltage.
-        voltage = source.foreign() != null || source.tile() instanceof IOverloadFreeEnergySource free && free.ignoresOverload()
+        voltage = source.foreign() != null || PortFacts.harmless(source)
             ? 0 : delivery.voltage();
         weakest = Double.POSITIVE_INFINITY;
         guarded = false;

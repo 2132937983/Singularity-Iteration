@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.block;
 
 import com.miophas.singularity_iteration.common.machine.storage.StorageBoxBlock;
+import com.miophas.singularity_iteration.common.machine.substation.SubstationBlock;
 import com.miophas.singularity_iteration.common.machine.solar.SolarFootprint;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_solar_distiller;
 import java.util.Map;
@@ -22,7 +23,8 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>solar panels: {@link SolarFootprint#joins} (the same panel, both faces joining);</li>
  *   <li>Solar Distillers: another Solar Distiller north, south, east or west (not stacked);</li>
- *   <li>battery boxes: a box of the same tier on any face (a charge pad counts as its tier).</li>
+ *   <li>battery boxes: a box of the same tier on any face (a charge pad counts as its tier);</li>
+ *   <li>substation cabinets: another one on any face but the fronts.</li>
  * </ul>
  */
 public final class ConnectedFaces {
@@ -62,6 +64,7 @@ public final class ConnectedFaces {
         if (block instanceof mio_icif_block_solar_distiller)
             return direction.getAxis().isHorizontal() && other.getBlock() == block;
         if (SolarFootprint.isPanel(state)) return direction.getAxis().isHorizontal() && SolarFootprint.joins(state, direction, other);
+        if (block instanceof SubstationBlock) return SubstationBlock.joins(state, direction, other);
         int tier = batteryTier(block);
         return tier >= 0 && tier == batteryTier(other.getBlock());
     }

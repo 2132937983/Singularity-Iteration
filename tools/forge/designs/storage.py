@@ -302,6 +302,38 @@ for id, c, body in (('flywheel', 'red', flywheel), ('smes', 'super', smes)):
     SKINS['gui/storage/' + id] = Sheet(96, 32).paste(flat_look(id, False), 0, 0).paste(flat_look(id, True), 32, 0).paste(d.faces['north'].copy().paste(knob, 12, 12), 64, 0)
 
 
+# ------------------------------------------------------------------------------------------------ the substation cabinet (0.1.11.477): its belt is the copper bus that it shares with the next one
+def capacitor(w=6, h=14):
+    """A can with two posts; its sleeve is what lights up."""
+    s = Sheet(w, h)
+    for x in (1, w - 2): s.rect(x, 0, x + 1, 2, ('copper', 7))
+    s.rect(0, 2, w, h, ('steel', 5)).rect(0, 2, 1, h, ('steel', 8)).rect(w - 1, 2, w, h, ('steel', 3)).rect(0, 2, w, 3, ('steel', 7)).rect(0, h - 1, w, h, ('steel', 2))
+    return s.rect(1, 4, w - 1, h - 2, ('sky', 5)).rect(1, 4, 2, h - 2, ('sky', 7))
+
+
+JOINTS['substation'] = belted('copper')
+
+
+def substation():
+    """Converter modules behind the louvres of the front, capacitors between two copper bars behind the windows."""
+    d = machine('substation', 'advanced', ('facing6',), '', 'wiring/block_', up=.6, down=.9)
+    d.joint = 'substation'
+    for side in FACES: d.draw(side).a[:] = JOINTS['substation'](side in ('up', 'down'), 15).a
+    n = 6
+    level = [[] for _ in range(n)]
+    for side in SIDES[1:]:
+        window(d, side, capacitor(), level, 'alloy')
+        d.fix(*on_side(side, [nbar(2.5, 3.5, 13.5, 4.5, .2, .7, 'copper', 6)]), side=side)
+    f = d.draw('north')
+    for y in (4, 22): slits(f, 6, 26, range(y, y + 6, 2), 'alloy', 6)
+    outlet(d, 'north', CABLE['luv'])
+    for i, b in enumerate(level):
+        d.part(f'level_{i}', b, light={'by': 'level', 'glow': 1, 'from': i / n, 'to': (i + 1) / n, 'ramp': RAMP}, show='level', side='none')
+
+
+substation()
+
+
 # ------------------------------------------------------------------------------------------------ transformers: five terminals for the high side, one on each of the others
 def windings(d, side):
     """Two coils on an iron core, below the lid."""

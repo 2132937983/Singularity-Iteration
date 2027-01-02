@@ -253,13 +253,23 @@ public final class FairShareDistributor {
      * @param fill 0.1.11.399: how full that storage block is, in percent
      * @param chargeLimit 0.1.11.455: the source charges only storage less full than this many percent ({@link DispatchRule#chargeLimit})
      * @param lastTier 0.1.11.475: the last tier of receivers that the source serves ({@link DispatchRule#lastTier})
+     * @param keep 0.1.11.477: for a substation ({@link HubRule}) the part of its budget that charges no storage, else null. Of one
+     *        rank, a substation gives after the other sources
      */
-    public record Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage, int group, int bus, int fill, int chargeLimit, int lastTier) {
+    public record Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage, int group, int bus, int fill, int chargeLimit, int lastTier,
+            EnergyAmount keep) {
         public Source {
             Objects.requireNonNull(budget, "budget");
             if (packet <= 0 || sourceClass < 0 || sourceClass > 1 || rank < 0 || rank > MAX_RANK)
                 throw new IllegalArgumentException("Invalid fair-share source");
         }
+
+        /** A source that is no substation (the sources before 0.1.11.477). */
+        public Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage, int group, int bus, int fill, int chargeLimit, int lastTier) {
+            this(budget, packet, sourceClass, rank, chargesStorage, group, bus, fill, chargeLimit, lastTier, null);
+        }
+
+        boolean hub() { return keep != null; }
 
         /** A source that serves every tier (the sources before 0.1.11.475). */
         public Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage, int group, int bus, int fill, int chargeLimit) {
@@ -302,13 +312,20 @@ public final class FairShareDistributor {
      *        bank share their energy already and must not charge each other; -1 for none
      * @param bus 0.1.11.399: see {@link Source#bus()}
      * @param fill 0.1.11.399: see {@link Source#fill()}
+     * @param chargeFill 0.1.11.477: what {@link Source#chargeLimit()} is compared with: the fill, or for a substation that of the
+     *        emptiest storage behind it
      */
-    public record Receiver(EnergyAmount room, EnergyAmount rated, int receiverClass, EnergyAmount relay, int tier, boolean fromStorage, int group, int bus, int fill) {
+    public record Receiver(EnergyAmount room, EnergyAmount rated, int receiverClass, EnergyAmount relay, int tier, boolean fromStorage, int group, int bus, int fill, int chargeFill) {
         public Receiver {
             Objects.requireNonNull(room, "room");
             if (receiverClass < 0 || receiverClass > 1 || tier < 0 || tier >= TIERS)
                 throw new IllegalArgumentException("Invalid fair-share receiver");
             if (relay == null) relay = EnergyAmount.ZERO;
+        }
+
+        /** A receiver that is no substation (the receivers before 0.1.11.477). */
+        public Receiver(EnergyAmount room, EnergyAmount rated, int receiverClass, EnergyAmount relay, int tier, boolean fromStorage, int group, int bus, int fill) {
+            this(room, rated, receiverClass, relay, tier, fromStorage, group, bus, fill, fill);
         }
 
         /** A receiver that is on no bus (the receivers before 0.1.11.399). */
@@ -427,7 +444,8 @@ public final class FairShareDistributor {
         boolean[] charges = new boolean[sourceCount];
         int[] chargeLimit = new int[sourceCount], fill = new int[receiverCount];
         int[] sourceGroup = new int[sourceCount], receiverGroup = new int[receiverCount];
-        long[] budget = new long[sourceCount], initialBudget = new long[sourceCount];
+        long[] budget = new long[sourceCount], initialBudget = new long[sourceCount], keep = new long[sourceCount];
+        boolean[] hub = new boolean[sourceCount];
         // 0.1.11.471: the grid of this round. No budget, and no room, needs more than what all sources give together.
         long offer = 0;
         for (var source : sources) offer = saturatingAdd(offer, source.budget().fraction() == 0 ? source.budget().whole() : saturatingAdd(source.budget().whole(), 1));
@@ -444,6 +462,8 @@ public final class FairShareDistributor {
             sourceGroup[i] = source.group();
             budget[i] = toGrid(source.budget(), bits, offer <= 1L << SUM_BITS - bits ? offer : most);
             initialBudget[i] = budget[i];
+            hub[i] = source.hub();
+            if (hub[i]) keep[i] = Math.min(budget[i], toGrid(source.keep(), bits, offer <= 1L << SUM_BITS - bits ? offer : most));
         }
         int[] receiverClass = new int[receiverCount], tier = new int[receiverCount];
         long[] room = new long[receiverCount], initialRoom = new long[receiverCount], rateLeft = new long[receiverCount];
@@ -454,7 +474,7 @@ public final class FairShareDistributor {
             receiverClass[r] = receiver.receiverClass();
             fromStorage[r] = receiver.fromStorage();
             receiverGroup[r] = receiver.group();
-            fill[r] = receiver.fill();
+            fill[r] = receiver.chargeFill();
             tier[r] = receiver.tier();
             tierUsed[tier[r]] = true;
             room[r] = toGrid(receiver.room(), bits, mostRoom);
@@ -521,7 +541,7 @@ public final class FairShareDistributor {
         int[] order = sourceOrder(rank, rotation);
         int[] lastTier = new int[sourceCount];
         for (int i = 0; i < sourceCount; i++) lastTier[i] = sources.get(i).lastTier();
-        int[][] pools = pools(order, sourceClass, rank, charges, chargeLimit, lastTier, linked);
+        int[][] pools = pools(order, sourceClass, rank, charges, chargeLimit, lastTier, hub, linked);
         long[] debits = new long[sourceCount], credits = new long[receiverCount];
         long lossTotal = 0;
         long[][] pairCredit = new long[sourceCount][], pairLoss = new long[sourceCount][];
@@ -558,7 +578,7 @@ public final class FairShareDistributor {
                 }
                 for (int pass = 0; pass < 3; pass++) {
                 long poolBudget = 0;
-                for (int member : pool) poolBudget = saturatingAdd(poolBudget, budget[member]);
+                for (int member : pool) poolBudget = saturatingAdd(poolBudget, stage >= 2 ? Math.max(0, budget[member] - keep[member]) : budget[member]);
                 if (poolBudget <= 0) break;
                 long[] want = new long[targets.length];
                 boolean any = false;
@@ -596,10 +616,11 @@ public final class FairShareDistributor {
                         int payer = pool[member];
                         double own = fraction[payer][c];
                         // 0.1.11.471: a double holds 53 bits; above them the quotient can round up past the budget
-                        long afford = own == 0 ? budget[payer] : Math.min(budget[payer], (long) Math.floor(budget[payer] / (1.0 + own)));
+                        long free = stage >= 2 ? budget[payer] - keep[payer] : budget[payer];
+                        long afford = own == 0 ? free : Math.min(free, (long) Math.floor(free / (1.0 + own)));
                         long creditPart = Math.min(creditLeft, afford);
                         if (creditPart <= 0) { member++; continue; }
-                        long lossPart = own == 0 ? 0 : Math.min(budget[payer] - creditPart, (long) Math.floor(creditPart * own));
+                        long lossPart = own == 0 ? 0 : Math.min(free - creditPart, (long) Math.floor(creditPart * own));
                         long take = creditPart + lossPart;
                         budget[payer] -= take;
                         debits[payer] += take;
@@ -757,26 +778,28 @@ public final class FairShareDistributor {
      * {@code S + R} on a shared bus, instead of {@code S * R}. Each other source
      * is a pool of one.
      */
-    static int[][] pools(int[] order, int[] sourceClass, int[] rank, boolean[] charges, int[] chargeLimit, int[] lastTier, int[][] linked) {
+    static int[][] pools(int[] order, int[] sourceClass, int[] rank, boolean[] charges, int[] chargeLimit, int[] lastTier, boolean[] hub, int[][] linked) {
         var groups = new LinkedHashMap<Object, ArrayList<Integer>>();
         for (int source : order) {
             // 0.1.11.281: sources with line loss pool too; the pool plans with the largest fraction and each member pays its own
-            Object key = new PoolKey(sourceClass[source], rank[source], charges[source], chargeLimit[source], lastTier[source], linked[source]);
+            Object key = new PoolKey(sourceClass[source], rank[source], charges[source], chargeLimit[source], lastTier[source], hub[source], linked[source]);
             groups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(source);
         }
         int[][] result = new int[groups.size()][];
         int at = 0;
         for (var members : groups.values()) result[at++] = members.stream().mapToInt(Integer::intValue).toArray();
         // 0.1.11.475: of one rank, a store that keeps its last energy for critical loads gives after the fuller ones (stable: nothing else moves)
-        Arrays.sort(result, java.util.Comparator.<int[]>comparingInt(pool -> rank[pool[0]]).thenComparingInt(pool -> -lastTier[pool[0]]));
+        // 0.1.11.477: and a substation after the generators of the line, so that the energy of a line does not go around through it
+        Arrays.sort(result, java.util.Comparator.<int[]>comparingInt(pool -> rank[pool[0]]).thenComparingInt(pool -> hub[pool[0]] ? 1 : 0)
+            .thenComparingInt(pool -> -lastTier[pool[0]]));
         return result;
     }
 
     /** Pool identity: source class and linked receivers. */
-    private record PoolKey(int sourceClass, int rank, boolean charges, int chargeLimit, int lastTier, int[] linked) {
+    private record PoolKey(int sourceClass, int rank, boolean charges, int chargeLimit, int lastTier, boolean hub, int[] linked) {
         @Override public boolean equals(Object other) {
             return other instanceof PoolKey key && key.sourceClass == sourceClass && key.rank == rank && key.charges == charges
-                && key.chargeLimit == chargeLimit && key.lastTier == lastTier && Arrays.equals(key.linked, linked);
+                && key.chargeLimit == chargeLimit && key.lastTier == lastTier && key.hub == hub && Arrays.equals(key.linked, linked);
         }
         @Override public int hashCode() { return 31 * (31 * (31 * sourceClass + rank) + (charges ? 1 : 0)) + Arrays.hashCode(linked); }
     }

@@ -46,6 +46,10 @@
       "required": false
     },
     {
+      "id": "mio_icif:wiring/block_substation",
+      "required": false
+    },
+    {
       "id": "mio_icif:wiring/block_gesu_input_iv",
       "required": false
     },

@@ -51,7 +51,7 @@ export function chamber(e) {
   for (let k = 0; k < 8; k++) {
     const a = k * 45, diag = k % 2;
     const lvl = [['wall_a', 0], [diag ? 'wall_b' : 'wall_a', 4], ['wall_g', 8], ['wall_g', 12], ['wall_g', 16], ['wall_g', 20]];
-    for (const [m, y] of lvl) for (const u of [-1, 1]) { if (k == 0 && y < 8 || k == 4 && y == 8 || y == 0 && (k == 2 || k == 6)) continue; s.put(m, ring(a, R + .1, u * 2.03, y), a + 180, { g: y < 8 ? 'low' : 'shaft' }); }
+    for (const [m, y] of lvl) for (const u of [-1, 1]) { if (k == 0 && y < 8 || k == 4 && y == 8 || y == 0 && (k == 2 || k == 6)) continue; s.put(y == 4 && (k == 2 || k == 6) ? 'cells' : m, ring(a, R + .1, u * 2.03, y), a + 180, { g: y < 8 ? 'low' : 'shaft' }); }
     for (const [y, m] of [[6.9, 'girder'], [21.6, 'girder']]) for (const u of [-1, 0, 1]) s.put(m, ring(a, R - .55, u * 3.55, y), a + 180, { size: [.89, .6, 1], g: 'shaft', power: 1.6 });
     const c = ring(a + 22.5, R + .55); s.put('col_base', c, a + 22.5); for (const y of [2, 6, 10, 14, 18]) s.put(y == 2 ? 'col_lit' : 'col_mid', [c[0], y, c[2]], a + 202.5, { g: y == 2 ? 'low' : 'shaft' });
     for (let i = 0; i < 8; i++) for (let q = -4; q < 4; q++) { const y = 9.2 + q * 4 + (k * 8 + i) * .25; if (y < 9 || y > 21.2 || k == 4 && y < 12.2) continue; const u = -(i - 3.5) * 1.15; s.put('groove', ring(a, R - .42, u, y), a + 180, { g: 'shaft', size: [.83, .8, .8], power: .9 }); s.grooves.push([...ring(a, R - .66, u, y + .175), a, y]); }
@@ -95,7 +95,7 @@ export function deep(e) {
   for (const z of Z) for (const u of [-1, 1]) { s.put('col_base', [u * 10, 0, z], 90); for (const y of [2, 6]) s.put(y == 2 ? 'col_lit' : 'col_mid', [u * 10, y, z], 90, { g: 'aisle' }); s.put('haunch', [u * 10, 10, z], -u * 90); s.put('anchor', [u * 8.7, 5.4, z], -u * 90, { g: 'room' }); }
   for (const z of Z) for (const x of [-6, -2, 2, 6]) s.put('girder', [x, 12, z], 0, { size: [1, 1, 1.2] });
   for (let z = -24; z < 14; z += 4) { for (const u of [-1, 1]) {
-    s.put(z % 8 ? 'wall_a' : 'wall_b', [u * 14.6, 7, z], -u * 90); s.put('parapet', [u * 10.9, 6, z], -u * 90); s.put('rail', [u * 11.6, 7.05, z], -u * 90); s.put('floor_d', [u * 13, 7.03, z], 0);
+    if (u < 0 || (z + 20) % 8 || z > 10) s.put(z % 8 ? 'wall_a' : 'wall_b', [u * 14.6, 7, z], -u * 90); s.put('parapet', [u * 10.9, 6, z], -u * 90); s.put('rail', [u * 11.6, 7.05, z], -u * 90); s.put('floor_d', [u * 13, 7.03, z], 0);
     s.put('lamp4', [u * 12.7, 5.7, z], 90, { g: 'aisle', power: 2 }); s.put('floor_d', [u * 13, .02, z], 0); s.put('floor_a', [u * 8.9, .02, z], 0); s.put('girder', [u * 10.9, 4.3, z], 90, { size: [1, .8, .7] }); s.put('bus', [u * 14.3, 5, z], 90); }
     for (const x of [-6, -2, 2, 6]) { if (!(z > -16 && z < 4 && Math.abs(x) < 5)) s.put(Math.abs(x) < 5 ? 'floor_t' : 'floor_a', [x, .02, z], 0); } }
   for (const z of Z) for (const u of [-1, 1]) { s.extra.push({ g: 'nave', c: [u * 8.4, 12.3, z + 1.6], n: V.unit([-u * .35, 1, .25]), u: [.5, 0, 0], v: [0, 0, .5], a: 42 }); s.extra.push({ g: 'aisle', c: [u * 12.8, 10.9, z + 4], n: [0, 1, 0], u: [.4, 0, 0], v: [0, 0, 1.5], a: 14 }); s.extra.push({ g: 'aisle', c: [u * 12.4, 10.6, z + 4], n: [0, -1, 0], u: [.3, 0, 0], v: [0, 0, 1.5], a: 7 }); s.put('lamp4', [u * 12.6, 10.6, z + 4], 90, { g: 'aisle', power: 0 }); }
@@ -117,7 +117,7 @@ export function deep(e) {
   s.live = (f, { gate = 0, crane = 0, hook = 0, load = 1, lift = -3.9, open = {}, racks = {}, docks = [], glow = 1 } = {}) => {
     const g = E.heavy(part(gate, .22, 1)) * 5.9, b = .9 * E.out(part(gate, 0, .2)); f.thing(e, 'blast', M.all(M.move(-g, 0, 15), M.yaw(180)), { pose: { bolts: M.move(-b, 0, 0) } }); f.thing(e, 'blast_r', M.all(M.move(g, 0, 15), M.yaw(180)), { pose: { bolts: M.move(b, 0, 0) } });
     let i = 0; for (const z of [-22, -14, -6, 2, 10].map(z => z + 4)) for (const o of [-1.7, 1.7]) { i++; if (z > 13) continue; bay(f, e, at([-13.4, .02, z + o], 90), { kind: 'pod', open: open[i] ?? (i % 5 == 2 ? 0 : 1), suit: ['suit_quantum', 'suit_nano', 'suit_eclipse'][i % 3], glow: .8 }); rack(f, e, at([14.2, .02, z + o], -90), { open: 1, guns: [['electric_rifle', 'quantum_saber', 'plasma_gun'], ['plasma_gun', 'nano_saber', 'laser'], ['drill', 'wrench', 'electric_rifle']][i % 3], ...(racks[i] || {}) }); }
-    [-18, -10, -2, 6].forEach((z, i) => dock(f, e, at([-14.1, 7.4, z], 90), { ...(docks[i] || {}) }));
+    s.rackOf = (z, o) => at([14.2, .02, z + o], -90); [-18, -10, -2, 6].forEach((z, i) => dock(f, e, at([-14.1, 7.4, z], 90), { ...(docks[i] || {}) }));
     f.thing(e, 'bridge', M.move(0, 10.4, crane)); const y = 6.6 - hook; f.thing(e, 'hoist', M.move(0, 10.4, crane), { pose: { hook: M.move(0, -(1.8 + hook) + 1.2, 0) } });
     for (const u of [-.55, .55]) f.thing(e, 'case', M.all(M.move(u, 8.9 - 1 - hook, crane), M.size(.09, 2.6 + hook, .09))); if (load) { const m = M.move(0, y - 1.2, crane); bay(f, e, M.mul(m, M.move(0, 0, 0)), { suit: 'suit_eclipse', glow: 1 }); }
     f.thing(e, 'lift', M.move(0, lift, -6), { glow }); f.thing(e, 'ram', M.move(0, lift, -6)); f.thing(e, 'suit_quantum', M.all(M.move(0, lift - .08, -6), M.size(BODY))); f.round([0, lift + 1, -6], .6);
@@ -184,14 +184,14 @@ export function wafer(e) {
   // the room above
   s.fill(-10, 4, -24, 10, 8, -21, null); s.fill(-11, 3, -24, 11, 4, -20, 'shell'); for (const x of [-8, -4, 0, 4, 8]) { s.put('window', [x, 4.5, -20.4], 0); s.put('parapet', [x, 3.4, -20.2], 0); s.put('wall_a', [x, 0, -21.6], 0, { size: [1, .8, 1] }); s.put('lamp4', [x, 7.7, -22], 0, { g: 'room' }); }
   s.fill(-3, 0, 21, 3, 6, 24, null); for (const u of [-1, 1]) s.put('frame_side', [u * 3.4, 0, 21.7], 180, { size: [.6, .62, .5] }); for (const x of [-2, 2]) s.put('frame_top', [x * .9, 5.6, 21.7], 180, { size: [1, .5, .5] });
-  s.live = (f, { ride = 0, open = {}, lift = 0, racks = {}, gate = 1, glow = 1, panel = true } = {}) => {
+  s.live = (f, { ride = 0, open = {}, lift = 0, racks = {}, gate = 1, glow = 1, table = true } = {}) => {
     const loop = d => { const X = 13.6, Z = 20.9, L = 2 * (X - 7.6) + 4 * Z, per = [[13.6, -Z, 13.6, Z], [13.6, Z, 7.6, Z], [7.6, Z, 7.6, -Z], [7.6, -Z, 13.6, -Z]]; d = ((d % L) + L) % L; for (const [a, b, c, k] of per) { const l = Math.hypot(c - a, k - b); if (d <= l) return [a + (c - a) * d / l, b + (k - b) * d / l, a == c ? 0 : 90]; d -= l; } return [X, Z, 0]; };
     for (let i = 0; i < 6; i++) for (const u of [-1, 1]) { const [x, z, a] = loop(ride + i * 15.9); f.thing(e, 'oht', at([u * x, 7.72, z], a), { pose: {} }); f.round([u * x, 6.6, z], .5); }
     [[-3.9, 16.6], [0, 17.2], [3.9, 16.6]].forEach(([x, z], i) => { }); let i = 0; for (const u of [-1, 1]) for (const z of [-6, -2, 2, 6]) { i++; bay(f, e, at([u * 5.3, .03, z], -u * 90, M.size(.98)), { kind: 'vitrine', open: open[i] || 0, suit: ['suit_quantum', 'suit_eclipse', 'suit_quantum', 'suit_nano'][i % 4], glow: open[i] ? 1 : .7 }); }
     f.thing(e, 'lift', M.move(0, .14 + lift, 0), { glow });
     for (const x of [-12, -8, 8, 12]) rack(f, e, at([x, .03, 21.5], 180), { open: 1, guns: [['electric_rifle', 'quantum_saber', 'plasma_gun'], ['plasma_gun', 'nano_saber', 'laser'], ['drill', 'wrench', 'electric_rifle']][Math.abs(x / 4) % 3] });
     for (const x of [-14, -10, 10, 14]) dock(f, e, at([x, 1.2, -21.3], 0), { suit: 'suit_quantum', glow: .6 });
-    f.thing(e, 'table', M.move(0, .03, 14)); f.round([0, .6, 14], 1.2);
+    if (table) { f.thing(e, 'table', M.move(0, .03, 14)); f.round([0, .6, 14], 1.2); }
   };
   return s;
 }

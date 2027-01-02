@@ -86,7 +86,7 @@ export class Model {
   }
 
   /** Every component, out of its own space into that of the thing. ch: gears by name; pose: {part: matrix, in front of its drives}; bones: body(). own: gears of one component. */
-  place(ch = {}, pose = {}, bones = null, own = null) {
+  place(ch = {}, pose = {}, bones = null, own = null, lift = null) {
     const out = [];
     for (const p of this.parts) {
       let m = null;
@@ -98,7 +98,7 @@ export class Model {
       }
       if (pose[p.name]) m = m ? M.mul(pose[p.name], m) : pose[p.name];
       const base = p.parent >= 0 ? out[p.parent] : bones && p.b >= 0 ? bones[p.b] : null;
-      out.push(base ? m ? M.mul(base, m) : base : m || M.id());
+      const q = base ? m ? M.mul(base, m) : base : m || M.id(); out.push(lift && lift[p.name] ? M.mul(lift[p.name], q) : q); // lift: after everything, in the space of the whole
     }
     return out;
   }

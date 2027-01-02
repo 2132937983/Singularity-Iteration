@@ -38,3 +38,13 @@ export function hold(f, m, lo, hi, { k = () => 1, ways = null, core = 1, white =
     LOCK.forEach((l, i) => { if (Math.max(...l) > arm) return; const home = M.at(m, [0, 1, 2].map(a => o[a] + d[a] * l[a] * CELL)), t = clamp(k(c, i)); if (t <= 0 && !ways) return; if (t >= 1 || !ways) { f.unit(home, q, UNIT, white, core); return; }
       const r = ways(c, i, home); if (!r) return; const p = r.on(E.glide(t)); f.unit(p, t > .8 ? M.blend ? q : q : [0, 0, 0, 1], UNIT, white, core); }); }
 }
+
+const mid = l => V.mul(l.reduce((a, b) => V.add(a, b), [0, 0, 0]), 1 / l.length);
+const CUBE = n => { const k = Math.ceil(Math.cbrt(n) - 1e-6), h = (k - 1) / 2; return Array.from({ length: n }, (_, i) => [(i % k - h) * CELL, ((i / k | 0) % k - h) * CELL, ((i / k / k | 0) - h) * CELL]); };
+/** A group with one task: its units leave their places A, close up into one block, go the way r together, and spread into their places B. k 0..1: how far the task is. The last ones lag behind: that is their weight. */
+export function troop(f, A, B, r, k, { lag = .16, q1 = [0, 0, 0, 1], core = 1, white = 0, ease = E.glide, peel = .22, s = UNIT } = {}) {
+  const n = A.length, a = mid(A), b = mid(B), c = CUBE(n);
+  for (let i = 0; i < n; i++) { const t = clamp(k * (1 + lag) - lag * i / n); if (t <= 0) { f.unit(A[i], [0, 0, 0, 1], s, white, .25); continue; } if (t >= 1) { f.unit(B[i], q1, s, white, core); continue; }
+    const u = ease(t), g = E.soft(part(t, 0, peel)), h = E.soft(part(t, 1 - peel, 1)), off = V.mix(V.mix(V.sub(A[i], a), c[i], g), V.sub(B[i], b), h); f.unit(V.add(r.on(u), off), h > .5 ? q1 : [0, 0, 0, 1], s, white, core); }
+}
+export { mid };

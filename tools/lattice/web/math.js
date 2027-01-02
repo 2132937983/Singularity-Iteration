@@ -45,7 +45,7 @@ export const mix = (a, b, k) => a + (b - a) * k;
 export const E = {
   inout: x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - (2 - 2 * x) ** 3 / 2; },
   glide: x => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); }, soft: x => { x = clamp(x); return x * x * (3 - 2 * x); }, in: x => clamp(x) ** 2.4, out: x => 1 - (1 - clamp(x)) ** 3,
-  slam: x => { x = clamp(x); return x * x * (.3 + .7 * x); }, dart: x => { x = clamp(x); return x < .62 ? .94 * (x / .62) ** 1.8 * .86 / .94 * 1.0 : .86 + .14 * (1 - (1 - (x - .62) / .38) ** 3); },
+  slam: x => { x = clamp(x); return x * x * (.3 + .7 * x); }, dart: x => { x = clamp(x); return x < .62 ? .731 * (x / .62) ** 1.8 : .731 + .269 * (1 - (1 - (x - .62) / .38) ** 3); },
   /** a large mass: pulls away late, overshoots a little, comes back */
   heavy: x => { x = clamp(x); const a = x < .78 ? .5 - .5 * Math.cos(Math.PI * (x / .78) ** 1.15) : 1; return x < .78 ? a * 1.018 : 1 + .018 * Math.exp(-(x - .78) * 16) * Math.cos((x - .78) * 42); },
   clack: x => x >= 1 ? 1 : x <= 0 ? 0 : 1 - Math.exp(-7 * x) * Math.cos(x * 9.5) * (1 - x),

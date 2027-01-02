@@ -61,7 +61,7 @@ final class Log: NSObject, WKScriptMessageHandler {
 
     func run() async throws {
         await open(a[2])
-        _ = try await ask("for (let i = 0; i < 400 && !window.ready; i++) await new Promise(r => setTimeout(r, 25)); return await window.ready")
+        _ = try await ask("try { await import(new URL('studio.js', location.href).href); } catch (x) { throw new Error(x.message + ' ' + (x.stack || '').split('\\n')[0]); } return await window.ready")
         switch a[3] {
         case "eval": print(try await ask(a[4]) ?? "nil")
         case "still":

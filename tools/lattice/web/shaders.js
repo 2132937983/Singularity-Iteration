@@ -126,7 +126,7 @@ void main() { vec3 a = aA, b = aB; float al = aC.x, w = aC.y;
   float far = clamp(1.25 - distance(W, uEye) * uLine.z, .12, 1.);
   if (uLine.x > 0.) { float v = seen(W), g = uLine.x; vec2 r = scan(W);
 #ifdef MOVES
-    g = uGhost.w;
+    g = uGhost.w; r.x *= min(1., g * 2.) * smoothstep(.5, .95, al); // a sweep shows the outline of a thing, not all of its edges
 #else
     g *= smoothstep(.55, 1., al);
 #endif

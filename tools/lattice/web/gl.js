@@ -172,9 +172,9 @@ export class Scene {
 export class Frame {
   constructor() { this.things = []; this.units = []; this.line = []; this.quads = []; this.ghosts = []; this.lamps = []; this.shade = []; this.scans = []; this.view = [0, 0, 0, 0]; this.texts = []; this.mood = [1, 1, 1]; this.mist = null; }
   /** A thing of components. o: gear, own, pose, bones, glow, kind, only, drop, fx {part: [glow dissolve digital flash]}, tint */
-  thing(e, name, m, o = {}) { const k = e.model(name), at = k.place(o.gear || {}, o.pose || {}, o.bones, o.own).map(a => M.mul(m, a)); const t = { k, at, o }; this.things.push(t); return t; }
+  thing(e, name, m, o = {}) { const k = e.model(name), at = k.place(o.gear || {}, o.pose || {}, o.bones, o.own, o.lift).map(a => M.mul(m, a)); const t = { k, at, o }; this.things.push(t); return t; }
   /** Only its lines: where it will be. */
-  ghost(e, name, m, o = {}) { const k = e.model(name), at = k.place(o.gear || {}, o.pose || {}, o.bones, o.own).map(a => M.mul(m, a)); const t = { k, at, o }; this.ghosts.push(t); return t; }
+  ghost(e, name, m, o = {}) { const k = e.model(name), at = k.place(o.gear || {}, o.pose || {}, o.bones, o.own, o.lift).map(a => M.mul(m, a)); const t = { k, at, o }; this.ghosts.push(t); return t; }
   seg(a, b, al = 1, w = 1.4, grey = 1, dash = 0) { this.line.push([a, b, al, w, grey, dash]); }
   unit(p, q = [0, 0, 0, 1], s = .11, white = 0, core = 0) { this.units.push(...p, ...q, s, white, core); }
   quad(a, b, c, d, col, al = [1, 1, 1, 1]) { for (const [p, k] of [[a, 0], [b, 1], [c, 2], [a, 0], [c, 2], [d, 3]]) this.quads.push(...p, ...col, al[k]); }
@@ -209,7 +209,7 @@ export function draw(e, s, f, cam, w, h, ss = 1, qual = 1) {
   if (f.quads.length) { g.blendFunc(g.ONE, g.ONE); const b = e.qb ??= (() => { const v = g.createVertexArray(), q = g.createBuffer(); g.bindVertexArray(v); g.bindBuffer(g.ARRAY_BUFFER, q); [[0, 3, 0], [1, 4, 12]].forEach(([i, n, o]) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 28, o); }); return { v, q }; })(); e.use('glow', c); g.bindVertexArray(b.v); g.bindBuffer(g.ARRAY_BUFFER, b.q); g.bufferData(g.ARRAY_BUFFER, new Float32Array(f.quads), g.DYNAMIC_DRAW); g.drawArrays(g.TRIANGLES, 0, f.quads.length / 7); e.stat.draws++; g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); }
   e.check('glass');
   const lc = { ...c, uPix: [2 / W, 2 / H], uLine: [0, ss * h / 720, .012, 1], uDot: 0 }, strip = l => { g.bindVertexArray(l.v); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, l.n); e.stat.draws++; };
-  if (f.view[3] > 0 || f.scans.length) { e.use('line', { ...lc, uLine: [f.lineworld ?? .8, ss * h / 720, .012, 1] }); strip(s.lines); const p = e.use('linem', { ...lc, uLine: [1, ss * h / 720, .012, 1] }); for (const t of f.things) { if (t.o.quiet) continue; table(t); g.uniform4fv(p.u.uGhost.at, [1, 1, 1, t.o.keep ? .55 : .5 * (f.lineworld ?? .8)]); strip(t.k.lines); } }
+  if (f.view[3] > 0 || f.scans.length) { e.use('line', { ...lc, uLine: [f.lineworld ?? .8, ss * h / 720, .012, 1] }); strip(s.lines); const p = e.use('linem', { ...lc, uLine: [1, ss * h / 720, .012, 1] }); for (const t of f.things) { if (t.o.quiet) continue; table(t); g.uniform4fv(p.u.uGhost.at, [1, 1, 1, t.o.keep ? f.view[3] > 0 ? .55 : .2 : .5 * (f.lineworld ?? .8)]); strip(t.k.lines); } }
   const ghosts = f.ghosts, moved = f.things.filter(t => t.o.line);
   if (ghosts.length || moved.length) { const p = e.use('linem', lc); for (const t of [...ghosts, ...moved]) { table(t); const o = t.o; g.uniform4fv(p.u.uGhost.at, [...(o.ink || [1, 1, 1]), o.line ?? 1]); strip(t.k.lines);
     if (o.behind) { g.depthFunc(g.GREATER); g.uniform1f(p.u.uDot.at, 5 * ss); g.uniform4fv(p.u.uGhost.at, [...(o.ink || [1, 1, 1]), o.behind]); strip(t.k.lines); g.uniform1f(p.u.uDot.at, 0); g.depthFunc(g.LEQUAL); } } }

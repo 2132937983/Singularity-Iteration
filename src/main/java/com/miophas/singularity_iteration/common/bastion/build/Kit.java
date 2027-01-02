@@ -190,6 +190,17 @@ public final class Kit {
         return out;
     }
 
+    /** In the floor: a line along each of eight sides, far from the middle, and four marks nearer to it. */
+    private static float[][] eight(float far, float[] along, float[] wide, float... marks) {
+        List<float[]> out = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI / 4 * i, s = Math.sin(a), c = Math.cos(a);
+            for (float t : along) out.add(new float[]{(float) (far * s + t * c), 16.1F, (float) (far * c - t * s)});
+            if (i % 2 == 0) for (float m : marks) for (float w : wide) out.add(new float[]{(float) (m * s + w * c), 16.1F, (float) (m * c - w * s)});
+        }
+        return out.toArray(new float[0][]);
+    }
+
     private static float[][] both(float[][] a, float[][] b) {
         float[][] out = Arrays.copyOf(a, a.length + b.length);
         System.arraycopy(b, 0, out, a.length, b.length);
@@ -258,12 +269,20 @@ public final class Kit {
         add(new Kind("magazine", Family.SMALL, 5, 4, 5, 45, Shut.OPEN, 11, 11, DAY, box(-38, 0, -38, 38, 7, 38, -32, 7, -32, 32, 48, 32, -13, 48, -13, 13, 58, 13, -8, 51, 13, 8, 57, 34),
             points(new float[]{-5.5F, 0, 5.5F}, new float[]{50.8F}, 16, 24, 32)));
         add(new Kind("cradle", Family.SMALL, 3, 4, 3, 45, Shut.OPEN, 11, 11, DAY, cradle, points(new float[]{-7.5F, 0, 7.5F}, new float[]{49}, -3.5F, 2, 7.5F)));
+        // 0.1.11.483: the same high on a wall, for a Wingman: a spine, a step; and the place in the middle of a hall, which lies in its floor
+        float[][] dock = Arrays.copyOf(box(-15, 0, -24, 15, 62, -11, -12, 0, -16, 12, 7, 9), 3);
+        dock[2] = new float[]{-5.6F, 7, -5.6F, 5.6F, 38, 5.6F, 1};
+        add(new Kind("dock", Family.SMALL, 3, 4, 3, 45, Shut.OPEN, 9, 6, DAY, dock, both(points(new float[]{-13, 13}, new float[]{12, 24, 40, 50}, -11.4F), points(new float[]{0}, new float[]{57.5F}, -13))));
+        add(new Kind("dais", Family.SMALL, 8, 1, 8, 90, Shut.OPEN, 8, 5, DAY, box(-64, 0, -64, 64, 16, 64), eight(50.5F, steps(-20, 20), new float[]{-1, 1}, 20, 27, 34)));
     }
 
     /** How high a suit hangs in its bay, blocks over the floor; how far it hangs from the axis of a magazine. */
     public static final float HANGS = .45F, DRUM = 1.45F;
     /** Places on the drum of a magazine: the suits of an Armory. */
     public static final int PLACES = 6;
+
+    /** It is held against a wall, its back to it, and not put on the ground. */
+    public static boolean hangs(Kind k) { return k.name().equals("dock"); }
 
     /** From the middle of the foot of a module to the suit that one can get at. */
     public static float front(Kind k) { return k.name().equals("magazine") ? DRUM : 0; }

@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 0.1.11.445: a Wingman between its bay in the full-size hall and the sky over the ring ({@link HangarPassage}). Its suit is with it
  * all the way: it leaves the Armory when the Wingman stands in the bay and goes back when it stands there again. When the hall
- * breaks under it, it flies on by itself. Not saved: a Wingman that is loaded in a bay just flies out.
+ * breaks under it, it flies on by itself. 0.1.11.483: the same for a bay or a dock of a base ({@link BerthWay}), which has one Wingman and so no turns to wait for. Not saved: a Wingman that is loaded in a bay just flies out.
  */
 final class WingmanPassage {
     private final WingmanEntity self;
@@ -22,6 +22,9 @@ final class WingmanPassage {
     private boolean home, quick;
     private HangarPassage.Exit exit = HangarPassage.Exit.RING;
     private double t;
+    /** A bay of a base, and where he was when he began to back into it. */
+    @Nullable private Bay berth;
+    private double[] from = {0, 0, 0};
 
     WingmanPassage(WingmanEntity self) { this.self = self; }
 
@@ -50,6 +53,74 @@ final class WingmanPassage {
         return true;
     }
 
+    /** He stands in a bay of a base and steps out of it after {@code wait} ticks. */
+    void leave(BlockPos at, Bay bay, boolean quick, int wait) {
+        begin(at, bay, false);
+        this.quick = quick;
+        this.wait = wait;
+        face(bay.yaw());
+        self.show(WingmanEntity.DATA_LANDED, true);
+    }
+
+    /** On his way home and before his bay: he backs into it. */
+    boolean enter(BlockPos at, Bay bay) {
+        if (running()) return true;
+        if (bay.mouth().distanceToSqr(self.position()) > 2 * 2) return false;
+        begin(at, bay, true);
+        from = bay.from(self.position());
+        return true;
+    }
+
+    private void begin(BlockPos at, Bay bay, boolean home) {
+        pad = at.immutable();
+        berth = bay;
+        this.home = home;
+        quick = false;
+        t = 0;
+        wait = 0;
+    }
+
+    private boolean berth(ServerLevel world, @Nullable Player owner) {
+        if (!(world.isLoaded(pad) && world.getBlockEntity(pad) instanceof ArmorShowcaseBlockEntity store && berth.equals(store.berth()))) {      // it was broken, or turned, or is used otherwise
+            end();
+            return false;
+        }
+        self.footing.setGround(false);
+        self.footing.idleThisTick = true;
+        self.fallDistance = 0;
+        self.target = null;
+        if (wait > 0) {
+            wait--;
+            go(berth.feet());
+            return true;
+        }
+        t++;
+        if (!home && self.state() == WingmanEntity.RETURNING && t < BerthWay.unlock(quick)) {      // called back before he left
+            home = true;
+            from = new double[]{0, 0, 0};
+            t = BerthWay.homeTicks();
+        }
+        boolean stands = home ? BerthWay.stands(t) : t < BerthWay.unlock(quick);
+        if (stands != self.landed()) self.show(WingmanEntity.DATA_LANDED, stands);
+        go(berth.at(home ? BerthWay.home(from, t) : BerthWay.out(t, quick)));
+        if (home) {
+            face(Mth.rotLerp(Math.min(1F, (float) t / 12F), self.getYRot(), berth.yaw()));
+            if (t < BerthWay.homeTicks()) return true;
+            Vec3 at = berth.feet();
+            world.playSound(null, at.x, at.y + 1, at.z, mio_icif_sounds.ARMORY_LATCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            self.homeward.secure();
+            self.discard();
+            return true;
+        }
+        self.show(WingmanEntity.DATA_BRACE, stands && t > BerthWay.unlock(quick) * .4);
+        face(berth.yaw());
+        if (t >= BerthWay.ticks(quick)) {
+            end();
+            self.setDeltaMovement(0, 1.1, 0);
+        }
+        return true;
+    }
+
     private void begin(ArmoryHangarBlockEntity hall, int bay, boolean home, HangarPassage.Exit exit) {
         this.exit = exit;
         pad = hall.getBlockPos();
@@ -63,6 +134,7 @@ final class WingmanPassage {
     /** One tick of the way; false when there is none, or no longer. */
     boolean tick(ServerLevel world, @Nullable Player owner) {
         if (pad == null) return false;
+        if (berth != null) return berth(world, owner);
         if (!(world.isLoaded(pad) && world.getBlockEntity(pad) instanceof ArmoryHangarBlockEntity hall && hall.hall() && hall.holds(bay))) {
             end();
             return false;
@@ -114,6 +186,7 @@ final class WingmanPassage {
     void end() {
         if (pad != null && !home) self.helm.inbound();      // 0.1.11.450: its way to its owner begins here
         pad = null;
+        berth = null;
         self.noPhysics = false;
         self.show(WingmanEntity.DATA_PASSAGE, 0);
         self.show(WingmanEntity.DATA_LANDED, false);

@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
 import com.miophas.singularity_iteration.common.bastion.build.Way;
 import com.miophas.singularity_iteration.common.bastion.house.House;
+import com.miophas.singularity_iteration.common.bastion.house.OwnedPart;
 import com.miophas.singularity_iteration.common.bastion.plan.Net;
 import com.miophas.singularity_iteration.common.bastion.view.Leaves;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -35,7 +36,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * it together, from the middle outwards. It lets one through as soon as it is half open, and it is a wall again when it is quite shut and not before; whoever stands in it
  * meanwhile makes it open once more.
  */
-public final class GateBlockEntity extends StatefulBlockEntity {
+public final class GateBlockEntity extends StatefulBlockEntity implements OwnedPart {
     /** Ticks: between two looks; that a way stays open after the last one went; before it tries again to shut; that one click is one click. */
     private static final int LOOK = 3, STAYS = 14, AGAIN = 20, CLICK = 6, ROOF_STAYS = 40;
     /** How many strips of roof go together, at most, to each side; ticks from one to the next. */
@@ -75,9 +76,14 @@ public final class GateBlockEntity extends StatefulBlockEntity {
 
     // ------------------------------------------------------------------ whose it is
     void claim(Player player) {
-        if (owner != null || player instanceof FakePlayer) return;
-        owner = player.getUUID();
-        ownerName = player.getScoreboardName();
+        if (!(player instanceof FakePlayer)) builtFor(player.getUUID(), player.getScoreboardName());
+    }
+
+    @Override
+    public void builtFor(UUID who, String name) {
+        if (owner != null) return;
+        owner = who;
+        ownerName = name;
         setChanged();
         if (roof()) House.here(this, owner, Net.Kind.GATE);
     }

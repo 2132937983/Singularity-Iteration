@@ -9,6 +9,7 @@ import com.miophas.singularity_iteration.common.bastion.block.BastionModuleBlock
 import com.miophas.singularity_iteration.common.bastion.build.Gleam;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import com.miophas.singularity_iteration.common.bastion.build.Slices;
+import com.miophas.singularity_iteration.common.bastion.view.Lamps;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import java.io.BufferedInputStream;
 import java.io.InputStream;
@@ -190,7 +191,7 @@ public final class ModuleModel {
                 int i = Direction.getNearest(nx, ny, nz).get3DDataValue();
                 here.gleam().at(x + px, y + py, z + pz, nx, ny, nz, open, sideBlock[i], sideSky[i], out);
             };
-            Quads q = kind == null ? sheet(pos, hidden, level, shade, l) : module(state, hidden, shade, l);
+            Quads q = kind == null ? sheet(pos, hidden, level, shade, l) : module(state, hidden, shade, Lamps.face(here.burns(pos)), l);
             return q == null ? data : data.derive().with(LIT, q).build();
         }
 
@@ -202,7 +203,7 @@ public final class ModuleModel {
         };
 
         @Nullable
-        private Quads module(BlockState state, boolean[] hidden, Shade shade, float[] l) {
+        private Quads module(BlockState state, boolean[] hidden, Shade shade, float burns, float[] l) {
             if (!(state.getBlock() instanceof BastionModuleBlock b)) return null;
             Slices slices = slices(kind, b.layout(state));
             if (slices == null) return null;
@@ -213,7 +214,7 @@ public final class ModuleModel {
                 for (int k = 0; k < 4; k++) {
                     int o = k * Slices.CORNER;
                     float[] v = f.v();
-                    if (f.glow()) Gleam.lamp(kind.colour(), l); else shade.at(v[o], v[o + 1], v[o + 2], f.nx(), f.ny(), f.nz(), v[o + 5], l);
+                    if (f.glow()) { Gleam.lamp(kind.colour(), l); for (int c = 0; c < 3; c++) l[c] *= burns; } else shade.at(v[o], v[o + 1], v[o + 2], f.nx(), f.ny(), f.nz(), v[o + 5], l);
                     corner(to, k, v[o], v[o + 1], v[o + 2], sprite, v[o + 3], v[o + 4], color(l, f.glass() ? GLASS : 255), light(l), f.nx(), f.ny(), f.nz());
                 }
                 (f.glass() ? out.glass : out.body)[6].add(new BakedQuad(to, -1, Direction.getNearest(f.nx(), f.ny(), f.nz()), sprite, false, false));
@@ -266,7 +267,7 @@ public final class ModuleModel {
         }
 
         private Quads still(BlockState state) {
-            Quads q = kind == null ? sheet(BlockPos.ZERO, new boolean[6], null, DAYLIGHT, new float[5]) : module(state, new boolean[6], DAYLIGHT, new float[5]);
+            Quads q = kind == null ? sheet(BlockPos.ZERO, new boolean[6], null, DAYLIGHT, new float[5]) : module(state, new boolean[6], DAYLIGHT, 1, new float[5]);
             return q == null ? new Quads() : q;
         }
 

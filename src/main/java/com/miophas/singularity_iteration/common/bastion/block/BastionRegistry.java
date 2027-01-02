@@ -37,7 +37,7 @@ public final class BastionRegistry {
     /** The walls of the shaft: one item, four pictures. */
     private static final String RIFLED = "wall_r";
     /** Where a suit hangs ({@link CradleBlock}). */
-    public static final String CRADLE = "cradle", MAGAZINE = "magazine";
+    public static final String CRADLE = "cradle", MAGAZINE = "magazine", DOCK = "dock";
     /** Where weapons and tools hang ({@link GearWallBlock}). */
     public static final String GEAR_WALL = "gear_wall";
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GearWallBlockEntity>> GEAR_WALL_ENTITY =
@@ -56,11 +56,16 @@ public final class BastionRegistry {
     public static final DeferredHolder<EntityType<?>, EntityType<LiftEntity>> LIFT = ENTITIES.register("bastion_lift",
         () -> EntityType.Builder.<LiftEntity>of(LiftEntity::new, MobCategory.MISC).sized(4.4F, .5F).fireImmune().noSave().noSummon().clientTrackingRange(8).updateInterval(20).build("bastion_lift"));
 
+    /** A plain sheet of a base: a block like any other, lit as the modules are. */
+    private static final class SheetBlock extends Block { SheetBlock(Properties p) { super(p); } }
+
+    public static boolean sheet(Block b) { return b instanceof SheetBlock; }
+
     private static Block.Properties metal() { return Block.Properties.of().mapColor(MapColor.METAL).strength(3, 20).sound(SoundType.METAL).requiresCorrectToolForDrops(); }
 
     private static BastionModuleBlock block(Kit.Kind kind) {
         return switch (kind.name()) {
-            case CRADLE, MAGAZINE -> CradleBlock.of(kind, metal().pushReaction(PushReaction.BLOCK));
+            case CRADLE, MAGAZINE, DOCK -> CradleBlock.of(kind, metal().pushReaction(PushReaction.BLOCK));
             case GEAR_WALL -> GearWallBlock.of(kind, metal().pushReaction(PushReaction.BLOCK));
             case LANDING -> LiftBlock.of(kind, metal().pushReaction(PushReaction.BLOCK));
             case DOOR, GATE, SKY -> GateBlock.of(kind, metal().pushReaction(PushReaction.BLOCK));
@@ -70,7 +75,7 @@ public final class BastionRegistry {
 
     static {
         for (String name : new String[]{"hull_light", "hull_dark", "deck_light", "deck_dark"}) {
-            DeferredBlock<Block> block = BLOCKS.register("bastion/" + name, () -> new Block(metal()));
+            DeferredBlock<Block> block = BLOCKS.register("bastion/" + name, () -> new SheetBlock(metal()));
             ALL.add(ITEMS.register("bastion/" + name, () -> new BlockItem(block.get(), new Item.Properties())));
         }
         for (Kit.Kind kind : Kit.all()) MODULES.put(kind.name(), BLOCKS.register("bastion/" + kind.name(), () -> block(kind)));

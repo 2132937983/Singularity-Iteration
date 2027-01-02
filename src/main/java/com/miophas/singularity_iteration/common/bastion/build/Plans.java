@@ -108,16 +108,25 @@ public final class Plans {
     private static int x(long key) { return (int) (key >> 40) - 512; }
     private static int z(long key) { return (int) (key & 0xFFFFF) - 512; }
 
-    /** The floor under a ring, darker along its edge, and the roof over it. high: the layer of the roof. */
-    private static void shut(Base b, Set<Long> in, int floor, int high) {
+    /** How far a cell lies from the middle of a hall of eight sides: the same along each of them. */
+    private static double eight(int x, int z, double mx, double mz) {
+        double dx = Math.abs(x + .5 - mx), dz = Math.abs(z + .5 - mz);
+        return Math.max(Math.max(dx, dz), (dx + dz) / Math.sqrt(2));
+    }
+
+    /**
+     * The floor under a ring and the roof over it. high: the layer of the roof. Seen from above the floor is three rings: dark along the wall, light where one works, and a dark
+     * field round the middle ({@code field} blocks wide from mx mz), where things start and land. The roof is dark: what one sees up there is the light, and the sky.
+     */
+    private static void shut(Base b, Set<Long> in, int floor, int high, double mx, double mz, double field) {
         Set<Long> ring = new HashSet<>();
         for (Stand s : b.stands) if (s.y() == floor + 1 && (s.kind().family() == Family.WALL || s.kind().family() == Family.COLUMN))
             for (int[] c : s.layout().cells()) ring.add(Base.key(s.x() + c[0], 0, s.z() + c[2]));
         for (long k : in) {
             boolean edge = false;
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) edge |= !in.contains(Base.key(x(k) + dx, 0, z(k) + dz));
-            b.fill(edge ? EDGE : DECK, x(k), floor, z(k));
-            b.fill(LIGHT, x(k), high, z(k));
+            b.fill(edge || eight(x(k), z(k), mx, mz) < field ? EDGE : DECK, x(k), floor, z(k));
+            b.fill(DARK, x(k), high, z(k));
         }
         for (long k : ring) {
             b.fill(DARK, x(k), floor, z(k));
@@ -166,7 +175,8 @@ public final class Plans {
         b.put(stand("magazine", 0, cx - 3, 1, back.z() + 3));
         for (int i = -1; i < 1; i++) b.put(stand("sky", 0, cx + 4 * i, 10, cz - 4));      // not over the suits
         for (int s : new int[]{-6, 5}) for (int z : new int[]{-3, 2}) b.put(stand("spot", 0, cx + s, 9, cz + z));
-        shut(b, in, 0, 10);
+        b.put(stand("dais", 0, cx - 4, 0, back.z() + 8));
+        shut(b, in, 0, 10, cx, cz, 0);
         return b;
     }
 
@@ -186,21 +196,95 @@ public final class Plans {
         int cx = Math.max(a.x(), z.x()), cz = (int) Math.round((a.mz() + back.mz()) / 2);
         Set<Long> in = inside(b, 1, cx, cz);
 
-        // the walk goes round in front of the third row; on the east side its rail has two ways through: there the lift stops
-        Stand on = r.walls.get(2), s = Stand.next(Kit.of("walk_lit"), on, 3, on.mx() + Math.sin(rad(on)) * .6, on.mz() + Math.cos(rad(on)) * .6, WALK, false).orElseThrow();
+        walk(b, r);
         int ex = east.x(), ez = Math.min(east.z(), r.walls.get(13).z());
+        for (int y : new int[]{0, WALK}) b.put(stand("landing", 0, ex - 8, y, ez + 1));
+
+        b.put(stand("magazine", 0, cx - 3, 1, back.z() + 1));
+        b.put(stand("dais", 0, -4, 0, -18));
+        for (int i = -2; i < 2; i++) b.put(stand("sky", 1, cx - 6, 18, cz + 4 * i));      // along the way from the gate to the magazine, beside the lift
+        for (int q : new int[]{-10, 9}) for (int t : new int[]{-4, 3}) b.put(stand("spot", 0, cx + q, 17, cz + t));
+        shut(b, in, 0, 18, 0, -14, FIELD);
+        return b;
+    }
+
+    /**
+     * The flagship: the chamber grown up. It stands on the same ring, so a chamber can become one: twice as high, with rifled walls up to the roof and four docks for Wingmen in them,
+     * a bay for each of the six suits round the middle, a room of command behind the windows over the walk, the plant under it, and a lock between two gates to drive in through.
+     */
+    public static Base flagship() {
+        Base b = new Base();
+        Ring r = ring(stand("wall_a", 4, 0, 1, 0), 2, "corner_mid");
+        String[] low = {"", "cells", "gear_wall", "", "wall_c", "", "wall_a", "cells"};
+        b.put(stand("gate", 4, -4, 1, 0));
+        for (int i = 0; i < 16; i++) {
+            Stand w = r.walls.get(i);
+            boolean way = i == 7 || i == 10, north = i == 8 || i == 9;      // ways to the plant and to the room of command; the windows of it
+            for (int row = i < 2 ? 2 : 0; row < 6; row++) {
+                if (row == 2 && north) {
+                    b.put(new Stand(Kit.of("beam"), w.turn(), w.x(), 12, w.z()));
+                    b.put(new Stand(Kit.of("window"), w.turn(), w.x(), 9, w.z()));
+                    continue;
+                }
+                String kind = way && (row == 0 || row == 2) ? "door" : row == 0 ? low[i / 2].isEmpty() ? "gear_wall" : low[i / 2] : row == 1 ? "wall_b" : "wall_r" + i % 4;
+                b.put(new Stand(Kit.of(kind), w.turn(), w.x(), 1 + 4 * row, w.z()));
+            }
+            b.put(new Stand(Kit.of("beam_lit"), w.turn(), w.x(), 25, w.z()));
+        }
+        for (Stand c : r.columns) {
+            Stand s = b.put(c);
+            for (int k = 0; k < 5; k++) s = b.put(over(k < 2 || k == 3 ? "corner_lit" : "corner_mid", s));
+        }
+        Set<Long> in = inside(b, 1, 0, -14);
+        walk(b, r);
+        for (int y : new int[]{0, WALK}) b.put(stand("landing", 0, 6, y, -17));
+
+        b.put(stand("dais", 0, -4, 0, -18));
+        int[][] bays = {{-5, -27, 0}, {2, -27, 0}, {-9, -23, 1}, {6, -23, 7}, {-9, -8, 3}, {6, -8, 5}}, docks = {{-10, -24, 1}, {7, -24, 7}, {-10, -7, 3}, {7, -7, 5}};
+        for (int[] q : bays) b.put(stand("cradle", q[2], q[0], 1, q[1]));
+        for (int[] q : docks) b.put(stand("dock", q[2], q[0], 13, q[1]));
+        for (int i = -2; i < 2; i++) b.put(stand("sky", 1, -6, 26, -14 + 4 * i));
+        for (int q : new int[]{-10, 9}) for (int t : new int[]{-4, 3}) b.put(stand("spot", 0, q, 25, -14 + t));
+        shut(b, in, 0, 26, 0, -14, FIELD);
+
+        // behind the windows: the plant below, command above it
+        for (int row = 0; row < 3; row++) {
+            for (int i = 0; i < 8; i++) b.put(stand(row == 1 ? "wall_b" : i == 2 || i == 5 ? "wall_c" : "wall_a", 0, -16 + 4 * i, 1 + 4 * row, -38));
+            for (int i = 0; i < 4; i++) for (int s = 0; s < 2; s++) b.put(stand(row == 1 ? "wall_b" : i == 1 ? "wall_c" : "wall_a", 2 + 4 * s, s == 0 ? -16 : 15, 1 + 4 * row, -37 + 4 * i));
+        }
+        Set<Long> back = inside(b, 1, 0, -34);
+        for (int y : new int[]{7, 12}) for (int x : new int[]{-11, -4, 3, 10}) b.put(stand("spot", 0, x, y, -34));
+        for (long k : back) {
+            b.fill(EDGE, x(k), 0, z(k));
+            b.fill(Math.abs(x(k) + .5) < 2 && Math.abs(z(k) + 33.5) < 2 ? DECK : EDGE, x(k), WALK, z(k));      // where an Armory may stand, in view of the whole hall
+            b.fill(DARK, x(k), 13, z(k));
+        }
+        for (int z = -38; z < -21; z++) for (int x = -16; x < 16; x++) if (!in.contains(Base.key(x, 0, z))) for (int y : new int[]{0, 13}) b.fill(DARK, x, y, z);
+
+        // the way in: a lock with a gate at each end
+        for (int i = 0; i < 3; i++) for (int s = 0; s < 2; s++) for (int row = 0; row < 2; row++)
+            b.put(stand(row == 1 ? "wall_b" : i == 1 ? "wall_c" : "wall_a", 2 + 4 * s, s == 0 ? -5 : 4, 1 + 4 * row, 2 + 4 * i));
+        b.put(stand("gate", 0, -4, 1, 14));
+        for (int z : new int[]{4, 11}) for (int x : new int[]{-3, 2}) b.put(stand("spot", 0, x, 8, z));
+        b.fill(EDGE, -4, 0, 1, 4, 1, 14);
+        b.fill(DARK, -5, 0, 1, 5, 1, 15);
+        b.fill(LIGHT, -6, 1, 14, 6, 10, 15);
+        b.fill(DARK, -5, 9, 1, 5, 10, 14);
+        return b;
+    }
+
+    /** The walk goes round in front of the third row; on the east side its rail has two ways through: there the lift stops. */
+    private static void walk(Base b, Ring r) {
+        Stand on = r.walls.get(2), s = Stand.next(Kit.of("walk_lit"), on, 3, on.mx() + Math.sin(rad(on)) * .6, on.mz() + Math.cos(rad(on)) * .6, WALK, false).orElseThrow();
+        int ex = r.walls.get(12).x();
         for (int i = 0; i < 24; i++) {
             b.put(s.kind().family() == Family.WALK && Math.abs(s.mx() - ex) < 2.5 ? new Stand(Kit.of("walk_open"), s.turn(), s.x(), s.y(), s.z()) : s);
             s = next(i % 3 == 1 ? "walk_turn" : "walk_lit", s);
         }
-        for (int y : new int[]{0, WALK}) b.put(stand("landing", 0, ex - 8, y, ez + 1));
-
-        b.put(stand("magazine", 0, cx - 3, 1, back.z() + 1));
-        for (int i = -2; i < 2; i++) b.put(stand("sky", 1, cx - 6, 18, cz + 4 * i));      // along the way from the gate to the magazine, beside the lift
-        for (int q : new int[]{-10, 9}) for (int t : new int[]{-4, 3}) b.put(stand("spot", 0, cx + q, 17, cz + t));
-        shut(b, in, 0, 18);
-        return b;
     }
+
+    /** How far the dark field of a chamber reaches from its middle, blocks. */
+    private static final double FIELD = 9;
 
     /** The layer of the walk in the chamber: over the gate's way, under the third row of walls. */
     private static final int WALK = 8;
@@ -213,6 +297,7 @@ public final class Plans {
         out.put("bastion_room", room());
         out.put("bastion_hall", hall());
         out.put("bastion_chamber", chamber());
+        out.put("bastion_flagship", flagship());
         return out;
     }
 }

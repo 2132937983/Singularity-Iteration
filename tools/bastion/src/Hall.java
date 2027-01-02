@@ -244,13 +244,14 @@ public final class Hall {
 
     /** All lamps that reach into a box around a place. */
     List<Gleam.Source> sources(float mx, float my, float mz, float half) {
+            float burns = scene.has("burns") ? scene.get("burns").getAsFloat() : 1;
             List<Gleam.Source> from = new ArrayList<>();
             for (Object[] m : modules) {
                 Kit.Layout y0 = (Kit.Layout) m[1];
                 if (y0.kind().power() == 0) continue;
                 Slices.Lamp[][] lamps = slices(y0).lamps;
                 for (int p = 0; p < lamps.length; p++) for (Slices.Lamp a : lamps[p]) {
-                    Gleam.Source s = Gleam.Source.of(a, y0.kind(), (int) m[2] + y0.cells()[p][0], (int) m[3] + y0.cells()[p][1], (int) m[4] + y0.cells()[p][2]);
+                    Gleam.Source s = Gleam.Source.of(a, y0.kind(), (int) m[2] + y0.cells()[p][0], (int) m[3] + y0.cells()[p][1], (int) m[4] + y0.cells()[p][2]).at(burns);
                     float dx = Math.max(0, Math.abs(s.x() - mx) - half), dy = Math.max(0, Math.abs(s.y() - my) - half), dz = Math.max(0, Math.abs(s.z() - mz) - half);
                     if (dx * dx + dy * dy + dz * dz < Gleam.REACH * Gleam.REACH) from.add(s);
                 }
@@ -323,7 +324,7 @@ public final class Hall {
                     for (int k = 0; k < 4; k++) {
                         float x0 = cx + f.v()[k * 6], y0 = cy + f.v()[k * 6 + 1], z0 = cz + f.v()[k * 6 + 2], a = f.v()[k * 6 + 5];
                         q[k * 8] = x0; q[k * 8 + 1] = y0; q[k * 8 + 2] = z0; q[k * 8 + 3] = f.v()[k * 6 + 3]; q[k * 8 + 4] = f.v()[k * 6 + 4];
-                        if (f.glow()) { Gleam.lamp(y.kind().colour(), o); l[0] = o[0]; l[1] = o[1]; l[2] = o[2]; }
+                        if (f.glow()) { Gleam.lamp(y.kind().colour(), o); float burn = scene.has("burns") ? com.miophas.singularity_iteration.common.bastion.view.Lamps.face(scene.get("burns").getAsFloat()) : 1; l[0] = o[0] * burn; l[1] = o[1] * burn; l[2] = o[2] * burn; }
                         else if (gleam) gleam(w, cx, cy, cz, x0, y0, z0, f.nx(), f.ny(), f.nz(), a, l);
                         else { light(w, x0 + f.nx() * .5F, y0 + f.ny() * .5F, z0 + f.nz() * .5F, l); float e = side(f.nx(), f.ny(), f.nz()); for (int i = 0; i < 3; i++) l[i] *= e; }
                         for (int i = 0; i < 3; i++) q[k * 8 + 5 + i] = l[i];

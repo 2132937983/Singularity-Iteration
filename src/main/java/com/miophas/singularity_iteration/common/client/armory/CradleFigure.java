@@ -9,6 +9,7 @@ import com.miophas.singularity_iteration.common.armory.Bay;
 import com.miophas.singularity_iteration.common.armory.CradleBlock;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
+import com.miophas.singularity_iteration.common.bastion.view.Dock;
 import com.miophas.singularity_iteration.common.bastion.view.Drum;
 import com.miophas.singularity_iteration.common.client.bastion.LiveModule;
 import com.miophas.singularity_iteration.common.client.bastion.RoomLight;
@@ -50,6 +51,7 @@ final class CradleFigure {
     void draw(ArmorShowcaseBlockEntity store, Bay bay, float partial, PoseStack pose, MultiBufferSource buffers) {
         if (!(store.getLevel() instanceof ClientLevel level)) return;
         boolean suits = ArmoryRenderer.suitsShown(store.getBlockPos());
+        if (store.isDock()) dock(store, level, bay, partial, pose, buffers);
         if (!store.isDrum()) {
             if (suits) hang(store, level, 0, p -> coming(level, bay, p) ? ItemStack.EMPTY : store.display().get(p.column()), bay.feet(), bay.yaw(), partial, pose, buffers);
             return;
@@ -70,6 +72,23 @@ final class CradleFigure {
             else if (armory != null && armory.podOf(i) == null && !armory.onRack(i) && (armory.shownDeployed() >> i & 1) == 0 && FxBudget.allowStand(store.getBlockPos().hashCode() * 31 + i, feet))
                 hang(store, level, i, p -> armory.shownPiece(set, p.column()), feet, yaw, partial, pose, buffers);
         }
+    }
+
+    private static final String[] JAWS = {"move_r", "move_l"};
+
+    /** 0.1.11.483: what holds a Wingman in his dock. */
+    private static void dock(ArmorShowcaseBlockEntity store, ClientLevel level, Bay bay, float partial, PoseStack pose, MultiBufferSource buffers) {
+        LiveModule live = LiveModule.of(((CradleBlock) store.getBlockState().getBlock()).kind());
+        Vec3 foot = bay.feet().subtract(0, Kit.HANGS, 0), front = bay.mouth();
+        VertexConsumer vc = live.begin(RoomLight.in(level, front, 1, buffers));
+        int game = LevelRenderer.getLightColor(level, BlockPos.containing(front));
+        Dock at = store.dock(level.getGameTime(), partial);
+        pose.pushPose();
+        pose.translate(foot.x - store.getBlockPos().getX(), foot.y - store.getBlockPos().getY(), foot.z - store.getBlockPos().getZ());
+        Matrix4f turn = new Matrix4f().rotateY((float) Math.toRadians(-bay.yaw()));
+        live.draw("move_y", pose.last(), turn, 0, 0, -(1 - at.yoke()) * Dock.REACHES, vc, game);
+        for (int s = 0; s < 2; s++) live.draw(JAWS[s], pose.last(), turn, (s * 2 - 1) * at.jaws() * Dock.PARTS, 0, 0, vc, game);
+        pose.popPose();
     }
 
     /** The drum itself and its six places. */

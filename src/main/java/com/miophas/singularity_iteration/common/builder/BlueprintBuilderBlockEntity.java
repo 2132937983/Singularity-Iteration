@@ -891,7 +891,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
                 apiConsumeEnergy(EU_PER_BLOCK);
                 if (cost > 0) a.cargo.shrink(cost);
                 for (Blueprint.Entry c : cells) world.setBlock(c.pos(), c.state(), flags(c.state()));
-                BuiltBlocks.afterPlace(world, e.pos(), target, placer(world));   // 0.1.11.188: ports, owner, extra parts
+                BuiltBlocks.afterPlace(world, e.pos(), target, placer(world), owner);   // 0.1.11.188: ports, owner, extra parts
                 var sound = target.getSoundType(world, e.pos(), null);
                 world.playSound(null, e.pos(), sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
                 world.sendParticles(ParticleTypes.ELECTRIC_SPARK, e.pos().getX() + 0.5, e.pos().getY() + 0.8, e.pos().getZ() + 0.5, 4, 0.25, 0.1, 0.25, 0.02);

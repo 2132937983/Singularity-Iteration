@@ -52,8 +52,8 @@ import org.jetbrains.annotations.Nullable;
  * }</pre>
  */
 public final class StructureBlueprint {
-    /** EN: Largest size on each axis. ZH: 每个轴的最大尺寸。JA: 各軸の最大サイズ。 */
-    public static final int MAX_SIZE = 32;
+    /** EN: Largest size on each axis (32 before 0.1.11.483). ZH: 每个轴的最大尺寸（0.1.11.483 之前为 32）。JA: 各軸の最大サイズ（0.1.11.483 より前は 32）。 */
+    public static final int MAX_SIZE = 64;
 
     /**
      * <p><b>EN:</b> A block by registry id, with block state properties by name ({@code "facing" -> "east"}).

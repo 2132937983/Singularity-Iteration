@@ -91,6 +91,7 @@ public final class FcsClientConfig {
     public static final ModConfigSpec.EnumValue<FieldQuality.Level> FIELD_QUALITY;
     /** 0.1.11.470: how much of the lattice of a base is shown. */
     public static final ModConfigSpec.EnumValue<LatticeView> LATTICE_VIEW;
+    public static final ModConfigSpec.BooleanValue BASTION_LAMPS;
     /** 0.1.11.482: how much the lattice draws. */
     public static final ModConfigSpec.EnumValue<LatticeDetail> LATTICE_DETAIL;
     public static final ModConfigSpec.DoubleValue MOTION_BLUR;
@@ -241,6 +242,8 @@ public final class FcsClientConfig {
         LATTICE_VIEW = b.comment("The marks, lines and words that the lattice of a base shows. ALL: also what things say of themselves when you come near. TASKS: only what belongs to a task.",
                 "OFF: none; everything can still be read in the windows.")
             .defineEnum("lattice_view", LatticeView.ALL);
+        BASTION_LAMPS = b.comment("The lamps of a base rest where nobody is, wake where somebody comes, and burn brightest where something is being done. Off: they are always on.",
+                "Only what you see changes: the light level of the blocks stays the same.").define("bastion_lamps", true);
         LATTICE_DETAIL = b.comment("How much the lattice draws when you open it. AUTO starts with NORMAL and goes one step down when the pictures come too slowly. FULL: more words, nodes farther away.",
                 "LEAN: the dark drawing without numbers and nodes. PLAIN: the picture stays as it is, with marks and words only.")
             .defineEnum("lattice_detail", LatticeDetail.AUTO);
@@ -344,6 +347,7 @@ public final class FcsClientConfig {
     public static boolean wingmanEngineSound() { return !loaded() || WINGMAN_ENGINE_SOUND.get(); }
     /** 0.1.11.444: how much of the coherent field is drawn. */
     /** 0.1.11.470. */
+    public static boolean bastionLamps() { return !loaded() || BASTION_LAMPS.get(); }
     public static LatticeView latticeView() { return loaded() ? LATTICE_VIEW.get() : LatticeView.ALL; }
     public static LatticeDetail latticeDetail() { return loaded() ? LATTICE_DETAIL.get() : LatticeDetail.AUTO; }
     public static FieldQuality.Level fieldQuality() { return loaded() ? FIELD_QUALITY.get() : FieldQuality.Level.AUTO; }

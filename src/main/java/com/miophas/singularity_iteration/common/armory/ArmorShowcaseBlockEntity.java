@@ -1,6 +1,11 @@
 package com.miophas.singularity_iteration.common.armory;
 
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
+import com.miophas.singularity_iteration.common.bastion.house.House;
+import com.miophas.singularity_iteration.common.bastion.house.OwnedPart;
+import com.miophas.singularity_iteration.common.bastion.plan.Berthing;
+import com.miophas.singularity_iteration.common.bastion.plan.Net;
+import com.miophas.singularity_iteration.common.bastion.view.Dock;
 import com.miophas.singularity_iteration.common.bastion.view.Drum;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -56,7 +61,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * Items are kept in {@link ArmoryPiece#COLUMNS} order (helmet ... off hand).
  */
 @SuppressWarnings("null")
-public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements PieceStore {
+public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements PieceStore, OwnedPart {
     public static final int SLOTS = ArmoryPiece.COLUMNS.length;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
@@ -256,6 +261,9 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
         return Vec3.atCenterOf(worldPosition).add(0, 1.55, 0);
     }
 
+    /** 0.1.11.483: the bay of one suit, out of which a Wingman steps and into which he backs; null: he starts and lands in the air before it. */
+    @Nullable Bay berth() { return isDrum() ? null : bay(); }
+
     private long tookAt = -1;
 
     /** Server: takes the piece off the mannequin (to fly it to a player). */
@@ -278,6 +286,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
         if (!items.get(piece.column()).isEmpty()) return stack;
         items.set(piece.column(), stack.copyWithCount(1));
         ItemStack rest = stack.copy();
+        own = true;
         rest.shrink(1);
         changed(bay() == null ? mio_icif_sounds.SHOWCASE_PLACE.get() : null);      // in a bay one hears it arrive, and that is later
         return rest;
@@ -305,6 +314,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
         }
         ArmoryPiece piece = pieceFor(held);
         ItemStack previous = items.get(piece.column());
+        own = true;
         items.set(piece.column(), held.copyWithCount(1));
         held.shrink(1);
         ArmoryDispatch.hand(previous, player, player);
@@ -314,9 +324,92 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
 
     /** Takes the first player who places or uses the showcase by hand as its owner (those uses pass claim protection). */
     void claim(Player player) {
-        if (owner != null || player instanceof FakePlayer) return;
-        owner = player.getUUID();
+        if (!(player instanceof FakePlayer)) builtFor(player.getUUID(), player.getScoreboardName());
+    }
+
+    @Override
+    public void builtFor(UUID who, String name) {
+        if (owner != null) return;
+        owner = who;
         setChanged();
+        if (bay() != null) House.here(this, owner, Net.Kind.BAY);
+    }
+
+    // ------------------------------------------------------------------ 0.1.11.483 (BASTION III): a bay belongs to an Armory, and says what it is doing
+    private boolean unloads;
+    /** Its owner has given it a use of its own, or has unlinked it: it takes no suit by itself. */
+    private boolean own;
+    private Berthing.Task task = Berthing.Task.NONE;
+    /** Client: the game time since which it does that; how its dock stood then. */
+    private long taskSince = Long.MIN_VALUE / 2;
+    private Dock dockFrom = Dock.REST;
+
+    public Berthing.Task task() { return task; }
+
+    /** Client: how the dock stands. */
+    public Dock dock(long now, float partial) { return Dock.at(dockFrom, task, now - taskSince + partial); }
+
+    /** True for a dock: it hangs on a wall, and a Wingman rests in it. */
+    public boolean isDock() { return getBlockState().getBlock() instanceof CradleBlock c && c.dock(); }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        unloads = false;
+        if (bay() != null) House.here(this, owner, Net.Kind.BAY);
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        unloads = true;
+        if (bay() != null) House.sleeps(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        if (!unloads && bay() != null) House.gone(this);
+        super.setRemoved();
+    }
+
+    /** Put down is connected: a bay that stands empty shows a suit of the Armory it belongs to, which no other bay has. It does nothing once somebody has said what it is for. */
+    private void joins() {
+        if (link != null || own || hasOwnOutfit()) return;
+        mio_icif_armory armory = House.armory(this);
+        if (armory == null) return;
+        int set = Berthing.pick(mio_icif_armory.SETS, isDock(), s -> armory.pieceCount(s) > 0 || armory.deployed(s), s -> armory.podOf(s) == null && !armory.onRack(s));
+        if (set < 0 && isDrum()) set = linkedSuit;      // it shows all six: an Armory without a suit will have one
+        if (set >= 0 && (!isDrum() || armory.podOf(set) == null)) connect(armory, set);
+    }
+
+    private void connect(mio_icif_armory armory, int set) {
+        link = GlobalPos.of(level.dimension(), armory.getBlockPos());
+        linkedSuit = set;
+        drumFrom = set;
+        own = false;
+        armory.registerPod(set, worldPosition);
+        launchPod = true;
+        refreshLink();
+        changed(null);
+    }
+
+    /** What it is doing, from what the Armory and the sky over it say. */
+    private void looks(ServerLevel world) {
+        mio_icif_armory armory = linkedArmory();
+        Berthing.Task is;
+        if (armory == null) is = link != null ? task : hasOwnOutfit() ? Berthing.Task.READY : Berthing.Task.NONE;      // its Armory sleeps: it stays as it was seen last
+        else {
+            int set = linkedSuit;
+            ServerPlayer player = owner == null ? null : world.getServer().getPlayerList().getPlayer(owner);
+            boolean comes = false;
+            if (player != null && armory.deployed(set)) for (WingmanEntity w : WingmanService.of(player))
+                comes |= w.set() == set && w.state() == WingmanEntity.RETURNING && w.level() == world && w.position().distanceToSqr(launchTop()) < LANDS * LANDS && w.loadedArmory(world) == armory;
+            boolean away = armory.deployed(set) || player != null && ArmoryRemoteService.ownPlace(player.getData(ArmoryRegistry.ORIGIN), link, player, ArmoryRemoteService.returnable(player)) == set;
+            is = Berthing.task(armory.pieceCount(set) > 0, armory.maintenance().state() == ArmoryMaintenance.WORKING && armory.maintenance().suitEta()[set] != 0, away, comes);
+        }
+        if (is == task) return;
+        task = is;
+        changed(null);
     }
 
     @Nullable @Override public UUID owner() { return owner; }
@@ -445,27 +538,15 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
     /** The nearest Armory of {@code player} that it can reach. False: there is none. */
     boolean find(ServerPlayer player) {
         if (link != null || !(level instanceof ServerLevel world)) return link != null;
-        mio_icif_armory best = null;
-        int r = ShowcasePodRules.POD_RANGE;
-        for (int x = worldPosition.getX() - r >> 4; x <= worldPosition.getX() + r >> 4; x++) for (int z = worldPosition.getZ() - r >> 4; z <= worldPosition.getZ() + r >> 4; z++) {
-            if (!world.hasChunk(x, z)) continue;
-            for (var e : world.getChunk(x, z).getBlockEntities().values())
-                if (e instanceof mio_icif_armory a && !a.isRemoved() && a.isOwner(player) && ShowcasePodRules.inRange(true, a.getBlockPos().distSqr(worldPosition))
-                    && (best == null || a.getBlockPos().distSqr(worldPosition) < best.getBlockPos().distSqr(worldPosition))) best = a;
-        }
-        if (best == null) {
+        mio_icif_armory best = House.armory(this);      // 0.1.11.483: the one it belongs to, as its gear walls and roofs do
+        if (best == null || !best.isOwner(player)) {
             player.displayClientMessage(Component.translatable("message.mio_icif.magazine.none"), true);
             return false;
         }
         int set = 0;
         while (set < mio_icif_armory.SETS - 1 && (best.pieceCount(set) == 0 || !free(best, set))) set++;
         if (!free(best, set)) set = 0;
-        link = GlobalPos.of(world.dimension(), best.getBlockPos());
-        linkedSuit = set;
-        drumFrom = set;
-        best.registerPod(set, worldPosition);
-        launchPod = true;
-        refreshLink();
+        connect(best, set);
         player.displayClientMessage(Component.translatable("message.mio_icif.magazine.linked"), true);
         changed(SoundEvents.ITEM_FRAME_ADD_ITEM);
         return true;
@@ -551,6 +632,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
             if (link != null) {
                 releasePod();
                 link = null;
+                own = true;
                 player.displayClientMessage(Component.translatable("message.mio_icif.showcase.unlinked"), true);
                 changed(SoundEvents.ITEM_FRAME_REMOVE_ITEM);
             }
@@ -558,8 +640,9 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
         }
         // 0.1.11.292: only an Armory nearby (same dimension, 16 blocks) may link; the pod becomes the launch point of that suit
         boolean same = level != null && target.dimension().equals(level.dimension());
-        if (!ShowcasePodRules.inRange(same, same ? target.pos().distSqr(worldPosition) : Double.MAX_VALUE)) {
-            player.displayClientMessage(Component.translatable("message.mio_icif.showcase.too_far", ShowcasePodRules.POD_RANGE), true);
+        int range = bay() != null ? Net.REACH : ShowcasePodRules.POD_RANGE;      // 0.1.11.483: a bay is a part of a base, and a base is larger than a room
+        if (!same || target.pos().distSqr(worldPosition) > (double) range * range) {
+            player.displayClientMessage(Component.translatable("message.mio_icif.showcase.too_far", range), true);
             return;
         }
         if (level.getBlockEntity(target.pos()) instanceof mio_icif_armory other && !other.isOwner(player)) {
@@ -569,6 +652,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
         releasePod();
         if (target.equals(link)) linkedSuit = isDrum() ? linkedSuit : (linkedSuit + 1) % mio_icif_armory.SETS;
         else { link = target; linkedSuit = 0; }
+        own = false;
         drumFrom = linkedSuit;
         mio_icif_armory armory = linkedArmory();
         if (armory != null) {
@@ -608,6 +692,10 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
         if (showcase.link != null && level.getGameTime() % every == phase % every) {
             showcase.refreshLink();
             if (every == 5 && level instanceof ServerLevel world && showcase.isDrum()) showcase.expects(world);
+        }
+        if (every == 5 && level instanceof ServerLevel world) {
+            if (level.getGameTime() % 40 == phase) showcase.joins();
+            if (level.getGameTime() % 5 == phase % 5) showcase.looks(world);
         }
         // 0.1.8.0: dock chain scan (every 2 s) and the contactless charger (every 1 s), spread over ticks
         if (level.getGameTime() % DOCK_SCAN == Math.floorMod(pos.asLong(), DOCK_SCAN)) showcase.scanDock();
@@ -684,6 +772,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
             tag -> { if (tag.contains("Items")) readList(tag.getList("Items", 10), items, s.registries()); });
         owner = s.opt("Owner", owner);
         launchPod = s.io("LaunchPod", launchPod);
+        own = s.opt("Own", own, false);
         s.beside(tag -> {
             tag.put("Display", writeList(link == null ? items : display, s.registries()));
             if (link != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, link).result().ifPresent(t -> tag.put("Link", t));
@@ -700,6 +789,13 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
         dockIndex = Math.clamp(s.io("DockIndex", dockIndex, StateIO.SYNC), 0, MAX_CHAIN);
         physical = s.io("Physical", physical, StateIO.SYNC);
         if (s.loading() && link == null) label = "";
+        Berthing.Task was = task;
+        task = s.opt("Task", task, Berthing.Task.NONE, StateIO.SYNC);
+        if (s.loading() && level != null && level.isClientSide && was != task) {
+            long now = level.getGameTime();
+            dockFrom = Dock.at(dockFrom, was, now - taskSince);
+            taskSince = now;
+        }
     }
 
     private static ListTag writeList(List<ItemStack> list, HolderLookup.Provider registries) {

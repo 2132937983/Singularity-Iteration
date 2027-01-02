@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "H": {
+      "tag": "mio_icif:bastion_sheets"
+    },
+    "C": {
+      "item": "mio_icif:bastion/cradle"
+    },
+    "B": {
+      "item": "minecraft:iron_bars"
+    }
+  },
+  "pattern": [
+    "HHH",
+    "BCB",
+    "HHH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mio_icif:bastion/dock"
+  }
+}

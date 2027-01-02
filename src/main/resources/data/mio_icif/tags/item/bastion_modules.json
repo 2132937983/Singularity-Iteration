@@ -20,6 +20,7 @@
     "mio_icif:bastion/col_base",
     "mio_icif:bastion/col_mid",
     "mio_icif:bastion/col_lit",
+    "mio_icif:bastion/dais",
     "mio_icif:bastion/spot"
   ]
 }

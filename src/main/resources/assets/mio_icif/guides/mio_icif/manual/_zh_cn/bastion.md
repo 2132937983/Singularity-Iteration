@@ -29,8 +29,10 @@ item_ids:
   - mio_icif:bastion/col_base
   - mio_icif:bastion/col_mid
   - mio_icif:bastion/col_lit
+  - mio_icif:bastion/dais
   - mio_icif:bastion/spot
   - mio_icif:bastion/cradle
+  - mio_icif:bastion/dock
   - mio_icif:bastion/gear_wall
   - mio_icif:bastion/magazine
   - mio_icif:bastion/door
@@ -81,6 +83,7 @@ item_ids:
   <ItemImage id="mio_icif:bastion/walk_open" scale="2" />
   <ItemImage id="mio_icif:bastion/walk_turn" scale="2" />
   <ItemImage id="mio_icif:bastion/parapet" scale="2" />
+  <ItemImage id="mio_icif:bastion/dais" scale="2" />
   <ItemImage id="mio_icif:bastion/spot" scale="2" />
 </Row>
 
@@ -131,6 +134,30 @@ item_ids:
 穿的时候可以走动。离开 6 格以外，还没穿上的部件会回到整备位。
 离得远时用遥控器召唤，盔甲会飞过来。
 
+48 格内有你的武装库时，不用自己连：
+
+- 空着的整备位会自己挂上一套还没有位置的战甲。
+- 你放过东西，或者用遥控器取消过，它就不再自己挂。
+
+## 停靠位
+
+<Row>
+  <ItemImage id="mio_icif:bastion/dock" scale="3" />
+</Row>
+
+停靠位是挂在墙上的整备位，给僚机用。点着墙面放，可以放得很高。
+
+<RecipesFor id="mio_icif:bastion/dock" />
+
+用法和整备位一样，它会自己挑武装库里靠后的战甲。看它的动作就知道僚机在哪里：
+
+- 靴子被夹住，后背被托住：他在家。
+- 卡爪张开：他正在回来。
+- 都收起来：他在外面，或者这里没有安排战甲。
+
+出发时，卡爪先松开，他往前迈出来再升空。
+回来时，他倒着退进去。整备位里的僚机也是这样进出。
+
 ## 弹仓
 
 <Row>
@@ -141,7 +168,7 @@ item_ids:
 
 <RecipesFor id="mio_icif:bastion/magazine" />
 
-放在武装库 16 格以内，它会自己连上。
+放在武装库 48 格以内，它会自己连上。
 
 - 点正面那套：穿上。再点一下：停下。
 - 点别的一套：转鼓把它转到正面。
@@ -262,16 +289,16 @@ item_ids:
 每套战甲有一条线连到它的武装库。正在充电或修理时，线上有一个小十字在走。
 战甲下面的短线是电量。
 
-## 现成的三座建筑
+## 现成的四座建筑
 
 不想自己设计，就让[蓝图建造机](machines/producer_block_blueprint_builder.md)来建。
 
 1. 在蓝图建造机里打开“结构库”。
-2. 选一座：整备间（小）、整备厅（中）、枪膛（旗舰）。
+2. 选一座：整备间（小）、整备厅（中）、枪膛（大）、武装基地（旗舰）。
 3. 摆好位置，把材料放进军械库资材接口，开始建造。
 
 一块墙在材料里只算一件，无人机一次就放好整块。
-建筑里没有武装库。把你自己的放在旁边，弹仓和器械壁会自己连上。
+建筑里没有武装库。把你自己的放在旁边，整备位、停靠位、弹仓和器械壁会自己连上。
 
 <GameScene zoom="2" interactive={true}>
   <SiStructure id="mio_icif:bastion_room" />
@@ -285,7 +312,14 @@ item_ids:
 
 <SiStructureInfo id="mio_icif:bastion_hall" />
 
-枪膛有 32 格宽，在结构库和 JEI 的“多方块结构”里能转着看。
+枪膛和武装基地都有 32 格宽，在结构库和 JEI 的“多方块结构”里能转着看。
+
+武装基地分成几个地方：
+
+- 大厅：下面六个整备位，上面四个停靠位，中间是能开的屋顶。
+- 指挥室：在大厅后面，从栈桥进去，隔着窗能看到整个大厅。武装库放在这里的亮色地板上。
+- 设备间：在指挥室下面，放储电和发电机器。
+- 闸室：在大厅前面，外面有一道主闸门。
 
 ## 建一个八角大厅
 
@@ -302,3 +336,12 @@ item_ids:
 
 带灯的模块会照亮周围的模块，墙上看得出灯在哪里。
 光只从墙的正面进出，不会漏到墙的另一边。
+
+灯会看情况：
+
+- 没有人：灯光调暗，省得晃眼。
+- 有人或僚机走近：附近的灯亮起来，离开一会儿后再暗下去。
+- 正在充电、修理、等僚机回来，或者正在穿战甲：那里最亮。
+
+这只是画面。方块的实际亮度不变，不会因此刷怪。
+不喜欢的话，在设置里关掉“堡垒灯光响应”。

@@ -342,7 +342,9 @@ public final class WingmanService {
         ArmoryHangarBlockEntity hall = launch ? armory.hallFor(set) : null;      // 0.1.11.445: from its bay in the full-size hall
         HangarPassage.Exit way = hall == null ? null : hall.exit();
         if (way == null) hall = null;      // walled in on every side: from the hatch of the pad, as before
-        Vec3 at = hall != null ? hall.standPoint(set) : launch ? station.add(0, 0.5, 0) : dropInPoint(player, deploySlot);
+        ArmorShowcaseBlockEntity pod = launch && hall == null ? armory.podFor(set) : null;
+        Bay bay = pod == null ? null : pod.berth();      // 0.1.11.483: he stands in it and steps out
+        Vec3 at = hall != null ? hall.standPoint(set) : bay != null ? bay.feet() : launch ? station.add(0, 0.5, 0) : dropInPoint(player, deploySlot);
         if (at == null) return Component.translatable("message.mio_icif.wingman.no_room");   // 0.1.11.39 (G-4): before the payment
         long cost = mio_icif_armory.cost(pieces, straight, sameDimension);
         var payment = armory.reserveEnergy(cost);
@@ -397,6 +399,11 @@ public final class WingmanService {
         if (launch) House.opens(armory, at, new Vec3(at.x, at.y + SKY, at.z), SKY_TICKS + soundDelay);      // 0.1.11.470: the roof over it opens first
         if (launch) w.helm.inbound();      // 0.1.11.450: from as far as it can take off it also gets there: it was pulled to its owner on the way
         if (hall != null) w.passage.leave(hall, set, fights(player), way);
+        else if (bay != null) {
+            w.passage.leave(stationPos, bay, fights(player), soundDelay);
+            WingmanSoundQueue.play(home, at.add(0, 1, 0), mio_icif_sounds.ARMORY_UNLOCK.get(), SoundSource.BLOCKS, .9F, .8F, soundDelay);
+            WingmanSoundQueue.play(home, at.add(0, 1, 0), mio_icif_sounds.ARMORY_LAUNCH.get(), SoundSource.BLOCKS, 1, pitch, soundDelay + (int) BerthWay.unlock(fights(player)));
+        }
         else if (launch) {
             double fanAngle = (salvoIdx - 1.5) * 0.45;
             w.setDeltaMovement(Math.sin(fanAngle) * 0.28, 1.30, Math.cos(fanAngle) * 0.28);

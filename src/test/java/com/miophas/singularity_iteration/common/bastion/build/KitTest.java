@@ -244,6 +244,29 @@ class KitTest {
         assertEquals(2, Stand.free(Kit.of("wall_a"), 0, 0, 0, 5, 33, 0, .5).turn(), "held against a wall it looks away from it");
     }
 
+    /** 0.1.11.483: a dock hangs on the wall one points at, its back to it, at the height one points at; between two walls that stand slanted it is right between them. */
+    @Test
+    void aDockHangsOnItsWall() {
+        Kind dock = Kit.of("dock");
+        for (int t = 0; t < 8; t++) {
+            Stand wall = new Stand(Kit.of("wall_a"), t, 3, 10, 5);
+            double a = Math.toRadians(wall.kind().yaw(t)), nx = Math.sin(a), nz = Math.cos(a);
+            for (double along = -1.9; along <= 1.9; along += .19) {
+                double hx = wall.mx() + nx * .5 + nz * along, hz = wall.mz() + nz * .5 - nx * along;
+                Stand s = Stand.next(dock, wall, 2, hx, hz, 12, false).orElseThrow();
+                assertEquals(12, s.y());
+                assertEquals(wall.kind().yaw(t), s.kind().yaw(s.turn()), 1e-4);
+                double dx = s.mx() - wall.mx(), dz = s.mz() - wall.mz();
+                assertEquals(wall.kind().slanted(t) ? 1.5 * Math.sqrt(2) : 2, dx * nx + dz * nz, 1e-4);
+                assertTrue(Math.abs(dx * nz - dz * nx - along) < .75, t + " " + along);
+                Set<List<Integer>> own = new HashSet<>();
+                for (int[] c : wall.layout().cells()) own.add(List.of(wall.x() + c[0], wall.y() + c[1], wall.z() + c[2]));
+                for (int[] c : s.layout().cells()) assertTrue(!own.contains(List.of(s.x() + c[0], s.y() + c[1], s.z() + c[2])), "in the wall: " + s);
+            }
+            assertTrue(Stand.next(dock, wall, 2, wall.mx() - nx * .5, wall.mz() - nz * .5, 12, false).isEmpty(), "not on its back");
+        }
+    }
+
     @Test
     void whatStandsOnItStandsInLine() {
         for (int t = 0; t < 8; t++) {

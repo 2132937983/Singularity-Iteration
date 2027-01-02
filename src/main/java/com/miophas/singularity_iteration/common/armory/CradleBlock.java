@@ -32,6 +32,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>use with an empty hand: the suit goes on; with an empty bay, what one wears goes into it; once more while it does: it stops</li>
  *   <li>use with an Armory Remote: shows a suit of that Armory (again: the next one; sneaking: none)</li>
  * </ul>
+ * 0.1.11.483: a bay that is put down near an Armory of the same owner takes one of its suits by itself. A dock is a bay high on a wall, for a Wingman.
  * A magazine is a bay with a drum behind it: it has the six suits of an Armory and nothing of its own. The one that is clicked turns to the front; the one at the front goes on.
  */
 public final class CradleBlock extends BastionModuleBlock implements EntityBlock {
@@ -60,6 +61,9 @@ public final class CradleBlock extends BastionModuleBlock implements EntityBlock
 
     /** Six suits on a drum: one of them is in the bay. */
     boolean drum() { return kind().name().equals(BastionRegistry.MAGAZINE); }
+
+    /** It hangs on a wall and is for a Wingman. */
+    boolean dock() { return kind().name().equals(BastionRegistry.DOCK); }
 
     /** What the bay holds of which the block at {@code pos} is a part; null: it is no part of one. */
     @Nullable

@@ -1132,6 +1132,14 @@
     {
       "id": "mio_icif:bastion/walk_open",
       "required": false
+    },
+    {
+      "id": "mio_icif:bastion/dais",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/dock",
+      "required": false
     }
   ]
 }

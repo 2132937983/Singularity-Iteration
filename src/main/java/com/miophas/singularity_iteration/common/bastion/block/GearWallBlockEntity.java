@@ -13,6 +13,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
 import com.miophas.singularity_iteration.common.bastion.house.Gear;
 import com.miophas.singularity_iteration.common.bastion.house.House;
+import com.miophas.singularity_iteration.common.bastion.house.OwnedPart;
 import com.miophas.singularity_iteration.common.bastion.plan.Asset;
 import com.miophas.singularity_iteration.common.bastion.plan.Net;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
@@ -53,7 +54,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * <p>What was taken keeps its place: an empty place knows by its number ({@link HomeTag}) what it waits for, until something else is hung there. The nearest Armory of the same owner
  * charges and mends what hangs here ({@link House}), and sends it after him from there ({@link GearCall}).
  */
-public final class GearWallBlockEntity extends StatefulBlockEntity implements PieceStore {
+public final class GearWallBlockEntity extends StatefulBlockEntity implements PieceStore, OwnedPart {
     /** Blocks that one may be away from the front of the wall and still be handed something. */
     private static final double FAR = 6.5;
     /** Ticks in which one click is one click: a key that is held down is sent again every few ticks. */
@@ -101,8 +102,13 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
 
     // ------------------------------------------------------------------ whose it is
     void claim(Player player) {
-        if (owner != null || player instanceof FakePlayer) return;
-        owner = player.getUUID();
+        if (!(player instanceof FakePlayer)) builtFor(player.getUUID(), player.getScoreboardName());
+    }
+
+    @Override
+    public void builtFor(UUID who, String name) {
+        if (owner != null) return;
+        owner = who;
         setChanged();
         House.here(this, owner, Net.Kind.RACK);
     }

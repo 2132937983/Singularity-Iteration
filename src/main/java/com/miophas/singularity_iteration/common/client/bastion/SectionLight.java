@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.bastion.block.BastionModuleBlock
 import com.miophas.singularity_iteration.common.bastion.build.Gleam;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import com.miophas.singularity_iteration.common.bastion.build.Slices;
+import com.miophas.singularity_iteration.common.bastion.view.Lamps;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import java.util.ArrayList;
@@ -40,6 +41,7 @@ final class SectionLight {
     private long section, asked;
     private Gleam gleam;
     private int ox, oy, oz;
+    private boolean real;
 
     private SectionLight() { }
 
@@ -54,6 +56,8 @@ final class SectionLight {
     }
 
     Gleam gleam() { return gleam; }
+    /** 0.1.11.483: how bright the lamps of this block burn; in a preview they are simply on. */
+    float burns(BlockPos p) { return real ? HouseLamps.level(p.getX(), p.getY(), p.getZ()) : Lamps.ON; }
     int x(BlockPos p) { return p.getX() - ox; }
     int y(BlockPos p) { return p.getY() - oy; }
     int z(BlockPos p) { return p.getZ() - oz; }
@@ -67,7 +71,7 @@ final class SectionLight {
         oz = pos.getZ() & ~15;
         int x0 = ox, y0 = oy, z0 = oz;
         ClientLevel world = Minecraft.getInstance().level;
-        boolean real = world != null && world.isLoaded(pos) && world.getBlockState(pos) == state;      // a preview, a ponder scene, a flying contraption: what it shows is all there is
+        boolean real = this.real = world != null && world.isLoaded(pos) && world.getBlockState(pos) == state;      // a preview, a ponder scene, a flying contraption: what it shows is all there is
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         gleam = new Gleam(new Gleam.Place() {
             @Override
@@ -103,7 +107,7 @@ final class SectionLight {
                 if (s.hasOnlyAir() || !s.maybeHas(SectionLight::shines)) continue;
                 for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
                     BlockState state = s.getBlockState(x, y, z);
-                    if (shines(state)) add(out, state, cx * 16 + x, cy * 16 + y, cz * 16 + z);
+                    if (shines(state)) add(out, state, cx * 16 + x, cy * 16 + y, cz * 16 + z, HouseLamps.level((sx + cx) * 16 + x, (sy + cy) * 16 + y, (sz + cz) * 16 + z));
                 }
             }
         }
@@ -112,12 +116,12 @@ final class SectionLight {
 
     private static boolean shines(BlockState s) { return s.getLightEmission() > 0 && s.getBlock() instanceof BastionModuleBlock; }
 
-    private static void add(List<Gleam.Source> out, BlockState state, int x, int y, int z) {
+    private static void add(List<Gleam.Source> out, BlockState state, int x, int y, int z, float level) {
         BastionModuleBlock b = (BastionModuleBlock) state.getBlock();
         Slices slices = ModuleModel.slices(b.kind(), b.layout(state));
         if (slices == null) return;
         for (Slices.Lamp l : slices.lamps[b.part(state)]) {
-            Gleam.Source s = Gleam.Source.of(l, b.kind(), x, y, z);
+            Gleam.Source s = Gleam.Source.of(l, b.kind(), x, y, z).at(level);
             float dx = Math.max(0, Math.abs(s.x() - 8) - 8), dy = Math.max(0, Math.abs(s.y() - 8) - 8), dz = Math.max(0, Math.abs(s.z() - 8) - 8);
             if (dx * dx + dy * dy + dz * dz < s.reach() * s.reach()) out.add(s);
         }

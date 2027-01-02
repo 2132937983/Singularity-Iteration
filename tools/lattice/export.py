@@ -42,20 +42,25 @@ MODULES = {
     'col_base': (('独立柱础', 'Column Base', '独立柱の礎', 'База колонны'), ('单独站立的柱子', 'A column that stands alone', '独立した柱', 'Отдельно стоящая колонна')),
     'col_mid': (('独立柱', 'Column', '独立柱', 'Колонна'), ('单独站立的柱子', 'A column that stands alone', '独立した柱', 'Отдельно стоящая колонна')),
     'col_lit': (('带灯独立柱', 'Lit Column', '灯付き独立柱', 'Колонна с лампой'), ('单独站立的柱子', 'A column that stands alone', '独立した柱', 'Отдельно стоящая колонна')),
+    'dais': (('中央台', 'Hall Dais', '中央ステージ', 'Помост зала'), ('8×8，嵌在地面里，放在天门正下方。在这里穿上装甲时，周围的灯会一起亮起来', 'Lies in the floor, 8 by 8, under the roof that opens. The lamps round it brighten while a suit goes on here', '8×8。床に埋め込み、天門の真下に置く。ここで装着すると周りの灯が明るくなる', 'Лежит в полу, 8×8, под открывающейся крышей. Лампы вокруг разгораются, пока здесь надевают костюм')),
     'spot': (('顶灯', 'Hall Lamp', '天井灯', 'Потолочная лампа'), ('挂在顶上，往下照', 'Hangs from a ceiling and shines down', '天井から下を照らす', 'Висит под потолком и светит вниз')),
 }
 # modules that do something: they have a recipe of their own and are not cut from a wall
 DEVICES = {
-    'cradle': (('整备位', 'Suit Bay', '整備ベイ', 'Место для костюма'), ('手持装备点它放上去；空手点它穿上或放回；拿武装库遥控器点它显示其中一套',
-        'Use it with gear to hang it up, with an empty hand to put the suit on or back, with an Armory Remote to show a suit of that Armory',
-        '装備を持って使うと掛ける。素手で使うと着る・戻す。武装庫リモコンで使うとその一式を映す',
-        'С бронёй в руке — повесить, пустой рукой — надеть или вернуть, с пультом арсенала — показать комплект из него')),
+    'cradle': (('整备位', 'Suit Bay', '整備ベイ', 'Место для костюма'), ('手持装备点它放上去；空手点它穿上或放回；拿武装库遥控器点它显示其中一套。48 格内有你的武装库时，空着的整备位会自己挂上一套还没有位置的装备',
+        'Use it with gear to hang it up, with an empty hand to put the suit on or back, with an Armory Remote to show a suit of that Armory. Within 48 blocks of your Armory an empty bay takes a suit that has no place yet by itself',
+        '装備を持って使うと掛ける。素手で使うと着る・戻す。武装庫リモコンで使うとその一式を映す。48 マス以内に自分の武装庫があれば、空の整備ベイはまだ場所のない一式を自動で掛ける',
+        'С бронёй в руке — повесить, пустой рукой — надеть или вернуть, с пультом арсенала — показать комплект из него. В 48 блоках от вашего арсенала пустое место само берёт комплект, у которого ещё нет места')),
     'gear_wall': (('器械壁', 'Gear Wall', '器械壁', 'Стена снаряжения'), ('三格，放武器和工具。空手点一格取出来；拿着东西点空格放进去，点有东西的格互换。48 格内你的武装库会给它们充电和修理',
         'Three places for weapons and tools. Point at one: an empty hand gets what lies there, a thing in the hand goes there or changes places with it. An Armory of yours within 48 blocks charges and mends them',
         '武器と道具を置く三段の棚。素手で使うと取り出す。持って使うと空きに置く、または入れ替える。48 マス以内の自分の武装庫が充電と修理をする',
         'Три места для оружия и инструментов. Пустой рукой — взять, с предметом — положить или поменять местами. Ваш арсенал в 48 блоках заряжает и чинит их')),
-    'magazine': (('弹仓', 'Suit Magazine', 'スーツマガジン', 'Барабан костюмов'), ('武装库里的六套装备挂在一个转鼓上。右键正面那套：穿上 / 放回；右键别的一套：转到正面。放在武装库 16 格内会自己连上。没人在旁边时，最需要整备的那套会自己转到正面', 'The six suits of an Armory on one drum. Use the one in front: on / back. Use another one: it turns to the front. Within 16 blocks of your Armory it links by itself. With nobody there it turns the suit to the front that needs it most',
-        '武装庫の 6 着を一つのドラムに掛ける。正面の一着を右クリック：着る／戻す。ほかの一着を右クリック：正面へ回す。武装庫から 16 マス以内なら自動でつながる。近くに誰もいなければ、整備が最も必要な一着が正面へ回る', 'Шесть костюмов арсенала на одном барабане. ПКМ по переднему — надеть / вернуть; по другому — повернуть его вперёд. В 16 блоках от арсенала соединяется сам. Когда рядом никого нет, вперёд поворачивается тот, кому это нужнее')),
+    'magazine': (('弹仓', 'Suit Magazine', 'スーツマガジン', 'Барабан костюмов'), ('武装库里的六套装备挂在一个转鼓上。右键正面那套：穿上 / 放回；右键别的一套：转到正面。放在武装库 48 格内会自己连上。没人在旁边时，最需要整备的那套会自己转到正面', 'The six suits of an Armory on one drum. Use the one in front: on / back. Use another one: it turns to the front. Within 48 blocks of your Armory it links by itself. With nobody there it turns the suit to the front that needs it most',
+        '武装庫の 6 着を一つのドラムに掛ける。正面の一着を右クリック：着る／戻す。ほかの一着を右クリック：正面へ回す。武装庫から 48 マス以内なら自動でつながる。近くに誰もいなければ、整備が最も必要な一着が正面へ回る', 'Шесть костюмов арсенала на одном барабане. ПКМ по переднему — надеть / вернуть; по другому — повернуть его вперёд. В 48 блоках от арсенала соединяется сам. Когда рядом никого нет, вперёд поворачивается тот, кому это нужнее')),
+    'dock': (('停靠位', 'Wingman Dock', 'ドック', 'Док ведомого'), ('点着墙面放，高一点也行。僚机从这里出发，也回到这里：快到家时卡爪先张开，站稳后夹住靴子、托住后背。48 格内的武装库会自己给它分一套。用法和整备位一样',
+        'Point at a wall, as high as you like. A Wingman starts here and comes home here: the jaws open before he arrives, then close on his boots, and a yoke holds his back. An Armory within 48 blocks gives it a suit by itself. It works like a suit bay',
+        '壁面を指して置く。高い所でもよい。僚機はここから出て、ここへ戻る。到着前に爪が開き、立つと靴を挟んで背中を支える。48 マス以内の武装庫が自動で一式を割り当てる。使い方は整備ベイと同じ',
+        'Наведитесь на стену, хоть на высоте. Ведомый вылетает отсюда и сюда возвращается: захваты раскрываются заранее, потом смыкаются на ботинках, а упор держит спину. Арсенал в 48 блоках сам даёт ему костюм. Работает как место для костюма')),
     'door': (('小门', 'Door', '小型扉', 'Дверь'), ('有人走近就开，走了就关。右键：一直开着 / 恢复自动。通红石也会开', 'Opens when somebody comes near and shuts behind him. Use: keep it open, or let it work by itself again. Redstone opens it too',
         '近づくと開き、離れると閉じる。右クリックで開けたまま／自動を切り替え。レッドストーンでも開く', 'Открывается, когда кто-то подходит, и закрывается за ним. ПКМ — держать открытой или вернуть авторежим. Редстоун тоже открывает')),
     'gate': (('主闸门', 'Main Gate', '主ゲート', 'Главные ворота'), ('8×8 的大门，过人、过机器、过僚机。用法和小门一样', 'A gate, 8 by 8, for people, machines and Wingmen. It works like the door',
@@ -99,7 +104,7 @@ WORDS = {
     'message.mio_icif.gate.all': ('现在谁来都开', 'It opens for everybody', '誰にでも開く', 'Теперь открывается всем'),
     'message.mio_icif.gate.not_owner': ('这扇门只认主人和同队的人', 'It opens for its owner and his team only', 'この扉は持ち主とチームだけに開く', 'Открывается только хозяину и его команде'),
     'entity.mio_icif.bastion_lift': ('升降台', 'Lift', '昇降台', 'Лифт'),
-    'message.mio_icif.magazine.none': ('16 格内没有你的武装库：先放一个，或用武装库遥控器连上', 'No Armory of yours within 16 blocks: put one down, or link one with the Armory Remote', '16 マス以内に自分の武装庫がない：置くか、武装リモコンでつなぐ', 'В 16 блоках нет вашего арсенала: поставьте его или свяжите пультом'),
+    'message.mio_icif.magazine.none': ('48 格内没有你的武装库：先放一个，或用武装库遥控器连上', 'No Armory of yours within 48 blocks: put one down, or link one with the Armory Remote', '48 マス以内に自分の武装庫がない：置くか、武装リモコンでつなぐ', 'В 48 блоках нет вашего арсенала: поставьте его или свяжите пультом'),
     'message.mio_icif.magazine.linked': ('弹仓已连上武装库', 'The magazine is linked to your Armory', 'マガジンを武装庫につないだ', 'Барабан связан с арсеналом'),
     'message.mio_icif.magazine.elsewhere': ('%s 挂在别的整备位上', '%s hangs in another bay', '%s は別の整備ベイに掛かっている', '%s висит в другом доке'),
     'lattice.mio_icif.magazine.turn': ('右键：转到正面', 'Use: turn it to the front', '右クリック：正面へ回す', 'ПКМ: повернуть вперёд'),
@@ -196,6 +201,7 @@ def recipes():
     device('gate', ['HHH', 'DPD', 'HHH'], D='mio_icif:bastion/door', P='minecraft:piston')
     device('sky', ['HHH', 'TPT', 'HHH'], T='minecraft:iron_trapdoor', P='minecraft:piston')
     device('landing', ['HHH', 'TRT', 'HHH'], T='minecraft:iron_trapdoor', R='minecraft:powered_rail')
+    device('dock', ['HHH', 'BCB', 'HHH'], C='mio_icif:bastion/cradle', B='minecraft:iron_bars')
     device('magazine', ['HHH', 'PCP', 'HHH'], C='mio_icif:bastion/cradle', P='minecraft:piston')
     for n in [*SHEETS, *MODULES]:
         tag = 'mio_icif:bastion_sheets' if n in SHEETS else 'mio_icif:bastion_modules'

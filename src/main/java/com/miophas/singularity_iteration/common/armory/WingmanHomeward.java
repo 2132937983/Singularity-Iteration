@@ -75,6 +75,12 @@ public final class WingmanHomeward {
             if (!self.passage.enter(hall, self.set)) self.helm.steer(hall.gate(way), WingmanHelm.CRUISE, null);
             return;
         }
+        ArmorShowcaseBlockEntity pod = near ? home.podFor(self.set) : null;      // 0.1.11.483: into a bay of a base he backs
+        Bay bay = pod == null || self.stateTicks > 400 ? null : pod.berth();
+        if (bay != null) {
+            if (!self.passage.enter(pod.getBlockPos(), bay)) self.helm.steer(bay.mouth(), WingmanHelm.CRUISE, null);
+            return;
+        }
         if (near) {
             Vec3 top = dock;
             self.helm.steer(top, WingmanHelm.CRUISE, null);

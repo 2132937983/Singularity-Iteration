@@ -113,7 +113,7 @@ public final class ArmoryRegistry {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ArmorShowcaseBlockEntity>> SHOWCASE_ENTITY =
         BLOCK_ENTITIES.register("armor_showcase", () -> BlockEntityType.Builder.of(ArmorShowcaseBlockEntity::new, SHOWCASE.get(),
-            BastionRegistry.MODULES.get(BastionRegistry.CRADLE).get(), BastionRegistry.MODULES.get(BastionRegistry.MAGAZINE).get()).build(null));
+            BastionRegistry.MODULES.get(BastionRegistry.CRADLE).get(), BastionRegistry.MODULES.get(BastionRegistry.MAGAZINE).get(), BastionRegistry.MODULES.get(BastionRegistry.DOCK).get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ArmoryHangarBlockEntity>> HANGAR_ENTITY =
         BLOCK_ENTITIES.register("armory_hangar", () -> BlockEntityType.Builder.of(ArmoryHangarBlockEntity::new, HANGAR.get()).build(null));

@@ -2,9 +2,12 @@
 package com.miophas.singularity_iteration.common.builder;
 
 import com.miophas.singularity_iteration.common.armory.ArmoryHangarBayBlock;
+import com.miophas.singularity_iteration.common.bastion.house.OwnedPart;
 import com.miophas.singularity_iteration.common.block.energycontainer.TesuRelayBlock;
 import com.miophas.singularity_iteration.common.blockentity.pipe.FluidPipeBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
+import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -31,13 +34,15 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 final class BuiltBlocks {
     private BuiltBlocks() {}
 
-    static void afterPlace(ServerLevel world, BlockPos pos, BlockState target, FakePlayer placer) {
+    /** for whom: the owner of the builder, null for one of before owners were kept. */
+    static void afterPlace(ServerLevel world, BlockPos pos, BlockState target, FakePlayer placer, @Nullable UUID owner) {
         BlockState now = world.getBlockState(pos);
         if (now.getBlock() != target.getBlock()) return;
         if (Blueprint.ours(target) && !twoPart(target) && roomFor(world, pos, target)) {
             Item item = target.getBlock().asItem();
             now.getBlock().setPlacedBy(world, pos, now, placer, item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item));
         }
+        if (owner != null && world.getBlockEntity(pos) instanceof OwnedPart part) part.builtFor(owner, placer.getScoreboardName());      // 0.1.11.483
         if (world.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe) {
             for (Direction d : Direction.values()) {
                 if (target.getBlock().getStateDefinition().getProperty(d.getSerializedName()) instanceof BooleanProperty side && target.getValue(side))

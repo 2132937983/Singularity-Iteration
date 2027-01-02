@@ -106,6 +106,7 @@ SIL, SIL2, STL = clad(W, 5), clad(W, 5, (32, 32)), clad(E, 4, (48, 32))
 GRA, GRA2 = clad(G, 3, (64, 32), soft=0), clad(G, 2, (32, 64), soft=0)
 LAMP, ICE = glow('lamp'), glow('ion')
 DARK = flat(G, 0)
+BACK = clad(G, 4, (64, 32), soft=0)                            # what a wall shows to the other side: plates as large as those of the hull, in graphite
 M = {}
 
 
@@ -187,7 +188,7 @@ def rafter(m):                                                   # 4 long (z), f
 # ------------------------------------------------------------------------------------------------ what covers
 @part
 def wall_a(m):                                                   # 4 x 4, 1 deep, front +z: kick plate, body, a shadow joint at the height of a hand
-    m.bar(-32, 0, -8, 32, 64, 2, DARK, left=None, right=None)
+    m.bar(-32, 0, -8, 32, 64, 2, DARK, left=None, right=None, back=BACK)
     m.bar(-31, 0, 2, 31, 7, 7, GRA)
     m.bar(-31, 8, 2, 31, 30, 6, clad(W, 5, (62, 44)))
     m.bar(-31, 33, 2, 31, 63, 5, clad(W, 5, (41, 60)))
@@ -195,7 +196,7 @@ def wall_a(m):                                                   # 4 x 4, 1 deep
 
 @part
 def wall_b(m):                                                   # a service wall: blades between two covers
-    m.bar(-32, 0, -8, 32, 64, 1, DARK, left=None, right=None)
+    m.bar(-32, 0, -8, 32, 64, 1, DARK, left=None, right=None, back=BACK)
     m.bar(-31, 0, 1, 31, 7, 7, GRA)
     m.both(13, 8, 1, 31, 63, 6, clad(W, 5, (36, 36)))
     m.bar(-12, 10, 1, 12, 61, 3, grille(G, 3, 6))
@@ -203,7 +204,7 @@ def wall_b(m):                                                   # a service wal
 
 @part
 def wall_c(m):                                                   # a wall with a lamp standing in a deep slot
-    m.bar(-32, 0, -8, 32, 64, 0, DARK, left=None, right=None)
+    m.bar(-32, 0, -8, 32, 64, 0, DARK, left=None, right=None, back=BACK)
     m.bar(-31, 0, 0, 31, 7, 7, GRA)
     m.both(6, 8, 0, 31, 63, 6, clad(W, 5, (50, 55)))
     m.both(3.5, 8, 0, 5, 63, 4, GRA2); m.bar(-1.5, 11, 0, 1.5, 60, 1.5, LAMP)
@@ -211,7 +212,7 @@ def wall_c(m):                                                   # a wall with a
 
 @part
 def wall_g(m):                                                   # graphite, deep ribs: what stands behind
-    m.bar(-32, 0, -8, 32, 64, 2, clad(G, 2, (64, 64), soft=0), left=None, right=None)
+    m.bar(-32, 0, -8, 32, 64, 2, clad(G, 2, (64, 64), soft=0), left=None, right=None, back=BACK)
     for x in (-32, -12, 8, 28): m.bar(x, 0, 2, x + 4, 64, 7, clad(G, 3, (99, 64)))
 
 
@@ -432,7 +433,7 @@ def rack(m):                                                     # three weapons
 
 @part
 def gear_wall(m):                                                # a wall with three weapons in it, 4 x 4, 1 deep: what is named move_ goes by itself. Each place has a shutter of three blades that
-    m.bar(-32, 0, -8, 32, 64, -6, clad(G, 2, (64, 38), soft=0), left=None, right=None)     # draw up behind the rail over it, and a carrier that comes out. In the kick plate lie the units, in two rows
+    m.bar(-32, 0, -8, 32, 64, -6, clad(G, 2, (64, 38), soft=0), left=None, right=None, back=BACK)     # draw up behind the rail over it, and a carrier that comes out. In the kick plate lie the units, in two rows
     inner = clad(W, 4, (999, 999)); m.both(26, 0, -6, 31, 63, 7.4, clad(W, 5, (18, 62)), left=inner, right=inner)
     m.bar(-26, 0, -6, 26, 7, 3, GRA); m.bar(-26, 0, 3, 26, 1.8, 7, GRA); m.bar(-26, 5, 3, 26, 7, 7, GRA); m.both(22.6, 1.8, 3, 26, 5, 7, GRA)
     for r in range(3):
@@ -559,13 +560,29 @@ def magazine(m):                                                 # six suits abo
 
 
 @part
-def dock(m):                                                     # a wingman hangs here: a spine on the wall, two arms that hold him by the back, a shelf below
-    m.bar(-12, 0, -10, 12, 72, -4, clad(G, 3, (24, 36), soft=0)); m.both(12, 4, -10, 16, 68, 0, clad(W, 5, (10, 64)))
-    m.bar(-3, 4, -4, 3, 68, -2, clad(E, 5, (6, 64)))
-    m.both(13, 10, 0, 15, 62, 1, LAMP)
-    m.bar(-16, -4, -10, 16, 0, 14, clad(W, 5, (32, 99)), top=mesh)
-    m.part('arm_l', 'body', (11, 40, -2)); m.bar(8, 37, -3, 13, 43, 1, GRA); m.bar(10, 38, 1, 13, 42, 7, clad(W, 5)); m.bar(6, 38, 5, 13, 42, 8, clad(E, 5))
-    m.part('arm_r', 'body', (-11, 40, -2)); m.bar(-13, 37, -3, -8, 43, 1, GRA); m.bar(-13, 38, 1, -10, 42, 7, clad(W, 5)); m.bar(-13, 38, 5, -6, 42, 8, clad(E, 5))
+def dock(m):                                                     # where a Wingman rests: 3 x 4 x 3, hung on a wall behind it (-z). A spine, and a step for his feet; what is named move_ goes by itself
+    m.bar(-7, 8, -38, 7, 50, -23, clad(G, 2, (99, 99), soft=0))      # what carries it; in a straight wall it is out of sight, before a slanted one it bridges the gap
+    m.bar(-11, 2, -24, 11, 58, -16, clad(G, 3, (22, 28), soft=0)); m.both(11, 0, -25, 15, 60, -12, clad(W, 5, (99, 30)))
+    m.bar(-11, 58, -24, 11, 62, -10, clad(W, 5, (99, 99))); m.bar(-9, 57.4, -15, 9, 58, -11, LAMP)
+    m.bar(-2.5, 8, -16, 2.5, 56, -14.4, clad(E, 5, (10, 8), soft=0))
+    m.both(11.9, 8, -12, 14.1, 52, -11.4, LAMP)
+    m.bar(-11, 0, -18, 11, 3, 6, GRA); m.bar(-12, 3, -16, 12, 7, 9, clad(W, 5, (99, 99)), top=clad(E, 4, (24, 6), soft=0)); m.bar(-9, 7, 7, 9, 7.3, 8, LAMP)
+    m.part('move_y', 'body')                                     # what holds him by the back: it slides out of the spine. And what holds his boots: two jaws on the step. As they are here they are shut
+    m.bar(-6, 25, -18, 6, 34, -8.4, clad(W, 5, (99, 99))); m.both(6, 27, -16, 10, 32, -8, clad(E, 5, (99, 99))); m.bar(-4.4, 26.6, -8.4, 4.4, 32.4, -7.4, GRA)
+    for s, side in ((1, 'l'), (-1, 'r')):
+        m.part('move_' + side, 'body'); z = lambda a, b: tuple(sorted((s * a, s * b)))
+        a, b = z(6.2, 10.6); m.bar(a, 7, -5, b, 9.6, 5.4, clad(E, 5, (99, 99))); a, b = z(7.2, 10.2); m.bar(a, 9.6, -4, b, 11.6, 4.4, clad(W, 5, (99, 99)))
+
+
+@part
+def dais(m):                                                     # the place in the middle of a hall: 8 x 8, in the floor. A ring of silver in a dark field, a line of light inside it, four marks that say where one stands
+    dark = clad(G, 4, (32, 32), off=False, soft=0)
+    m.bar(-64, 0, -64, 64, 15.9, 64, GRA, top=dark)
+    for a in range(4):
+        m.bar(-25.2, 15, -61, 25.2, 15.95 + a * .01, 61, GRA, spin=('y', 45 * a, (0, 0, 0)), sides=None, under=None, top=clad(E, 3, (32, 32), off=False, soft=0))
+    for a in range(8):
+        m.bar(-25.2, 15, 53, 25.2, 16.8, 61, clad(W, 6, (26, 99)), spin=('y', 45 * a, (0, 0, 0)), under=None); m.bar(-21, 15, 49.6, 21, 16.15, 51.4, LAMP, spin=('y', 45 * a, (0, 0, 0)), sides=None, under=None)
+    for a in range(4): m.bar(-1.6, 15, 18, 1.6, 16.15, 36, LAMP, spin=('y', 90 * a, (0, 0, 0)), sides=None, under=None)
 
 
 @part
@@ -701,7 +718,7 @@ def beam_lit(m):                                                 # the same, a l
 def rifled(i):
     """A wall of the shaft: four short lines of light, each a quarter higher than the one before; the next wall goes on where this one ends."""
     def f(m):
-        m.bar(-32, 0, -8, 32, 64, 1, clad(G, 2, (64, 64), soft=0), left=None, right=None)
+        m.bar(-32, 0, -8, 32, 64, 1, clad(G, 2, (64, 64), soft=0), left=None, right=None, back=BACK)
         for x in (-32, 30): m.bar(x, 0, 1, x + 2, 64, 6, clad(G, 3, (99, 64)))
         for x in (-16, 0, 16): m.bar(x - .5, 0, 1, x + .5, 64, 3, clad(G, 1, (99, 64)))
         for k in range(4):
@@ -720,7 +737,7 @@ def cornered(name):
         h = 32 if name == 'col_base' else 64
         for s in (-1, 1):
             a, b = sorted((s * 6, s * 40))
-            m.bar(a, 0, -8, b, h, 0, clad(G, 1, (64, 64), soft=0), spin=('y', -22.5 * s, (0, 0, 0)))
+            m.bar(a, 0, -7.7, b, h, 0, clad(G, 1, (64, 64), soft=0), spin=('y', -22.5 * s, (0, 0, 0)))      # not in the plane of their backs: the back of a gate is white
     return f
 
 

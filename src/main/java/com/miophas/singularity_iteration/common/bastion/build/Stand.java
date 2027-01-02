@@ -32,9 +32,11 @@ public record Stand(Kind kind, int turn, int x, int y, int z) {
         int turn = Math.floorMod(Math.round(a / k.step()), k.turns()), y = face == DOWN ? py - k.h() + 1 : py;
         Layout l = Kit.layout(k, turn);
         Stand best = null;
-        double near = Double.MAX_VALUE;
+        double near = Double.MAX_VALUE, b = Math.toRadians(k.yaw(turn));
+        boolean hung = Kit.hangs(k) && face > UP;
         for (int[] c : l.cells()) {
             if (c[1] != 0) break;
+            if (hung && (c[0] + .5 - l.cx()) * Math.sin(b) + (c[2] + .5 - l.cz()) * Math.cos(b) > .6 - k.d() / 2.) continue;      // its back is what touches the wall
             Stand s = new Stand(k, turn, px - c[0], y, pz - c[2]);
             double dx = s.mx() - hx, dz = s.mz() - hz, d = dx * dx + dz * dz;
             if (d < near - 1e-6) { near = d; best = s; }
@@ -48,6 +50,7 @@ public record Stand(Kind kind, int turn, int x, int y, int z) {
      */
     public static Optional<Stand> next(Kind k, Stand on, int face, double hx, double hz, int cell, boolean straight) {
         Kind o = on.kind;
+        if (Kit.hangs(k)) return o.family() == Family.WALL && face > UP ? hung(k, on, hx, hz, cell) : Optional.empty();
         if (face <= UP) {
             if (k.d() != o.d() || k.step() != o.step() || k.w() != o.w() && (k.family() != Family.WALL || o.family() != Family.WALL)) return Optional.empty();
             int y = face == UP ? on.y + o.h() : on.y - k.h();
@@ -89,6 +92,25 @@ public record Stand(Kind kind, int turn, int x, int y, int z) {
         double a = Math.toRadians(on.kind.yaw(on.turn));
         double len = wide(on.kind, on.turn) / 2 + more, f = on.kind.slanted(on.turn) ? 0 : fore;
         return about(k, turn, on.mx() + Math.cos(a) * len * side + Math.sin(a) * f, on.y, on.mz() - Math.sin(a) * len * side + Math.cos(a) * f);
+    }
+
+    /**
+     * Against the front of a wall, where one points: as near to that place as the cells allow, and never further from the wall than it has to be. Where two slanted walls meet, that
+     * is right between them.
+     */
+    private static Optional<Stand> hung(Kind k, Stand on, double hx, double hz, int cell) {
+        double a = Math.toRadians(on.kind.yaw(on.turn)), nx = Math.sin(a), nz = Math.cos(a), dx = hx - on.mx(), dz = hz - on.mz();
+        if (dx * nx + dz * nz <= 0) return Optional.empty();
+        boolean slant = on.kind.slanted(on.turn);
+        double off = slant ? 1.5 * Math.sqrt(2) : (on.kind.d() + k.d()) / 2., s = dx * nz - dz * nx;
+        Stand about = about(k, on.turn, on.mx() + nx * off + nz * s, cell, on.mz() + nz * off - nx * s), best = null;
+        double near = Double.MAX_VALUE;
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+            Stand t = new Stand(k, about.turn, about.x + x, cell, about.z + z);
+            double tx = t.mx() - on.mx(), tz = t.mz() - on.mz(), d = Math.abs(tx * nz - tz * nx - s);
+            if (Math.abs(tx * nx + tz * nz - off) < .01 && d < near) { near = d; best = t; }
+        }
+        return Optional.ofNullable(best);
     }
 
     /** In front of a wall, in line with it: a walk, a beam. */

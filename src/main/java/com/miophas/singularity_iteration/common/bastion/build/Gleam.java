@@ -17,6 +17,9 @@ public final class Gleam {
     /** How far the brightest lamp reaches, in blocks; a small one reaches less. */
     public static final int REACH = 9;
 
+    /** What is left in a room whose lamps are out. */
+    private static final float FILL = .3F;
+
     /** The world as far as light is concerned. */
     public interface Place {
         /** Which sides of a cell light does not pass ({@link Kit#ALL}: a solid block). */
@@ -25,15 +28,19 @@ public final class Gleam {
         int sky(int x, int y, int z);
     }
 
-    /** A lamp where it hangs. */
-    public record Source(float x, float y, float z, float nx, float ny, float nz, float power, float reach, float r, float g, float b) {
+    /** A lamp where it hangs. level: how bright it burns now, 1 as it is meant to (0.1.11.483). */
+    public record Source(float x, float y, float z, float nx, float ny, float nz, float power, float reach, float r, float g, float b, float level) {
         public Source(float x, float y, float z, float nx, float ny, float nz, float power, float r, float g, float b) {
-            this(x, y, z, nx, ny, nz, power, Math.min(REACH, 2 + 3.6F * (float) Math.sqrt(power)), r, g, b);
+            this(x, y, z, nx, ny, nz, power, Math.min(REACH, 2 + 3.6F * (float) Math.sqrt(power)), r, g, b, 1);
         }
 
         public static Source of(Slices.Lamp l, Kit.Kind k, int x, int y, int z) {
             return new Source(x + l.x(), y + l.y(), z + l.z(), l.nx(), l.ny(), l.nz(), k.power() * l.area(), line(k.colour() >> 16 & 255), line(k.colour() >> 8 & 255), line(k.colour() & 255));
         }
+
+        /** The same lamp when it burns brighter or less bright (0.1.11.483). It reaches as far as before: what is lit stays the same, how much does not. */
+        public Source at(float level) { return level == this.level ? this : new Source(x, y, z, nx, ny, nz, power, reach, r, g, b, level); }
+
         private static float line(int c) { return (float) Math.pow(c / 255., 2.2); }
     }
 
@@ -64,19 +71,22 @@ public final class Gleam {
     public void at(float x, float y, float z, float nx, float ny, float nz, float open, int block, int sky, float[] out) {
         ambient(x + nx * .5F, y + ny * .5F, z + nz * .5F);
         float fill = got[0] * (.25F + .75F * open) * (.74F + .26F * ny + .10F * Math.abs(nz)), day = got[1] * (.3F + .7F * open) * shade(nx, ny, nz);
-        float r = fill * .96F, g = fill, b = fill * 1.06F;
+        float r = 0, g = 0, b = 0, near = 0, burn = 0;
         int cx = floor(x + nx * .01F), cy = floor(y + ny * .01F), cz = floor(z + nz * .01F);
         for (Source s : around(cx, cy, cz)) {
             float dx = s.x - x, dy = s.y - y, dz = s.z - z, q = dx * dx + dy * dy + dz * dz;
             if (q > s.reach * s.reach) continue;
             float l = (float) Math.sqrt(q) + 1e-4F, to = (nx * dx + ny * dy + nz * dz) / l, from = -(s.nx * dx + s.ny * dy + s.nz * dz) / l;
+            float end = 1 - q / (s.reach * s.reach);
+            near += end * end; burn += end * end * s.level;
             if (to <= 0 || from <= -.1F) continue;
-            float end = 1 - q / (s.reach * s.reach), a = s.power * to * (.12F + .88F * Math.max(0, from)) / (q + .22F) * end * end;
+            float a = s.power * s.level * to * (.12F + .88F * Math.max(0, from)) / (q + .22F) * end * end;
             if (a < .003F) continue;
             a *= sees(s, x + nx * .2F, y + ny * .2F, z + nz * .2F);
             r += a * s.r; g += a * s.g; b += a * s.b;
         }
-        write(r, g, b, day, block, sky, out);
+        if (near > 0) fill *= FILL + (1 - FILL) * burn / near;      // what the lamps throw back and forth grows and falls with them; the light of a torch far from any stays
+        write(r + fill * .96F, g + fill, b + fill * 1.06F, day, block, sky, out);
     }
 
     /** Six directions at a few heights: the light for what moves. A corner takes the three that it looks at. */

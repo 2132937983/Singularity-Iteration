@@ -11,6 +11,7 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -48,7 +49,8 @@ public final class StructureView {
     private int cachedLayer = Integer.MIN_VALUE;
     private int cachedAlt = Integer.MIN_VALUE;
     private boolean hasAlternatives;
-    private float yaw = -35F, pitch = 28F, zoom = 1F;
+    static final float YAW = -35F, PITCH = 28F;
+    private float yaw = YAW, pitch = PITCH, zoom = 1F;
     private boolean spinning = true;
     private final long created = Util.getMillis();
     /** -1: all layers; else the one layer that is shown (0 = bottom). */
@@ -145,10 +147,21 @@ public final class StructureView {
         pose.mulPose(Axis.YP.rotationDegrees(currentYaw()));
         pose.translate(-sx / 2F, -sy / 2F, -sz / 2F);
         RenderSystem.enableDepthTest();
-        var dispatcher = Minecraft.getInstance().getBlockRenderer();
-        var buffers = graphics.bufferSource();
         int alternative = (int) (Util.getMillis() / 1000L);
         List<Shown> visible = visibleFor(layer, alternative);
+        if (visible.size() >= StructureMesh.FROM) {      // 0.1.11.483
+            graphics.flush();
+            StructureMesh.of(this, visible, (at, out) -> blocks(visible, alternative, at, out)).draw(pose.last().pose());
+        } else {
+            blocks(visible, alternative, pose, graphics.bufferSource());
+            graphics.flush();
+        }
+        pose.popPose();
+        graphics.disableScissor();
+    }
+
+    private void blocks(List<Shown> visible, int alternative, PoseStack pose, MultiBufferSource buffers) {
+        var dispatcher = Minecraft.getInstance().getBlockRenderer();
         for (Shown shown : visible) {
             BlockState state = shown.states()[alternative % shown.states().length];
             pose.pushPose();
@@ -162,9 +175,6 @@ public final class StructureView {
             }
             pose.popPose();
         }
-        graphics.flush();
-        pose.popPose();
-        graphics.disableScissor();
     }
 
     private List<Shown> visibleFor(int currentLayer, int alt) {

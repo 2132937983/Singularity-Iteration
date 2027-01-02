@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.miophas.singularity_iteration.common.bastion.build.Plans.Base;
 import com.miophas.singularity_iteration.common.bastion.build.Plans.Cell;
+import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint;
 import java.util.ArrayDeque;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -49,8 +51,8 @@ class PlansTest {
 
     @Test
     void aBlueprintTakesThem() {
-        for (var e : ALL.entrySet()) for (int s : e.getValue().size()) assertTrue(s <= 32, e.getKey() + " " + s);
-        assertEquals(List.of("bastion_room", "bastion_hall", "bastion_chamber"), List.copyOf(ALL.keySet()));
+        for (var e : ALL.entrySet()) for (int s : e.getValue().size()) assertTrue(s <= StructureBlueprint.MAX_SIZE, e.getKey() + " " + s);
+        assertEquals(List.of("bastion_room", "bastion_hall", "bastion_chamber", "bastion_flagship"), List.copyOf(ALL.keySet()));
     }
 
     /** A module of the plan is a module: all its cells, each once. */
@@ -90,7 +92,7 @@ class PlansTest {
     @Test
     void oneWalksInAndGetsToEverything() {
         ALL.forEach((name, b) -> {
-            Stand in = b.stands().stream().filter(s -> s.kind().name().equals("door") || s.kind().name().equals("gate")).findFirst().orElseThrow();
+            Stand in = b.stands().stream().filter(s -> s.kind().name().equals("door") || s.kind().name().equals("gate")).max(Comparator.comparingDouble(Stand::mz)).orElseThrow();
             int x = (int) Math.floor(in.mx()), z = (int) Math.floor(in.mz()), top = b.low()[1] + b.size()[1] - 1;
             assertEquals(b.low()[2] + b.size()[2] - 1, z + (name.equals("bastion_room") ? 0 : z(b, in)), name + ": the way in looks to the south");
             Set<List<Integer>> been = walk(b, x, 1, z - 1, 60);      // the gate itself is a way: this goes out, too
@@ -119,7 +121,43 @@ class PlansTest {
     /** What opens has nothing in its way, and the lift goes from the floor to the walk. */
     @Test
     void whatMovesHasRoom() {
-        Base b = ALL.get("bastion_chamber");
+        for (String n : new String[]{"bastion_chamber", "bastion_flagship"}) whatMovesHasRoom(ALL.get(n));
+        for (String n : new String[]{"bastion_hall", "bastion_chamber", "bastion_flagship"}) {
+            Base h = ALL.get(n);
+            for (Stand s : h.stands()) if (s.kind().name().equals("sky")) for (int p = 0; p < s.layout().cells().length; p++) if (Way.through(s.layout(), p)) for (int y = 1; y < s.y(); y++)
+                assertNull(h.at(s.x() + s.layout().cells()[p][0], y, s.z() + s.layout().cells()[p][2]), n + ": under the roof that opens");
+        }
+    }
+
+    /** The arsenal (0.1.11.483): from the lift along the walk one gets to every dock and through the doors into the room behind it, and no dock is in the way. */
+    @Test
+    void theWalkOfTheArsenalLeadsEverywhere() {
+        Base b = ALL.get("bastion_flagship");
+        Stand lift = b.stands().stream().filter(s -> s.kind().name().equals("landing")).max(Comparator.comparingInt(Stand::y)).orElseThrow();
+        int y = lift.y() + 1;
+        Set<List<Integer>> been = whatMovesHasRoom(b);      // in quarters of a block
+        List<Stand> docks = b.stands().stream().filter(s -> s.kind().name().equals("dock")).toList();
+        assertEquals(4, docks.size());
+        for (Stand s : docks) {
+            double near = been.stream().mapToDouble(c -> Math.hypot(c.get(0) / 4. - s.mx(), c.get(1) / 4. - s.mz())).min().orElseThrow();
+            assertTrue(near < 3.4 && s.y() > y + 2, s + " " + near);
+        }
+        int ways = 0;
+        for (Stand s : b.stands()) if (s.kind().name().equals("door") && s.y() == y) {      // through a door: a slanted one has no row of cells to walk along, so from one side to the other (KitTest sees that it is free)
+            double a = Math.toRadians(s.kind().yaw(s.turn())), nx = Math.sin(a) * 1.5, nz = Math.cos(a) * 1.5;
+            int[] in = {(int) Math.round(4 * (s.mx() + nx)), (int) Math.round(4 * (s.mz() + nz))}, out = {(int) Math.floor(s.mx() - nx), (int) Math.floor(s.mz() - nz)};
+            assertTrue(been.contains(List.of(in[0], in[1])), "from the walk to " + s);
+            Set<List<Integer>> room = walk(b, out[0], y, out[1], 60);
+            assertTrue(room.contains(List.of(0, -36)) && room.size() > 200, "into the control room: " + room.size());
+            for (List<Integer> c : room) assertNotNull(b.at(c.get(0), y - 1, c.get(1)), "no floor at " + c);
+            ways++;
+        }
+        assertEquals(2, ways);
+        assertEquals(6, b.stands().stream().filter(s -> s.kind().name().equals("cradle")).count());
+    }
+
+    /** Everywhere one gets on the walk, in quarters of a block. */
+    private static Set<List<Integer>> whatMovesHasRoom(Base b) {
         List<Stand> stops = b.stands().stream().filter(s -> s.kind().name().equals("landing")).toList();
         assertEquals(2, stops.size());
         Stand low = stops.get(0), high = stops.get(1);
@@ -142,10 +180,6 @@ class PlansTest {
         }
         assertEquals(b.stands().stream().filter(s -> s.kind().family() == Kit.Family.WALK || s.kind().family() == Kit.Family.WALK_TURN).count(),
             met.stream().filter(s -> s.kind().family() == Kit.Family.WALK || s.kind().family() == Kit.Family.WALK_TURN).count(), "the walk goes round");
-        for (String n : new String[]{"bastion_hall", "bastion_chamber"}) {
-            Base h = ALL.get(n);
-            for (Stand s : h.stands()) if (s.kind().name().equals("sky")) for (int p = 0; p < s.layout().cells().length; p++) if (Way.through(s.layout(), p)) for (int y = 1; y < s.y(); y++)
-                assertNull(h.at(s.x() + s.layout().cells()[p][0], y, s.z() + s.layout().cells()[p][2]), n + ": under the roof that opens");
-        }
+        return been;
     }
 }

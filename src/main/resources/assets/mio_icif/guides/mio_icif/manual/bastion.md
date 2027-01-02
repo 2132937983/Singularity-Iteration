@@ -29,8 +29,10 @@ item_ids:
   - mio_icif:bastion/col_base
   - mio_icif:bastion/col_mid
   - mio_icif:bastion/col_lit
+  - mio_icif:bastion/dais
   - mio_icif:bastion/spot
   - mio_icif:bastion/cradle
+  - mio_icif:bastion/dock
   - mio_icif:bastion/gear_wall
   - mio_icif:bastion/magazine
   - mio_icif:bastion/door
@@ -81,6 +83,7 @@ The pattern of a plain block continues from block to block across 4 blocks.
   <ItemImage id="mio_icif:bastion/walk_open" scale="2" />
   <ItemImage id="mio_icif:bastion/walk_turn" scale="2" />
   <ItemImage id="mio_icif:bastion/parapet" scale="2" />
+  <ItemImage id="mio_icif:bastion/dais" scale="2" />
   <ItemImage id="mio_icif:bastion/spot" scale="2" />
 </Row>
 
@@ -131,6 +134,30 @@ The gear of the bay itself costs no EU. A suit of an Armory uses the EU of that 
 You can walk while you put a suit on. If you go more than 6 blocks away, the pieces that you do not wear yet go back into the bay.
 If you call the suit from far away with the remote, it flies to you.
 
+You do not have to link a bay that is less than 48 blocks away from your Armory:
+
+- An empty bay takes a suit that has no place yet.
+- It stops doing this when you put gear into it, or unlink it with the remote.
+
+## The Wingman Dock
+
+<Row>
+  <ItemImage id="mio_icif:bastion/dock" scale="3" />
+</Row>
+
+A Wingman Dock is a bay that hangs on a wall. Point at a wall to place it, as high as you like.
+
+<RecipesFor id="mio_icif:bastion/dock" />
+
+It works like a Suit Bay. By itself it takes one of the last suits of the Armory. You can see where its Wingman is:
+
+- The jaws hold his boots and the yoke holds his back: he is at home.
+- The jaws are open: he is on his way home.
+- All is put away: he is out, or no suit belongs here.
+
+When he leaves, the jaws let go first. He steps out and then climbs.
+When he comes home, he backs in. A Wingman does the same in a Suit Bay.
+
 ## The Suit Magazine
 
 <Row>
@@ -141,7 +168,7 @@ A Suit Magazine shows the six suits of an Armory on one drum. It stores nothing:
 
 <RecipesFor id="mio_icif:bastion/magazine" />
 
-Put it less than 16 blocks away from your Armory. It links to the Armory by itself.
+Put it less than 48 blocks away from your Armory. It links to the Armory by itself.
 
 - Use the suit at the front: you put it on. Use it again to stop.
 - Use a different suit: the drum turns that suit to the front.
@@ -261,16 +288,16 @@ Look at one of them and use it. The label tells you what will happen.
 A line goes from each suit to its Armory. A cross moves along the line while the Armory charges or repairs the suit.
 The line below a suit shows its charge.
 
-## Three buildings that are ready
+## Four buildings that are ready
 
 The [Blueprint Builder](machines/producer_block_blueprint_builder.md) can build one for you.
 
 1. Click "Catalog" in the Blueprint Builder.
-2. Select a building: the Bastion Room (small), the Bastion Hall (medium) or the Bastion Chamber (flagship).
+2. Select a building: the Bastion Room (small), the Bastion Hall (medium), the Bastion Chamber (large) or the Bastion Arsenal (flagship).
 3. Set its position. Put the materials into an Armory Material Interface and start.
 
 In the materials a wall is one item. The drones set down all of it at once.
-There is no Armory in these buildings. Put your own near them: the Suit Magazine and the Gear Walls link to it.
+There is no Armory in these buildings. Put your own near them: bays, docks, the Suit Magazine and the Gear Walls link to it.
 
 <GameScene zoom="2" interactive={true}>
   <SiStructure id="mio_icif:bastion_room" />
@@ -284,7 +311,14 @@ There is no Armory in these buildings. Put your own near them: the Suit Magazine
 
 <SiStructureInfo id="mio_icif:bastion_hall" />
 
-The Bastion Chamber is 32 blocks across. You can turn it and look at it in the Catalog, and in JEI under "Multiblock Structures".
+The Bastion Chamber and the Bastion Arsenal are 32 blocks across. You can turn them and look at them in the Catalog, and in JEI under "Multiblock Structures".
+
+The Bastion Arsenal has these places:
+
+- The hall: six bays below, four docks above, and a roof that opens over the middle.
+- The control room: behind the hall. You enter it from the gallery and see the whole hall through its window. The Armory goes on its light floor.
+- The plant room: below the control room, for machines that make or store energy.
+- The lock: in front of the hall, with a main gate to the outside.
 
 ## To build a hall with eight sides
 
@@ -301,3 +335,12 @@ You do not count blocks. The last wall meets the first wall.
 
 Lit modules light the modules around them. Each wall shows where its lamps are.
 Light enters a wall at the front only. It does not go through to the other side.
+
+The lamps follow what happens:
+
+- Nobody is there: the lamps are dim.
+- Somebody comes near, or a Wingman: the lamps near him come on. They go dim some time after he leaves.
+- A suit is charged, repaired, expected home or put on: the lamps there are at their brightest.
+
+You only see this. The light level of the blocks stays the same, so no monsters spawn.
+To keep the lamps on, turn off "Bastion lamps respond" in the settings.

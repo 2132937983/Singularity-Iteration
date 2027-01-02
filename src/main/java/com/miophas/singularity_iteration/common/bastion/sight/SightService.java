@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.bastion.sight;
+
+import com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlockEntity;
+import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
+import com.miophas.singularity_iteration.common.armory.ArmorySight;
+import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
+import com.miophas.singularity_iteration.common.bastion.block.GateBlockEntity;
+import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
+import com.miophas.singularity_iteration.common.bastion.view.GearWall;
+import com.miophas.singularity_iteration.common.tuning.SiTuningValues;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.HitResult;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 0.1.11.470 (BASTION): what the lattice view of a player shows, and what a click in it does. The server works it out, and only from what is his: his Armories, his stands, his walls, his
+ * gates, his Wingmen. Of anything else it says nothing, not even that it is there. A click is checked again from the start: what the client has on its screen is no proof of anything.
+ */
+public final class SightService {
+    private SightService() { }
+
+    /** Things that one view shows, the nearest first. */
+    public static final int MOST = 64;
+    /** Ticks between two looks at which blocks there are; and after which somebody who has not asked no longer watches. */
+    private static final int SCAN = 40, WATCHES = 40;
+    /** Blocks at which a watcher is told why a machine stands that he sees. */
+    public static final double MACHINE = 24;
+    private static final String GATE = "lattice.mio_icif.gate.";
+
+    private static final class Watch {
+        long asked = Long.MIN_VALUE / 2, scanned = Long.MIN_VALUE / 2;
+        @Nullable ServerLevel level;
+        BlockPos from = BlockPos.ZERO;
+        List<BlockPos> places = List.of();
+        List<Mark> told = List.of();
+    }
+
+    private static final EntityState<Watch> WATCH = EntityState.perLife();
+
+    private static int reach() { return SiTuningValues.SIGHT_RANGE.get(); }
+
+    /** fresh: the client knows nothing yet. Null: nothing has changed since the last answer. */
+    @Nullable
+    static List<Mark> look(ServerPlayer player, boolean fresh) {
+        Watch w = WATCH.getOrCreate(player, Watch::new);
+        ServerLevel level = player.serverLevel();
+        long now = level.getGameTime();
+        boolean moved = w.level != level || w.from.distSqr(player.blockPosition()) > 64;
+        if (fresh || moved || now - w.scanned >= SCAN || now < w.scanned) {
+            w.level = level;
+            w.from = player.blockPosition();
+            w.scanned = now;
+            w.places = places(player, level, reach());
+        }
+        w.asked = now;
+        List<Mark> marks = player.isSpectator() || reach() <= 0 ? List.of() : marks(player, level, w.places);
+        if (!fresh && marks.equals(w.told)) return null;
+        w.told = marks;
+        return marks;
+    }
+
+    private static List<BlockPos> places(ServerPlayer player, ServerLevel level, int reach) {
+        List<BlockPos> out = new ArrayList<>();
+        BlockPos at = player.blockPosition();
+        for (int cx = at.getX() - reach >> 4; cx <= at.getX() + reach >> 4; cx++) for (int cz = at.getZ() - reach >> 4; cz <= at.getZ() + reach >> 4; cz++) {
+            if (!level.hasChunk(cx, cz)) continue;
+            for (BlockEntity be : level.getChunk(cx, cz).getBlockEntities().values())
+                if (his(player, be) && be.getBlockPos().distSqr(at) <= (double) reach * reach) out.add(be.getBlockPos());
+        }
+        return out;
+    }
+
+    private static boolean his(ServerPlayer player, BlockEntity be) {
+        return be instanceof mio_icif_armory a ? a.isOwner(player) : be instanceof ArmorShowcaseBlockEntity s ? s.remoteUsableBy(player)
+            : be instanceof GearWallBlockEntity w ? w.belongsTo(player) : be instanceof GateBlockEntity g && g.belongsTo(player);
+    }
+
+    private static List<Mark> marks(ServerPlayer player, ServerLevel level, List<BlockPos> places) {
+        List<Mark> out = new ArrayList<>();
+        List<BlockEntity> things = new ArrayList<>();
+        List<ArmorShowcaseBlockEntity> drums = new ArrayList<>();
+        for (BlockPos p : places) {
+            BlockEntity be = level.isLoaded(p) ? level.getBlockEntity(p) : null;
+            if (be == null || !his(player, be)) continue;
+            things.add(be);
+            if (be instanceof ArmorShowcaseBlockEntity s && s.isDrum()) drums.add(s);
+        }
+        for (BlockEntity be : things) {
+            if (be instanceof mio_icif_armory a) ArmorySight.armory(player, a, drums, out);
+            else if (be instanceof ArmorShowcaseBlockEntity s) ArmorySight.outfit(player, s, out);
+            else if (be instanceof GearWallBlockEntity w) wall(w, out);
+            else if (be instanceof GateBlockEntity g) gate(g, out);
+        }
+        ArmorySight.wingmen(player, reach(), out);
+        BlockPos at = player.blockPosition();
+        out.sort(Comparator.comparingDouble(m -> m.at().distSqr(at)));
+        return out.size() > MOST ? List.copyOf(out.subList(0, MOST)) : out;
+    }
+
+    private static void wall(GearWallBlockEntity wall, List<Mark> out) {
+        for (int i = 0; i < GearWall.PLACES; i++) {
+            ItemStack s = wall.item(i);
+            if (s.isEmpty()) continue;
+            float whole = s.isDamageableItem() ? 1 - (float) s.getDamageValue() / s.getMaxDamage() : 1, charge = ArmoryItemEnergy.fraction(s);
+            out.add(new Mark(Mark.Kind.GEAR, wall.getBlockPos(), i, null, s.getHoverName(), wall.getBlockState().getBlock().getName(), false, List.of(ArmorySight.health(charge, whole)), charge,
+                false, false, Component.empty(), Component.empty()));
+        }
+    }
+
+    private static void gate(GateBlockEntity gate, List<Mark> out) {
+        boolean roof = gate.roof();
+        out.add(new Mark(Mark.Kind.GATE, gate.getBlockPos(), 0, null, gate.getBlockState().getBlock().getName(),
+            Component.translatable(GATE + (gate.powered() ? "powered" : gate.held() ? "held" : !roof ? "self" : gate.opens() ? "powered" : "shut")), false, gate.closed() ? List.of(Component.translatable(GATE + "closed")) : List.of(), -1, false, true,
+            Component.translatable(GATE + (roof ? gate.held() ? "close" : "open" : gate.held() ? "let" : "hold")), Component.translatable("lattice.mio_icif.sight.who")));
+    }
+
+    // ------------------------------------------------------------------ a click
+    /** second: with the sneak key. Only a player who watches, and only what is his and near enough to be shown. */
+    static void act(ServerPlayer player, Mark.Kind kind, BlockPos at, int index, boolean second) {
+        if (!watches(player) || !player.isAlive() || player.isSpectator()) return;
+        ServerLevel level = player.serverLevel();
+        Component said = Component.empty();
+        switch (kind) {
+            case SUIT -> said = ArmorySight.suit(player, at, index, second);
+            case OUTFIT -> said = ArmorySight.outfit(player, at);
+            case WINGMAN -> said = ArmorySight.recall(player, index);
+            case GATE -> {
+                double far = reach() + 8;
+                if (at.distSqr(player.blockPosition()) <= far * far && level.isLoaded(at) && level.getBlockEntity(at) instanceof GateBlockEntity g && g.belongsTo(player)) g.use(player);
+            }
+            case ARMORY, GEAR -> { }
+        }
+        if (!said.getString().isEmpty()) player.displayClientMessage(said, true);
+        Watch w = WATCH.get(player);
+        if (w != null) w.scanned = Long.MIN_VALUE / 2;
+    }
+
+    private static boolean watches(ServerPlayer player) {
+        Watch w = WATCH.get(player);
+        long now = player.serverLevel().getGameTime();
+        return w != null && reach() > 0 && w.level == player.serverLevel() && now >= w.asked && now - w.asked <= WATCHES;
+    }
+
+    /** True when a watcher has the block at {@code pos} before his eyes: then he may be told what is wrong with it. A machine has no owner; what is behind a wall stays there. */
+    public static boolean sees(ServerPlayer player, BlockPos pos) {
+        if (!watches(player) || player.isSpectator() || player.getEyePosition().distanceToSqr(pos.getCenter()) > MACHINE * MACHINE || !player.level().isLoaded(pos)) return false;
+        var hit = player.level().clip(new ClipContext(player.getEyePosition(), pos.getCenter(), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos);
+    }
+}

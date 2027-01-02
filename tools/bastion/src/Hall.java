@@ -712,7 +712,27 @@ public final class Hall {
         for (Batch b : clear) s.add(b);
         s.add(sheets(scene, f));
         s.draw();
+        JsonObject sight = f.has("sight") ? f.getAsJsonObject("sight") : null;
+        float[] eye = nums(cam.get("eye"));
+        if (sight != null) {
+            float fov = cam.has("fov") ? cam.get("fov").getAsFloat() : 70;
+            SightShow.world(s, sight, eye, nums(cam.get("at")), fov);
+            s.tris.clear();
+            List<Batch> over = new ArrayList<>(), ink = new ArrayList<>();
+            if (sight.has("colour")) {      // where they are already: what is as near as what is there counts
+                for (JsonElement e : sight.getAsJsonArray("colour")) thing(q, level, rims, e.getAsJsonObject(), over, over, cuts);
+                for (int i = 0; i < s.z.length; i++) s.z[i] += 2e-5F;
+                for (Batch b : over) s.add(b);
+                s.draw();
+                s.tris.clear();
+            }
+            java.util.Arrays.fill(s.z, Float.MAX_VALUE);
+            InkShow.draw(SightShow.ink(sight), eye, nums(cam.get("at")), fov, h, this, q, ink, ink);
+            for (Batch b : ink) s.add(b);
+            s.draw();
+        }
         BufferedImage im = s.image(ss);
+        if (sight != null) SightShow.words(im, sight, s, eye);
         if (cam.has("label")) {
             Graphics2D g = im.createGraphics();
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);

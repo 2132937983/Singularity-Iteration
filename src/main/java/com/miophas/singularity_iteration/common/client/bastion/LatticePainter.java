@@ -35,7 +35,10 @@ final class LatticePainter {
     /** Words beside a thing. at: the point they belong to, counted from the origin of the ink; side: 1 to the right, -1 to the left; open 0..1; stop: something is in the way. */
     record Tag(Vector3f at, Component title, Component sub, List<Component> rows, float open, int side, boolean stop) { }
 
-    static void paint(Ink ink, List<Tag> tags, PoseStack poses, MultiBufferSource buffers, Camera camera) {
+    static void paint(Ink ink, List<Tag> tags, PoseStack poses, MultiBufferSource buffers, Camera camera) { paint(ink, tags, poses, buffers, camera, false); }
+
+    /** over: in front of everything. With a shader pack there is no such thing: its own picture is not finished yet. */
+    static void paint(Ink ink, List<Tag> tags, PoseStack poses, MultiBufferSource buffers, Camera camera, boolean over) {
         if (ink.empty() && tags.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         Vec3 eye = camera.getPosition();
@@ -45,11 +48,15 @@ final class LatticePainter {
         if (ink.units() > 0) nib.units(ink, new Cubes(buffers.getBuffer(RenderType.entitySolid(SiRenderTypes.WHITE_TEXTURE)), poses.last(), eye, mc.level));
         if (ink.strokes() > 0) {
             Matrix4f m = poses.last().pose();
-            VertexConsumer vc = SiFxBuffers.flat(buffers);
+            VertexConsumer vc = flat(buffers, over);
             nib.strokes(ink, (x, y, z, colour, alpha) -> vc.addVertex(m, x, y, z).setColor(colour >> 16 & 255, colour >> 8 & 255, colour & 255, alpha));
         }
-        for (Tag t : tags) tag(t, from, poses, buffers, camera, mc, point);
+        for (Tag t : tags) tag(t, from, poses, buffers, camera, mc, point, over);
         if (buffers instanceof MultiBufferSource.BufferSource b) b.endLastBatch();
+    }
+
+    private static VertexConsumer flat(MultiBufferSource buffers, boolean over) {
+        return over && !IrisCompat.shaderPackInUse() ? buffers.getBuffer(SiRenderTypes.FLAT_OVER) : SiFxBuffers.flat(buffers);
     }
 
     /** Units in the light of the place they are at. */
@@ -87,7 +94,7 @@ final class LatticePainter {
     private static final int PAD = 4, LINE = 10, REACH = 14;
 
     /** As large as the words of a window, whatever the distance. */
-    private static void tag(Tag t, Vector3f from, PoseStack poses, MultiBufferSource buffers, Camera camera, Minecraft mc, float point) {
+    private static void tag(Tag t, Vector3f from, PoseStack poses, MultiBufferSource buffers, Camera camera, Minecraft mc, float point, boolean over) {
         Vector3f at = new Vector3f(t.at).add(from);
         float depth = at.dot(camera.getLookVector()), alpha = t.open * Nib.near(at.length());
         if (depth < .2F || alpha < .05F) return;
@@ -101,7 +108,7 @@ final class LatticePainter {
         poses.mulPose(camera.rotation());
         poses.scale(size, -size, size);
         Matrix4f m = poses.last().pose();
-        VertexConsumer vc = SiFxBuffers.flat(buffers);
+        VertexConsumer vc = flat(buffers, over);
         int edge = t.stop ? Ink.STOP : Ink.WHITE;
         quad(vc, m, x - PAD, y - PAD, x + wide + PAD, y + high, 0, 0x0A0E12, a * 5 / 8);
         float near = t.side > 0 ? x - PAD : x + wide + PAD;
@@ -109,14 +116,14 @@ final class LatticePainter {
         quad(vc, m, Math.min(0, near), -.5F, Math.max(0, near), .5F, .02F, edge, a);      // from the thing to its words
         if (buffers instanceof MultiBufferSource.BufferSource b) b.endLastBatch();
         m.translate(0, 0, .04F);
-        write(font, t.title, x, y, 0xFFFFFF, a, m, buffers);
-        write(font, t.sub, x, y + LINE, t.stop ? Ink.STOP : 0x9AA6AE, a, m, buffers);
-        for (int i = 0; i < t.rows.size(); i++) write(font, t.rows.get(i), x, y + LINE * (2 + i), 0xD5DCE0, a, m, buffers);
+        write(font, t.title, x, y, 0xFFFFFF, a, m, buffers, over);
+        write(font, t.sub, x, y + LINE, t.stop ? Ink.STOP : 0x9AA6AE, a, m, buffers, over);
+        for (int i = 0; i < t.rows.size(); i++) write(font, t.rows.get(i), x, y + LINE * (2 + i), 0xD5DCE0, a, m, buffers, over);
         poses.popPose();
     }
 
-    private static void write(Font font, Component text, float x, float y, int colour, int alpha, Matrix4f m, MultiBufferSource buffers) {
-        font.drawInBatch(text, x, y, Math.max(8, alpha) << 24 | colour, false, m, buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+    private static void write(Font font, Component text, float x, float y, int colour, int alpha, Matrix4f m, MultiBufferSource buffers, boolean over) {
+        font.drawInBatch(text, x, y, Math.max(8, alpha) << 24 | colour, false, m, buffers, over ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
     }
 
     private static void quad(VertexConsumer vc, Matrix4f m, float x0, float y0, float x1, float y1, float z, int colour, int alpha) {

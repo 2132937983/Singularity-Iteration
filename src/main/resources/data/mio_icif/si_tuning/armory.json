@@ -1,4 +1,5 @@
 {
   "showcase_player_range": 24,
-  "showcase_armory_range": 16
+  "showcase_armory_range": 16,
+  "lattice_view_range": 48
 }

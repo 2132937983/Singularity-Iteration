@@ -83,6 +83,9 @@ public final class GearWallBlockEntity extends StatefulBlockEntity {
         setChanged();
     }
 
+    /** True when it is his. */
+    public boolean belongsTo(Player player) { return owner != null && owner.equals(player.getUUID()); }
+
     private boolean admits(ServerPlayer player, long now) {
         boolean again = player.getUUID().equals(pressedBy) && now - pressed >= 0 && now - pressed < AGAIN;
         pressedBy = player.getUUID();

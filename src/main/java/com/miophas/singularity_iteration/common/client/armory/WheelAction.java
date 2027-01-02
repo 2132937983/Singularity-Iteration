@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.client.armory;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
 import com.miophas.singularity_iteration.common.armory.WingmanMode;
+import com.miophas.singularity_iteration.common.client.bastion.SightView;
 import com.miophas.singularity_iteration.common.client.item.NanoBowHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsState;
 import com.miophas.singularity_iteration.common.item.tools.NanoBowMode;
@@ -54,6 +55,8 @@ public enum WheelAction implements WheelSlot {
     PANEL("gear.panel", "gui.mio_icif.command.sub.panel", "########.#.#.#########.....##.....##.....########"),
     DEPLOY_ONE("suit.deploy_one", "gui.mio_icif.command.sub.deploy_one", "...#......#......#....#######...#......#......#..."),
     DATALINK("gear.datalink", "gui.mio_icif.command.sub.datalink_on", "......#.....##....###...####..#####.###############"),
+    /** 0.1.11.470 (BASTION): the lattice view of what is his. */
+    SIGHT("gear.sight", "gui.mio_icif.command.sub.sight", "##...###.....#...#.....###.....#...#.....###...##"),
     FINISHER("order.finisher", "gui.mio_icif.command.sub.finisher", "...#......#...#######.#####...###...##.##.##...##"),
     // 0.1.11.354 (bow modes): the Nano Bow's six modes, in NanoBowMode order
     BOW_NORMAL("bow.normal", "mio_icif.nano_bow.mode.normal", NanoBowHud.ICONS[0]),
@@ -70,7 +73,7 @@ public enum WheelAction implements WheelSlot {
     public enum Page {
         SQUAD(HERE, CLOSE, FINISHER, DEPLOY_ONE, RETURN),
         SUIT(SUIT_UP, EJECT, PILOT, QUANTUM_RECALL, PIECE_CALL, CLEAN_SLATE),
-        GEAR(MAP, HOLO, JETPACK, DATALINK, HUD, HUD_LAYOUT, PANEL),
+        GEAR(MAP, HOLO, SIGHT, JETPACK, DATALINK, HUD, HUD_LAYOUT, PANEL),
         /** 0.1.11.466: the six suits of the paired Armory. */
         ARMS(ArmsWheel::slots),
         /** 0.1.11.354: the Nano Bow's modes, first of the turned pages while the bow is held. */
@@ -165,6 +168,7 @@ public enum WheelAction implements WheelSlot {
             case PILOT -> PilotClient.piloting() ? "gui.mio_icif.command.sub.pilot_leave" : key;
             case CLOSE -> allClose() ? "gui.mio_icif.command.sub.free" : key;
             case DATALINK -> SquadClient.datalink() ? "gui.mio_icif.command.sub.datalink_off" : key;
+            case SIGHT -> SightView.isOpen() ? "gui.mio_icif.command.sub.sight_off" : key;
             case RETURN -> SquadClient.selection().isEmpty() ? key : "gui.mio_icif.command.sub.recall_one";
             default -> key;
         };
@@ -186,6 +190,7 @@ public enum WheelAction implements WheelSlot {
     public boolean current() {
         return switch (this) {
             case CLOSE -> allClose();
+            case SIGHT -> SightView.isOpen();
             default -> bowMode() != null && holdingBow()
                 && NanoBowMode.of(NanoBowPackets.heldBow(Minecraft.getInstance().player)) == bowMode();
         };
@@ -243,6 +248,7 @@ public enum WheelAction implements WheelSlot {
             case PIECE_CALL -> mc.setScreen(new PieceCallScreen());
             case MAP -> mc.setScreen(new TacticalMapScreen());
             case HOLO -> HoloTable.open();
+            case SIGHT -> SightView.toggle();
             case JETPACK -> mio_icif_Network.sendJetpackModeSwitch();
             case HUD -> {
                 if (mc.player != null) FcsClient.toggleHud(mc.player);

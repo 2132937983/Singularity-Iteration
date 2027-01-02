@@ -76,6 +76,9 @@ public final class GateBlockEntity extends StatefulBlockEntity {
         setChanged();
     }
 
+    /** True when it is his, and not only open to him. */
+    public boolean belongsTo(Player player) { return owner != null && owner.equals(player.getUUID()); }
+
     private boolean mine(Player player) { return owner == null || owner.equals(player.getUUID()); }
 
     /** Everybody, until its owner keeps it for himself and his team. */
@@ -89,7 +92,7 @@ public final class GateBlockEntity extends StatefulBlockEntity {
     private static void say(Player player, String what) { player.displayClientMessage(Component.translatable("message.mio_icif.gate." + what), true); }
 
     /** A click: a way through a wall stays open, or works by itself again; a roof opens or shuts. Its owner, sneaking: who may pass. */
-    void use(ServerPlayer player) {
+    public void use(ServerPlayer player) {
         if (level == null || player.isSpectator()) return;
         long now = level.getGameTime();
         boolean again = player.getUUID().equals(pressedBy) && now - pressed >= 0 && now - pressed < CLICK;
@@ -117,7 +120,7 @@ public final class GateBlockEntity extends StatefulBlockEntity {
     void ask() { asked = true; }
 
     // ------------------------------------------------------------------ the strips of a roof
-    private boolean roof() { return getBlockState().getBlock() instanceof GateBlock b && b.kind().family() == Kit.Family.ROOF; }
+    public boolean roof() { return getBlockState().getBlock() instanceof GateBlock b && b.kind().family() == Kit.Family.ROOF; }
 
     /** Those that go with it, from one end to the other. */
     private List<GateBlockEntity> together() {

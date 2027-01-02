@@ -50,4 +50,6 @@ public final class SiTuningValues {
     // ---------------------------------------------------------------- Armory Remote
     public static final SiTuning.IntValue ARMORY_PLAYER_RANGE = intValue("armory", "showcase_player_range", 24, 1, 64);
     public static final SiTuning.IntValue ARMORY_ARMORY_RANGE = intValue("armory", "showcase_armory_range", 16, 1, 64);
+    /** 0.1.11.470: blocks within which the lattice view shows a player what is his; 0: the server answers nobody. */
+    public static final SiTuning.IntValue SIGHT_RANGE = intValue("armory", "lattice_view_range", 48, 0, 64);
 }

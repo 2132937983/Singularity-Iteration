@@ -74,6 +74,9 @@ public final class PacketRateLimit {
     /** 0.1.11.446: what the settings card in the hand would change (asked twice a second and when the card looks at another block). */
     public static final Bucket SETTINGS_LOOK = new Bucket("settings_look", 6, 5);
 
+    /** 0.1.11.470: the lattice view asks twice a second while it is open; and the clicks in it. */
+    public static final Bucket LATTICE = new Bucket("lattice", 8, 5);
+
     private static final class State {
         double tokens;
         long lastTick;

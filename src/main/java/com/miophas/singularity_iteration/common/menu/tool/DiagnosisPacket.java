@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.menu.tool;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.bastion.sight.SightService;
 import com.miophas.singularity_iteration.common.energy.MachineDiagnosis;
 import com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
@@ -22,7 +23,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * 0.1.11.277: "why no power"; 0.1.11.446: "why does it stand". Client -> server: why the machine at {@code pos} does what it does
  * (an open machine window or the EU meter asks once a second). Server -> client: the {@link MachineDiagnosis.Answer}. A player may
- * ask about a block within 8 blocks while a window is open, within the meter's reach, or in the list of the open energy terminal;
+ * ask about a block within 8 blocks while a window is open, within the meter's reach, in the list of the open energy terminal, or (0.1.11.470) before
+ * his eyes while the lattice view is open;
  * requests are rate limited per player.
  */
 public final class DiagnosisPacket {
@@ -56,7 +58,7 @@ public final class DiagnosisPacket {
             double reach = Math.max(MeterHudPacket.readingReach(player), player.containerMenu != player.inventoryMenu ? 8 : 0);
             boolean near = reach > 0 && player.distanceToSqr(pos.getCenter()) <= reach * reach;
             boolean listed = player.containerMenu instanceof EnergyTerminalMenu menu && menu.blockEntity != null && menu.blockEntity.has(pos);
-            if (!near && !listed || !level.isLoaded(pos)) return;
+            if (!near && !listed && !SightService.sees(player, pos) || !level.isLoaded(pos)) return;
             MachineDiagnosis.Answer answer = MachineDiagnosis.of(level, pos);
             if (answer == null) return;
             try {

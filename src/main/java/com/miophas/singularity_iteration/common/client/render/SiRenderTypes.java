@@ -71,6 +71,17 @@ public final class SiRenderTypes extends RenderType {
             .setWriteMaskState(COLOR_WRITE)
             .createCompositeState(false));
 
+    /** 0.1.11.470: the same in front of everything, for the lattice view. */
+    public static final RenderType FLAT_OVER = create("mio_icif_flat_over",
+        DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192, false, false,
+        CompositeState.builder()
+            .setShaderState(POSITION_COLOR_SHADER)
+            .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+            .setCullState(NO_CULL)
+            .setDepthTestState(NO_DEPTH_TEST)
+            .setWriteMaskState(COLOR_WRITE)
+            .createCompositeState(false));
+
     /** Depth-tested additive quads in the main target (deflector field cells, flight shock rings). */
     public static final RenderType FIELD_GLOW = create("mio_icif_field_glow",
         DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 16384, false, false,

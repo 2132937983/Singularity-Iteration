@@ -6,6 +6,14 @@ import com.miophas.singularity_iteration.common.bastion.build.Stand;
 import com.miophas.singularity_iteration.common.bastion.view.Leaves;
 import com.miophas.singularity_iteration.common.bastion.view.Lift;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.core.api.lattice.Certainty;
+import com.miophas.singularity_iteration.core.api.lattice.ILatticeSubject;
+import com.miophas.singularity_iteration.core.api.lattice.LatticeCategory;
+import com.miophas.singularity_iteration.core.api.lattice.LatticeReport;
+import com.miophas.singularity_iteration.core.api.lattice.LatticeZone;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Severity;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import java.util.ArrayList;
@@ -20,6 +28,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -30,7 +39,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent;
  * 0.1.11.470 (BASTION): one landing of a lift. Landings that stand one above the other are one lift, and it has one deck; which of them it is at is all that is kept. Who stands on
  * the deck jumps to go up and sneaks to go down, the way such things are worked in other mods; a click on a landing calls it.
  */
-public final class LiftBlockEntity extends StatefulBlockEntity {
+public final class LiftBlockEntity extends StatefulBlockEntity implements ILatticeSubject {
     private static final int CLICK = 6, SNEAK = 4, LOOK = 40;
     private static final Leaves COVER = Leaves.of("landing");
 
@@ -164,6 +173,37 @@ public final class LiftBlockEntity extends StatefulBlockEntity {
         sync();
         level.addFreshEntity(new LiftEntity(level, new Vec3(s.mx(), a, s.mz()), s.turn() % 2 != 0, lift, at.worldPosition, worldPosition, stops));
         sound(at, mio_icif_sounds.ARMORY_LATCH.get(), .8F, .7F);
+    }
+
+    // ------------------------------------------------------------------ what the lattice reads of it (0.1.11.484)
+    private static Component says(String what, Object... with) { return Component.translatable("lattice.mio_icif.landing." + what, with); }
+
+    @Override public LatticeCategory latticeCategory() { return LatticeCategory.LOGISTICS; }
+
+    @Override
+    public void readLattice(LatticeReport report, ServerPlayer viewer) {
+        List<LiftBlockEntity> all = shaft();
+        Stand s = stand();
+        if (all == null || s == null || level == null) { report.status(MachineStatus.OFF, says("unknown")); return; }
+        boolean goes = false;
+        int deck = -1;
+        for (int i = 0; i < all.size(); i++) {
+            goes |= level.getGameTime() < all.get(i).busy;
+            if (all.get(i).here) deck = i;
+        }
+        report.status(goes ? MachineStatus.RUNNING : MachineStatus.OFF, goes || deck < 0 ? says("goes") : here ? says("here") : says("at", deck + 1));
+        report.row(says("floor"), Component.literal(all.indexOf(this) + 1 + " / " + all.size()));
+        if (!report.inDepth()) return;
+        if (all.size() < 2) { report.finding(Certainty.CONFIRMED, Severity.WAIT, says("alone"), says("alone.do"), null); return; }
+        for (int i = 1; i < all.size(); i++) {
+            BlockPos wall = inTheWay(s, all.get(i - 1).floor(), all.get(i).floor() + 2);
+            if (wall != null) report.finding(Certainty.CONFIRMED, Severity.FAULT, says("wall"), says("wall.do"), wall);
+        }
+        AABB way = way(s, all.getFirst().floor(), all.getLast().floor() + 3, 0);
+        report.zone(new LatticeZone("shaft", says("shaft"), new BoundingBox((int) Math.floor(way.minX), (int) way.minY, (int) Math.floor(way.minZ), (int) Math.ceil(way.maxX) - 1, (int) way.maxY - 1, (int) Math.ceil(way.maxZ) - 1), ZoneState.WHOLE, 1, goes));
+        if (goes) return;
+        if (here) report.action("next", says("next"), false, () -> { use(viewer); return Component.empty(); });
+        else report.action("call", says("call"), false, () -> { call(viewer); return Component.empty(); });
     }
 
     // ------------------------------------------------------------------ what the deck says while it goes

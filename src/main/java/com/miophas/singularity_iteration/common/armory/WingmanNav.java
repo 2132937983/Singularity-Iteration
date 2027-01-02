@@ -85,6 +85,9 @@ public final class WingmanNav {
         return d + path.get(path.size() - 1).distanceTo(goal);
     }
 
+    /** 0.1.11.484: the corners that are still before it on the way it goes now; empty: it flies straight. */
+    List<Vec3> ahead() { return path == null || aimed < 0 ? List.of() : List.copyOf(path.subList(aimed, path.size())); }
+
     /** The cost of the current path (length plus height cost), or -1. */
     public double pathCost() { return path == null ? -1 : pathCost; }
 

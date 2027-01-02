@@ -25,6 +25,9 @@ public record Lift(double from, double to, int ticks) {
     /** It has come. */
     public int arrives() { return REST + ticks; }
 
+    /** 0.1.11.484: ticks until the deck is there. */
+    public double left(double t) { return Math.max(0, arrives() - t); }
+
     /** How far under the deck somebody may be and still be lifted; how far from it somebody is who stands on it: one whose steps are made here, and one that is only heard of. */
     public static final double UNDER = .75, EXACT = .08, LATE = 1.3;
 

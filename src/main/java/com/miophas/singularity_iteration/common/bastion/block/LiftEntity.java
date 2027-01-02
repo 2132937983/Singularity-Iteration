@@ -57,6 +57,9 @@ public final class LiftEntity extends Entity {
 
     public Lift way() { return Lift.of(entityData.get(FROM), entityData.get(TO)); }
 
+    /** 0.1.11.484: ticks since it was called, as far as this side has come. */
+    public int age() { return Math.max(0, age); }
+
     /** It stands across: its long side along z. */
     public boolean across() { return entityData.get(ACROSS); }
 

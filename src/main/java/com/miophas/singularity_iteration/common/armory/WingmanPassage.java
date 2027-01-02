@@ -30,6 +30,9 @@ final class WingmanPassage {
 
     boolean running() { return pad != null; }
 
+    /** 0.1.11.484: ticks until it stands in its bay; -1: it is not on its way in. */
+    double homeLeft() { return pad == null || !home ? -1 : Math.max(0, (berth != null ? BerthWay.homeTicks() : HangarPassage.homeTicks()) - t); }
+
     /** It stands in bay {@code bay} and leaves by {@code exit} when the way is free. */
     void leave(ArmoryHangarBlockEntity hall, int bay, boolean quick, HangarPassage.Exit exit) {
         ServerLevel world = (ServerLevel) self.level();

@@ -495,6 +495,8 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
 
     /** The place that is at the front, or between two ({@link Drum}). */
     public float drumAt(long now, float partial) { return Drum.at(drumFrom, linkedSuit, now - drumSince + partial); }
+    /** 0.1.11.484: ticks until {@link #linkedSuit} is at the front. */
+    public float drumLeft(long now, float partial) { return Drum.left(drumFrom, linkedSuit, now - drumSince + partial); }
     public boolean drumTurns(long now) { return Drum.turns(drumFrom, linkedSuit, now - drumSince); }
 
     /** The suit that somebody with his eye at {@code eye} means who points at {@code hit}. */

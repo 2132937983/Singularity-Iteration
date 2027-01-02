@@ -100,6 +100,7 @@ public final class LatticeSight {
     private static final Detail.Watch WATCH = new Detail.Watch();
     private static final SightMachines MACHINES = new SightMachines();
     private static final SightTags WORDS = new SightTags();
+    private static final MotionLayer MOTIONS = new MotionLayer();
 
     private static boolean grid, forGrid, told, lost, quiet, near;
     private static int ticks, asked;
@@ -126,6 +127,7 @@ public final class LatticeSight {
         grid = forGrid = told = lost = false;
         looked = null;
         MACHINES.clear();
+        MOTIONS.clear();
         SightPackets.forget();
     }
 
@@ -199,6 +201,7 @@ public final class LatticeSight {
         ENTRY.reach(reach(mc));
         if (ticks % SEARCH == 0 && ticks > 0) MACHINES.search(mc, LatticeAccess.range(mc.player));
         MACHINES.look(mc, false);
+        if (ticks % SOON == 0) MOTIONS.look(mc, SightPackets.latest());
         boolean silent = SightPackets.lost();
         if (silent != lost) {
             lost = silent;
@@ -392,7 +395,8 @@ public final class LatticeSight {
         Ink ink = new Ink(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z));
         List<Tag> words = new ArrayList<>();
         float open = looked == null ? 0 : Math.min(1, (now - lookedSince) / TAG_MS);
-        Set<BlockPos> his = marks(mc, ink, words, event.getPoseStack(), partial, now, open);
+        Set<BlockPos> his = marks(mc, ink, words, event.getPoseStack(), partial, now, open, clock);
+        if (!lost) MOTIONS.draw(mc, ink, words, SightPackets.latest(), looked == null ? null : looked.mark(), open, partial, quiet, p -> shown(now, p));
         GridView.Frame f = grid ? SightPackets.grid() : null;
         Map<BlockPos, GridSurvey.Hazard> burns = GridLayer.burns(f);
         if (f != null) {
@@ -425,7 +429,7 @@ public final class LatticeSight {
     private static Vector3f from(Ink ink, Vec3 p) { return new Vector3f((float) (p.x - ink.ox), (float) (p.y - ink.oy), (float) (p.z - ink.oz)); }
 
     /** What is his has corners, a line under it for its charge, and a line to where it belongs. The blocks that it told of. */
-    private static Set<BlockPos> marks(Minecraft mc, Ink ink, List<Tag> words, PoseStack pose, float partial, long now, float open) {
+    private static Set<BlockPos> marks(Minecraft mc, Ink ink, List<Tag> words, PoseStack pose, float partial, long now, float open, double clock) {
         Set<BlockPos> his = new HashSet<>(), lines = new HashSet<>();
         List<Mark> marks = SightPackets.latest();
         if (marks == null) return his;
@@ -448,7 +452,8 @@ public final class LatticeSight {
                 ink.stroke(a, b, .25F * k, 1.2F, Ink.WHITE, 0);
                 ink.stroke(a, new Vector3f(a).lerp(b, m.charge()), (on ? 1 : .8F) * k, 2.4F, colour, 0);
             }
-            if ((on || first) && m.home() != null && (on || m.busy() || m.kind() != Mark.Kind.GEAR)) home(mc, m, f, k, ink, partial, on);
+            if (MotionLayer.home(mc, ink, m, f, k, clock, on)) { if (!quiet && !on) words.add(Tag.small(new SightTarget(m, null, null, -1, f).key(), f.middle(), 4, m.name(), m.state(), Ink.WHITE, k)); }
+            else if ((on || first) && m.home() != null && (on || m.busy() || m.kind() != Mark.Kind.GEAR)) home(mc, m, f, k, ink, partial, on);
             if (on && open > 0) words.add(words(mc, m, beside(mc, f, partial), open, now));
             else if (!quiet && m.stop()) words.add(Tag.small(new SightTarget(m, null, null, -1, f).key(), f.middle(), 12, m.name(), m.state(), Ink.STOP, k));
         }

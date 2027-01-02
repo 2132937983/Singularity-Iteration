@@ -8,7 +8,7 @@ package com.miophas.singularity_iteration.common.bastion.build;
  */
 public record Way(Stand stand, float[] lo, float[] hi) {
     /** Blocks beside a way at which it opens whatever somebody does there. */
-    private static final double NEAR = 1.7;
+    public static final double NEAR = 1.7;
 
     /** Null: this module lets nobody through. */
     public static Way of(Stand s) {

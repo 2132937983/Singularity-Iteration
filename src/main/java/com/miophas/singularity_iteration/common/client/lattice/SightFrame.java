@@ -28,7 +28,7 @@ import org.joml.Vector3f;
  * @param lo   the box round it, from there; hi: the other corner
  */
 record SightFrame(Vec3 foot, float turn, Vector3f lo, Vector3f hi) {
-    private static SightFrame person(Vec3 feet, float yaw) { return new SightFrame(feet, -yaw, new Vector3f(-.52F, 0, -.34F), new Vector3f(.52F, 1.95F, .34F)); }
+    static SightFrame person(Vec3 feet, float yaw) { return new SightFrame(feet, -yaw, new Vector3f(-.52F, 0, -.34F), new Vector3f(.52F, 1.95F, .34F)); }
 
     static SightFrame block(BlockPos at) { return new SightFrame(Vec3.atBottomCenterOf(at), 0, new Vector3f(-.5F, 0, -.5F), new Vector3f(.5F, 1, .5F)); }
 

@@ -6,7 +6,10 @@ import com.miophas.singularity_iteration.common.armory.mind.Tow;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import net.minecraft.nbt.CompoundTag;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -65,24 +68,17 @@ public final class WingmanHomeward {
     }
 
     void tickReturn(ServerLevel world) {
-        mio_icif_armory home = self.loadedArmory(world);
-        // 0.1.11.293: back to the pod or the hangar pad of this suit, else the Armory
-        Vec3 dock = home == null ? null : home.wingmanTopFor(self.set);
-        boolean near = home != null && home.getLevel() == world && dock.distanceToSqr(self.position()) < 160 * 160;
-        ArmoryHangarBlockEntity hall = near ? home.hallFor(self.set) : null;
-        HangarPassage.Exit way = hall == null || self.stateTicks > 400 ? null : hall.exit();
-        if (way != null) {      // 0.1.11.445: through the ring, or the front, and backwards into its bay
-            if (!self.passage.enter(hall, self.set)) self.helm.steer(hall.gate(way), WingmanHelm.CRUISE, null);
+        Landing to = landing(world);
+        if (to != null && to.hall != null) {      // 0.1.11.445: through the ring, or the front, and backwards into its bay
+            if (!self.passage.enter(to.hall, self.set)) self.helm.steer(to.at, WingmanHelm.CRUISE, null);
             return;
         }
-        ArmorShowcaseBlockEntity pod = near ? home.podFor(self.set) : null;      // 0.1.11.483: into a bay of a base he backs
-        Bay bay = pod == null || self.stateTicks > 400 ? null : pod.berth();
-        if (bay != null) {
-            if (!self.passage.enter(pod.getBlockPos(), bay)) self.helm.steer(bay.mouth(), WingmanHelm.CRUISE, null);
+        if (to != null && to.bay != null) {      // 0.1.11.483: into a bay of a base he backs
+            if (!self.passage.enter(to.pod, to.bay)) self.helm.steer(to.at, WingmanHelm.CRUISE, null);
             return;
         }
-        if (near) {
-            Vec3 top = dock;
+        if (to != null) {
+            Vec3 top = to.at;
             self.helm.steer(top, WingmanHelm.CRUISE, null);
             if (top.distanceToSqr(self.position()) < 2.0 * 2.0 || self.stateTicks > 400) {
                 world.playSound(null, top.x, top.y, top.z, mio_icif_sounds.ARMORY_LATCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -99,6 +95,52 @@ public final class WingmanHomeward {
             secure();
             self.discard();
         }
+    }
+
+    /** Where the flight by itself ends: before the hall or the bay of its suit, or on the hatch. */
+    private record Landing(Vec3 at, @Nullable ArmoryHangarBlockEntity hall, @Nullable BlockPos pod, @Nullable Bay bay) { }
+
+    /** Null: its Armory is too far away, in another dimension or not loaded. 0.1.11.293: the pod or the hangar pad of this suit, else the Armory. */
+    @Nullable
+    private Landing landing(ServerLevel world) {
+        mio_icif_armory home = self.loadedArmory(world);
+        if (home == null || home.getLevel() != world) return null;
+        Vec3 dock = home.wingmanTopFor(self.set);
+        if (dock.distanceToSqr(self.position()) >= 160 * 160) return null;
+        if (self.stateTicks <= 400) {
+            ArmoryHangarBlockEntity hall = home.hallFor(self.set);
+            HangarPassage.Exit way = hall == null ? null : hall.exit();
+            if (way != null) return new Landing(hall.gate(way), hall, null, null);
+            ArmorShowcaseBlockEntity pod = home.podFor(self.set);
+            Bay bay = pod == null ? null : pod.berth();
+            if (bay != null) return new Landing(bay.mouth(), null, pod.getBlockPos(), bay);
+        }
+        return new Landing(dock, null, null, null);
+    }
+
+    /**
+     * 0.1.11.484: the way home that it has before it, for the lattice view: the corners of the way it flies now, and the place where it will stand.
+     * @param ticks at the speed it goes home with
+     */
+    public record Route(List<Vec3> points, int ticks) { }
+
+    /** Null: it is not on its way home, or nobody can say where it goes (it climbs out and is recalled). */
+    @Nullable
+    public Route route() {
+        if (self.state() != WingmanEntity.RETURNING || !(self.level() instanceof ServerLevel world)) return null;
+        Landing to = landing(world);
+        if (to == null) return null;
+        Vec3 stands = to.hall != null ? to.hall.standPoint(self.set) : to.bay != null ? to.bay.feet() : to.at;
+        double in = self.passage.homeLeft();
+        if (in >= 0) return new Route(List.of(stands), (int) Math.ceil(in));
+        List<Vec3> points = new ArrayList<>(self.nav.ahead());
+        points.add(to.at);
+        double far = 0;
+        Vec3 p = self.position();
+        for (Vec3 q : points) { far += q.distanceTo(p); p = q; }
+        if (!stands.equals(to.at)) points.add(stands);
+        double inside = to.hall != null ? HangarPassage.homeTicks() : to.bay != null ? BerthWay.homeTicks() : 0;
+        return new Route(points, (int) Math.ceil(far / (WingmanHelm.CRUISE * Math.max(.1, self.frame.parts().top())) + inside));
     }
 
     /** Lets go of a Fulton cargo in the air; the cargo gets 10 s of Slow Falling. */

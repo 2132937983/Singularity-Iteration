@@ -56,6 +56,8 @@ public final class ArmoryMaintenance {
         this.armory = armory;
     }
 
+    /** 0.1.11.484: EU a tick that came in from outside, averaged over the last second. */
+    public double income() { return euIncome; }
     public int state() { return state; }
     public int etaTicks() { return etaTicks; }
     public int pendingPieces() { return pendingPieces; }

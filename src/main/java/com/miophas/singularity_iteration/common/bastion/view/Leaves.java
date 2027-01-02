@@ -42,6 +42,9 @@ public record Leaves(int plates, float wide, int ticks, float pin, boolean roof)
         return Curve.clamp(opens ? from + d : from - d);
     }
 
+    /** 0.1.11.484: ticks until it stands still; 0: it does. What waits for its turn has all of it before it. */
+    public float left(boolean opens, float from, float since) { return opens && from >= 1 || !opens && from <= 0 ? 0 : Math.max(0, (opens ? 1 - from : from) * ticks - since); }
+
     /** Ticks until it is as open as that, counted like since. */
     public int when(boolean opens, float from, float at) { return Math.max(0, Math.round((opens ? at - from : from - at) * ticks)); }
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package sitest.content;
 
+import com.miophas.singularity_iteration.common.bastion.sight.Mark;
 import com.miophas.singularity_iteration.common.lattice.LatticeAccess;
 import com.miophas.singularity_iteration.common.lattice.LatticeReader;
 import com.miophas.singularity_iteration.common.lattice.LatticeReading;
@@ -64,6 +65,23 @@ public final class LatticeGameTests {
         var back = LatticeReading.CODEC.decode(buf);
         h.assertTrue(buf.readableBytes() == 0, buf.readableBytes() + " bytes are left");
         h.assertTrue(r.equals(back), r + "\n" + back);
+        h.succeed();
+    }
+
+    /** 0.1.11.484: a Wingman on his way home: his way comes over the wire to an eighth of a block, and what is sent is what is compared. A way with very many corners keeps its end. */
+    @GameTest(template = "empty", batch = "lattice")
+    public static void aWayHomeSurvivesTheWire(GameTestHelper h) {
+        var at = new BlockPos(-1_200_345, -60, 2_000_001);
+        var way = new java.util.ArrayList<Vec3>();
+        for (int i = 0; i < 40; i++) way.add(new Vec3(at.getX() + i * 1.37, at.getY() + i * .21, at.getZ() - i * .77));
+        var m = new Mark(Mark.Kind.WINGMAN, at, 7, at.above(5), Component.literal("name"), Component.literal("returning"), false, List.of(Component.literal("row")), .41F, false, true, Component.literal("do"), Component.empty(), way);
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+        Mark.CODEC.encode(buf, m);
+        int bytes = buf.readableBytes();
+        var back = Mark.CODEC.decode(buf);
+        h.assertTrue(buf.readableBytes() == 0, buf.readableBytes() + " of " + bytes + " bytes are left");
+        h.assertTrue(m.equals(back), m + "\n" + back);
+        h.assertTrue(back.way().size() == 24 && back.way().getLast().distanceTo(way.getLast()) < .11, "the end of the way: " + back.way().getLast());
         h.succeed();
     }
 

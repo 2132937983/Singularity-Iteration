@@ -1,6 +1,7 @@
 import com.google.gson.*;
+import com.miophas.singularity_iteration.common.bastion.build.*;
 import com.miophas.singularity_iteration.common.bastion.view.*;
-import com.miophas.singularity_iteration.common.lattice.view.Names;
+import com.miophas.singularity_iteration.common.lattice.view.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.nio.*;
@@ -93,6 +94,7 @@ final class SightShow {
     static Ink ink(JsonObject o, float[] eye) {
         Ink ink = new Ink(0, 0, 0);
         if (o.has("grid")) GridShow.draw(ink, o.getAsJsonObject("grid"), eye);
+        if (o.has("ahead")) for (JsonElement e : o.getAsJsonArray("ahead")) ahead(ink, e.getAsJsonObject());
         for (JsonElement e : o.getAsJsonArray("marks")) {
             JsonObject m = e.getAsJsonObject();
             boolean on = m.has("on"), stop = m.has("stop");
@@ -114,28 +116,56 @@ final class SightShow {
         return ink;
     }
 
+    /**
+     * What moves, by the lines of the mod (AheadInk): {"leaves": [kind, x, y, z, turn], "gone": 0..1, "opens": true}, {"room": [x, y, z, yaw, reach]}, {"deck": [lo, hi], "up": blocks},
+     * {"drum": [x, y, z, yaw, degrees left]}, {"way": [[x, y, z], ...], "stands": [x, y, z, yaw], "on": 1}, {"curve": [[x, y, z], ...]}.
+     */
+    private static void ahead(Ink ink, JsonObject o) {
+        if (o.has("leaves")) {
+            JsonArray a = o.getAsJsonArray("leaves");
+            Stand s = new Stand(Kit.of(a.get(0).getAsString()), a.get(4).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt());
+            Leaves l = Leaves.of(s.kind().name());
+            if (o.has("floor")) AheadInk.passage(ink, s, l.roof(), Way.of(s), o.get("floor").getAsFloat() - s.y(), 1);
+            if (o.has("gone")) AheadInk.leaves(ink, s, l, Way.of(s), o.get("gone").getAsFloat(), o.get("opens").getAsBoolean(), 1);
+        }
+        if (o.has("room")) { float[] f = Hall.nums(o.get("room")); AheadInk.room(ink, new Vector3f(f[0], f[1], f[2]), f[3], f[4], 1); }
+        if (o.has("deck")) AheadInk.deck(ink, v(o.getAsJsonArray("deck").get(0)), v(o.getAsJsonArray("deck").get(1)), o.get("up").getAsFloat(), 1);
+        if (o.has("drum")) { float[] f = Hall.nums(o.get("drum")); AheadInk.drum(ink, new Vector3f(f[0], f[1], f[2]), f[3], f[4], 1); }
+        if (o.has("stands")) { float[] f = Hall.nums(o.get("stands")); AheadInk.person(ink, new Vector3f(f[0], f[1], f[2]), f[3], 1); }
+        if (o.has("way")) AheadInk.course(ink, o.getAsJsonArray("way").asList().stream().map(SightShow::v).toList(), .3, o.has("on"), 1);
+        if (o.has("curve")) AheadInk.curve(ink, o.getAsJsonArray("curve").asList().stream().map(SightShow::v).toArray(Vector3f[]::new), 1);
+    }
+
     /** The words, as large as in a window at twice the size. */
     static void words(BufferedImage im, JsonObject o, Hall.Shot s, float[] eye) {
         Graphics2D g = im.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         int h = im.getHeight(), line = h / 32;
         g.setFont(new Font("PingFang SC", Font.PLAIN, h / 42));
-        for (JsonElement e : o.getAsJsonArray("marks")) {
-            JsonObject m = e.getAsJsonObject();
-            if (!m.has("words")) continue;
+        int pad = h / 80;
+        List<TagLayout.Wish> wishes = new ArrayList<>();
+        List<JsonObject> all = o.getAsJsonArray("marks").asList().stream().map(JsonElement::getAsJsonObject).filter(m -> m.has("words")).toList();
+        for (int k = 0; k < all.size(); k++) {
+            JsonObject m = all.get(k);
             Vector3f foot = v(m.get("at")), lo = v(m.get("lo")), hi = v(m.get("hi")), mid = new Matrix4f().rotateY((float) java.lang.Math.toRadians(m.has("turn") ? m.get("turn").getAsFloat() : 0)).transformPosition(new Vector3f(lo).add(hi).div(2)).add(foot);
-            Vector3f side = new Vector3f(eye[0] - mid.x, 0, eye[2] - mid.z).normalize();
-            float half = java.lang.Math.min(1.5F, (hi.x - lo.x) / 2);
-            Vector4f p = s.both.transform(new Vector4f(mid.x + side.z * half, mid.y + java.lang.Math.min(.9F, (hi.y - lo.y) * .28F), mid.z - side.x * half, 1));
-            int x = java.lang.Math.round((p.x / p.w + 1) * im.getWidth() / 2), y = java.lang.Math.round((1 - p.y / p.w) * h / 2), wide = 0, pad = h / 80, gap = h / 23;
+            Vector4f p = s.both.transform(new Vector4f(mid.x, mid.y, mid.z, 1));
+            if (p.w <= 0) continue;
+            int wide = 0;
+            for (JsonElement w : m.getAsJsonArray("words")) wide = java.lang.Math.max(wide, g.getFontMetrics().stringWidth(w.getAsString()));
+            wishes.add(new TagLayout.Wish(k, (p.x / p.w + 1) * im.getWidth() / 2, (1 - p.y / p.w) * h / 2, wide + 2 * pad, line * m.getAsJsonArray("words").size() + pad, m.has("on") ? -1 : k));
+        }
+        for (TagLayout.Place at : new TagLayout().place(wishes, im.getWidth(), h, h / 40F, 20, 1)) {      // where the game puts them
+            TagLayout.Wish w = wishes.stream().filter(q -> q.key().equals(at.key())).findFirst().orElseThrow();
+            JsonObject m = all.get((int) at.key());
             JsonArray t = m.getAsJsonArray("words");
-            for (JsonElement w : t) wide = java.lang.Math.max(wide, g.getFontMetrics().stringWidth(w.getAsString()));
-            int top = y - line * t.size();
-            g.setColor(new Color(10, 14, 18, 160)); g.fillRect(x + gap, top - pad, wide + 2 * pad, y - top + pad);
-            g.setColor(m.has("stop") ? new Color(Ink.STOP) : Color.WHITE); g.fillRect(x + gap, top - pad, 2, y - top + pad); g.fillRect(x, y - 1, gap, 2);
+            int x = (int) at.x(), y = (int) at.y(), wide = (int) w.wide(), tall = (int) w.high(), side = w.x() > x + wide / 2F ? x + wide : x, end = w.y() < y ? y : y + tall;
+            Color own = m.has("stop") ? new Color(Ink.STOP) : Color.WHITE;
+            g.setColor(new Color(10, 14, 18, 170)); g.fillRect(x, y, wide, tall);
+            g.setColor(own); g.fillRect(side - (side > x ? 2 : 0), y, 2, tall);
+            g.setStroke(new BasicStroke(1.5F)); g.drawLine(side, end, (int) w.x(), (int) w.y());
             for (int i = 0; i < t.size(); i++) {
-                g.setColor(i == 0 ? Color.WHITE : i == 1 ? m.has("stop") ? new Color(Ink.STOP) : new Color(0x9AA6AE) : new Color(0xD5DCE0));
-                g.drawString(t.get(i).getAsString(), x + gap + pad, top + line * i + line * 3 / 4);
+                g.setColor(i == 0 ? Color.WHITE : i == 1 ? m.has("stop") ? own : new Color(0x9AA6AE) : new Color(0xD5DCE0));
+                g.drawString(t.get(i).getAsString(), x + pad, y + line * i + line * 7 / 8);
             }
         }
     }

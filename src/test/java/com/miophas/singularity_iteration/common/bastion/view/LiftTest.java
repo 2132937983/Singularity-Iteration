@@ -99,4 +99,14 @@ class LiftTest {
             }
         }
     }
+
+    /** 0.1.11.484: what the lattice says is left of a ride. */
+    @Test
+    void theTimeThatIsLeftIsTheTimeItTakes() {
+        Lift l = Lift.of(64, 75);
+        for (int t = 0; t < l.arrives() + 5; t++) {
+            org.junit.jupiter.api.Assertions.assertEquals(75, l.at(t + l.left(t)), 1e-4);
+            org.junit.jupiter.api.Assertions.assertEquals(l.arrives() > t, l.left(t) > 0);
+        }
+    }
 }

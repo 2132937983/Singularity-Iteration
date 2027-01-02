@@ -355,15 +355,18 @@ public class ArmoryPieceEntity extends Entity {
     }
 
     /** The middle of the piece (before its parts go their own ways, and after they are home). */
-    public Vec3 flightPosition(float partialTick) {
+    public Vec3 flightPosition(float partialTick) { return flightPosition(partialTick, 0); }
+
+    /** 0.1.11.484: where it will be {@code later} ticks from now, if its wearer stays as he is: the rest of its way, for the lattice view. */
+    public Vec3 flightPosition(float partialTick, float later) {
         if (bay != null) {      // between its place in the bay and the one on the body
             Entity wearer = target();
             Vec3 hang = bay.hang(piece());
-            float k = age(partialTick) / duration();
+            float k = (age(partialTick) + later) / duration();
             return wearer == null ? hang : hang.lerp(ArmoryFlight.dockPoint(wearer, partialTick, piece()), Curve.glide(isReturn() ? 1 - k : k));
         }
-        if (isReturn()) return returnPosition(partialTick);
-        float a = age(partialTick);
+        if (isReturn()) return returnPosition(partialTick, later);
+        float a = age(partialTick) + later;
         if (a <= 0) return hatchPosition(a);
         Entity target = target();
         if (target == null) return start();
@@ -400,8 +403,8 @@ public class ArmoryPieceEntity extends Entity {
     }
 
     /** Purge (pop off the body), then a hard boost towards home. */
-    private Vec3 returnPosition(float partialTick) {
-        float age = age(partialTick);
+    private Vec3 returnPosition(float partialTick, float later) {
+        float age = age(partialTick) + later;
         if (isStraight()) {
             double u = Mth.clamp(age / Math.max(1.0, duration()), 0, 1);
             return start().add(destination(partialTick).subtract(start()).scale(u * u));   // straight, faster and faster
@@ -413,6 +416,7 @@ public class ArmoryPieceEntity extends Entity {
                 ? Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot) : target.getYRot();
             return ArmoryFlight.dockPoint(target, partialTick, piece()).add(burstOffset(yaw, piece().isArmor() ? Curve.glide(age, 0, ArmoryFlight.PURGE_TICKS) : ArmoryFlight.burstCurve(Math.max(0, age))));
         }
+        Vec3 purgeEnd = this.purgeEnd;
         if (purgeEnd == null) {
             if (target != null) {
                 float yaw = target instanceof LivingEntity living ? living.yBodyRot : target.getYRot();
@@ -420,6 +424,7 @@ public class ArmoryPieceEntity extends Entity {
             } else {
                 purgeEnd = start();
             }
+            if (later <= 0) this.purgeEnd = purgeEnd;      // what is only foreseen is not settled
         }
         if (way != null) {      // 0.1.11.445: to the mouth of its bay, a stop, and onto the suit
             double fly = Math.max(1.0, duration() - ArmoryFlight.PURGE_TICKS - ArmoryFlight.SEAT_TICKS), left = duration() - age;

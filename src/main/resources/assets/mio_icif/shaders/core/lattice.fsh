@@ -85,12 +85,14 @@ void main() {
     vec2 px = w / Size;
     float bend = max(abs(near(texCoord + vec2(px.x, 0.0)) + near(texCoord - vec2(px.x, 0.0)) - 2.0 * n), abs(near(texCoord + vec2(0.0, px.y)) + near(texCoord - vec2(0.0, px.y)) - 2.0 * n));
     float edge = n > 0.0 ? smoothstep(0.45, 1.1, bend / max(n, 1.0e-4) / (Foot * w)) : 0.0;
+    // near by every edge counts; farther away only where something ends and what is behind it begins: a wall full of ribs is then a wall, and the marks on it can be read
+    float ends = smoothstep(0.15, 0.7, bend / max(n * n, 1.0e-6)), drawnEdge = edge * mix(clamp(1.0 - far / 20.0, 0.14, 1.0), clamp(1.1 - far / 44.0, 0.30, 0.95), ends);
 
     vec2 name = vec2(0.0);
     if (n > 0.0) { name = named(p - normal * 0.02); if (name.r <= 0.0) name = named(p - normal * 0.2); }      // a part may stand out of its block a little
 
     float light = dot(c, vec3(0.30, 0.59, 0.11));
-    vec3 drawn = pow(light, 1.15) * vec3(0.285, 0.30, 0.315) + vec3(0.576, 0.619, 0.648) * edge * clamp(1.2 - far / 44.0, 0.10, 1.0);
+    vec3 drawn = pow(light, 1.15) * vec3(0.285, 0.30, 0.315) + vec3(0.576, 0.619, 0.648) * drawnEdge;
     if (Nodes > 0.0 && n > 0.0 && name.r <= 0.0 && max(a.x, max(a.y, a.z)) > 0.985) {
         bool floor_ = a.y >= a.x && a.y >= a.z, side = a.x >= a.z;
         vec2 uv = floor_ ? p.xz : side ? p.zy : p.xy, step_ = floor_ ? wide.xz : side ? wide.zy : wide.xy, t = abs(fract(uv + 0.5) - 0.5);

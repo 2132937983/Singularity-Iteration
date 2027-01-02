@@ -26,7 +26,7 @@ public record Bay(Vec3 feet, int turn) {
     public Vec3 mouth() { return feet.add(1.6 * x(), 1.3, 1.6 * z()); }
 
     /** A place of {@link BerthWay} in the world, and back. */
-    Vec3 at(double[] p) { return feet.add(p[0] * x() + p[2] * z(), p[1], p[0] * z() - p[2] * x()); }
+    public Vec3 at(double[] p) { return feet.add(p[0] * x() + p[2] * z(), p[1], p[0] * z() - p[2] * x()); }
     double[] from(Vec3 at) { Vec3 d = at.subtract(feet); return new double[]{d.x * x() + d.z * z(), d.y, d.x * z() - d.z * x()}; }
 
     /** True when {@code wearer} stands before it, or in it. */

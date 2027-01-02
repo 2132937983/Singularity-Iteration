@@ -60,4 +60,15 @@ class LeavesTest {
         assertEquals(half, l.at(false, half, -7), 1e-6);
         assertEquals(l.ticks() / 2., l.when(true, 0, .5F), 1);
     }
+
+    /** 0.1.11.484: the lattice says when they stand still; then they do, and not before. */
+    @Test
+    void theTimeThatIsLeftIsTheTimeItTakes() {
+        for (String m : new String[]{"door", "gate", "sky", "landing"}) for (boolean opens : new boolean[]{true, false}) for (float from : new float[]{0, .3F, 1}) for (int since = -9; since < 70; since += 3) {
+            Leaves l = Leaves.of(m);
+            float left = l.left(opens, from, since), end = opens ? 1 : 0;
+            org.junit.jupiter.api.Assertions.assertEquals(end, l.at(opens, from, since + left), 1e-4F, m);
+            if (left > 1) org.junit.jupiter.api.Assertions.assertTrue(Math.abs(end - l.at(opens, from, since + left - 1)) > 1e-3F, m + " stands still sooner");
+        }
+    }
 }

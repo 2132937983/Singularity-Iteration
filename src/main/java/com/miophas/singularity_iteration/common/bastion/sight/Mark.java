@@ -2,6 +2,8 @@
 package com.miophas.singularity_iteration.common.bastion.sight;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -10,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -25,12 +28,15 @@ import org.jetbrains.annotations.Nullable;
  * @param acts  a click does something
  * @param does  what a click does, or why it does nothing; empty: a click is not for it
  * @param second what a click does with the sneak key; empty: the same
+ * @param way   0.1.11.484: the places where its way turns from here on, the last one where it will be; empty: it is not on a way that is known
  */
-public record Mark(Kind kind, BlockPos at, int index, @Nullable BlockPos home, Component name, Component state, boolean stop, List<Component> rows, float charge, boolean busy, boolean acts, Component does, Component second) {
+public record Mark(Kind kind, BlockPos at, int index, @Nullable BlockPos home, Component name, Component state, boolean stop, List<Component> rows, float charge, boolean busy, boolean acts, Component does, Component second, List<Vec3> way) {
     public enum Kind { ARMORY, SUIT, OUTFIT, GEAR, GATE, WINGMAN }
 
     /** More rows than this nobody reads in passing. */
     private static final int ROWS = 5;
+    /** More corners than this are at the far end of a long way. */
+    private static final int CORNERS = 24;
     private static final StreamCodec<RegistryFriendlyByteBuf, Component> TEXT = ComponentSerialization.TRUSTED_STREAM_CODEC;
     private static final StreamCodec<RegistryFriendlyByteBuf, List<Component>> TEXTS = TEXT.apply(ByteBufCodecs.list(ROWS));
     private static final StreamCodec<ByteBuf, Optional<BlockPos>> PLACE = ByteBufCodecs.optional(BlockPos.STREAM_CODEC);
@@ -46,6 +52,8 @@ public record Mark(Kind kind, BlockPos at, int index, @Nullable BlockPos home, C
         b.writeByte(m.charge < 0 ? -1 : Math.round(m.charge * 100));
         TEXT.encode(b, m.does);
         TEXT.encode(b, m.second);
+        b.writeByte(m.way.size());
+        for (Vec3 p : m.way) { b.writeFloat((float) (p.x - m.at.getX())); b.writeFloat((float) (p.y - m.at.getY())); b.writeFloat((float) (p.z - m.at.getZ())); }
     }, b -> {
         int f = b.readUnsignedByte();
         BlockPos at = b.readBlockPos();
@@ -54,12 +62,30 @@ public record Mark(Kind kind, BlockPos at, int index, @Nullable BlockPos home, C
         Component name = TEXT.decode(b), state = TEXT.decode(b);
         List<Component> rows = TEXTS.decode(b);
         byte charge = b.readByte();
-        return new Mark(kind(f & 15), at, index, home, name, state, (f & 16) != 0, rows, charge < 0 ? -1 : charge / 100F, (f & 32) != 0, (f & 64) != 0, TEXT.decode(b), TEXT.decode(b));
+        Component does = TEXT.decode(b), second = TEXT.decode(b);
+        int n = b.readUnsignedByte();
+        if (n > CORNERS) throw new DecoderException("a way with " + n + " corners");
+        List<Vec3> way = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) way.add(new Vec3(at.getX() + b.readFloat(), at.getY() + b.readFloat(), at.getZ() + b.readFloat()));
+        return new Mark(kind(f & 15), at, index, home, name, state, (f & 16) != 0, rows, charge < 0 ? -1 : charge / 100F, (f & 32) != 0, (f & 64) != 0, does, second, way);
     });
+
+    /** What is not on its way anywhere. */
+    public Mark(Kind kind, BlockPos at, int index, @Nullable BlockPos home, Component name, Component state, boolean stop, List<Component> rows, float charge, boolean busy, boolean acts, Component does, Component second) {
+        this(kind, at, index, home, name, state, stop, rows, charge, busy, acts, does, second, List.of());
+    }
 
     public Mark {
         rows = rows.size() > ROWS ? List.copyOf(rows.subList(0, ROWS)) : List.copyOf(rows);
         charge = charge < 0 ? -1 : Math.round(Math.min(1, charge) * 100) / 100F;      // what is sent is what is compared: a hundredth more or less is no news
+        way = sent(way);
+    }
+
+    /** To an eighth of a block, and with its last place whatever is left out: what is sent is what is compared. */
+    private static List<Vec3> sent(List<Vec3> way) {
+        List<Vec3> out = new ArrayList<>();
+        for (int i = 0; i < way.size(); i++) if (i < CORNERS - 1 || i == way.size() - 1) { Vec3 p = way.get(i); out.add(new Vec3(Math.round(p.x * 8) / 8., Math.round(p.y * 8) / 8., Math.round(p.z * 8) / 8.)); }
+        return List.copyOf(out);
     }
 
     public boolean hasSecond() { return !second.getString().isEmpty(); }

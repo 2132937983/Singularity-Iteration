@@ -288,6 +288,17 @@ Look at one of them and use it. The label tells you what will happen.
 A line goes from each suit to its Armory. A cross moves along the line while the Armory charges or repairs the suit.
 The line below a suit shows its charge.
 
+When something moves, the view draws where it will be. A full line is where it is now. A dashed line is where it will stop. The label tells you how many seconds are left.
+
+- Doors, gates and Sky Gates: where the leaves will stop.
+- The lift: the floor it goes to.
+- The magazine: the suit that turns to the front.
+- Pieces of a suit in the air: the rest of their way, and how many there are.
+- A Wingman on his way home: his route and the bay he goes to.
+
+Keep looking at a door, a Sky Gate or a bay, and the floor shows the room it needs.
+The label of the Armory shows the power that comes in, how many items it services and how long this takes.
+
 ## Four buildings that are ready
 
 The [Blueprint Builder](machines/producer_block_blueprint_builder.md) can build one for you.

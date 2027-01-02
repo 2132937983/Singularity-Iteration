@@ -70,4 +70,14 @@ class DrumTest {
         assertTrue(turns >= 3 && turns <= 5, turns + " turns");
         for (double w : work) assertEquals(0, w);
     }
+
+    /** 0.1.11.484: what the lattice says is left of a turn. */
+    @Test
+    void theTimeThatIsLeftIsTheTimeItTakes() {
+        for (float from = 0; from < 6; from += .5F) for (int to = 0; to < 6; to++) for (int age = 0; age < 30; age++) {
+            float left = Drum.left(from, to, age);
+            org.junit.jupiter.api.Assertions.assertEquals(Drum.turns(from, to, age), left > 0);
+            org.junit.jupiter.api.Assertions.assertEquals(0, Drum.way(Drum.at(from, to, age + left), to), 1e-4F);
+        }
+    }
 }

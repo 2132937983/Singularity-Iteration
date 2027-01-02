@@ -34,6 +34,12 @@ public final class Drum {
         return from + way * Curve.glide(Curve.clamp(age / ticks(way)));
     }
 
+    /** 0.1.11.484: ticks until the place that was asked for is at the front; 0: it is. */
+    public static float left(float from, int to, float age) {
+        float way = way(from, to);
+        return way == 0 ? 0 : Math.max(0, ticks(way) - age);
+    }
+
     public static boolean turns(float from, int to, float age) {
         float way = way(from, to);
         return way != 0 && age >= 0 && age < ticks(way);

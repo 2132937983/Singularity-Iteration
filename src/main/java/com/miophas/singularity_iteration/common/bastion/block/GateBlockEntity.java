@@ -66,6 +66,9 @@ public final class GateBlockEntity extends StatefulBlockEntity implements OwnedP
     /** How open it is now: 0 shut, 1 open. */
     public float at(Leaves l, long now, float partial) { return l.at(opens, from, now - since + partial); }
 
+    /** 0.1.11.484: ticks until its leaves stand still; 0: they do. */
+    public float left(Leaves l, long now, float partial) { return l.left(opens, from, now - since + partial); }
+
     /** What is said of it: it is kept open by hand; redstone keeps it open; it opens for its own people only. */
     public boolean held() { return held; }
     public boolean powered() { return powered; }

@@ -47,8 +47,26 @@ public final class ArmorySight {
             if (place == null || n == 0 && set != worn && !armory.deployed(set)) continue;
             out.add(suit(player, armory, set, place, worn == set, paired));
         }
+        List<Component> rows = new ArrayList<>(List.of(Component.translatable(K + "holds", full, away)));
+        ArmoryMaintenance m = armory.maintenance();
+        if (m.income() >= 1) rows.add(Component.translatable(K + "income", Quantity.compact(Math.round(m.income()))));
+        if (m.state() == ArmoryMaintenance.WORKING) rows.add(Component.translatable(K + "tends", m.pendingPieces(), Quantity.duration(about(m.etaTicks()))));
+        else if (m.state() != ArmoryMaintenance.IDLE) rows.add(Component.translatable(K + (m.state() == ArmoryMaintenance.NEED_MANA ? "no_mana" : "waits"), m.pendingPieces()));
         out.add(new Mark(Mark.Kind.ARMORY, at, 0, null, armory.getBlockState().getBlock().getName(), Component.translatable(K + "power", Quantity.compact(have), Quantity.compact(most)), dry,
-            List.of(Component.translatable(K + "holds", full, away)), most <= 0 ? -1 : (float) have / most, armory.isBusy(), false, Component.empty(), Component.empty()));
+            rows, most <= 0 ? -1 : (float) have / most, armory.isBusy(), false, Component.empty(), Component.empty()));
+    }
+
+    /** Seconds, for somebody who reads them in passing: above a minute to the next five, so that not every second has news. */
+    private static int about(int ticks) {
+        int s = Math.ceilDiv(Math.max(0, ticks), 20);
+        return s > 60 ? Math.ceilDiv(s, 5) * 5 : s;
+    }
+
+    /** The Wingman in suit {@code set} while he is on his way back; null: nobody is. */
+    @Nullable
+    private static WingmanEntity returns(ServerPlayer player, mio_icif_armory armory, int set) {
+        for (WingmanEntity w : WingmanService.of(player)) if (w.set() == set && w.state() == WingmanEntity.RETURNING && w.level() == player.level() && w.loadedArmory(player.serverLevel()) == armory) return w;
+        return null;
     }
 
     /** Where suit {@code set} is to be seen; null: only inside the Armory. */
@@ -75,11 +93,15 @@ public final class ArmorySight {
         }
         boolean served = armory.deployed(set), same = player.level() == armory.getLevel();
         long price = mio_icif_armory.cost(n, same ? player.position().distanceTo(armory.getBlockPos().getCenter()) : -1, same);
-        int mend = Math.ceilDiv(armory.repairLeft(set), 20);
+        boolean works = n > 0 && armory.maintenance().state() == ArmoryMaintenance.WORKING;
+        int mend = Math.ceilDiv(armory.repairLeft(set), 20), tended = works ? about(armory.maintenance().suitEta()[set]) : 0;      // 0.1.11.484: what the service itself reckons with
+        if (mend == 0 && whole < 1) mend = tended;
         // what is not here to be called is out: until the houses share their suits nobody else gives it back
         Status.View v = Status.of(new Status.Facts(true, n == 0 ? 0 : Math.max(1, body), BODY, worn, false, false, false, n == 0 && !served && armory.isBusy(), false, false,
-            charge < 0 ? 1 : charge, FULL, armory.storedEnergy(), price, mend, -1));
-        Status status = served ? Status.SERVING : v.status();
+            charge < 0 ? 1 : charge, FULL, armory.storedEnergy(), price, mend, tended > 0 ? tended : -1));
+        WingmanEntity back = served ? returns(player, armory, set) : null;
+        WingmanHomeward.Route route = back == null ? null : back.homeward.route();
+        Status status = back != null ? Status.GOING_HOME : served ? Status.SERVING : v.status();
         Component why = worn ? Component.translatable("gui.mio_icif.command.arms.worn") : served ? Component.translatable("gui.mio_icif.command.arms.out")
             : n == 0 ? Component.translatable("gui.mio_icif.command.arms.empty") : !paired ? Component.translatable("gui.mio_icif.command.arms.no_remote")
             : armory.isBusy() ? Component.translatable("message.mio_icif.armory.busy")
@@ -91,9 +113,10 @@ public final class ArmorySight {
             for (int i = 0; i < names.length; i++) names[i] = lacks.get(i);
             rows.add(Component.translatable(K + "lacks", Mark.line(names)));
         }
-        boolean works = n > 0 && armory.maintenance().state() == ArmoryMaintenance.WORKING;
+        if (n > 0 && !works && armory.maintenance().state() != ArmoryMaintenance.IDLE && armory.maintenance().suitEta()[set] < 0) rows.add(Component.translatable(K + "stands_still"));
+        if (armory.career(set, WingmanRank.SORTIE) > 0) rows.add(Component.translatable(K + "career", armory.career(set, WingmanRank.SORTIE), armory.career(set, WingmanRank.KILL)));
         return new Mark(Mark.Kind.SUIT, place, set, armory.getBlockPos(), Component.literal(armory.setName(set)),
-            Mark.line(Component.translatable("armory.mio_icif.status." + status.name().toLowerCase(Locale.ROOT)), v.seconds() > 0 && !served ? Quantity.duration(v.seconds()) : null),
+            Mark.line(Component.translatable("armory.mio_icif.status." + status.name().toLowerCase(Locale.ROOT)), route != null ? Quantity.duration(about(route.ticks())) : v.seconds() > 0 && !served ? Quantity.duration(v.seconds()) : null),
             status == Status.NO_POWER, rows, charge, works && (mend > 0 || charge >= 0 && charge < FULL), why == null, why == null ? Component.translatable(K + "call") : why,
             n > 0 ? Component.translatable(K + (armory.serviceFirst() == set ? "usual" : "first")) : Component.empty());
     }
@@ -127,10 +150,11 @@ public final class ArmorySight {
             if (w.level() != player.level() || w.distanceToSqr(player) > reach * reach) continue;
             mio_icif_armory armory = w.loadedArmory(player.serverLevel());
             boolean here = armory != null && armory.getLevel() == player.level(), back = w.state() != WingmanEntity.ACTIVE;
-            out.add(new Mark(Mark.Kind.WINGMAN, w.blockPosition(), w.getId(), here ? armory.wingmanStation(w.set()) : null, w.label(), Component.translatable("armory.mio_icif.status."
-                + (back ? "going_home" : "serving")), false, armory == null ? List.of(health(w.upkeep.energyFraction(), w.getHealth() / Math.max(1, w.getMaxHealth())))
+            WingmanHomeward.Route route = w.homeward.route();
+            out.add(new Mark(Mark.Kind.WINGMAN, w.blockPosition(), w.getId(), here ? armory.wingmanStation(w.set()) : null, w.label(), Mark.line(Component.translatable("armory.mio_icif.status."
+                + (back ? "going_home" : "serving")), route == null ? null : Quantity.duration(about(route.ticks()))), false, armory == null ? List.of(health(w.upkeep.energyFraction(), w.getHealth() / Math.max(1, w.getMaxHealth())))
                 : List.of(health(w.upkeep.energyFraction(), w.getHealth() / Math.max(1, w.getMaxHealth())), Component.translatable(K + "of", armory.setName(w.set()))),
-                w.upkeep.energyFraction(), false, !back, back ? Component.empty() : Component.translatable(K + "recall"), Component.empty()));
+                w.upkeep.energyFraction(), false, !back, back ? Component.empty() : Component.translatable(K + "recall"), Component.empty(), route == null ? List.of() : route.points()));
         }
     }
 

@@ -101,7 +101,11 @@ public record MachineProblem(Cause cause, Component about, double have, double n
         /** 0.1.11.474: a storage block that does not charge: the generators at its input side make nothing. */
         SUPPLY_IDLE(Severity.NOTE),
         /** 0.1.11.474: a storage block that does not charge: machines use all that the generators make. */
-        NO_SURPLUS(Severity.NOTE);
+        NO_SURPLUS(Severity.NOTE),
+        /** 0.1.11.475: a reactor burns its fuel at full output, and nobody takes the rest; the numbers: taken of made. */
+        SURPLUS(Severity.NOTE),
+        /** 0.1.11.475: a reactor on a network in the smart order holds back while nobody needs its full output. */
+        FOLLOWING(Severity.NOTE);
 
         public final Severity severity;
         Cause(Severity severity) { this.severity = severity; }

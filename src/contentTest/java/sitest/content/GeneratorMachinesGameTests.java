@@ -6,8 +6,13 @@ import com.miophas.singularity_iteration.common.machine.GeneratorMachines;
 import com.miophas.singularity_iteration.common.machine.MachineDefinition;
 import com.miophas.singularity_iteration.common.machine.MachineVitalsTracker;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable;
+import com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority;
+import com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -20,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -87,6 +93,41 @@ public final class GeneratorMachinesGameTests {
         h.setBlock(at, block(GeneratorMachines.RTG).defaultBlockState().setValue(StandardMachineBlock.ACTIVE, true));
         h.succeedWhen(() -> h.assertTrue(!h.getBlockState(at).getValue(StandardMachineBlock.ACTIVE),
             "an empty radioisotope generator still shows active"));
+    }
+
+    /** 0.1.11.475: the terminal can switch off a Stirling generator as any other one, and it says so. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void stirlingGeneratorsHaveARemoteSwitch(GameTestHelper h) {
+        BlockPos at = new BlockPos(1, 2, 1);
+        for (MachineDefinition<?> d : List.of(GeneratorMachines.STIRLING, GeneratorMachines.ADVANCED_STIRLING)) {
+            h.setBlock(at, block(d));
+            var be = h.getBlockEntity(at);
+            h.assertTrue(be instanceof IRemoteSwitchable, d.id() + " has no remote switch");
+            ((IRemoteSwitchable) be).setRemotelyDisabled(true);
+            var tag = be.saveWithoutMetadata(h.getLevel().registryAccess());
+            h.setBlock(at, Blocks.AIR);
+            h.setBlock(at, block(d));
+            be = h.getBlockEntity(at);
+            be.loadWithComponents(tag, h.getLevel().registryAccess());
+            h.assertTrue(((IRemoteSwitchable) be).isRemotelyDisabled(), d.id() + " forgets the switch");
+            h.assertTrue(((StatefulBlockEntity) be).problems().stream().anyMatch(p -> p.cause() == MachineProblem.Cause.REMOTE_OFF), d.id() + " does not say why it stands");
+            h.setBlock(at, Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    /** 0.1.11.475: what must not stop is critical until a player chooses; a choice stays, and the way back to the default too. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void importantMachinesStartCritical(GameTestHelper h) {
+        BlockPos at = new BlockPos(1, 2, 1);
+        h.setBlock(at, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "producer/block_chunk_loader")));
+        var loader = (ILoadPriority) h.getBlockEntity(at);
+        h.assertTrue(loader.loadPriority() == LoadPriority.CRITICAL, "a new chunk loader is " + loader.loadPriority());
+        loader.setLoadPriority(LoadPriority.DEFERRABLE);
+        h.assertTrue(loader.loadPriority() == LoadPriority.DEFERRABLE, "the choice of the player was lost");
+        loader.setLoadPriority(LoadPriority.CRITICAL);
+        h.assertTrue(loader.loadPriority() == LoadPriority.CRITICAL, "no way back");
+        h.succeed();
     }
 
     /** 0.1.11.458: the window of the creative generator follows the output that is set, and goes black when it is switched off or set to zero. */

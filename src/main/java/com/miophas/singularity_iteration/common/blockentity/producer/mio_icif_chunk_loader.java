@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
@@ -887,4 +888,7 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
             (self.x + CHUNK_RADIUS + 1) * 16, y + 9, (self.z + CHUNK_RADIUS + 1) * 16), WorkArea.CHUNK, WorkArea.ENVELOPE));
         return out;
     }
+
+    /** 0.1.11.475: Without it everything else in the chunk stops as well. */
+    @Override protected LoadPriority naturalPriority() { return LoadPriority.CRITICAL; }
 }

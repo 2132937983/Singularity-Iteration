@@ -366,11 +366,7 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
         burnDuration = 1;
         burnTime = generated ? 1 : 0;
         boolean isActive = generated || getWorldHeat() > 0;
-        BlockState current = level.getBlockState(pos);
-        if (current.hasProperty(StandardMachineBlock.ACTIVE)
-            && current.getValue(StandardMachineBlock.ACTIVE) != isActive) {
-            level.setBlock(pos, current.setValue(StandardMachineBlock.ACTIVE, isActive), 3);
-        }
+        showWorking(StandardMachineBlock.ACTIVE, isActive);
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
         TickMarks.saved(this);
     }

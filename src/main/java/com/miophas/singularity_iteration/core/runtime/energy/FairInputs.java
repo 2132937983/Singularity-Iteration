@@ -80,7 +80,7 @@ final class FairInputs {
                 boolean loadsOnly = source.foreign() != null ? source.foreign().role != null
                     : ((GridExchangePort) source.tile()).exchangeLoadsOnly();
                 fairSources.add(new FairShareDistributor.Source(budgets.get(i), source.packet(), loadsOnly ? 1 : 0,
-                    loadsOnly ? rule.rank(true, false, fill(source)) : 0, !loadsOnly));
+                    loadsOnly ? rule.rank(true, false, fill(source)) : 0, !loadsOnly));   // a foreign battery keeps nothing back: it is not ours to ration
                 continue;
             }
             boolean storage = isStorage(source);
@@ -88,7 +88,7 @@ final class FairInputs {
                 && dispatch.dispatchClass() == DispatchClass.DISPATCHABLE;
             int fill = storage ? fill(source) : 0;
             fairSources.add(new FairShareDistributor.Source(budgets.get(i), source.packet(), storage ? 1 : 0, rule.rank(storage, fuel, fill),
-                rule.charges(fuel), bankGroup(source), storage ? bus(grid, source) : -1, fill, rule.chargeLimit(fuel)));
+                rule.charges(fuel), bankGroup(source), storage ? bus(grid, source) : -1, fill, rule.chargeLimit(fuel), rule.lastTier(storage, fill)));
         }
         return List.copyOf(fairSources);
     }

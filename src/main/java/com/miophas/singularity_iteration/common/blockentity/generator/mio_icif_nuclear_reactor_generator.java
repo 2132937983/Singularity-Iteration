@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
@@ -63,6 +64,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.producer.AbstractReactorCoolantInjector;
 import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber;
 import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.common.energy.LoadFollowing;
 import com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes;
 import com.miophas.singularity_iteration.common.item.component.ReactorLayout;
 import com.miophas.singularity_iteration.common.reactor.ReactorBlastEffects;
@@ -129,6 +131,17 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     private float hem=1.0F;
     private EnergyAmount rate=EnergyAmount.ZERO,frameUsed=EnergyAmount.ZERO;
     private long frameAt=Long.MIN_VALUE;
+    /**
+     * 0.1.11.475: what the grid took of the last cycle. {@code credited}: EU that went into the store in this cycle; {@code stockAt}:
+     * the store at its start. {@code following}: the network is in the smart order, so the reactor keeps what is left of a cycle in
+     * its store and burns no more feeds than that store and the grid can take ({@code feeds}; 0 while it rests). See {@link LoadFollowing}.
+     */
+    private double credited,stockAt=-1,madeLast,tookLast,perFeed;
+    private boolean following;
+    private int feeds=1;
+    private long ranAt=Long.MIN_VALUE;
+    /** A pause shorter than this does not darken the block: the lamp and the sound would go on and off with every cycle. */
+    private static final int LINGER=100;
     private boolean ready,cycleVerified;
     private ReactorAccidentLatch accident=new ReactorAccidentLatch();
     private static final String LEGACY_ACCIDENT_FAILURE="Reactor heat reached capacity; accident integration pending";
@@ -215,7 +228,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         var server=(ServerLevel)level;
         var chunk=server.getChunkSource().getChunkNow(worldPosition.getX()>>4,worldPosition.getZ()>>4);
         if(chunk==null||chunk.getBlockEntity(worldPosition,LevelChunk.EntityCreationType.CHECK)!=this)return;
-        var current=chunk.getBlockState(worldPosition);boolean running=operational()&&cycleVerified&&isRunning();
+        var current=chunk.getBlockState(worldPosition);boolean running=operational()&&cycleVerified&&(isRunning()||resting()&&ranAt!=Long.MIN_VALUE&&level.getGameTime()-ranAt<LINGER);
         if(current.hasProperty(mio_icif_Block_Nuclear_Reactor_Generator.ACTIVE)
             &&current.getValue(mio_icif_Block_Nuclear_Reactor_Generator.ACTIVE)!=running){
             server.setBlock(worldPosition,current.setValue(mio_icif_Block_Nuclear_Reactor_Generator.ACTIVE,running),3);
@@ -286,7 +299,36 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     }
 
     /** 0.1.11.446: the remote switch stops the reaction too; before, it only cut the cable and the rods burned on for nothing. */
-    private boolean enabled(){return !tripped&&!isRemotelyDisabled()&&signal();}
+    private boolean resting(){return feeds==0;}
+    private boolean enabled(){return !resting()&&allowed();}
+    /** What the player says: the trip, the remote switch and the signal. */
+    private boolean allowed(){return !tripped&&!isRemotelyDisabled()&&signal();}
+    /** At the start of a cycle: the books of the last one, and how many feeds this one has. */
+    private void follow(){
+        double stock=energyStorage.scexExactAmount().toDouble();
+        boolean known=stockAt>=0;
+        tookLast=known?Math.max(0,stockAt+credited-stock):0;
+        madeLast=known&&cycleVerified?20*rate.toDouble():0;
+        if(!rate.isZero()){perFeed=20*rate.toDouble()/Math.max(1,feeds);ranAt=level.getGameTime();}
+        credited=0;stockAt=stock;
+        following=mode==mio_icif_reactor_mode.GENERATOR&&!steamMode()&&LoadFollowing.asked(level,List.of(worldPosition));
+        feeds=following&&allowed()?LoadFollowing.feeds(feeds,feedRate,perFeed,stock,ENERGY_CAPACITY,tookLast):feedRate;
+    }
+    /** On a network that it follows, what nobody took in this tick stays in the store. */
+    private void keep(){
+        if(!following)return;
+        var left=allowance().min(energyStorage.scexExactAmount().roomBelow(ENERGY_CAPACITY));
+        if(!left.isZero())credit(left);
+    }
+    private void credit(EnergyAmount amount){
+        var accepted=energyStorage.scexGenerateEnergy(amount,false);
+        frameUsed=frameUsed.add(accepted);credited+=accepted.toDouble();
+        if(!accepted.isZero())dirty();
+    }
+    /** 0.1.11.475: a reactor that holds back for the grid can give its full feed. */
+    @Override public double availableOutput(){return following&&feeds<feedRate?perFeed*feedRate/20:rate.toDouble();}
+    /** Amber while it rests: a full store is what it waits with, not a blocked output. */
+    @Override public MachineStatus machineStatus(){return resting()?MachineStatus.NO_POWER:super.machineStatus();}
     /** A redstone signal on the reactor, a chamber or a redstone port. */
     private boolean signal(){
         if(level.hasNeighborSignal(worldPosition))return true;
@@ -347,7 +389,13 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             if(status!=STATUS_TRIPPED)return;
         }
         if(!holds(ReactorCycle.Kind.FUEL)){out.add(MachineProblem.of(Cause.NO_FUEL).about(Explain.about("fuel_rod")));return;}
-        if(!isFluidMode())return;
+        if(!isFluidMode()){
+            // 0.1.11.475: the rods burn whether somebody takes the energy or not: say what happens to the rest
+            if(following)out.removeIf(p->p.cause()==Cause.STORE_FULL);
+            if(following&&feeds<feedRate)out.add(MachineProblem.of(Cause.FOLLOWING).about(feedRate==1?Component.empty():Component.translatable("setting.mio_icif.fission_feed").append(" "+feeds+" / "+feedRate)));
+            else if(!rate.isZero()&&madeLast-tookLast>Math.max(20,0.02*madeLast))out.add(MachineProblem.of(Cause.SURPLUS).amount(tookLast/20,madeLast/20,Unit.EU_PER_TICK));
+            return;
+        }
         out.removeIf(p->p.cause()==Cause.STORE_FULL);   // it makes hot coolant, not EU
         if(!fluid.isOutputCompatible())out.add(MachineProblem.of(Cause.WRONG_FLUID).about(fluid.getOutputTank().getFluid().getHoverName()));
         else if(fluid.getOutputFluidAmount()>=fluid.getOutputCapacity())out.add(Explain.tankFull(fluid.getOutputTank()));
@@ -373,7 +421,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         if(!m.operational())return;
         if(--m.cycleRemaining<0){m.cycleRemaining=19;m.dropUnfittingComponents();if(!m.operational())return;m.operate();}
         if(!m.live())return;
-        m.syncOutputGate();m.updateActive();
+        m.syncOutputGate();m.keep();m.updateActive();
         if(m.live())m.dirty();
     }
     /**
@@ -423,6 +471,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     }
     private void operate(){
         if(!operational())return;
+        follow();
         rate=EnergyAmount.ZERO;lastHeat=0;hem=1.0F;cycleVerified=false;syncOutputGate();
         scramCheck();   // 0.1.11.21
         refreshStructure();
@@ -437,7 +486,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
             var coolant=liquid?fluid.activeCoolant():null;
             // Feed rate: the cycle runs feedRate times per 20-tick period on item copies (fuel burn, component
             // heat/wear and EU all scale linearly); the hull additionally takes super-linear excess heat.
-            int feeds=feedRate;
+            int feeds=Math.max(1,this.feeds);   // 0.1.11.475: the player's feed, or less; a resting reactor still cools
             ItemStack[] current=new ItemStack[54];for(int i=0;i<54;i++)current[i]=expected[i].copy();
             long hull=heat.getHeatStored();int coldIn=liquid?fluid.getInputFluidAmount():0,hotOut=liquid?fluid.getOutputFluidAmount():0,convertedSum=0;
             double euSum=0;long generatedSum=0;
@@ -762,7 +811,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         if(!exportAllowed())return;var available=allowance();var balance=energyStorage.scexExactAmount();
         if(requested.compareTo(balance)<=0||available.isZero())return;
         var credit=requested.subtract(balance).min(available).min(balance.roomBelow(ENERGY_CAPACITY));
-        var accepted=energyStorage.scexGenerateEnergy(credit,false);frameUsed=frameUsed.add(accepted);if(!accepted.isZero())dirty();
+        credit(credit);
     }
     @Override public void onLoad(){ready=false;cycleVerified=false;energyStorage.setOutputEnabled(false);super.onLoad();IndependentSiEnergy.changed(this);}
     @Override public void setRemoved(){closeAccess();super.setRemoved();IndependentSiEnergy.changed(this);}
@@ -803,7 +852,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         if(!hold.isEmpty())return STATUS_HOLD;
         if(!failure.isEmpty())return STATUS_STOPPED;
         if(tripped)return STATUS_TRIPPED;   // 0.1.11.21
-        if(level instanceof ServerLevel&&live()&&!enabled())return STATUS_OFF;
+        if(level instanceof ServerLevel&&live()&&!allowed())return STATUS_OFF;
         return STATUS_OK;
     }
     /** The lang key of a status line, or null for {@link #STATUS_OK}. */

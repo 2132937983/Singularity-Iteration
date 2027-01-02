@@ -13,6 +13,7 @@ import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.fusion.mio_icif_block_fusion_controller;
 import com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes;
 import com.miophas.singularity_iteration.common.fusion.FusionBlanket;
+import com.miophas.singularity_iteration.common.energy.LoadFollowing;
 import com.miophas.singularity_iteration.common.fusion.FusionPlasma;
 import com.miophas.singularity_iteration.common.fusion.FusionStructure;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
@@ -122,6 +123,10 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
         @Override protected void onContentsChanged(int slot) { setChanged(); }
     };
     private int feed = FusionPlasma.MIN_FEED;
+    /** 0.1.11.475: the feed step that the plasma gets now: {@link #feed}, or less while it follows the load ({@link LoadFollowing}); 0 = not set yet. */
+    private int fedNow;
+    private boolean following;
+    private long spilled;
     private long deuterium, tritium, hull, maxHull = 10_000, output, buffer;
     private double fissionEu, lithiumShare;
     /** 0.1.11.135: the blanket's heat (EU/t), energy multiplication, fissions per neutron, tritium breeding ratio. */
@@ -333,7 +338,8 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
         boolean run = signal && c.cryos > 0 && !c.blanketInvalid;
         boolean hadPlasma = c.plasma.hasPlasma();
         double kevBefore = c.plasma.kev(), energyBefore = c.plasma.thermalEnergy();
-        FusionPlasma.Result r = c.plasma.tick(new FusionPlasma.Inputs(c.formed, run, c.feed, c.heaters, c.cyclotron, c.apiGetStoredEnergy(),
+        c.follow(level);
+        FusionPlasma.Result r = c.plasma.tick(new FusionPlasma.Inputs(c.formed, run, c.fedNow, c.heaters, c.cyclotron, c.apiGetStoredEnergy(),
             c.deuterium, c.tritium, c.exhausts > 0, c.blanketOverheated));
         if (r.energyUsed() > 0) c.apiUseEnergy(r.energyUsed(), false);
         c.deuterium -= r.fuelUsed();
@@ -348,6 +354,7 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
             default -> { }
         }
         if (!c.plasma.hasPlasma()) c.output = 0;
+        if (c.output <= 0) c.spilled = 0;
 
         if (--c.cycleIn <= 0) {
             c.cycleIn = CYCLE_TICKS;
@@ -358,7 +365,9 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
         if (c.hull >= c.maxHull && c.formed && c.meltdown((ServerLevel) level)) return;
         // the output of this tick, and the magnets' upkeep kept from it
         if (c.output > 0) {
-            c.buffer = Math.min(c.bufferLimit(), c.buffer + c.output);
+            long full = c.buffer + c.output;
+            c.buffer = Math.min(c.bufferLimit(), full);
+            c.spilled = full - c.buffer;
             long want = FusionPlasma.MAGNET_UPKEEP * SELF_FEED_TICKS - c.apiGetStoredEnergy();
             long feed = Math.min(c.buffer, Math.max(0, Math.min(want, c.apiGetMaxEnergy() - c.apiGetStoredEnergy())));
             if (feed > 0) {
@@ -376,6 +385,22 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
             level.setBlock(pos, state.setValue(mio_icif_block_fusion_controller.ACTIVE, active), Block.UPDATE_CLIENTS);
         c.syncFx(level, pos, state);
         TickMarks.saved(c);
+    }
+
+    /** 0.1.11.475: once a second, the feed step for the load. Only a plasma that burns by itself is throttled: lighting one needs the feed of the player. */
+    private void follow(Level level) {
+        if (plasma.state() != FusionPlasma.State.BURNING) { fedNow = feed; following = false; return; }
+        if (fedNow == 0) fedNow = feed;
+        if (level.getGameTime() % 20 != 0) { fedNow = Math.min(fedNow, feed); return; }
+        var outlets = new ArrayList<BlockPos>();
+        double stored = buffer, capacity = bufferLimit();
+        for (BlockPos p : ports) if (level.isLoaded(p) && level.getBlockEntity(p) instanceof FusionPowerPortBlockEntity port) {
+            outlets.add(p);
+            stored += port.stored();
+            capacity += FusionPowerPortBlockEntity.CAPACITY;
+        }
+        following = LoadFollowing.asked(level, outlets);
+        fedNow = following ? LoadFollowing.feed(fedNow, feed, stored / capacity) : feed;
     }
 
     private void blanketCycle(long neutronPower) {
@@ -573,6 +598,12 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
         return powerPorts <= 0 ? 0 : Math.max(1, per / powerPorts);
     }
 
+    /** 0.1.11.475: what a port could give at the player's feed: more than {@link #portShare} while the plasma follows the load (the power goes with the square of the density). */
+    public long ableShare() {
+        double more = following && fedNow > 0 && fedNow < feed ? (double) feed * feed / (fedNow * fedNow) : 1;
+        return Math.round(portShare() * more);
+    }
+
     public long takeEnergy(long amount) {
         long taken = Math.max(0, Math.min(amount, buffer));
         buffer -= taken;
@@ -626,7 +657,12 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
         if (blanketOverheated) out.add(MachineProblem.of(MachineProblem.Cause.OVERHEATED).amount(hull, maxHull, MachineProblem.Unit.HU));
         explainFuel(out);
         explainPlasma(out);
-        if (output > 0 && portsFull()) out.add(MachineProblem.of(MachineProblem.Cause.STORE_FULL));
+        // 0.1.11.475: the plasma burns whether somebody takes the power or not: say what happens to the rest
+        if (output > 0 && spilled > output / 50) out.add(MachineProblem.of(MachineProblem.Cause.SURPLUS)
+            .amount(output - spilled, output, MachineProblem.Unit.EU_PER_TICK));
+        else if (output > 0 && portsFull() && !following) out.add(MachineProblem.of(MachineProblem.Cause.STORE_FULL));
+        if (fedNow < feed && plasma.hasPlasma()) out.add(MachineProblem.of(MachineProblem.Cause.FOLLOWING)
+            .about(Component.translatable("gui.mio_icif.fusion.feed", fedNow, feed)));
     }
 
     private static MachineProblem missing(Component port) { return MachineProblem.of(MachineProblem.Cause.STRUCTURE).about(port); }

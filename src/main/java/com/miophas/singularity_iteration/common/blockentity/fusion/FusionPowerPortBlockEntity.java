@@ -95,6 +95,8 @@ public class FusionPowerPortBlockEntity extends AbstractEnergyBlockEntity implem
 
     public long rate() { return rate; }
 
+    long stored() { return apiGetStoredEnergy(); }
+
     /** Nobody takes what the port holds. */
     boolean full() { return apiGetStoredEnergy() >= CAPACITY; }
 
@@ -119,7 +121,8 @@ public class FusionPowerPortBlockEntity extends AbstractEnergyBlockEntity implem
         super.explain(out);
         if (level == null) return;
         FusionControllerBlockEntity.explainPort(level, worldPosition, controller(), slot -> -1, out);
-        if (full() && out.stream().noneMatch(p -> p.cause() == MachineProblem.Cause.STORE_FULL)) out.add(MachineProblem.of(MachineProblem.Cause.STORE_FULL));
+        if (full() && out.stream().noneMatch(p -> p.cause() == MachineProblem.Cause.STORE_FULL || p.cause() == MachineProblem.Cause.SURPLUS
+                || p.cause() == MachineProblem.Cause.FOLLOWING)) out.add(MachineProblem.of(MachineProblem.Cause.STORE_FULL));
     }
 
     /**
@@ -129,7 +132,7 @@ public class FusionPowerPortBlockEntity extends AbstractEnergyBlockEntity implem
      */
     public long ratedOutput() {
         FusionControllerBlockEntity c = controller();
-        return c == null || c.output() <= 0 && c.buffer() <= 0 ? 0 : c.portShare();
+        return c == null || c.output() <= 0 && c.buffer() <= 0 ? 0 : c.ableShare();
     }
 
     @Override public int getPacketCount() { return PACKETS; }

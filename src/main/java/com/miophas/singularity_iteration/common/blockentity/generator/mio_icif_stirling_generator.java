@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable;
 import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.energy.StirlingMachine;
@@ -51,7 +52,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Independently authored from normal R102 HU/EU receipts. No predecessor implementation was inspected. */
 public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
-        implements StirlingMachine, IComparatorSource, IGridDispatch, IEnergySource, IGeneratorBlock, DemandEnergySource, BlockEntityCapabilities.HeatOwner, BlockEntityCapabilities.EnergyOwner {
+        implements StirlingMachine, IComparatorSource, IGridDispatch, IRemoteSwitchable, IEnergySource, IGeneratorBlock, DemandEnergySource, BlockEntityCapabilities.HeatOwner, BlockEntityCapabilities.EnergyOwner {
     private final CustomEUEnergyStorage energy=new CustomEUEnergyStorage(200000,0,MAX_OUTPUT,CableTier.MV);
     /** Two MV packets a tick. */
     private static final long MAX_OUTPUT=256;
@@ -229,9 +230,22 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     @Override public ItemStack getChargeSlotItem(){return ItemStack.EMPTY;}
     @Override public int getDefaultBurnTime(){return 0;}
     @Override public void setBurnTime(int ticks){}
+
+    /** 0.1.11.475: the energy terminal can cut it from the grid, as every other generator. Its store fills, then it stops. */
+    private boolean remoteOff;
+    @Override public boolean isRemotelyDisabled() { return remoteOff; }
+    @Override public void setRemotelyDisabled(boolean disabled) {
+        if (remoteOff == disabled) return;
+        remoteOff = disabled;
+        setChanged();
+        IndependentSiEnergy.conductorPortsChanged(this);
+        IndependentSiEnergy.changed(this);
+    }
+
     @Override
     protected void state(StateIO s) {
         super.state(s);
+        remoteOff = s.opt("remote_disabled", remoteOff, false, StateIO.PLACE);
         CompoundTag tag = s.tag();
         if (s.saving()) {
             tag.putLong("Energy",energy.getAmount());tag.putLong("scex_energy_fraction",energy.scexSavedFraction());
@@ -277,6 +291,7 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     @Override
     protected void explain(List<MachineProblem> out) {
         super.explain(out);
+        if (remoteOff) out.add(MachineProblem.of(Cause.REMOTE_OFF));
         if (isWorking()) {
             explainHeater(out, head);
             return;

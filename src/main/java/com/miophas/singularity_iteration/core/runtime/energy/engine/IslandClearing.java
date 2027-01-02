@@ -138,7 +138,7 @@ public final class IslandClearing {
     /** Sources with the same rights in a stage. */
     private record Pool(int lead, int rank, boolean charges, int[] members) { }
 
-    private record Rights(int rank, int sourceClass, boolean charges, int chargeLimit, int bus, int fill, int group, int alone) { }
+    private record Rights(int rank, int sourceClass, boolean charges, int chargeLimit, int lastTier, int bus, int fill, int group, int alone) { }
 
     /** The work of one settlement. */
     private static final class Round {
@@ -219,7 +219,7 @@ public final class IslandClearing {
                     boolean storage = stage >= 2, relays = stage == 0 && relaying;
                     if (storage ? stores.length == 0 : loads.length == 0 && !relays) continue;
                     for (var pool : storage ? storagePools() : relays ? relayPools() : loadPools()) {
-                        if (storage && !pool.charges) continue;
+                        if (storage && !pool.charges || tier > sources.get(pool.lead).lastTier()) continue;
                         any |= give(pool, stage, loads, stores, relays);
                     }
                 }
@@ -362,18 +362,19 @@ public final class IslandClearing {
                 boolean single = plan.alone[s] || plan.sourceNode[s] < 0 || toStorage && plan.own[s] >= 0 && x.bus() < 0;
                 int bus = full ? x.bus() : NONE, fill = full && x.bus() >= 0 ? x.fill() : 0, group = full ? x.group() : NONE, limit = charging ? x.chargeLimit() : 0;
                 boolean charges = charging && x.chargesStorage();
-                if (last == null || last.rank != x.rank() || last.sourceClass != x.sourceClass() || last.charges != charges || last.chargeLimit != limit
+                if (last == null || last.rank != x.rank() || last.sourceClass != x.sourceClass() || last.charges != charges || last.chargeLimit != limit || last.lastTier != x.lastTier()
                         || last.bus != bus || last.fill != fill || last.group != group || last.alone != (single ? s : NONE)) {
-                    last = new Rights(x.rank(), x.sourceClass(), charges, limit, bus, fill, group, single ? s : NONE);
+                    last = new Rights(x.rank(), x.sourceClass(), charges, limit, x.lastTier(), bus, fill, group, single ? s : NONE);
                     lastMembers = found.get(last);
                     if (lastMembers == null) { found.put(last, lastMembers = new ArrayList<>()); order.add(last); }
                 }
                 lastMembers.add(s);
             }
             var pools = new ArrayList<Pool>(order.size());
-            for (int rank = 0; rank <= FairShareDistributor.MAX_RANK; rank++) {
+            // 0.1.11.475: of one rank, a store that keeps its last energy for critical loads gives after the fuller ones
+            for (int rank = 0; rank <= FairShareDistributor.MAX_RANK; rank++) for (int served = FairShareDistributor.TIERS - 1; served >= 0; served--) {
                 var same = new ArrayList<Pool>();
-                for (var rights : order) if (rights.rank == rank) {
+                for (var rights : order) if (rights.rank == rank && rights.lastTier == served) {
                     int[] members = found.get(rights).stream().mapToInt(Integer::intValue).toArray();
                     same.add(new Pool(members[0], rank, rights.charges, members));
                 }

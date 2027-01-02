@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.machine.generator;
 
+import com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
 import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
@@ -47,7 +48,7 @@ public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity im
 
     private double lastProduction;
     private int lastKuInputRate;
-    /** Whether wind or water turns it, for its voltage alone; not saved, each tick looks. */
+    /** Whether wind or water turns it, for its voltage and its turn on the grid; not saved, each tick looks. */
     private boolean natural = true;
 
     public KineticGeneratorBlockEntity(KineticGenerator model, BlockPos pos, BlockState state) {
@@ -57,6 +58,9 @@ public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity im
     }
 
     public KineticGenerator model() { return model; }
+
+    /** 0.1.11.475: behind wind or water it runs for nothing; behind steam, a Stirling engine or a motor somebody pays for each turn. */
+    @Override public DispatchClass dispatchClass() { return natural ? DispatchClass.MUST_RUN : DispatchClass.DISPATCHABLE; }
 
     public static void tick(Level level, BlockPos pos, BlockState state, KineticGeneratorBlockEntity blockEntity) {
         if (level.isClientSide()) {

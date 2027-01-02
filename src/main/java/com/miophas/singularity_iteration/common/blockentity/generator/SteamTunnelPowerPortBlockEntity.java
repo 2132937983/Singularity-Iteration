@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch;
+import com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -24,7 +26,7 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
  * needs a block entity to send from. 0.1.10.41: it sends as many packets a tick as the tunnel can fill (5 without rotors, up to 10
  * with three netherite rotors: 4,960 EU/t), so one port carries the full output. 0.1.11.446: also that of superheated steam (up to 20).
  */
-public class SteamTunnelPowerPortBlockEntity extends AbstractEnergyBlockEntity implements SteamTunnelBlockEntity.SteamTunnelPart {
+public class SteamTunnelPowerPortBlockEntity extends AbstractEnergyBlockEntity implements SteamTunnelBlockEntity.SteamTunnelPart, IGridDispatch {
     public static final long PACKET = 512L, PACKETS = 5L, RATE = PACKET * PACKETS;
     /** The most packets a tick, for a tunnel with three netherite rotors and superheated steam. */
     public static final long MAX_PACKETS = (SteamTunnelBlockEntity.MAX_STEPS * Math.round(SteamTunnelBlockEntity.MAX_STEP_EU * SteamTunnelBlockEntity.SUPERHEATED) + PACKET - 1) / PACKET;
@@ -37,6 +39,9 @@ public class SteamTunnelPowerPortBlockEntity extends AbstractEnergyBlockEntity i
     public SteamTunnelPowerPortBlockEntity(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.STEAM_TUNNEL_POWER_PORT_ENTITY_TYPE.get(), CAPACITY, 0, 0, CableTier.HV);
     }
+
+    /** 0.1.11.475: the tunnel takes only the steam that it needs, as the small turbine does. */
+    @Override public DispatchClass dispatchClass() { return DispatchClass.DISPATCHABLE; }
 
     @Override public void link(BlockPos controller) { this.controller = controller.immutable(); setChanged(); }
 

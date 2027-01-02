@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority;
+import com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority;
 
 /**
  * 0.1.11.277: why a machine gets no power, or too little. The checks run in a fixed order and the first that holds is the
@@ -68,7 +69,9 @@ public final class PowerDiagnosis {
         /** 0.1.11.474: the storage has energy, but sends all it can in a tick, and no generator has more; {@code at}: one of them. */
         STORAGE_RATE(Severity.SHORT),
         /** 0.1.11.474: there is power behind a transformer or storage block whose output side looks the other way; {@code at}: it. */
-        TRANSFORMER_TURNED(Severity.FAULT);
+        TRANSFORMER_TURNED(Severity.FAULT),
+        /** 0.1.11.475: the storage is almost empty, and the smart order keeps the rest for critical loads. */
+        RESERVED(Severity.SHORT);
 
         public final Severity severity;
         Reason(Severity severity) { this.severity = severity; }
@@ -168,7 +171,8 @@ public final class PowerDiagnosis {
         if (reading.ticks() == 0) return Result.of(Reason.MEASURING, got, wanted, pos, 0, found);
         if (wanted < 1e-6 || room == 0 && got < 1e-6) return Result.of(Reason.FULL, got, wanted, pos, 0, found);
         if (got >= SHORT_SHARE * wanted) return Result.of(Reason.OK, got, wanted, pos, 0, found);
-        Reason reason = why(found, got, wanted);
+        boolean critical = be instanceof ILoadPriority p && p.loadPriority() == LoadPriority.CRITICAL;
+        Reason reason = !critical && reserved(found, got, wanted) ? Reason.RESERVED : why(found, got, wanted);
         if (reason == null) reason = reading.notReachedTicks() * 2 > reading.ticks() ? Reason.NOT_REACHED
             : reading.lossCutTicks() * 2 > reading.ticks() ? Reason.LINE_LOSS
             : reading.windowTicks() > 0 && reading.outrankedTicks() * 2 > reading.windowTicks() ? Reason.OUTRANKED : Reason.SHORT;
@@ -180,6 +184,11 @@ public final class PowerDiagnosis {
         long at = reason == Reason.LINE_OPEN ? found.open : reason == Reason.TRANSFORMER_FULL ? found.full : reason == Reason.STORAGE_RATE ? found.limited : SupplyChain.NOWHERE;
         int detail = reason == Reason.LINE_OPEN ? found.openDetail : reason == Reason.OUTRANKED ? be instanceof ILoadPriority p ? p.loadPriority().ordinal() : 1 : 0;
         return Result.of(reason, got, wanted, at == SupplyChain.NOWHERE ? pos : BlockPos.of(at), detail, found);
+    }
+
+    /** Whether every storage block with energy keeps it for critical loads, and no generator has more. */
+    static boolean reserved(SupplyChain.Found found, double got, double wanted) {
+        return found.kept > 0 && found.kept == found.giving && found.room <= 0.05 * (wanted - got);
     }
 
     /** What the sources and the way to them say about a machine that lacks power; null when they are fine and only too small. */

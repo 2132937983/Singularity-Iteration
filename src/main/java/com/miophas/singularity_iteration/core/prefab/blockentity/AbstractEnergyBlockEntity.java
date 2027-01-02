@@ -48,6 +48,7 @@ import com.miophas.singularity_iteration.core.runtime.PerfCounters;
 import com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource;
 import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import java.util.ArrayList;
 import java.util.concurrent.ConcurrentHashMap;
@@ -128,19 +129,44 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
     protected long powerOutput = 0;
     /** Cut from the grid by a remote switch (energy management terminal). */
     private boolean remoteDisabled;
-    /** 0.1.10.22 (G4): priority of this load or storage block when the grid has too little energy. */
-    private LoadPriority loadPriority =
-        LoadPriority.NORMAL;
+    /** 0.1.10.22 (G4): priority of this load or storage block when the grid has too little energy; null while the player chose none. */
+    @Nullable private LoadPriority loadPriority;
+
+    /**
+     * 0.1.11.475: the priority of this kind of block while the player chose none: critical for what protects a base or keeps other
+     * things running. Nothing should be deferrable by itself: it would wait until every storage block is full. A player's choice
+     * always counts.
+     */
+    protected LoadPriority naturalPriority() { return LoadPriority.NORMAL; }
+
+    private LoadPriority unchosenPriority() { return IndependentEnergyMode.naturalPriorities() ? naturalPriority() : LoadPriority.NORMAL; }
 
     @Override
-    public LoadPriority loadPriority() { return loadPriority; }
+    public LoadPriority loadPriority() { return loadPriority == null ? unchosenPriority() : loadPriority; }
 
     /** 0.1.10.22 (G4): a new priority takes effect in the next grid round (it is an input of the round, not a topology change). */
     @Override
     public void setLoadPriority(LoadPriority priority) {
-        if (priority == null || priority == loadPriority) return;
-        loadPriority = priority;
+        if (priority == null || priority == loadPriority()) return;
+        loadPriority = priority == unchosenPriority() ? null : priority;
         setChanged();
+    }
+
+    /** 0.1.11.475: how long the block keeps its working look after the work stopped. */
+    private static final int LAMP_HOLD = 40;
+    private long workedAt = Long.MIN_VALUE;
+
+    /**
+     * 0.1.11.475: shows on the block whether it works, every tick. A generator with a full store and a small load works in one tick
+     * of many; its block changed with each of them, and every change draws the chunk again. Now it goes dark after two seconds.
+     */
+    protected final void showWorking(BooleanProperty lamp, boolean working) {
+        if (level == null || level.isClientSide()) return;
+        long now = level.getGameTime();
+        if (working) workedAt = now;
+        boolean lit = working || workedAt != Long.MIN_VALUE && now >= workedAt && now - workedAt < LAMP_HOLD;
+        var state = level.getBlockState(worldPosition);
+        if (state.hasProperty(lamp) && state.getValue(lamp) != lit) level.setBlock(worldPosition, state.setValue(lamp, lit), 3);
     }
 
     @Override
@@ -243,7 +269,7 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
     @Override
     protected void settings(SettingSheet out) {
         super.settings(out);
-        out.choice("setting.mio_icif.priority", loadPriority.ordinal(), LoadPriority.NORMAL.ordinal(), LoadPriority.values().length,
+        out.choice("setting.mio_icif.priority", loadPriority().ordinal(), unchosenPriority().ordinal(), LoadPriority.values().length,
             i -> setLoadPriority(LoadPriority.values()[i]), i -> Component.translatable("gui.mio_icif.grid_panel.priority." + i));
     }
 
@@ -576,7 +602,8 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
         isPowerSource = s.io("is_power_source", isPowerSource, StateIO.SYNC, StateIO.PLACE);
         powerOutput = s.io("power_output", powerOutput, StateIO.SYNC, StateIO.PLACE);
         remoteDisabled = s.opt("remote_disabled", remoteDisabled, false, StateIO.PLACE);
-        loadPriority = s.opt("load_priority", loadPriority, LoadPriority.NORMAL);
+        var priority = s.opt("load_priority", loadPriority(), unchosenPriority());
+        if (s.loading()) loadPriority = priority == unchosenPriority() ? null : priority;
     }
 
     @Override

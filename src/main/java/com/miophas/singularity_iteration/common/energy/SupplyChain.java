@@ -33,11 +33,16 @@ final class SupplyChain {
      * @param idle a generator that sent nothing in the last tick
      * @param off it is switched off: a generator by a terminal, a signal or its own window; a storage block whose output is held back
      * @param empty a storage block without energy
+     * @param kept 0.1.11.475: a storage block whose last energy is for critical loads only
      * @param sent what it sent in the last tick
      * @param limit the most that it sends in a tick, 0 when it has none
      * @param spare what a generator could send beyond that; what a storage block takes less what it gives
      */
-    record Block(long at, Object owner, Type type, String name, boolean gives, boolean idle, boolean off, boolean empty, double sent, double limit, double spare) { }
+    record Block(long at, Object owner, Type type, String name, boolean gives, boolean idle, boolean off, boolean empty, double sent, double limit, double spare, boolean kept) {
+        Block(long at, Object owner, Type type, String name, boolean gives, boolean idle, boolean off, boolean empty, double sent, double limit, double spare) {
+            this(at, owner, type, name, gives, idle, off, empty, sent, limit, spare, false);
+        }
+    }
 
     /** One run of cables (or the blocks that touch a machine without a cable). */
     static class Run {
@@ -63,8 +68,8 @@ final class SupplyChain {
         double room, spare;
         /** A block whose output side looks away from the machine, and the first transformer on the way that passes no more. */
         long turned = NOWHERE, full = NOWHERE;
-        /** The storage blocks with energy: how many, how many of them send all they can, and the first of these. */
-        int giving, atLimit;
+        /** The storage blocks with energy: how many, how many of them send all they can, how many keep the rest for critical loads. */
+        int giving, atLimit, kept;
         long limited = NOWHERE;
         final Map<String, Integer> idle = new LinkedHashMap<>();
 
@@ -105,6 +110,7 @@ final class SupplyChain {
                             found.spare += b.spare();
                             if (!b.empty() && !b.off()) {
                                 found.giving++;
+                                if (b.kept()) found.kept++;
                                 if (b.limit() > 0 && b.sent() >= FULL * b.limit()) { found.atLimit++; if (found.limited == NOWHERE) found.limited = b.at(); }
                             }
                             // an empty store: what charges it is what the machine waits for

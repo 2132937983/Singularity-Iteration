@@ -47,6 +47,7 @@ The screen is a control room: the grid with the three hottest parts outlined (gr
 - **Reset** works only while the hull heat is below the setpoint. Turning the redstone signal off and on again resets it too.
 - The setpoint and the trip are saved. The fluid reactor and the steam reactor have the same SCRAM, setpoint and reset buttons under their panel.
 - There is no decay heat: a tripped reactor's fuel makes no heat at all.
+- In the smart order of the network (Energy Management Terminal), the reactor burns only the fuel that the network needs. It lowers its feed or rests while its own store is full. Redstone and SCRAM still come first. See [How power is shared](../power.md).
 
 ## Heat stages
 

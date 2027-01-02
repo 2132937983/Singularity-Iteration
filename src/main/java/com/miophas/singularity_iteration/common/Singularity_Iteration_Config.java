@@ -459,6 +459,14 @@ public static final ModConfigSpec.IntValue TERRA_RANGE = TERRA_BUILDER
                     "off = always in small windows that take turns (as before 0.1.11.472); only for troubleshooting.")
             .define("largeNetworkClearing", "auto", value -> "auto".equals(value) || "off".equals(value));
 
+    // 0.1.11.475: turrets and chunk loaders come first until the player says otherwise.
+    public static final ModConfigSpec.BooleanValue ENERGY_NET_NATURAL_PRIORITIES = ENERGY_NET_BUILDER
+            .comment("按设备类型的默认供电优先级 / Default power priority by kind of machine (0.1.11.475)",
+                    "true = 玩家没有设置过优先级时，炮塔、特斯拉线圈和区块加载器为“重要”，其余为“普通”。只在电力不足时有区别。玩家的设置永远优先。默认值。",
+                    "true = while the player set no priority, turrets, Tesla coils and chunk loaders are critical, all others normal. It only matters when power is short. A player's setting always counts. Default.",
+                    "false = 一律为“普通”，与 0.1.11.474 之前相同 / all are normal, as before 0.1.11.475")
+            .define("naturalPriorities", true);
+
     // 0.1.10.38: EU a wireless power node moves per tick (it was a fixed 32768)
     public static final ModConfigSpec.LongValue WIRELESS_NODE_TRANSFER = ENERGY_NET_BUILDER
             .comment("无线输电节点每 tick 的传输量（EU）/ EU a wireless power node moves per tick (0.1.10.38)",

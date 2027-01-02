@@ -87,6 +87,7 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
     private int conductors;
     /** 0.1.11.455: the dispatch order this terminal chose for its networks (null: the server's) and when. */
     @Nullable private DispatchRule chosen;
+    private boolean critical;
     private long chosenAt;
     private boolean unloading;
     private boolean truncated;
@@ -208,7 +209,15 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
             var other = engine.dispatchOrder(level, place);
             if (other != null && other.stamp() > chosenAt) { chosen = other.rule(); chosenAt = other.stamp(); setChanged(); }
         }
+        if (chosen != null) chosen = chosen.guard(critical);
         if (chosenAt > 0) engine.setDispatch(level, worldPosition, at, new DispatchRules.Order(chosen, chosenAt));
+    }
+
+    /** 0.1.11.475: whether the network has a critical load: then the smart order keeps the last of the storage for it. */
+    private void guard(ServerLevel level, boolean critical) {
+        if (this.critical == critical) return;
+        this.critical = critical;
+        if (chosen != null) sendDispatch(level);
     }
 
     private static List<BlockPos> conductorsOf(NetworkWalker.Result walk) {
@@ -268,7 +277,7 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
             s.subnets.add(out);
         }
         long storageStored = 0, storageCap = 0, bufferStored = 0, bufferCap = 0;
-        boolean hasStorage = false;
+        boolean hasStorage = false, guarded = false;
         Set<Object> counted = Collections.newSetFromMap(new IdentityHashMap<>());
         for (int i = 0; i < devicePos.size(); i++) {
             BlockPos at = devicePos.get(i);
@@ -308,7 +317,7 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
             if ((cat == EnergyNetworkSnapshot.Category.CONSUMER || cat == EnergyNetworkSnapshot.Category.STORAGE)
                     && be instanceof ILoadPriority p) {
                 priority = p.loadPriority().ordinal();
-                if (priority == 0 && cat == EnergyNetworkSnapshot.Category.CONSUMER && !disabled) s.criticalDemand += rated;
+                if (priority == 0 && cat == EnergyNetworkSnapshot.Category.CONSUMER && !disabled) { s.criticalDemand += rated; guarded = true; }
             }
             // 0.1.11.277: why each consumer has the power it has; a critical load short of it raises the alarm (with the
             // reason as its detail), instead of the rated draw against the input of the window
@@ -397,6 +406,7 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
         System.arraycopy(useHistory, 0, s.useHistory, 0, useHistory.length);
         System.arraycopy(chargeHistory, 0, s.chargeHistory, 0, chargeHistory.length);
         hours.copyTo(s.hours);
+        guard(level, guarded);
         if (viewed) GridAnalysis.complete(s, engine == null ? List.of() : survey(level, engine, s));
         latest = s;
         version++;

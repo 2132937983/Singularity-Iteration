@@ -399,7 +399,6 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity i
     }
 
     private void scexTickFuel(Level level, BlockPos pos) {
-        boolean wasBurning = burnTime > 0;
         handleFuelBucketSlot();
         chargeItems();
         beforeBurn();
@@ -415,10 +414,7 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity i
             burnTime = 0;
         }
         burnDuration = 1;
-        if (wasBurning != (burnTime > 0)) {
-            var state = level.getBlockState(pos);
-            if (state.hasProperty(mio_icif_Block_Semifluid_Generator.ACTIVE)) level.setBlock(pos, state.setValue(mio_icif_Block_Semifluid_Generator.ACTIVE, burnTime > 0), 3);
-        }
+        showWorking(mio_icif_Block_Semifluid_Generator.ACTIVE, burnTime > 0);
         setChanged();
     }
 

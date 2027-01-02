@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
@@ -33,7 +34,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.WorldFuelCollection
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
@@ -108,20 +108,8 @@ public class mio_icif_experience_generator extends AbstractEnergyBlockEntity imp
         boolean wasWorking = isWorking;
         isWorking = step.generated() > 0;
         record(level, previousFuel, collected, step.generated());
-        if (wasWorking != isWorking) updateBlockState(isWorking);
+        showWorking(StandardMachineBlock.ACTIVE, isWorking);
         if (previousFuel != fuel || previousCredit != scexFuelCredit || wasWorking != isWorking || step.generated() > 0) setChanged();
-    }
-
-
-    private void updateBlockState(boolean working) {
-        if (level == null || level.isClientSide()) {
-            return;
-        }
-        BlockState currentState = level.getBlockState(worldPosition);
-        if (currentState.getBlock().getStateDefinition().getProperty("active") instanceof BooleanProperty active
-                && currentState.getValue(active) != working) {
-            level.setBlock(worldPosition, currentState.setValue(active, working), 3);
-        }
     }
 
     @Override

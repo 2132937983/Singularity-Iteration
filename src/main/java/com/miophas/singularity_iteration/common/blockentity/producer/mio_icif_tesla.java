@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import net.minecraft.network.chat.Component;
 import com.miophas.singularity_iteration.common.util.Quantity;
@@ -382,4 +383,7 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
         int r = (int) Math.ceil(ATTACK_RANGE);
         return List.of(WorkArea.cube(worldPosition, r, WorkArea.DEFENCE));
     }
+
+    /** 0.1.11.475: A coil without power keeps nothing away. */
+    @Override protected LoadPriority naturalPriority() { return LoadPriority.CRITICAL; }
 }

@@ -149,6 +149,16 @@ public final class IndependentEnergyMode {
 
     public static void setDispatchMode(String mode) { dispatchOverride = mode; }
 
+    private static volatile boolean naturalPriorities = true;
+
+    /**
+     * <p><b>EN:</b> 0.1.11.475: whether a machine without a priority of the player has the one of its kind ({@code EnergyNet.naturalPriorities}).
+     * <p><b>ZH:</b> 0.1.11.475：玩家没有设置优先级的机器是否按设备类型取默认值（{@code EnergyNet.naturalPriorities}）。
+     * <p><b>JA:</b> 0.1.11.475：プレイヤーが優先度を決めていない機械が、種類ごとの既定値を使うかどうか（{@code EnergyNet.naturalPriorities}）。
+     */
+    public static boolean naturalPriorities() { return naturalPriorities; }
+    public static void setNaturalPriorities(boolean on) { naturalPriorities = on; }
+
     /**
      * <p><b>EN:</b> 0.1.11.472: whether a network too large for one settlement window is settled as a whole
      * ({@link IslandClearing}). Smaller networks never are; they keep the windows either way.

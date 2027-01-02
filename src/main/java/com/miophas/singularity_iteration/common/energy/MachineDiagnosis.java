@@ -127,7 +127,7 @@ public final class MachineDiagnosis {
         // a full generator that touches nothing: the missing cable is the reason
         for (int i = 0; i < problems.size(); i++) {
             MachineProblem p = problems.get(i);
-            if (p.cause() == Cause.STORE_FULL && power == null && !connected(level, be))
+            if ((p.cause() == Cause.STORE_FULL || p.cause() == Cause.SURPLUS) && power == null && !connected(level, be))
                 problems.set(i, new MachineProblem(Cause.NOT_CONNECTED, p.about(), p.have(), p.need(), p.unit(), p.slot()));
             // 0.1.11.474: a full generator whose turn has not come: no fault, and no missing machine
             else if (p.cause() == Cause.STORE_FULL && StorageDiagnosis.standsBy(level, be)) problems.set(i, MachineProblem.of(Cause.STANDBY));

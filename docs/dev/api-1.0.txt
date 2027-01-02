@@ -49,11 +49,13 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected boolean runFlag();
   protected boolean supportsFeCapability();
   protected com.miophas.singularity_iteration.core.api.energy.IEnergyTileAccess getEnergyAPI();
+  protected com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority naturalPriority();
   protected com.miophas.singularity_iteration.core.api.energy.storage.CableTier apiGetCableTier();
   protected double fuelSeconds();
   protected double produce(double);
   protected double reportedRating();
   protected final com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage energyStorage;
+  protected final void showWorking(net.minecraft.world.level.block.state.properties.BooleanProperty, boolean);
   protected long apiExtractEnergy(long, boolean);
   protected long apiGenerateEnergy(long, boolean);
   protected long apiGetMaxEnergy();
@@ -2062,6 +2064,7 @@ public final class com.miophas.singularity_iteration.core.api.machine.MachinePro
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause CHARGING;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause DERATED;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause DONE;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause FOLLOWING;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause HELD;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NOT_CONNECTED;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_CONTAINER;
@@ -2089,6 +2092,7 @@ public final class com.miophas.singularity_iteration.core.api.machine.MachinePro
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause STORE_FULL;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause STRUCTURE;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause SUPPLY_IDLE;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause SURPLUS;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause SWITCHED_OFF;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause TANK_FULL;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause TOO_FEW;

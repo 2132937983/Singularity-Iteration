@@ -252,12 +252,18 @@ public final class FairShareDistributor {
      * @param bus 0.1.11.399: the cable run that a storage block both gives to and takes from, or -1; see {@link #LEVEL_MARGIN}
      * @param fill 0.1.11.399: how full that storage block is, in percent
      * @param chargeLimit 0.1.11.455: the source charges only storage less full than this many percent ({@link DispatchRule#chargeLimit})
+     * @param lastTier 0.1.11.475: the last tier of receivers that the source serves ({@link DispatchRule#lastTier})
      */
-    public record Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage, int group, int bus, int fill, int chargeLimit) {
+    public record Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage, int group, int bus, int fill, int chargeLimit, int lastTier) {
         public Source {
             Objects.requireNonNull(budget, "budget");
             if (packet <= 0 || sourceClass < 0 || sourceClass > 1 || rank < 0 || rank > MAX_RANK)
                 throw new IllegalArgumentException("Invalid fair-share source");
+        }
+
+        /** A source that serves every tier (the sources before 0.1.11.475). */
+        public Source(EnergyAmount budget, long packet, int sourceClass, int rank, boolean chargesStorage, int group, int bus, int fill, int chargeLimit) {
+            this(budget, packet, sourceClass, rank, chargesStorage, group, bus, fill, chargeLimit, TIERS - 1);
         }
 
         /** A source that charges any storage (the sources before 0.1.11.455). */
@@ -513,7 +519,9 @@ public final class FairShareDistributor {
         }
 
         int[] order = sourceOrder(rank, rotation);
-        int[][] pools = pools(order, sourceClass, rank, charges, chargeLimit, linked);
+        int[] lastTier = new int[sourceCount];
+        for (int i = 0; i < sourceCount; i++) lastTier[i] = sources.get(i).lastTier();
+        int[][] pools = pools(order, sourceClass, rank, charges, chargeLimit, lastTier, linked);
         long[] debits = new long[sourceCount], credits = new long[receiverCount];
         long lossTotal = 0;
         long[][] pairCredit = new long[sourceCount][], pairLoss = new long[sourceCount][];
@@ -528,7 +536,7 @@ public final class FairShareDistributor {
             int stageTier = step / 4, stage = STAGE_ORDER[step % 4];
             if (!tierUsed[stageTier]) continue;
             for (int[] pool : pools) {
-                if (stage >= 2 && !charges[pool[0]]) continue;
+                if (stage >= 2 && !charges[pool[0]] || stageTier > sources.get(pool[0]).lastTier()) continue;
                 int lead = pool[0];
                 int[] targets = linked[lead];
                 // EN: A pool is one source, or more sources of one class with the same links. It acts as one source with the
@@ -749,24 +757,26 @@ public final class FairShareDistributor {
      * {@code S + R} on a shared bus, instead of {@code S * R}. Each other source
      * is a pool of one.
      */
-    static int[][] pools(int[] order, int[] sourceClass, int[] rank, boolean[] charges, int[] chargeLimit, int[][] linked) {
+    static int[][] pools(int[] order, int[] sourceClass, int[] rank, boolean[] charges, int[] chargeLimit, int[] lastTier, int[][] linked) {
         var groups = new LinkedHashMap<Object, ArrayList<Integer>>();
         for (int source : order) {
             // 0.1.11.281: sources with line loss pool too; the pool plans with the largest fraction and each member pays its own
-            Object key = new PoolKey(sourceClass[source], rank[source], charges[source], chargeLimit[source], linked[source]);
+            Object key = new PoolKey(sourceClass[source], rank[source], charges[source], chargeLimit[source], lastTier[source], linked[source]);
             groups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(source);
         }
         int[][] result = new int[groups.size()][];
         int at = 0;
         for (var members : groups.values()) result[at++] = members.stream().mapToInt(Integer::intValue).toArray();
+        // 0.1.11.475: of one rank, a store that keeps its last energy for critical loads gives after the fuller ones (stable: nothing else moves)
+        Arrays.sort(result, java.util.Comparator.<int[]>comparingInt(pool -> rank[pool[0]]).thenComparingInt(pool -> -lastTier[pool[0]]));
         return result;
     }
 
     /** Pool identity: source class and linked receivers. */
-    private record PoolKey(int sourceClass, int rank, boolean charges, int chargeLimit, int[] linked) {
+    private record PoolKey(int sourceClass, int rank, boolean charges, int chargeLimit, int lastTier, int[] linked) {
         @Override public boolean equals(Object other) {
             return other instanceof PoolKey key && key.sourceClass == sourceClass && key.rank == rank && key.charges == charges
-                && key.chargeLimit == chargeLimit && Arrays.equals(key.linked, linked);
+                && key.chargeLimit == chargeLimit && key.lastTier == lastTier && Arrays.equals(key.linked, linked);
         }
         @Override public int hashCode() { return 31 * (31 * (31 * sourceClass + rank) + (charges ? 1 : 0)) + Arrays.hashCode(linked); }
     }

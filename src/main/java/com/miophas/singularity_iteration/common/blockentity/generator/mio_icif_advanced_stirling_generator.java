@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable;
 import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.energy.StirlingMachine;
@@ -43,7 +44,7 @@ import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 @SuppressWarnings("null")
-public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntity implements StirlingMachine, IComparatorSource, IGridDispatch, IEnergySource, IGeneratorBlock,
+public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntity implements StirlingMachine, IComparatorSource, IGridDispatch, IRemoteSwitchable, IEnergySource, IGeneratorBlock,
         DemandEnergySource, BlockEntityCapabilities.HeatOwner, BlockEntityCapabilities.EnergyOwner {
 
     private final CustomEUEnergyStorage energyStorage;
@@ -286,9 +287,21 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
         return isWorking;
     }
 
+    /** 0.1.11.475: the energy terminal can cut it from the grid, as every other generator. Its store fills, then it stops. */
+    private boolean remoteOff;
+    @Override public boolean isRemotelyDisabled() { return remoteOff; }
+    @Override public void setRemotelyDisabled(boolean disabled) {
+        if (remoteOff == disabled) return;
+        remoteOff = disabled;
+        setChanged();
+        IndependentSiEnergy.conductorPortsChanged(this);
+        IndependentSiEnergy.changed(this);
+    }
+
     @Override
     protected void state(StateIO s) {
         super.state(s);
+        remoteOff = s.opt("remote_disabled", remoteOff, false, StateIO.PLACE);
         isWorking = s.io("IsWorking", isWorking);
         euCarry = s.io("scex_eu_carry", euCarry);
         heatBuffer = s.io("HeatBuffer", heatBuffer);
@@ -443,6 +456,7 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     @Override
     protected void explain(List<MachineProblem> out) {
         super.explain(out);
+        if (remoteOff) out.add(MachineProblem.of(Cause.REMOTE_OFF));
         long stored = energyStorage.getAmount(), cap = energyStorage.getCapacity();
         if (cap - stored < EU_PER_CONVERSION) {
             out.add(MachineProblem.of(Cause.STORE_FULL).amount(stored, cap, Unit.EU));

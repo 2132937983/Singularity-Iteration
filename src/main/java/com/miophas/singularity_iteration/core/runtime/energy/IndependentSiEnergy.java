@@ -1273,6 +1273,19 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         return port == null ? server : grid.dispatchRules.of(grid, port, server);
     }
 
+    /** 0.1.11.475: whether the blocks at {@code outlets} feed cables, and all of these are in the smart order. */
+    public boolean followsLoad(ServerLevel level, Iterable<BlockPos> outlets) {
+        var grid = asked(level);
+        if (grid == null) return false;
+        var server = IndependentEnergyMode.dispatchRule();
+        int found = 0;
+        for (var at : outlets) {
+            var port = grid.portTable.at(at);
+            if (port != null) found |= grid.dispatchRules.orders(grid, port, server);
+        }
+        return found == 1;
+    }
+
     /** 0.1.11.455: the terminal at {@code owner} sets the dispatch order of the networks of {@code conductors}; the newest {@code stamp} counts. */
     public void setDispatch(ServerLevel level, BlockPos owner, List<BlockPos> conductors, DispatchRules.Order order) {
         var grid = worlds.get(level);

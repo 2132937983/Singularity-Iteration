@@ -37,14 +37,15 @@ Storage blocks keep EU and charge items.
 - Deliveries through cables use a cached profile of their path: the lowest fuse, insulation and shock limits. A delivery below all of them needs no visit of each cable. Fuses, stripped insulation and shocks happen exactly as before.
 - Cables do not tick. A cable that carried energy in the last second counts as powered.
 - /mio_icif perf also shows the load of the last 100 ticks, per tick: block entity changes that update their neighbours, client updates, lamp checks, neighbour lookups and how many came from the cache, and machine ticks saved by the idle sleep.
-- A large network is settled in several windows of at most 32 sources. The route plan of each window is kept while the cables, machines and their sides stay the same, so it is not searched again every tick.
-- Settlement limits: the network of a dimension settles at most 128 windows a tick; after 8 windows it stops when 8 ms have passed, and it also stops when the route search budget runs out. Sources that did not get their turn keep their energy in their own store and the next tick goes on where this one stopped. /mio_icif perf shows, for each dimension, how many ticks of the last minute did not finish and how often each limit stopped one; machines short of power for this reason show "The network did not reach this machine in time". For a very large network, splitting it into separate smaller networks helps most.
+- A line with more than 32 sources or more than 128 loads is settled whole, in one step (since 0.1.11.472). Each machine of one priority gets its share in the same tick, and takes it from the nearest source that has energy left. The rules are those of a small network.
+- When a packet of such a line is too big for a cable or a machine, or a breaker is about to trip, that line goes back to windows of at most 32 sources for this tick. Meltdowns, explosions and trips thus happen as on a small network. The server option `EnergyNet.largeNetworkClearing` = `off` uses windows for all lines.
+- Limits for the windows: the network of a dimension settles at most 128 windows a tick; after 8 windows it stops when 8 ms have passed, and it also stops when the route search budget runs out. Sources that did not get their turn keep their energy in their own store and the next tick goes on where this one stopped. /mio_icif perf shows, for each dimension, how many ticks of the last minute did not finish and how often each limit stopped one; machines short of power for this reason show "The network did not reach this machine in time". For a very large network, splitting it into separate smaller networks helps most.
 
 ## How power is shared
 
 Every tick the grid shares the power of generators and storage among loads and storage in this order (since 0.1.11.276):
 
-1. By priority, highest first: critical, normal, deferrable (set per block in the Energy Terminal; normal by default).
+1. By priority, highest first: critical, normal, deferrable (set per block in the Energy Terminal). Most blocks are normal until you choose. The Chunk Loader, the Tesla Coil and the Sky Patrol Star Array are critical from the start (since 0.1.11.475).
 2. Within one priority: first each load's priority input per tick, then each storage block's priority input per tick; then the loads fill their internal buffers, and last the storage fills its remaining room.
 
 So when power is short, blocks of higher priority get it first. Within one priority, machines get what they need to run and storage still gets its own share, so machines with huge buffers (a Molecular Transformer, a fusion start-up) no longer keep storage empty.
@@ -57,13 +58,20 @@ The order of the sources is the server config `dispatchMode`:
 - `economic`: must-run sources, then storage, then fuel generators; fuel only covers the shortfall and never charges storage. Good for a generator kept as a backup.
 - `smart` (since 0.1.11.455): must-run sources, then storage above the reserve, then fuel generators, then the rest of the storage. Fuel generators charge the storage only up to the reserve (50 % by default). The sun and the wind fill the remaining room. Thus fuel burns only when it is necessary, and the storage keeps a reserve for the night.
 
+The smart order does two more things (since 0.1.11.475):
+
+- **Emergency reserve**: while the network has a critical machine, the last 10 % of the storage is for critical machines only. The other machines wait until there is more.
+- **Reactors follow the load**: a fission or fusion reactor burns its fuel even when nobody takes the energy. In the smart order it saves the fuel instead. When the storage is full, a fission reactor burns fewer feeds or rests for some cycles. A fusion reactor lowers its feed to 12 steps at the least, so the plasma never goes out. Both go back up when energy is needed. They never go above the feed that you set, and redstone and SCRAM work as always.
+
+In every other order a reactor runs at the feed that you set. Its screen tells how much of its energy is lost.
+
 Each network can have its own order: use the order button on the Overview page of the Energy Terminal panel. The server config `dispatchMode` applies to all networks without an order of their own.
 
 ## Why a machine has no power
 
 When a machine has no power or too little, a strip appears above its screen and its status lamp changes colour. Hover over the strip, the lamp or the energy display to see the reason, what the machine received and needed in the last second, and what to do. The EU meter shows this line whenever you right-click a machine with it, and Jade shows it too. The energy terminal's device list uses the same reasons, and its alarm for a critical load that is short names the reason.
 
-The checks run in this order, and the first one that holds is the answer:
+The possible answers:
 
 - **Switched off**: an energy terminal turned it off.
 - **Grid full**: this dimension already has 65,536 grid endpoints, the limit, so this block was not connected.
@@ -74,6 +82,10 @@ The checks run in this order, and the first one that holds is the answer:
 - **Sources not producing**: the generators make nothing right now, and the storage is empty.
 - **Not reached in time**: in most ticks of the last second, the network stopped before the sources that would supply it had their turn (see the settlement limits under "Server load of the energy network").
 - **Line loss**: only with proportional line loss, when the loss on the way eats the whole packet.
+- **Transformer at its limit**: a transformer on the way passes all it can, and there is more energy behind it. Place a second one beside it.
+- **Storage at its limit**: the storage has energy but sends all it can in a tick.
+- **Wrong side**: the energy is behind a transformer or a storage block whose output side looks the other way.
+- **Kept for critical machines**: the storage is below 10 %, and the smart order keeps the rest.
 - **Outranked**: power is short, and loads of a higher priority took it first.
 - **Not enough power**: over the last second the machine received less than 90 % of what it needed. Within a stage the grid first fills the blocks that need little and splits the rest evenly, not in proportion to need.
 
@@ -96,6 +108,8 @@ The SI grid exchanges Forge Energy (FE) with the blocks of other mods next to it
 - In the core config `core.ini`, section `[energynet]`, machine explosions (`enableEnetExplosions`), cable meltdown (`enableEnetCableMeltdown`) and shocks (`enableEnetShockDamage`) can be turned off one by one; with the main switch off none of them happen.
 - `EnergyNet.lineLossModel`: `proportional` (default of a new config file) or `lossless` (the default before 0.1.11.279; an existing config file is not changed).
 - `EnergyNet.dispatchMode`: `merit` (default), `economic`, `smart`, or `rotation` (the order before 0.1.10.22, kept only for old worlds).
+- `EnergyNet.naturalPriorities` (on by default): when off, every block is normal until a player chooses, as before 0.1.11.475.
+- `EnergyNet.largeNetworkClearing`: `auto` (default) settles large lines whole, `off` always uses windows.
 - Each dimension has at most 65,536 grid endpoints and 100,000 cable blocks; anything past that is not connected.
 
 <SubPages id="power.md" icons={true} alphabetical={true} />

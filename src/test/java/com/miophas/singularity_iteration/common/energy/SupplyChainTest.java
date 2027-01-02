@@ -90,6 +90,19 @@ class SupplyChainTest {
     }
 
     @Test
+    void storageThatIsKeptForCriticalLoadsSaysSo() {
+        Run line = new Run();
+        line.blocks.add(new Block(5, 5, Type.STORAGE, "box", true, true, false, false, 0, 32, 0, true));
+        var found = new Net().from(line);
+        assertTrue(PowerDiagnosis.reserved(found, 0, 20));
+        // another box that is not at its end, or a generator with more to give: then that is not the reason
+        line.blocks.add(new Block(6, 6, Type.STORAGE, "box", true, false, false, false, 8, 32, 0, false));
+        assertTrue(!PowerDiagnosis.reserved(new Net().from(line), 0, 20));
+        line.blocks.set(1, generator(7, 0, 100));
+        assertTrue(!PowerDiagnosis.reserved(new Net().from(line), 0, 20));
+    }
+
+    @Test
     void anEmptyStoreAsksWhatChargesIt() {
         Run machines = new Run(), night = new Run();
         night.blocks.add(generator(1, 0, 0));

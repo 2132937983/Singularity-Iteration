@@ -22,6 +22,8 @@ final class LabGrid {
         final long capacity, rate, packet;
         double stored;
         double in, out;
+        /** 0 critical, 1 normal, 2 deferrable. */
+        int tier = FairShareDistributor.NORMAL_TIER;
         Node(String name, long capacity, long rate, long packet) { this.name = name; this.capacity = capacity; this.rate = rate; this.packet = packet; }
         double room() { return Math.max(0, capacity - stored); }
     }
@@ -47,7 +49,7 @@ final class LabGrid {
 
     final List<Maker> makers = new ArrayList<>();
     final List<Node> stores = new ArrayList<>(), loads = new ArrayList<>();
-    final DispatchRule rule;
+    DispatchRule rule;
     /** EU lost in the line for each EU delivered: cable loss per block x blocks / packet. */
     final double loss;
     double dissipated;
@@ -74,13 +76,14 @@ final class LabGrid {
         int firstStore = sources.size();
         for (var s : stores) if (s.stored >= 1) {
             from.add(s);
-            sources.add(new FairShareDistributor.Source(amount(Math.min(s.stored, s.rate)), 1000, 1, rule.rank(true, false, fill(s)), true, -1, 0, fill(s)));
+            sources.add(new FairShareDistributor.Source(amount(Math.min(s.stored, s.rate)), 1000, 1, rule.rank(true, false, fill(s)), true, -1, 0, fill(s),
+                DispatchRule.NO_LIMIT, rule.lastTier(true, fill(s))));
         }
         var to = new ArrayList<Node>();
         var receivers = new ArrayList<FairShareDistributor.Receiver>();
         for (var l : loads) if (l.room() >= 1) {
             to.add(l);
-            receivers.add(new FairShareDistributor.Receiver(amount(l.room()), amount(l.rate), 0, EnergyAmount.ZERO, FairShareDistributor.NORMAL_TIER, true, -1, -1, 0));
+            receivers.add(new FairShareDistributor.Receiver(amount(l.room()), amount(l.rate), 0, EnergyAmount.ZERO, l.tier, true, -1, -1, 0));
         }
         for (var s : stores) if (s.room() >= 1) {
             to.add(s);

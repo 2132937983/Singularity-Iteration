@@ -31,7 +31,8 @@ public final class DispatchRules {
     private final Int2ObjectOpenHashMap<Order> byRun = new Int2ObjectOpenHashMap<>();
     private final Map<Outlet, DispatchRule> bySource = new HashMap<>();
 
-    private record Outlet(long at, int faces) { }
+    /** {@code emitters}: the blocks that give for it, or null for the block itself (a reactor also gives through its chambers). */
+    private record Outlet(long at, int faces, List<BlockPos> emitters) { }
 
     void set(BlockPos owner, List<BlockPos> conductors, Order order) {
         var next = new Set(List.copyOf(conductors), order);
@@ -71,18 +72,38 @@ public final class DispatchRules {
         var graph = grid.routingView.graph();
         read(graph);
         // a turned generator has other output faces: they are part of the key
-        var at = new Outlet(source.position().asLong(), source.outputs());
+        // 0.1.11.475: a reactor whose cable touches a chamber found no network, and the order of its terminal did not count
+        var at = new Outlet(source.position().asLong(), source.outputs(), source.emitterPositions().size() == 1 ? null : source.emitterPositions());
         if (bySource.containsKey(at)) return bySource.get(at) == null ? server : bySource.get(at);
-        var runs = new IntOpenHashSet();
-        FairInputs.collectRuns(graph, source.position(), source.outputs(), 0, runs, runs);
         Order best = null;
-        for (int run : runs) {
+        for (int run : runs(graph, source)) {
             var order = byRun.get(run);
             if (order != null && (best == null || order.stamp() > best.stamp())) best = order;
         }
         var rule = best == null ? null : best.rule();
         bySource.put(at, rule);
         return rule == null ? server : rule;
+    }
+
+    /** 0.1.11.475: adds what the networks at the output faces of {@code source} say: bit 0 for a smart order, bit 1 for another one. */
+    int orders(WorldGrid grid, Port source, DispatchRule server) {
+        if (grid.routingView == null) return 0;
+        var graph = grid.routingView.graph();
+        if (!sets.isEmpty()) read(graph);
+        int found = 0;
+        for (int run : runs(graph, source)) {
+            var order = sets.isEmpty() ? null : byRun.get(run);
+            var rule = order == null || order.rule() == null ? server : order.rule();
+            found |= rule.mode() == IndependentEnergyMode.DispatchMode.SMART ? 1 : 2;
+        }
+        return found;
+    }
+
+    /** The networks at the output faces of a source. */
+    private static IntOpenHashSet runs(ConductorRegistry.Snapshot graph, Port source) {
+        var runs = new IntOpenHashSet();
+        for (var at : source.emitterPositions()) FairInputs.collectRuns(graph, at, source.outputs(), 0, runs, runs);
+        return runs;
     }
 
     private void read(ConductorRegistry.Snapshot graph) {

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.settings.ListSettings;
@@ -577,4 +578,7 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
         return List.of(new WorkArea(new AABB(Math.floor(box.minX), Math.floor(box.minY), Math.floor(box.minZ),
             Math.ceil(box.maxX), Math.ceil(box.maxY), Math.ceil(box.maxZ)), WorkArea.DEFENCE, WorkArea.PRIMARY));
     }
+
+    /** 0.1.11.475: A tower without power defends nothing. */
+    @Override protected LoadPriority naturalPriority() { return LoadPriority.CRITICAL; }
 }

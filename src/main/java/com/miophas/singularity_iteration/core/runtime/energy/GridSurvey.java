@@ -189,11 +189,13 @@ public final class GridSurvey {
      * @param send the most EU that it sends; 0 for one that sends nothing
      * @param inputs its open input faces (bit i = {@code Direction} ordinal i)
      * @param outputs its open output faces
+     * @param held it is a storage block whose output is switched off: it has no output face now
      */
-    public record Limits(double send, int inputs, int outputs) { }
+    public record Limits(double send, int inputs, int outputs, boolean held) { }
 
     static @Nullable Limits limits(WorldGrid grid, BlockPos at) {
         var port = grid.portTable.at(at);
-        return port == null ? null : new Limits(port.outputs() == 0 ? 0 : (double) port.packet() * port.packets(), port.inputs(), port.outputs());
+        return port == null ? null : new Limits(port.outputs() == 0 ? 0 : (double) port.packet() * port.packets(), port.inputs(), port.outputs(),
+            port.quote() != null && !port.quote().outputEnabled() && PortFacts.isStorage(port));
     }
 }

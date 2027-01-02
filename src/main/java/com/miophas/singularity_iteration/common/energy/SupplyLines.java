@@ -12,10 +12,8 @@ import com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile;
 import com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.component.EnergyComponentHost;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
 import com.miophas.singularity_iteration.core.runtime.energy.PortTotals;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
@@ -221,11 +219,11 @@ final class SupplyLines implements SupplyChain.Reader {
         if (store == null) return null;   // a part without its structure stores nothing
         var mean = flow(line, at);
         var limits = engine == null ? null : engine.limits(level, at);
-        var own = be instanceof AbstractEnergyBlockEntity machine ? machine.getEnergyStorageInternal()
-            : be instanceof EnergyComponentHost host ? host.energyComponent().internalStorage() : null;
+        boolean held = limits != null && limits.held();   // it has no output side now: whatever touches it waits for its switch
         return new Block(at.asLong(), store.owner(), Type.STORAGE, name(store.owner() instanceof BlockEntity owner ? owner : be),
-            limits == null || (limits.outputs() & faces) != 0, mean.spent() <= 0, own != null && !own.isOutputEnabled(), store.stored() <= 0,
-            mean.spent(), limits == null ? 0 : limits.send(), mean.in() - mean.spent());
+            limits == null || held || (limits.outputs() & faces) != 0, mean.spent() <= 0, held, store.stored() <= 0,
+            mean.spent(), limits == null ? 0 : limits.send(), mean.in() - mean.spent(),
+            engine != null && engine.dispatchRule(level, at).keeps(true, (int) (100 * store.stored() / Math.max(1, store.capacity()))));
     }
 
     private Block transformer(Line line, BlockPos at, int faces) {

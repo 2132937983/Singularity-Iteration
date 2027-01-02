@@ -48,6 +48,47 @@ class IndustrialLabTest {
         assertTrue(old.stores.get(0).stored > 0.99 * old.stores.get(0).capacity);
     }
 
+    /** A night without a generator: a turret that takes 5 EU/t and furnaces that take 200. */
+    private static int[] night(boolean guarded) {
+        var g = new LabGrid(DispatchMode.SMART, 50, 0);
+        g.rule = g.rule.guard(guarded);
+        var box = new LabGrid.Node("box", 40_000, 256, 32);
+        box.stored = 30_000;
+        g.stores.add(box);
+        var turret = new LabGrid.Node("turret", 40, 32, 32);
+        turret.tier = 0;
+        var furnaces = new LabGrid.Node("furnaces", 400, 256, 32);
+        g.loads.add(turret); g.loads.add(furnaces);
+        int[] stood = {-1, -1};
+        for (int t = 0; t < 20_000; t++) {
+            g.settle(t);
+            int[] takes = {5, 200};
+            for (int i = 0; i < 2; i++) {
+                var load = g.loads.get(i);
+                if (load.stored < takes[i]) { if (stood[i] < 0) stood[i] = t; continue; }
+                load.stored -= takes[i];
+            }
+        }
+        return stood;
+    }
+
+    @Test void theLastOfTheStorageIsForCriticalLoads() {
+        int[] before = night(false), now = night(true);
+        assertTrue(before[0] < 200, "both stop together when nothing is kept: " + before[0]);
+        assertTrue(now[1] > 0.8 * before[1], "the furnaces run almost as long: " + now[1] + " of " + before[1]);
+        assertTrue(now[0] > now[1] + 700, "4,000 EU carry the turret for 800 ticks more, it stopped at " + now[0]);
+    }
+
+    @Test void onlyTheSmartOrderOfAGuardedNetworkKeepsSomething() {
+        for (var mode : DispatchMode.values()) for (boolean guarded : new boolean[] {false, true}) {
+            var rule = new DispatchRule(mode, 50).guard(guarded);
+            assertEquals(mode == DispatchMode.SMART && guarded ? 0 : 2, rule.lastTier(true, 9));
+            assertEquals(2, rule.lastTier(true, DispatchRule.EMERGENCY));
+            assertEquals(2, rule.lastTier(false, 0), "a generator serves everybody");
+            assertEquals(guarded, new DispatchRule(mode, 60, guarded).guarded());
+        }
+    }
+
     @Test void theOrderOfEachMode() {
         var smart = new DispatchRule(DispatchMode.SMART, 40);
         assertArrayEquals(new int[] {0, 1, 2, 3}, new int[] {smart.rank(false, false, 0), smart.rank(true, false, 45), smart.rank(false, true, 0), smart.rank(true, false, 44)});

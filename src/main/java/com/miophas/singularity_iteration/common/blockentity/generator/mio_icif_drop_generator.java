@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
@@ -37,7 +38,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.WorldFuelCollection
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
@@ -169,7 +169,7 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
         furnace(level, burning);
         boolean wasWorking = isWorking;
         isWorking = burning;
-        if (wasWorking != isWorking) updateBlockState(isWorking);
+        showWorking(StandardMachineBlock.ACTIVE, isWorking);
         if (previousFuel != fuel || previousCredit != scexFuelCredit || wasWorking != isWorking || lastEu > 0) setChanged();
     }
 
@@ -197,17 +197,6 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
         if (rarity == Rarity.RARE) return IncineratorPhysics.rarityTicks(5000 * k);
         if (rarity == Rarity.EPIC) return IncineratorPhysics.rarityTicks(EPIC_TICKS * k);
         return 20 * k;
-    }
-
-    private void updateBlockState(boolean working) {
-        if (level == null || level.isClientSide()) {
-            return;
-        }
-        BlockState currentState = level.getBlockState(worldPosition);
-        if (currentState.getBlock().getStateDefinition().getProperty("active") instanceof BooleanProperty active
-                && currentState.getValue(active) != working) {
-            level.setBlock(worldPosition, currentState.setValue(active, working), 3);
-        }
     }
 
     @Override

@@ -209,7 +209,6 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
         }
 
         // 记录之前的发电状态
-        boolean wasGenerating = blockEntity.isGenerating;
 
         // 尝试消耗水桶（如果槽位有水桶且水槽有空间）
         blockEntity.tryConsumeBucket();
@@ -232,15 +231,7 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
         // 先给充电槽中的物品充电（电网从储能取电）
         blockEntity.chargeItems();
 
-        // 检查发电状态是否改变
-        if (wasGenerating != blockEntity.isGenerating) {
-            // 更新方块状态
-            BlockState newState = level.getBlockState(pos);
-            if (newState.hasProperty(StandardMachineBlock.ACTIVE)) {
-                newState = newState.setValue(StandardMachineBlock.ACTIVE, blockEntity.isGenerating);
-                level.setBlock(pos, newState, 3);
-            }
-        }
+        blockEntity.showWorking(StandardMachineBlock.ACTIVE, blockEntity.isGenerating);
 
         // 标记方块实体已更新
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)

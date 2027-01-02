@@ -1,211 +1,155 @@
 ---
 navigation:
-  title: "Bastion Parts"
-  icon: mio_icif:bastion/wall_a
+  title: "Base Blocks"
+  icon: mio_icif:bastion/hull_light
   parent: index.md
   position: 18
 item_ids:
   - mio_icif:bastion/hull_light
   - mio_icif:bastion/hull_dark
   - mio_icif:bastion/deck_light
-  - mio_icif:bastion/deck_dark
-  - mio_icif:bastion/wall_a
-  - mio_icif:bastion/wall_b
-  - mio_icif:bastion/wall_c
-  - mio_icif:bastion/wall_g
-  - mio_icif:bastion/wall_r0
-  - mio_icif:bastion/cells
-  - mio_icif:bastion/window
-  - mio_icif:bastion/parapet
-  - mio_icif:bastion/beam
-  - mio_icif:bastion/beam_lit
-  - mio_icif:bastion/walk
-  - mio_icif:bastion/walk_lit
-  - mio_icif:bastion/walk_open
-  - mio_icif:bastion/walk_turn
-  - mio_icif:bastion/corner_base
-  - mio_icif:bastion/corner_mid
-  - mio_icif:bastion/corner_lit
-  - mio_icif:bastion/col_base
-  - mio_icif:bastion/col_mid
-  - mio_icif:bastion/col_lit
-  - mio_icif:bastion/dais
-  - mio_icif:bastion/spot
-  - mio_icif:bastion/cradle
-  - mio_icif:bastion/dock
-  - mio_icif:bastion/gear_wall
-  - mio_icif:bastion/magazine
-  - mio_icif:bastion/door
-  - mio_icif:bastion/gate
-  - mio_icif:bastion/sky
-  - mio_icif:bastion/landing
+  - mio_icif:bastion/pane
+  - mio_icif:bastion/light
+  - mio_icif:bastion/drive
+  - mio_icif:bastion/bay
+  - mio_icif:bastion/rack
+  - mio_icif:bastion/units
 ---
 
-# Bastion Parts
+# Base Blocks
 
-These parts build halls, shafts and galleries around your machines.
-The parts use no EU. Only the Suit Bay and the Gear Wall store gear.
-
-## Plain blocks
+Ten plain blocks make a base. Each of them is a whole cube.
+What you put together decides what it does: a wall, a door, a hatch, a lift or a hidden room.
 
 <Row>
   <ItemImage id="mio_icif:bastion/hull_light" scale="2" />
   <ItemImage id="mio_icif:bastion/hull_dark" scale="2" />
   <ItemImage id="mio_icif:bastion/deck_light" scale="2" />
-  <ItemImage id="mio_icif:bastion/deck_dark" scale="2" />
-</Row>
-
-The pattern of a plain block continues from block to block across 4 blocks.
-
-## Modules
-
-<Row>
-  <ItemImage id="mio_icif:bastion/wall_a" scale="2" />
-  <ItemImage id="mio_icif:bastion/wall_b" scale="2" />
-  <ItemImage id="mio_icif:bastion/wall_c" scale="2" />
-  <ItemImage id="mio_icif:bastion/wall_g" scale="2" />
-  <ItemImage id="mio_icif:bastion/wall_r0" scale="2" />
-  <ItemImage id="mio_icif:bastion/cells" scale="2" />
-  <ItemImage id="mio_icif:bastion/window" scale="2" />
+  <ItemImage id="mio_icif:bastion/pane" scale="2" />
+  <ItemImage id="mio_icif:bastion/light" scale="2" />
 </Row>
 
 <Row>
-  <ItemImage id="mio_icif:bastion/corner_base" scale="2" />
-  <ItemImage id="mio_icif:bastion/corner_mid" scale="2" />
-  <ItemImage id="mio_icif:bastion/corner_lit" scale="2" />
-  <ItemImage id="mio_icif:bastion/beam" scale="2" />
-  <ItemImage id="mio_icif:bastion/beam_lit" scale="2" />
+  <ItemImage id="mio_icif:bastion/drive" scale="2" />
+  <ItemImage id="mio_icif:bastion/bay" scale="2" />
+  <ItemImage id="mio_icif:bastion/rack" scale="2" />
+  <ItemImage id="mio_icif:bastion/units" scale="2" />
 </Row>
 
-<Row>
-  <ItemImage id="mio_icif:bastion/walk" scale="2" />
-  <ItemImage id="mio_icif:bastion/walk_lit" scale="2" />
-  <ItemImage id="mio_icif:bastion/walk_open" scale="2" />
-  <ItemImage id="mio_icif:bastion/walk_turn" scale="2" />
-  <ItemImage id="mio_icif:bastion/parapet" scale="2" />
-  <ItemImage id="mio_icif:bastion/dais" scale="2" />
-  <ItemImage id="mio_icif:bastion/spot" scale="2" />
-</Row>
+## The blocks
 
-A module fills many blocks, but it is one item.
-You place it with one click, and you break it with one click.
+| Block | What it is for |
+|---|---|
+| <ItemLink id="mio_icif:bastion/hull_light" /> | The white wall. It can move. |
+| <ItemLink id="mio_icif:bastion/hull_dark" /> | The dark frame. It never moves. |
+| <ItemLink id="mio_icif:bastion/deck_light" /> | The floor. It can move too. |
+| <ItemLink id="mio_icif:bastion/drive" /> | Opens the shell or the floor in front of it. |
+| <ItemLink id="mio_icif:bastion/bay" /> | Holds a suit, or a Wingman. |
+| <ItemLink id="mio_icif:bastion/rack" /> | Holds one weapon or tool behind a wall. |
+| <ItemLink id="mio_icif:bastion/light" /> | A lamp that wakes when somebody comes. |
+| <ItemLink id="mio_icif:bastion/pane" /> | Glass. Panes side by side look like one pane. |
+| <ItemLink id="mio_icif:bastion/units" /> | A block of small units, for walls and columns. |
+
+The tenth block is the [Armory](machines/producer_block_armory.md). No block here uses EU.
+
+Seams and edges come by themselves. They show where the blocks belong together.
 
 ## To get them
 
-You learn two recipes. A stonecutter makes all other parts.
-
-1. Craft hull plates from iron plates and stone.
-2. Craft Hangar Walls from hull plates.
-3. Put a hull plate into a stonecutter to change it into another plain block.
-4. Put a module into a stonecutter to change it into another module.
+1. Craft White Shell from iron plates and stone: one craft gives 16.
+2. Put White Shell into a stonecutter to change it into Graphite Frame or Base Deck.
+3. Craft the other blocks from shell.
 
 <RecipesFor id="mio_icif:bastion/hull_light" />
 
-<RecipesFor id="mio_icif:bastion/wall_a" />
+<RecipesFor id="mio_icif:bastion/light" />
 
-## To place a module
+<RecipesFor id="mio_icif:bastion/pane" />
 
-An outline shows the position before you click. White: the module fits. Red: a block or a player is in the way.
+<RecipesFor id="mio_icif:bastion/units" />
 
-- On the ground, the module looks at you.
-- Against a plain wall, the module looks away from that wall.
-- At the end of a wall, the next wall continues in line.
-- At the end of a wall, a corner column starts a corner of 45 degrees. Sneak to keep the line straight.
-- On top of a wall, the next module stands in line with it.
-- On the front of a wall, a gallery lines up with the wall at the height you point at.
+## A door
 
-## The Suit Bay
+One rule is enough: white moves, dark does not, and a drive opens the white part that the dark frame holds.
 
-<Row>
-  <ItemImage id="mio_icif:bastion/cradle" scale="3" />
-</Row>
+1. Build a wall from White Shell.
+2. Change the blocks round the door into Graphite Frame, all the way round.
+3. Replace one block of that frame with a Drive that looks at the door.
 
-A Suit Bay holds four pieces of armor and two items for the hands. Stand in front of it, and it puts the armor on you piece by piece.
+The door is as large as its frame: from 1×2 to 16×16. The plates sink into the wall and slide behind the blocks beside it. Leave some wall on both sides for them.
 
-<RecipesFor id="mio_icif:bastion/cradle" />
+- Walk to the door: it opens. It closes behind you. It stays closed when you only walk past it.
+- Use the door or the drive: it stays open. Use it again: it works by itself again.
+- Give the drive a redstone signal: it stays open.
+- Sneak and use it with an empty hand: it opens only for you and your team. Do this again to stop it.
+
+It does not close on a player, a Wingman or an animal. Without its drive a door is a plain wall again.
+
+<RecipesFor id="mio_icif:bastion/drive" />
+
+## A door that nobody sees
+
+Put a Drive behind a plain white wall, three blocks or more above the floor. It must look at the wall.
+Now the wall below it opens, three blocks wide. From the outside it looks like the rest of the wall.
+
+Put drives side by side to make it wider. Only the owner sees its label before it opens.
+
+<GameScene zoom="2.5" interactive={true}>
+  <SiStructure id="mio_icif:arsenal_cell" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:arsenal_cell" />
+
+## Hatches and lifts
+
+The same rule works in a floor and in a roof. Frame a part of the Base Deck or of a white ceiling, and put a Drive into the frame.
+
+- A hatch opens when you use it, or with a redstone signal. A roof also opens for who flies to it.
+- Two hatches of the same size, one above the other, are a lift. Leave the space between the floors empty.
+
+On the lift:
+
+- Jump to go up. Sneak to go down.
+- Use the hatch of a floor to call the deck.
+- A redstone signal calls the deck too.
+
+## The Service Bay
+
+One block is one bay.
+
+- In a floor it holds a suit. It needs two free blocks above it.
+- In a wall it holds a Wingman. It needs free space in front of it.
+
+The block needs no arms. Small units come out of it, take the suit and work on it. First they scan what came home. Then they charge and repair what needs it. When there is nothing to do, they go back into the block.
 
 - Use it with armor, a weapon or a tool: the item goes into the bay. You get the old item back.
-- Use it with an empty hand: you put the suit on. Use it again to stop. The pieces that you do not wear yet go back into the bay.
+- Use it with an empty hand: you put the suit on. Use it again to stop.
 - Use an empty bay with an empty hand: your gear goes into the bay.
 - Use it with an Armory Remote: the bay shows a suit of that Armory. Use it again for the next suit. Sneak to stop this.
 
+Less than 48 blocks away from your Armory, the bay links by itself. An empty bay takes a suit that has no place yet. It stops doing this when you put gear into it, or unlink it with the remote.
+
 The gear of the bay itself costs no EU. A suit of an Armory uses the EU of that Armory when you put it on.
 
-You can walk while you put a suit on. If you go more than 6 blocks away, the pieces that you do not wear yet go back into the bay.
-If you call the suit from far away with the remote, it flies to you.
+<RecipesFor id="mio_icif:bastion/bay" />
 
-You do not have to link a bay that is less than 48 blocks away from your Armory:
+## The Gear Rack
 
-- An empty bay takes a suit that has no place yet.
-- It stops doing this when you put gear into it, or unlink it with the remote.
+One block holds one weapon or tool. Racks side by side are one wall and share their length, up to eight blocks. A long rifle needs free places beside it.
 
-## The Wingman Dock
+The wall opens when you walk to it or look at it from near. It stays closed when you walk past.
 
-<Row>
-  <ItemImage id="mio_icif:bastion/dock" scale="3" />
-</Row>
+- Point at a rack with an empty hand: the item comes to your hand in about one second. In a fight it takes half a second.
+- Point at an empty rack with a weapon or a tool: the item goes there.
+- Point at a full rack with a weapon or a tool: the two items change places.
 
-A Wingman Dock is a bay that hangs on a wall. Point at a wall to place it, as high as you like.
+The item stays in the rack until your hand has it. If you go more than 6 blocks away, the item goes back to its place. Only the owner can take items or put items in.
 
-<RecipesFor id="mio_icif:bastion/dock" />
+An empty rack remembers the item that you took. Point at it with an empty hand, and the item goes back from your inventory.
 
-It works like a Suit Bay. By itself it takes one of the last suits of the Armory. You can see where its Wingman is:
+An Armory of yours less than 48 blocks away charges and repairs the items. If there is not enough power for all, the suits come first, but the racks always get a quarter.
 
-- The jaws hold his boots and the yoke holds his back: he is at home.
-- The jaws are open: he is on his way home.
-- All is put away: he is out, or no suit belongs here.
-
-When he leaves, the jaws let go first. He steps out and then climbs.
-When he comes home, he backs in. A Wingman does the same in a Suit Bay.
-
-## The Suit Magazine
-
-<Row>
-  <ItemImage id="mio_icif:bastion/magazine" scale="3" />
-</Row>
-
-A Suit Magazine shows the six suits of an Armory on one drum. It stores nothing: the gear stays in the Armory.
-
-<RecipesFor id="mio_icif:bastion/magazine" />
-
-Put it less than 48 blocks away from your Armory. It links to the Armory by itself.
-
-- Use the suit at the front: you put it on. Use it again to stop.
-- Use a different suit: the drum turns that suit to the front.
-- Use the empty place at the front: your suit goes back into the Armory.
-
-When you come back in a suit of this Armory, the drum turns the place of that suit to the front.
-When nobody is near, the drum turns the suit that needs the most service to the front. Service is faster there.
-Each suit uses the EU of the Armory when you put it on.
-A suit on a rack of a hangar stays there. The drum shows it only when it is at the front.
-
-## The Gear Wall
-
-<Row>
-  <ItemImage id="mio_icif:bastion/gear_wall" scale="3" />
-</Row>
-
-A Gear Wall has three places for weapons and tools. It stands in line with other walls. Its shutters open when you come near.
-
-<RecipesFor id="mio_icif:bastion/gear_wall" />
-
-- Point at a place with an empty hand: the item comes to your hand in about one second.
-- Point at an empty place with a weapon or a tool: the item goes there.
-- Point at a full place with a weapon or a tool: the two items change places.
-
-The item stays in the wall until your hand has it. If you go more than 6 blocks away, the item goes back to its place.
-In a fight the wall gives you the item in half a second.
-Only the owner can take items or put items in.
-
-An empty place remembers the item that you took.
-
-- Point at that place with an empty hand: the item goes back from your inventory.
-- Put a different item there: the place forgets the first item.
-
-An Armory of yours less than 48 blocks away takes care of the wall:
-
-- It charges and repairs the items in the wall. If there is not enough power for all, the suits come first, but the walls always get a quarter.
-- Sneak and use a place with an empty hand: the item goes along with a suit.
+<RecipesFor id="mio_icif:bastion/rack" />
 
 ### Items that go along with a suit
 
@@ -229,63 +173,22 @@ What comes when the item is not in a wall? Sneak and use it again to change the 
 The Armory never uses an item with an enchantment, a name, modules or other changes in place of another one without asking.
 If such an item could help, the message tells you its name. Sneak and use that item once to allow it. Do this again to stop it.
 
-## Doors and gates
+## The base answers
 
-<Row>
-  <ItemImage id="mio_icif:bastion/door" scale="3" />
-  <ItemImage id="mio_icif:bastion/gate" scale="3" />
-</Row>
+Call a suit or send a Wingman out. The base gets ready from where you stand: lamps, the doors of the hall, and the racks within reach. This takes about one second, and nothing waits for it.
 
-A Door is as wide as one wall. A Main Gate is as wide as two walls and two times as high. They stand in line with the walls.
+In a fight all of it opens at the same time. After the last item arrives, the base closes again by itself.
 
-<RecipesFor id="mio_icif:bastion/door" />
+## See it before you place it
 
-<RecipesFor id="mio_icif:bastion/gate" />
+Hold one of these blocks and point at a place:
 
-- Walk to the door: it opens. It closes behind you. It stays closed when you only walk past it.
-- Use it: it stays open. Use it again: it works by itself again.
-- Give it a redstone signal: it stays open.
-- Sneak and use it with an empty hand: it opens only for you and your team. Do this again to stop it.
+- A full line: this will open.
+- A dashed line: the plates go there.
+- Small cubes: a block is missing here. The label tells you how many.
+- Red: this block stops a door, or something is in the way.
 
-You can go through when the door is half open. It does not close on a player, a Wingman or an animal.
-
-## The roof that opens
-
-<Row>
-  <ItemImage id="mio_icif:bastion/sky" scale="3" />
-</Row>
-
-A Sky Gate is a strip of roof, 4 blocks wide and 12 blocks long. The opening in the middle is 8 blocks long.
-Put strips side by side: they open together, from the middle to the two ends.
-
-<RecipesFor id="mio_icif:bastion/sky" />
-
-- Use it to open it or to close it.
-- Give it a redstone signal: it stays open.
-
-Rain and daylight come in when it is open.
-
-When you or a member of your team flies to it, it opens by itself and closes again after that. It does the same for a Wingman and for a suit that you called.
-
-## The lift
-
-<Row>
-  <ItemImage id="mio_icif:bastion/landing" scale="3" />
-</Row>
-
-Put one Lift Landing into each floor, one above the other. Together they are a lift with one deck.
-Put an Open Gallery where the lift stops beside a gallery: its rail has a way through.
-The opening is 6 blocks wide. Keep the space between the floors empty.
-
-<RecipesFor id="mio_icif:bastion/landing" />
-
-- Stand on the deck and jump: you go up one floor.
-- Stand on the deck and sneak: you go down one floor.
-- Use a landing without the deck: the deck comes to you.
-- Use the landing where the deck is: the deck goes to the next floor. From the top floor it goes to the bottom floor.
-- Give a landing a redstone signal: the deck comes to that landing.
-
-Each landing has a cover, so you cannot fall into the shaft. The deck does not move when something is in the way.
+The drive itself uses the same rule, so what you see is what you get. Turn the lattice display off in the settings to hide this.
 
 ## The lattice view
 
@@ -308,55 +211,42 @@ When something moves, the view draws where it will be. A full line is where it i
 
 - Doors, gates and Sky Gates: where the leaves will stop.
 - The lift: the floor it goes to.
-- The magazine: the suit that turns to the front.
 - Pieces of a suit in the air: the rest of their way, and how many there are.
 - A Wingman on his way home: his route and the bay he goes to.
 
 Keep looking at a door, a Sky Gate or a bay, and the floor shows the room it needs.
 The label of the Armory shows the power that comes in, how many items it services and how long this takes.
 
-## Four buildings that are ready
+## Ten buildings that are ready
 
-The [Blueprint Builder](machines/producer_block_blueprint_builder.md) can build one for you.
+The [Blueprint Builder](machines/producer_block_blueprint_builder.md) can build one for you. Click "Catalog", select a building, set its position and start.
 
-1. Click "Catalog" in the Blueprint Builder.
-2. Select a building: the Bastion Room (small), the Bastion Hall (medium), the Bastion Chamber (large) or the Bastion Arsenal (flagship).
-3. Set its position. Put the materials into an Armory Material Interface and start.
+| Building | Size | What is in it |
+|---|---|---|
+| Hidden Cell | 9×6×4 | One suit, one wall of racks, behind a plain wall. |
+| Fitting Room | 12×7×13 | One bay and eight racks. |
+| Fitting Hall | 25×8×18 | Six suits and two walls of racks. |
+| The Breech | 29×20×26 | Three suits, fourteen docks and a roof that opens. |
+| Armed Base | 25×14×29 | Everything in one building. |
+| Deployment Well | 21×17×19 | Under the ground. A lift goes up to a hatch in the grass. |
+| Gear Stack | 17×20×17 | Racks on all floors. |
+| Wingman Hangar | 23×15×26 | Forty-eight docks in the walls, two bays in the floor. |
+| Command Centre | 19×7×22 | Windows on all sides, one bay and eight racks. |
+| Service Line | 31×8×11 | Seven bays in a line. |
 
-In the materials a wall is one item. The drones set down all of it at once.
-There is no Armory in these buildings. Put your own near them: bays, docks, the Suit Magazine and the Gear Walls link to it.
+There is no Armory in the Wingman Hangar and in the Service Line: put your own near them. All ten use the same blocks that you have. Change what you like.
 
 <GameScene zoom="2" interactive={true}>
-  <SiStructure id="mio_icif:bastion_room" />
+  <SiStructure id="mio_icif:arsenal_room" />
 </GameScene>
 
-<SiStructureInfo id="mio_icif:bastion_room" />
+<SiStructureInfo id="mio_icif:arsenal_room" />
 
 <GameScene zoom="1.2" interactive={true}>
-  <SiStructure id="mio_icif:bastion_hall" />
+  <SiStructure id="mio_icif:arsenal_hall" />
 </GameScene>
 
-<SiStructureInfo id="mio_icif:bastion_hall" />
-
-The Bastion Chamber and the Bastion Arsenal are 32 blocks across. You can turn them and look at them in the Catalog, and in JEI under "Multiblock Structures".
-
-The Bastion Arsenal has these places:
-
-- The hall: six bays below, four docks above, and a roof that opens over the middle.
-- The control room: behind the hall. You enter it from the gallery and see the whole hall through its window. The Armory goes on its light floor.
-- The plant room: below the control room, for machines that make or store energy.
-- The lock: in front of the hall, with a main gate to the outside.
-
-## To build a hall with eight sides
-
-You do not count blocks. The last wall meets the first wall.
-
-1. Place a wall on the ground.
-2. Point at its end and place a second wall.
-3. Point at the end of the second wall and place a Corner Column.
-4. Point at the far side of the column and place a wall.
-5. Do steps 2 to 4 again until the last wall meets the first wall.
-6. Put a second row of walls on top, then a ring beam.
+<SiStructureInfo id="mio_icif:arsenal_hall" />
 
 ## Light
 
@@ -371,3 +261,9 @@ The lamps follow what happens:
 
 You only see this. The light level of the blocks stays the same, so no monsters spawn.
 To keep the lamps on, turn off "Bastion lamps respond" in the settings.
+
+## Older parts
+
+Bases from before have larger parts: walls, gates and docks in one piece. They still work, and they keep what is in them. See [Older Base Parts](bastion_old.md).
+
+A stonecutter changes them into the new blocks.

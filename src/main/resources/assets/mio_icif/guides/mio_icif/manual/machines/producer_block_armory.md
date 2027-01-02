@@ -72,13 +72,15 @@ Each piece charges at its own charge rate (quantum 12,000 EU/t a piece), and a t
 
 ## The table
 
-The Armory is a one-block service table. A small hologram of one stored suit stands on the iris, turns once in 10 s, then the next suit comes up.
+The Armory is one whole block. When nobody is near, it is closed: a white case with a dark window in the front.
 
-The six keys in a row on the front are the six suits, and how far a key stands out is the state: in is empty, half out is stored (the fuller the charge, the further out), all the way out is out as a Wingman. You can read them without power too. The gap between the keys is dark at rest, lit while the table works, and it blinks when power or mana is missing.
+The six bars in the window are your six suits. A tall bar is a suit that is ready. A short bar is a suit that has little charge, is out as a Wingman, or is under repair. No bar: the place is empty. You can read them without power too.
 
-While it repairs and charges, two folding arms on the back reach over the hologram. When a unit is installed at the table, they put it into the chest of that suit's hologram, and that suit stays on the table for 5 s.
+Walk to it or look at it from near, and the roof opens. Small units come up and hold a small hologram of one suit, then of the next one. While the Armory repairs and charges, they turn round that suit. When you install a unit at the table, they put it into the chest of the hologram, and that suit stays for 5 s.
 
-For a summon the hologram steps aside, an iris hatch twists open and the pieces fly out; a returning piece comes in the same way. A summon from far away or from another dimension opens a transfer gate in the sky for each piece: the piece leaves it with afterimages, and a piece that flies home to the sky goes into a gate. Client option armory_fx.
+You can put an Armory into a wall or a floor. The roof needs a free block above it to open for the hologram.
+
+For a summon the hologram goes away, the roof opens and the pieces fly out; a returning piece comes in the same way. A summon from far away or from another dimension opens a transfer gate in the sky for each piece: the piece leaves it with afterimages, and a piece that flies home to the sky goes into a gate. Client option armory_fx.
 
 ## The screen
 

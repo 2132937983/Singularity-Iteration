@@ -951,6 +951,17 @@ tasks.register('latticeStress', JavaExec) {
     args file('docs/dev/lattice/stress.md').absolutePath
 }
 
+// 0.1.11.490: what the blocks of a base cost, without the game; writes docs/dev/bastion4/measure.md. Times of algorithms, no frame rate and no TPS.
+tasks.register('bastionMeasure', JavaExec) {
+    group = 'verification'
+    description = 'Measures the blocks of a base without the game (docs/dev/bastion4/measure.md).'
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.miophas.singularity_iteration.common.bastion.cube.Measure'
+    maxHeapSize = '600m'
+    args file('docs/dev/bastion4/measure.md').absolutePath
+}
+
 // 0.1.11.455: the industrial lab: the same player tasks on the old and the new numbers, without the game (tools/industrial_lab/README.md).
 tasks.register('industrialLab', JavaExec) {
     group = 'verification'

@@ -1,0 +1,263 @@
+---
+navigation:
+  title: "Older Base Parts"
+  icon: mio_icif:bastion/wall_a
+  parent: bastion.md
+  position: 19
+item_ids:
+  - mio_icif:bastion/deck_dark
+  - mio_icif:bastion/wall_a
+  - mio_icif:bastion/wall_b
+  - mio_icif:bastion/wall_c
+  - mio_icif:bastion/wall_g
+  - mio_icif:bastion/wall_r0
+  - mio_icif:bastion/cells
+  - mio_icif:bastion/window
+  - mio_icif:bastion/parapet
+  - mio_icif:bastion/beam
+  - mio_icif:bastion/beam_lit
+  - mio_icif:bastion/walk
+  - mio_icif:bastion/walk_lit
+  - mio_icif:bastion/walk_open
+  - mio_icif:bastion/walk_turn
+  - mio_icif:bastion/corner_base
+  - mio_icif:bastion/corner_mid
+  - mio_icif:bastion/corner_lit
+  - mio_icif:bastion/col_base
+  - mio_icif:bastion/col_mid
+  - mio_icif:bastion/col_lit
+  - mio_icif:bastion/dais
+  - mio_icif:bastion/spot
+  - mio_icif:bastion/cradle
+  - mio_icif:bastion/dock
+  - mio_icif:bastion/gear_wall
+  - mio_icif:bastion/magazine
+  - mio_icif:bastion/door
+  - mio_icif:bastion/gate
+  - mio_icif:bastion/sky
+  - mio_icif:bastion/landing
+---
+
+# Older Base Parts
+
+These are the large parts of older bases. They are not in the creative tab now, but they still work and keep their recipes.
+For a new base, use the [Base Blocks](bastion.md). A stonecutter changes a part into the new blocks.
+
+## Modules
+
+<Row>
+  <ItemImage id="mio_icif:bastion/wall_a" scale="2" />
+  <ItemImage id="mio_icif:bastion/wall_b" scale="2" />
+  <ItemImage id="mio_icif:bastion/wall_c" scale="2" />
+  <ItemImage id="mio_icif:bastion/wall_g" scale="2" />
+  <ItemImage id="mio_icif:bastion/wall_r0" scale="2" />
+  <ItemImage id="mio_icif:bastion/cells" scale="2" />
+  <ItemImage id="mio_icif:bastion/window" scale="2" />
+</Row>
+
+<Row>
+  <ItemImage id="mio_icif:bastion/corner_base" scale="2" />
+  <ItemImage id="mio_icif:bastion/corner_mid" scale="2" />
+  <ItemImage id="mio_icif:bastion/corner_lit" scale="2" />
+  <ItemImage id="mio_icif:bastion/beam" scale="2" />
+  <ItemImage id="mio_icif:bastion/beam_lit" scale="2" />
+</Row>
+
+<Row>
+  <ItemImage id="mio_icif:bastion/walk" scale="2" />
+  <ItemImage id="mio_icif:bastion/walk_lit" scale="2" />
+  <ItemImage id="mio_icif:bastion/walk_open" scale="2" />
+  <ItemImage id="mio_icif:bastion/walk_turn" scale="2" />
+  <ItemImage id="mio_icif:bastion/parapet" scale="2" />
+  <ItemImage id="mio_icif:bastion/dais" scale="2" />
+  <ItemImage id="mio_icif:bastion/spot" scale="2" />
+</Row>
+
+A module fills many blocks, but it is one item.
+You place it with one click, and you break it with one click.
+
+## To get them
+
+You learn two recipes. A stonecutter makes all other parts.
+
+1. Craft hull plates from iron plates and stone.
+2. Craft Hangar Walls from hull plates.
+3. Put a hull plate into a stonecutter to change it into another plain block.
+4. Put a module into a stonecutter to change it into another module.
+
+<RecipesFor id="mio_icif:bastion/hull_light" />
+
+<RecipesFor id="mio_icif:bastion/wall_a" />
+
+## To place a module
+
+An outline shows the position before you click. White: the module fits. Red: a block or a player is in the way.
+
+- On the ground, the module looks at you.
+- Against a plain wall, the module looks away from that wall.
+- At the end of a wall, the next wall continues in line.
+- At the end of a wall, a corner column starts a corner of 45 degrees. Sneak to keep the line straight.
+- On top of a wall, the next module stands in line with it.
+- On the front of a wall, a gallery lines up with the wall at the height you point at.
+
+## The Suit Bay
+
+<Row>
+  <ItemImage id="mio_icif:bastion/cradle" scale="3" />
+</Row>
+
+A Suit Bay holds four pieces of armor and two items for the hands. Stand in front of it, and it puts the armor on you piece by piece.
+
+<RecipesFor id="mio_icif:bastion/cradle" />
+
+- Use it with armor, a weapon or a tool: the item goes into the bay. You get the old item back.
+- Use it with an empty hand: you put the suit on. Use it again to stop. The pieces that you do not wear yet go back into the bay.
+- Use an empty bay with an empty hand: your gear goes into the bay.
+- Use it with an Armory Remote: the bay shows a suit of that Armory. Use it again for the next suit. Sneak to stop this.
+
+The gear of the bay itself costs no EU. A suit of an Armory uses the EU of that Armory when you put it on.
+
+You can walk while you put a suit on. If you go more than 6 blocks away, the pieces that you do not wear yet go back into the bay.
+If you call the suit from far away with the remote, it flies to you.
+
+You do not have to link a bay that is less than 48 blocks away from your Armory:
+
+- An empty bay takes a suit that has no place yet.
+- It stops doing this when you put gear into it, or unlink it with the remote.
+
+## The Wingman Dock
+
+<Row>
+  <ItemImage id="mio_icif:bastion/dock" scale="3" />
+</Row>
+
+A Wingman Dock is a bay that hangs on a wall. Point at a wall to place it, as high as you like.
+
+<RecipesFor id="mio_icif:bastion/dock" />
+
+It works like a Suit Bay. By itself it takes one of the last suits of the Armory. You can see where its Wingman is:
+
+- The jaws hold his boots and the yoke holds his back: he is at home.
+- The jaws are open: he is on his way home.
+- All is put away: he is out, or no suit belongs here.
+
+When he leaves, the jaws let go first. He steps out and then climbs.
+When he comes home, he backs in. A Wingman does the same in a Suit Bay.
+
+## The Suit Magazine
+
+<Row>
+  <ItemImage id="mio_icif:bastion/magazine" scale="3" />
+</Row>
+
+A Suit Magazine shows the six suits of an Armory on one drum. It stores nothing: the gear stays in the Armory.
+
+<RecipesFor id="mio_icif:bastion/magazine" />
+
+Put it less than 48 blocks away from your Armory. It links to the Armory by itself.
+
+- Use the suit at the front: you put it on. Use it again to stop.
+- Use a different suit: the drum turns that suit to the front.
+- Use the empty place at the front: your suit goes back into the Armory.
+
+When you come back in a suit of this Armory, the drum turns the place of that suit to the front.
+When nobody is near, the drum turns the suit that needs the most service to the front. Service is faster there.
+Each suit uses the EU of the Armory when you put it on.
+A suit on a rack of a hangar stays there. The drum shows it only when it is at the front.
+
+## The Gear Wall
+
+<Row>
+  <ItemImage id="mio_icif:bastion/gear_wall" scale="3" />
+</Row>
+
+A Gear Wall has three places for weapons and tools. It stands in line with other walls. Its shutters open when you come near.
+
+<RecipesFor id="mio_icif:bastion/gear_wall" />
+
+- Point at a place with an empty hand: the item comes to your hand in about one second.
+- Point at an empty place with a weapon or a tool: the item goes there.
+- Point at a full place with a weapon or a tool: the two items change places.
+
+The item stays in the wall until your hand has it. If you go more than 6 blocks away, the item goes back to its place.
+In a fight the wall gives you the item in half a second.
+Only the owner can take items or put items in.
+
+An empty place remembers the item that you took.
+
+- Point at that place with an empty hand: the item goes back from your inventory.
+- Put a different item there: the place forgets the first item.
+
+An Armory of yours less than 48 blocks away takes care of the wall:
+
+- It charges and repairs the items in the wall. If there is not enough power for all, the suits come first, but the walls always get a quarter.
+- Sneak and use a place with an empty hand: the item goes along with a suit.
+
+## Doors and gates
+
+<Row>
+  <ItemImage id="mio_icif:bastion/door" scale="3" />
+  <ItemImage id="mio_icif:bastion/gate" scale="3" />
+</Row>
+
+A Door is as wide as one wall. A Main Gate is as wide as two walls and two times as high. They stand in line with the walls.
+
+<RecipesFor id="mio_icif:bastion/door" />
+
+<RecipesFor id="mio_icif:bastion/gate" />
+
+- Walk to the door: it opens. It closes behind you. It stays closed when you only walk past it.
+- Use it: it stays open. Use it again: it works by itself again.
+- Give it a redstone signal: it stays open.
+- Sneak and use it with an empty hand: it opens only for you and your team. Do this again to stop it.
+
+You can go through when the door is half open. It does not close on a player, a Wingman or an animal.
+
+## The roof that opens
+
+<Row>
+  <ItemImage id="mio_icif:bastion/sky" scale="3" />
+</Row>
+
+A Sky Gate is a strip of roof, 4 blocks wide and 12 blocks long. The opening in the middle is 8 blocks long.
+Put strips side by side: they open together, from the middle to the two ends.
+
+<RecipesFor id="mio_icif:bastion/sky" />
+
+- Use it to open it or to close it.
+- Give it a redstone signal: it stays open.
+
+Rain and daylight come in when it is open.
+
+When you or a member of your team flies to it, it opens by itself and closes again after that. It does the same for a Wingman and for a suit that you called.
+
+## The lift
+
+<Row>
+  <ItemImage id="mio_icif:bastion/landing" scale="3" />
+</Row>
+
+Put one Lift Landing into each floor, one above the other. Together they are a lift with one deck.
+Put an Open Gallery where the lift stops beside a gallery: its rail has a way through.
+The opening is 6 blocks wide. Keep the space between the floors empty.
+
+<RecipesFor id="mio_icif:bastion/landing" />
+
+- Stand on the deck and jump: you go up one floor.
+- Stand on the deck and sneak: you go down one floor.
+- Use a landing without the deck: the deck comes to you.
+- Use the landing where the deck is: the deck goes to the next floor. From the top floor it goes to the bottom floor.
+- Give a landing a redstone signal: the deck comes to that landing.
+
+Each landing has a cover, so you cannot fall into the shaft. The deck does not move when something is in the way.
+
+## To build a hall with eight sides
+
+You do not count blocks. The last wall meets the first wall.
+
+1. Place a wall on the ground.
+2. Point at its end and place a second wall.
+3. Point at the end of the second wall and place a Corner Column.
+4. Point at the far side of the column and place a wall.
+5. Do steps 2 to 4 again until the last wall meets the first wall.
+6. Put a second row of walls on top, then a ring beam.

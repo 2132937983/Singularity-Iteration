@@ -1,211 +1,155 @@
 ---
 navigation:
-  title: "要塞部材"
-  icon: mio_icif:bastion/wall_a
+  title: "基地ブロック"
+  icon: mio_icif:bastion/hull_light
   parent: index.md
   position: 18
 item_ids:
   - mio_icif:bastion/hull_light
   - mio_icif:bastion/hull_dark
   - mio_icif:bastion/deck_light
-  - mio_icif:bastion/deck_dark
-  - mio_icif:bastion/wall_a
-  - mio_icif:bastion/wall_b
-  - mio_icif:bastion/wall_c
-  - mio_icif:bastion/wall_g
-  - mio_icif:bastion/wall_r0
-  - mio_icif:bastion/cells
-  - mio_icif:bastion/window
-  - mio_icif:bastion/parapet
-  - mio_icif:bastion/beam
-  - mio_icif:bastion/beam_lit
-  - mio_icif:bastion/walk
-  - mio_icif:bastion/walk_lit
-  - mio_icif:bastion/walk_open
-  - mio_icif:bastion/walk_turn
-  - mio_icif:bastion/corner_base
-  - mio_icif:bastion/corner_mid
-  - mio_icif:bastion/corner_lit
-  - mio_icif:bastion/col_base
-  - mio_icif:bastion/col_mid
-  - mio_icif:bastion/col_lit
-  - mio_icif:bastion/dais
-  - mio_icif:bastion/spot
-  - mio_icif:bastion/cradle
-  - mio_icif:bastion/dock
-  - mio_icif:bastion/gear_wall
-  - mio_icif:bastion/magazine
-  - mio_icif:bastion/door
-  - mio_icif:bastion/gate
-  - mio_icif:bastion/sky
-  - mio_icif:bastion/landing
+  - mio_icif:bastion/pane
+  - mio_icif:bastion/light
+  - mio_icif:bastion/drive
+  - mio_icif:bastion/bay
+  - mio_icif:bastion/rack
+  - mio_icif:bastion/units
 ---
 
-# 要塞部材
+# 基地ブロック
 
-機械のまわりに広間、縦穴、ギャラリーを作る部材である。
-部材は EU を使わない。保管できるのは二つだけで、整備ベイは装備一式を、器械壁は武器と道具を保管する。
-
-## 普通のブロック
+基地は十種類の普通のブロックで作る。どれも完全な立方体である。
+組み合わせ方で、壁、扉、ハッチ、昇降台、隠し部屋になる。
 
 <Row>
   <ItemImage id="mio_icif:bastion/hull_light" scale="2" />
   <ItemImage id="mio_icif:bastion/hull_dark" scale="2" />
   <ItemImage id="mio_icif:bastion/deck_light" scale="2" />
-  <ItemImage id="mio_icif:bastion/deck_dark" scale="2" />
-</Row>
-
-普通のブロックの模様は 4 ブロックで一組になり、隣へ続く。
-
-## モジュール
-
-<Row>
-  <ItemImage id="mio_icif:bastion/wall_a" scale="2" />
-  <ItemImage id="mio_icif:bastion/wall_b" scale="2" />
-  <ItemImage id="mio_icif:bastion/wall_c" scale="2" />
-  <ItemImage id="mio_icif:bastion/wall_g" scale="2" />
-  <ItemImage id="mio_icif:bastion/wall_r0" scale="2" />
-  <ItemImage id="mio_icif:bastion/cells" scale="2" />
-  <ItemImage id="mio_icif:bastion/window" scale="2" />
+  <ItemImage id="mio_icif:bastion/pane" scale="2" />
+  <ItemImage id="mio_icif:bastion/light" scale="2" />
 </Row>
 
 <Row>
-  <ItemImage id="mio_icif:bastion/corner_base" scale="2" />
-  <ItemImage id="mio_icif:bastion/corner_mid" scale="2" />
-  <ItemImage id="mio_icif:bastion/corner_lit" scale="2" />
-  <ItemImage id="mio_icif:bastion/beam" scale="2" />
-  <ItemImage id="mio_icif:bastion/beam_lit" scale="2" />
+  <ItemImage id="mio_icif:bastion/drive" scale="2" />
+  <ItemImage id="mio_icif:bastion/bay" scale="2" />
+  <ItemImage id="mio_icif:bastion/rack" scale="2" />
+  <ItemImage id="mio_icif:bastion/units" scale="2" />
 </Row>
 
-<Row>
-  <ItemImage id="mio_icif:bastion/walk" scale="2" />
-  <ItemImage id="mio_icif:bastion/walk_lit" scale="2" />
-  <ItemImage id="mio_icif:bastion/walk_open" scale="2" />
-  <ItemImage id="mio_icif:bastion/walk_turn" scale="2" />
-  <ItemImage id="mio_icif:bastion/parapet" scale="2" />
-  <ItemImage id="mio_icif:bastion/dais" scale="2" />
-  <ItemImage id="mio_icif:bastion/spot" scale="2" />
-</Row>
+## 十種類のブロック
 
-モジュールは多くのマスを占めるが、アイテムは一つである。
-1 回のクリックで置き、1 回の破壊で回収する。
+| ブロック | 用途 |
+|---|---|
+| <ItemLink id="mio_icif:bastion/hull_light" /> | 白い壁。動く。 |
+| <ItemLink id="mio_icif:bastion/hull_dark" /> | 黒いフレーム。動かない。 |
+| <ItemLink id="mio_icif:bastion/deck_light" /> | 床。これも動く。 |
+| <ItemLink id="mio_icif:bastion/drive" /> | 正面の外殻や床を開く。 |
+| <ItemLink id="mio_icif:bastion/bay" /> | スーツ一着、または僚機一機を支える。 |
+| <ItemLink id="mio_icif:bastion/rack" /> | 壁の中に武器か道具を一つ置く。 |
+| <ItemLink id="mio_icif:bastion/light" /> | 灯。人が来ると明るくなる。 |
+| <ItemLink id="mio_icif:bastion/pane" /> | ガラス。並べると一枚に見える。 |
+| <ItemLink id="mio_icif:bastion/units" /> | 工程セルの塊。壁や柱に使う。 |
+
+十番目は[武装庫](machines/producer_block_armory.md)である。このページのブロックは EU を使わない。
+
+継ぎ目と縁は自動で現れ、どこまでが一体かを示す。
 
 ## 入手方法
 
-覚えるレシピは二つである。残りは石切台で交換する。
-
-1. 鉄板と石から要塞外殻板を作る。
-2. 外殻板から整備壁パネルを作る。
-3. 普通のブロックを石切台に入れ、別の普通のブロックに換える。
-4. モジュールを石切台に入れ、別のモジュールに換える。
+1. 鉄板と石から白い外殻を作る。一度に 16 個できる。
+2. 白い外殻を石切台に入れ、黒鉛フレームか基地の床に換える。
+3. 残りは外殻から作る。
 
 <RecipesFor id="mio_icif:bastion/hull_light" />
 
-<RecipesFor id="mio_icif:bastion/wall_a" />
+<RecipesFor id="mio_icif:bastion/light" />
 
-## 置き方
+<RecipesFor id="mio_icif:bastion/pane" />
 
-クリックする前に、輪郭線が位置を示す。白は置ける、赤は何かが邪魔をしている。
+<RecipesFor id="mio_icif:bastion/units" />
 
-- 地面に置くと、正面があなたを向く。
-- 普通の壁に当てると、その壁に背を向ける。
-- 壁の端を指して壁を置くと、まっすぐ続く。
-- 壁の端を指して角柱を置くと、45 度の角になる。スニーク中は曲がらない。
-- 壁の上を指すと、下のモジュールとそろう。
-- 壁の正面を指してギャラリーを置くと、指した高さで壁に沿う。
+## 扉を作る
 
-## 整備ベイ
+覚える規則は一つだけである。白は動き、黒は動かない。駆動ブロックは、黒が囲んだ白を開く。
 
-<Row>
-  <ItemImage id="mio_icif:bastion/cradle" scale="3" />
-</Row>
+1. 白い外殻で壁を作る。
+2. 扉のまわりを黒鉛フレームに換え、一周囲む。
+3. フレームの一つを駆動ブロックに換え、扉へ向ける。
 
-整備ベイには防具一式と手に持つ物二つを掛ける。前に立つと、防具を一つずつ着せてくれる。
+扉の大きさはフレームで決まる。1×2 から 16×16 まで作れる。扉板は壁に沈み、隣のブロックの裏へ滑り込む。両側に少し壁を残す。
 
-<RecipesFor id="mio_icif:bastion/cradle" />
+- 扉へ歩く：自動で開き、通り過ぎると閉じる。横を通るだけでは開かない。
+- 扉か駆動ブロックを使う：開いたままになる。もう一度使うと自動に戻る。
+- 駆動ブロックにレッドストーン信号：開いたままになる。
+- 素手でスニークしながら使う：自分とチームだけに開く。もう一度で取り消す。
+
+プレイヤー、僚機、動物がいる間は閉じない。駆動ブロックを外すと、ただの壁に戻る。
+
+<RecipesFor id="mio_icif:bastion/drive" />
+
+## 見えない扉
+
+白い壁の裏、床から 3 マス以上の高さに、壁へ向けて駆動ブロックを置く。
+その下の壁が幅 3 マスで開くようになる。外からは普通の壁にしか見えない。
+
+駆動ブロックを横に並べると幅が広がる。開く前に名前が見えるのは持ち主だけである。
+
+<GameScene zoom="2.5" interactive={true}>
+  <SiStructure id="mio_icif:arsenal_cell" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:arsenal_cell" />
+
+## ハッチと昇降台
+
+床と屋根でも規則は同じである。床か白い天井の一部をフレームで囲み、フレームに駆動ブロックを入れる。
+
+- ハッチ：使うか、レッドストーン信号で開く。屋根では、飛んで来る人にも開く。
+- 同じ大きさのハッチを上下にそろえると昇降台になる。階の間は空けておく。
+
+昇降台の上で：
+
+- ジャンプで上の階へ、スニークで下の階へ動く。
+- その階のハッチを使うと、台が来る。
+- レッドストーン信号でも台を呼べる。
+
+## 整備ブロック
+
+一つで一つの整備位置になる。
+
+- 床に埋める：スーツ一着を支える。上に 2 マスの空きが要る。
+- 壁に埋める：僚機一機を支える。前に空きが要る。
+
+機械の腕はない。工程セルがブロックから出て、スーツを支え、作業をする。戻ったスーツはまず走査し、必要なら充電と修理をする。仕事がなければブロックへ帰る。
 
 - 防具・武器・道具を持って使う：掛ける。前に掛けてあった物は手元に戻る。
-- 素手で使う：着る。もう一度使うと中止し、まだ着ていない部品はベイへ戻る。
-- ベイが空のとき素手で使う：着ている装備を戻す。
+- 素手で使う：着る。もう一度使うと中止する。
+- 空のとき素手で使う：着ている装備を戻す。
 - 武装庫リモコンで使う：その武装庫の一式を映す。もう一度使うと次の一式、スニークで取り消す。
 
-ベイ自身の装備は着ても脱いでも電力を使わない。武装庫の一式を着るときは、その武装庫の電力を使う。
+48 マス以内に自分の武装庫があると、自動でつながる。空なら、まだ場所のない一式を自動で掛ける。装備を掛けたり、リモコンで取り消したりすると、自動では掛けなくなる。
 
-着ている間も歩ける。6 マスより遠くへ離れると、まだ着ていない部品はベイへ戻る。
-遠くからリモコンで呼ぶと、防具は飛んでくる。
+整備ブロック自身の装備は着ても脱いでも電力を使わない。武装庫の一式を着るときは、その武装庫の電力を使う。
 
-48 マス以内に自分の武装庫があれば、つなぐ操作は必要ない。
+<RecipesFor id="mio_icif:bastion/bay" />
 
-- 空の整備ベイは、まだ場所のない一式を自動で掛ける。
-- 装備を掛けたり、リモコンで取り消したりすると、自動では掛けなくなる。
+## 器械ブロック
 
-## ドック
+一つに武器か道具を一つ置く。横に並べると一枚の壁になり、長さを分け合う。一列は 8 個までである。長い銃は隣に空きが要る。
 
-<Row>
-  <ItemImage id="mio_icif:bastion/dock" scale="3" />
-</Row>
+壁は、歩いて近づくか、近くで見ると開く。横を通るだけでは開かない。
 
-ドックは壁に掛ける整備ベイで、僚機が使う。壁面を指して置く。高い所にも置ける。
+- 素手で使う：約 1 秒で手元に届く。戦闘中は半秒で届く。
+- 武器か道具を持って空の所を使う：そこに置く。
+- 武器か道具を持って物のある所を使う：二つを入れ替える。
 
-<RecipesFor id="mio_icif:bastion/dock" />
+手に渡るまで、物は壁の中にある。6 マスより遠くへ離れると、元の場所へ戻る。出し入れできるのは持ち主だけである。
 
-使い方は整備ベイと同じで、武装庫の後ろの方の一式を自動で選ぶ。動きを見ると、僚機の居場所が分かる。
+空いた所は、取り出した物を覚えている。素手で使うと、手持ちの中のその物が戻る。
 
-- 爪が靴を挟み、背中を支えている：帰っている。
-- 爪が開いている：戻る途中である。
-- すべて収まっている：外にいるか、ここに掛けるスーツがない。
+48 マス以内の自分の武装庫が充電と修理をする。電力が足りないときはスーツが先で、四分の一は必ず器械ブロックに残す。
 
-出るときは先に爪が離れ、前へ踏み出してから上昇する。
-戻るときは後ろ向きに入る。整備ベイでも同じように出入りする。
-
-## スーツマガジン
-
-<Row>
-  <ItemImage id="mio_icif:bastion/magazine" scale="3" />
-</Row>
-
-スーツマガジンは、武装庫の 6 着を一つのドラムに掛けて見せる。自分では何も保管せず、装備は武装庫に残る。
-
-<RecipesFor id="mio_icif:bastion/magazine" />
-
-武装庫から 48 マス以内に置くと、自動でつながる。
-
-- 正面の一着を使う：着る。もう一度使うと中止する。
-- ほかの一着を使う：ドラムがそれを正面へ回す。
-- 正面が空のとき使う：着ている一着を武装庫へ戻す。
-
-この武装庫の一着を着て近づくと、その一着の場所が正面へ回る。
-近くに誰もいないときは、整備が最も必要な一着が正面へ回る。正面では充電と修理が速い。
-着るときは武装庫の電力を使う。
-格納庫のラックにある一着はそこに残る。正面に来たときだけマガジンに現れる。
-
-## 器械壁
-
-<Row>
-  <ItemImage id="mio_icif:bastion/gear_wall" scale="3" />
-</Row>
-
-器械壁には武器と道具を置く段が三つある。ほかの壁と同じように一列につながる。近づくとシャッターが開く。
-
-<RecipesFor id="mio_icif:bastion/gear_wall" />
-
-- 素手で段を使う：約 1 秒で手元に届く。
-- 武器か道具を持って空の段を使う：そこに置く。
-- 武器か道具を持って物のある段を使う：二つを入れ替える。
-
-手に渡るまで、物は壁の中にある。6 マスより遠くへ離れると、元の段へ戻る。
-戦闘中は半秒で届く。
-出し入れできるのは持ち主だけである。
-
-空いた段は、取り出した物を覚えている。
-
-- 素手でその段を使う：手持ちの中のその物が元の段へ戻る。
-- 別の物を置く：その段は前の物を忘れる。
-
-48 マス以内に自分の武装庫があると、器械壁もその世話を受ける。
-
-- 武装庫が壁の中の物を充電し、修理する。電力が足りないときはスーツが先で、四分の一は必ず器械壁に残す。
-- スニークしながら素手で段を使う：その物はスーツと一緒に出る。
+<RecipesFor id="mio_icif:bastion/rack" />
 
 ### スーツと一緒に出る物
 
@@ -229,63 +173,22 @@ item_ids:
 エンチャント、名前、モジュールなどがある物は、無断で代わりに使わない。
 そのような物が役に立つときは、名前を知らせる。スニークしてその物を使うと許可になる。もう一度で取り消す。
 
-## 扉とゲート
+## 基地が応える
 
-<Row>
-  <ItemImage id="mio_icif:bastion/door" scale="3" />
-  <ItemImage id="mio_icif:bastion/gate" scale="3" />
-</Row>
+スーツを呼ぶか、僚機を出すと、基地はあなたの立つ場所から準備を始める。灯、広間の扉、手の届く器械ブロックが順に開く。約 1 秒で終わり、待つ必要はない。
 
-小型扉は壁一枚と同じ幅である。主ゲートは壁二枚の幅で、高さも壁二枚分ある。どちらも壁と一列につながる。
+戦闘中はすべて同時に開く。最後の一つが届くと、基地は自動で閉じる。
 
-<RecipesFor id="mio_icif:bastion/door" />
+## 置く前に見る
 
-<RecipesFor id="mio_icif:bastion/gate" />
+基地ブロックを持って場所を指す：
 
-- 扉に向かって歩く：開き、通ったあとで閉じる。横を通るだけでは開かない。
-- 使う：開けたままにする。もう一度使うと自動に戻る。
-- レッドストーン信号を送る：開けたままにする。
-- 素手でスニークして使う：自分とチームだけに開く。もう一度使うと取り消す。
+- 実線：ここが開く。
+- 破線：扉板がここへ入る。
+- 小さな立方体：ここに一つ足りない。足りない数は名札に出る。
+- 赤：置くと扉が開かなくなるか、何かが邪魔をしている。
 
-半分開けば通れる。プレイヤー・僚機・動物が中にいる間は閉じない。
-
-## 開く屋根
-
-<Row>
-  <ItemImage id="mio_icif:bastion/sky" scale="3" />
-</Row>
-
-天門は幅 4 マス、長さ 12 マスの屋根である。中央の 8 マスが開く。
-並べて置くと、中央から両端へ順に開く。
-
-<RecipesFor id="mio_icif:bastion/sky" />
-
-- 使う：開閉する。
-- レッドストーン信号を送る：開けたままにする。
-
-開いている間は、雨と日光が入る。
-
-自分や同じチームの人が飛んで近づくと、自動で開き、通ったあとで閉じる。ウィングマンや、呼んだスーツにも開く。
-
-## 昇降機
-
-<Row>
-  <ItemImage id="mio_icif:bastion/landing" scale="3" />
-</Row>
-
-各階の床に昇降台を一つずつ、縦にそろえて置く。全体で一台の昇降機になり、台は一つだけである。
-ギャラリーの横に止まるときは、そこを開口付きギャラリーにする。手すりに開口がある。
-開口部の幅は 6 マスである。階の間の空間は空けておく。
-
-<RecipesFor id="mio_icif:bastion/landing" />
-
-- 台の上でジャンプする：一つ上の階へ行く。
-- 台の上でスニークする：一つ下の階へ行く。
-- 台がない階を使う：台を呼ぶ。
-- 台がある階を使う：次の階へ行く。最上階からは最下階へ行く。
-- ある階にレッドストーン信号を送る：台がその階へ行く。
-
-各階に蓋があるので、縦穴に落ちない。何かが邪魔をしていると、台は動かない。
+駆動ブロックも同じ規則で動くので、見えたとおりになる。設定で格子の表示を切ると出なくなる。
 
 ## 格子ビュー
 
@@ -308,55 +211,42 @@ item_ids:
 
 - 扉、ゲート、天門：戸が止まる位置。
 - 昇降機：台が向かう階。
-- スーツマガジン：正面に回ってくるスーツ。
 - 飛んでいるスーツの部品：残りの道と、その数。
 - 帰還中のウィングマン：飛ぶ道と、入るベイ。
 
 扉、天門、ベイを見つめ続けると、必要な広さが床に出る。
 武装庫のラベルには、受電量、整備中の点数、残り時間が出る。
 
-## そのまま建てられる四つの建物
+## すぐ建てられる十の建物
 
-自分で設計しないときは、[ブループリントビルダー](machines/producer_block_blueprint_builder.md)に任せる。
+[設計図建造機](machines/producer_block_blueprint_builder.md)が代わりに建てる。「構造ライブラリ」を開き、建物を選び、位置を決めて始める。
 
-1. ブループリントビルダーで「構造集」を押す。
-2. 整備室（小）、整備ホール（中）、薬室（大）、武装基地（旗艦）から一つ選ぶ。
-3. 位置を決める。武装庫資材インターフェースに材料を入れて、建築を始める。
+| 建物 | 大きさ | 中にある物 |
+|---|---|---|
+| 隠し部屋 | 9×6×4 | スーツ一着と器械の壁。白い壁の裏にある。 |
+| 整備室 | 12×7×13 | 整備位置一つと器械 8 個分。 |
+| 整備ホール | 25×8×18 | スーツ 6 着と器械の壁二面。 |
+| 薬室 | 29×20×26 | スーツ 3 着、ドック 14 か所、開く屋根。 |
+| 総合武装基地 | 25×14×29 | すべてがそろう。 |
+| 展開縦坑 | 21×17×19 | 地下にある。昇降台が草地のハッチへ出る。 |
+| 兵器庫 | 17×20×17 | どの階も器械の壁。 |
+| 僚機格納庫 | 23×15×26 | 壁にドックが 48 か所、床に整備位置が二つ。 |
+| 指揮所 | 19×7×22 | 四方が窓。整備位置一つと器械 8 個分。 |
+| 整備工場 | 31×8×11 | 整備位置が一列に 7 つ。 |
 
-材料では、壁 1 枚は 1 個と数える。ドローンは 1 枚をまとめて置く。
-建物に武装庫は含まれない。自分の武装庫を近くに置くと、整備ベイ・ドック・スーツマガジン・器械壁が自動でつながる。
+僚機格納庫と整備工場には武装庫がない。自分の武装庫を近くに置く。どれも手持ちのブロックと同じ物でできている。好きなように変えてよい。
 
 <GameScene zoom="2" interactive={true}>
-  <SiStructure id="mio_icif:bastion_room" />
+  <SiStructure id="mio_icif:arsenal_room" />
 </GameScene>
 
-<SiStructureInfo id="mio_icif:bastion_room" />
+<SiStructureInfo id="mio_icif:arsenal_room" />
 
 <GameScene zoom="1.2" interactive={true}>
-  <SiStructure id="mio_icif:bastion_hall" />
+  <SiStructure id="mio_icif:arsenal_hall" />
 </GameScene>
 
-<SiStructureInfo id="mio_icif:bastion_hall" />
-
-薬室と武装基地の幅は 32 マスである。「構造集」や JEI の「マルチブロック構造」で、回して見ることができる。
-
-武装基地には次の場所がある。
-
-- ホール：下に整備ベイ 6 基、上にドック 4 基。中央の屋根が開く。
-- 指揮室：ホールの奥。ギャラリーから入り、窓からホール全体が見える。武装庫は明るい床に置く。
-- 設備室：指揮室の下。蓄電や発電の機械を置く。
-- 前室：ホールの手前。外側に主ゲートがある。
-
-## 八角形の広間を作る
-
-マスを数える必要はない。最後の壁は最初の壁につながる。
-
-1. 地面に壁を一枚置く。
-2. その端を指して、二枚目の壁を置く。
-3. 二枚目の端を指して、角柱を置く。
-4. 柱の反対側を指して、壁を置く。
-5. 輪が閉じるまで手順 2 から 4 を繰り返す。
-6. 上にもう一段壁を置き、最後にリングビームを置く。
+<SiStructureInfo id="mio_icif:arsenal_hall" />
 
 ## 光
 
@@ -371,3 +261,9 @@ item_ids:
 
 変わるのは見た目だけである。ブロックの明るさは同じなので、モンスターは湧かない。
 常に点灯させるには、設定の「要塞の照明を連動」をオフにする。
+
+## 旧型の部材
+
+以前の基地には、一体になった壁、ゲート、ドックがある。今も動き、中の物も残る。[旧型の基地部材](bastion_old.md)を見る。
+
+石切台で新しいブロックに換える。

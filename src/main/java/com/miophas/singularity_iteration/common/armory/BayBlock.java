@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -73,6 +74,12 @@ public final class BayBlock extends CubeBlock implements EntityBlock {
 
     /** It is in a wall, and for a Wingman. */
     static boolean wall(BlockState s) { return s.getBlock() instanceof BayBlock && s.getValue(PLACE).side != Direction.UP; }
+
+    /** 0.1.11.489: what has to be free for who stands in it. */
+    public static AABB room(BlockState state, BlockPos pos) {
+        Vec3 f = bay(state, pos).feet();
+        return new AABB(f.x - .4, Math.max(f.y, wall(state) ? f.y : pos.getY() + 1.01), f.z - .4, f.x + .4, f.y + 1.9, f.z + .4);
+    }
 
     static Bay bay(BlockState state, BlockPos pos) {
         Direction d = state.getValue(PLACE).front;

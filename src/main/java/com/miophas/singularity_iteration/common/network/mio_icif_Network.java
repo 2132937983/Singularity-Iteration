@@ -14,6 +14,7 @@ import com.miophas.singularity_iteration.common.armory.ArmoryToastPacket;
 import com.miophas.singularity_iteration.common.armory.WingmanDeployFxPacket;
 import com.miophas.singularity_iteration.common.armory.WingmanImpact;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
+import com.miophas.singularity_iteration.common.bastion.house.Rouse;
 import com.miophas.singularity_iteration.common.bastion.sight.SightPackets;
 import com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessBeams;
 import com.miophas.singularity_iteration.common.builder.BuilderActionPacket;
@@ -143,6 +144,7 @@ public class mio_icif_Network {
         registrar.playToClient(ArmoryToastPacket.TYPE, ArmoryToastPacket.CODEC, ArmoryToastPacket::handle);   // toast for the owner: the Armory repaired and charged the stored suits
         registrar.playToClient(ArmoryConsoleSyncPacket.TYPE, ArmoryConsoleSyncPacket.CODEC, ArmoryConsoleSyncPacket::handle);   // contents of the Armory section of the Equipment Console
         registrar.playToServer(ArmoryConsolePacket.TYPE, ArmoryConsolePacket.CODEC, ArmoryConsolePacket::handle);   // action in the Armory section of the Equipment Console (refresh, summon, showcase, return)
+        registrar.playToClient(Rouse.TYPE, Rouse.CODEC, Rouse::take);   // 0.1.11.489: a base gets ready
         SightPackets.register(registrar);   // 0.1.11.470: the lattice view: what is his near a player, the block he looks at, the grid (0.1.11.482), and the clicks on it
         // 0.1.8.0 Blueprint Builder: C2S button of the open builder menu; S2C RTS Building drone assist.
         registrar.playToServer(BuilderActionPacket.TYPE, BuilderActionPacket.CODEC, BuilderActionPacket::handle);

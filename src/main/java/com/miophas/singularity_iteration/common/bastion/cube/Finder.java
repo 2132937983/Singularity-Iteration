@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.bastion.cube;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 0.1.11.488 (BASTION IV): what a drive opens. There are two ways to say it, and both are said with blocks.
  *
@@ -81,6 +84,48 @@ public record Finder(Opening opening, Why why) {
         if (n != 1) { if (one != null) return new Finder(one, Why.NONE); }      // a door goes to the sides
         else if (one != null && (two == null || one.way() <= two.way())) return new Finder(one, Why.NONE);
         return two != null ? new Finder(two, Why.NONE) : new Finder(null, Why.ROOM);
+    }
+
+    /**
+     * 0.1.11.489: the blocks that are missing so that it opens, x y z and what belongs there: {@link Cell#FRAME} at its edge, {@link Cell#SHELL} inside or beside it. None: it opens, or there
+     * is more than one way to go on and nobody can tell.
+     */
+    public static List<int[]> lacks(Field f, int x, int y, int z) {
+        Finder is = of(f, x, y, z);
+        if (is.opening != null || is.why != Why.FRAME && is.why != Why.ROOM) return List.of();
+        int side = Cell.face(f.at(x, y, z)), own = Cell.axisOf(side);
+        int[] p = {x + Cell.step(side, 0), y + Cell.step(side, 1), z + Cell.step(side, 2)};
+        int like = f.at(p[0], p[1], p[2]);
+        List<int[]> best = List.of();
+        for (int n = 0; n < 3; n++) {
+            if (n == own || Cell.gap(like) != Cell.PLAIN && Cell.axisOf(Cell.face(like)) != n || thick(f, p, n)) continue;
+            int a = n == 0 ? 2 : 0, b = n == 1 ? 2 : 1;
+            int a0 = run(f, like, p, n, a, -1), a1 = run(f, like, p, n, a, 1), b0 = run(f, like, p, n, b, -1), b1 = run(f, like, p, n, b, 1), w = a0 + a1 + 1, h = b0 + b1 + 1;
+            if (w > Opening.WIDEST || h > Opening.WIDEST) continue;
+            int[] o = p.clone();
+            o[a] -= a0; o[b] -= b0;
+            List<int[]> out = new ArrayList<>();
+            for (int i = -1; i <= w; i++) for (int j = -1; j <= h; j++) {
+                boolean in = i >= 0 && i < w && j >= 0 && j < h;
+                if ((i < 0 || i == w) && (j < 0 || j == h)) continue;
+                int[] q = o.clone();
+                q[a] += i; q[b] += j;
+                if (in != same(f, like, n, q[0], q[1], q[2]) || !in && f.at(q[0], q[1], q[2]) == Cell.AIR) out.add(new int[]{q[0], q[1], q[2], in ? Cell.what(like) : Cell.FRAME});
+            }
+            if (out.isEmpty()) beside(f, o, n, a, b, w, h, out);
+            if (!out.isEmpty() && (best.isEmpty() || out.size() < best.size())) best = out;
+        }
+        return best;
+    }
+
+    /** Where the plates of a rectangle would go, and there is no wall. */
+    private static void beside(Field f, int[] o, int n, int a, int b, int w, int h, List<int[]> out) {
+        int need = (w * 8 + Opening.MOST * 16 - 1) / (Opening.MOST * 16);
+        for (int k = 1; k <= need; k++) for (int j = 0; j < h; j++) for (int s = 0; s < 2; s++) {
+            int[] q = o.clone();
+            q[a] += s == 0 ? -k : w - 1 + k; q[b] += j;
+            if (!Cell.hollow(f.at(q[0], q[1], q[2]))) out.add(new int[]{q[0], q[1], q[2], Cell.SHELL});
+        }
     }
 
     private static Finder behind(Field f, int x, int y, int z, int side, int[] p) {

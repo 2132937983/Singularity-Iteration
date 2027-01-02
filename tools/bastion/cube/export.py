@@ -54,6 +54,13 @@ RECIPES = {
     'drive_from_door': cut('drive', item('mio_icif:bastion/door')), 'drive_from_gate': cut('drive', item('mio_icif:bastion/gate'), 2), 'drive_from_sky': cut('drive', item('mio_icif:bastion/sky')), 'drive_from_landing': cut('drive', item('mio_icif:bastion/landing')),
 }
 WORDS = {
+    'lattice.mio_icif.draft.opens': ('会打开：%s %s×%s', 'Will open: %s %s by %s', '開くもの：%s %s×%s', 'Откроет: %s %s×%s'),
+    'lattice.mio_icif.draft.lift': ('和另一层对齐：会成为升降台', 'In line with another floor: it will be a lift', '別の階とそろう：昇降台になる', 'На одной линии с другим этажом: будет лифт'),
+    'lattice.mio_icif.draft.stops': ('放在这里，这道门就不再打开', 'With this here, this door will not open any more', 'ここに置くと、この扉は開かなくなる', 'Если поставить здесь, эта дверь больше не откроется'),
+    'lattice.mio_icif.draft.frame': ('还差 %s 格石墨框架', '%s more graphite frame', '黒鉛フレームがあと %s 個', 'Ещё каркаса: %s'),
+    'lattice.mio_icif.draft.shell': ('还差 %s 格外壳', '%s more shell', '外殻があと %s 個', 'Ещё корпуса: %s'),
+    'lattice.mio_icif.draft.row': ('连成一排，共 %s 格', 'One row of %s', '一列につながる：%s 個', 'Один ряд из %s'),
+    'lattice.mio_icif.draft.tight': ('这里要空着，现在被挡住了', 'This has to stay free, and something is in the way', 'ここは空けておく場所だが、ふさがっている', 'Здесь должно быть свободно, но что-то мешает'),
     'message.mio_icif.drive.nothing': ('它面前没有能打开的外壳或地板', 'There is no shell or deck before it that could open', '正面に開ける外殻や床がない', 'Перед ним нет корпуса или палубы, что могли бы открыться'),
     'message.mio_icif.drive.frame': ('先用石墨框架把这片外壳围起来', 'Put a graphite frame round this piece of shell first', '先に黒鉛フレームでこの外殻を囲んでください', 'Сначала обведите этот участок корпуса графитовым каркасом'),
     'message.mio_icif.drive.large': ('太大了：最多 16×16', 'Too large: 16 by 16 at most', '大きすぎる：最大 16×16', 'Слишком большой: не более 16×16'),

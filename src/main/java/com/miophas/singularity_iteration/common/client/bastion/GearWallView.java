@@ -7,7 +7,9 @@ import com.miophas.singularity_iteration.common.bastion.block.RackBlock;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
 import com.miophas.singularity_iteration.common.bastion.cube.Rack;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
+import com.miophas.singularity_iteration.common.bastion.house.Rouse;
 import com.miophas.singularity_iteration.common.bastion.view.Handover;
+import com.miophas.singularity_iteration.common.bastion.view.Heed;
 import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.miophas.singularity_iteration.common.client.armament.Grip;
 import com.miophas.singularity_iteration.common.client.handheld.Held;
@@ -20,6 +22,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
@@ -38,7 +41,7 @@ import org.joml.Vector3f;
 public final class GearWallView {
     static final Map<GearWallBlockEntity, GearWallView> ALL = ClientState.perReload(ClientState.perLevel(new WeakHashMap<>()));
     /** Somebody this near to the front opens the shutters; blocks. */
-    private static final double NEAR = 5.5;
+    private static final double NEAR = 5.5, REACH = 4.5;
     /** Ticks until all three are up; how long a picture waits for the hand, at most. */
     private static final float OPENS = 15, WAITS = 6, STAYS = 12;
 
@@ -121,6 +124,26 @@ public final class GearWallView {
     /** From the space in which things lie to one with the foot of the block, or of the wall, at 0 0 0 and the axes of the world. */
     Matrix4f space(GearWallBlockEntity wall, GearWallBlockEntity.Front f) { Matrix4f m = wall(f, false); return wall.rack() ? m.translate(-.5F - index, 0, .5F) : m; }
 
+    private final Heed heed = new Heed();
+
+    /** 0.1.11.489: somebody comes to this row, or looks at it. x y z: its middle; ax az: along it; half: how long it is, without the last half a block at each end; far: from how far. */
+    static boolean wanted(Level level, double x, double y, double z, double ax, double az, double half, double far) {
+        for (Player p : level.players()) {
+            if (p.isSpectator() || Math.abs(p.getEyeY() - .6 - y) > 3) continue;
+            double dx = x - p.getX(), dz = z - p.getZ(), on = Mth.clamp(-(dx * ax + dz * az), -half, half);
+            Vec3 look = p.getLookAngle();
+            if (Heed.counts(dx + ax * on, dz + az * on, look.x, look.z, p.getX() - p.xo, p.getZ() - p.zo, far)) return true;
+        }
+        return false;
+    }
+
+    /** Its owner gave an order, and a thing in this row may be wanted. */
+    private boolean called(Level level, long now) {
+        if (Rouse.HEARD.idle(now)) return false;
+        for (GearWallBlockEntity w : row) { BlockPos p = w.getBlockPos(); if (Rouse.HEARD.rack(p.asLong(), p.getX() + .5, p.getY() + .5, p.getZ() + .5, now)) return true; }
+        return false;
+    }
+
     /** Brings it to this moment. */
     void step(GearWallBlockEntity wall, GearWallBlockEntity.Front s, float partial) {
         Level level = wall.getLevel();
@@ -137,7 +160,9 @@ public final class GearWallView {
             }
             if (index == 0) {
                 double half = Math.max(0, row.size() - 1) / 2., a = Math.toRadians(s.yaw());
-                near = level.getNearestPlayer(s.mx() + Math.cos(a) * half, s.y() + Math.min(1, s.high() / 2), s.mz() - Math.sin(a) * half, NEAR + half, false) != null;
+                double x = s.mx() + Math.cos(a) * half, y = s.y() + Math.min(1, s.high() / 2), z = s.mz() - Math.sin(a) * half;
+                if (!wall.rack()) near = level.getNearestPlayer(x, y, z, NEAR + half, false) != null;
+                else near = heed.step(wanted(level, x, y, z, Math.cos(a), -Math.sin(a), half, REACH), 1) || called(level, tick);
             }
         }
         if (wall.rack()) row(wall, dt);

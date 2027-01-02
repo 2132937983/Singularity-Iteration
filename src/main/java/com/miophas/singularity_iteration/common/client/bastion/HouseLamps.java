@@ -9,6 +9,7 @@ import com.miophas.singularity_iteration.common.bastion.block.BastionModuleBlock
 import com.miophas.singularity_iteration.common.bastion.block.CubeBlock;
 import com.miophas.singularity_iteration.common.bastion.build.Gleam;
 import com.miophas.singularity_iteration.common.bastion.cube.Cell;
+import com.miophas.singularity_iteration.common.bastion.house.Rouse;
 import com.miophas.singularity_iteration.common.bastion.view.Lamps;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -51,7 +52,7 @@ public final class HouseLamps {
     private static volatile Vec3 eye = Vec3.ZERO;
     private static boolean was;
 
-    static { ClientState.onLevelEnd(LAMPS::clear); }
+    static { ClientState.onLevelEnd(LAMPS::clear); ClientState.onLevelEnd(Rouse.HEARD::clear); }
 
     /** How bright the lamps at this place burn. Also asked by the threads that build meshes. */
     static float level(int x, int y, int z) {
@@ -72,7 +73,7 @@ public final class HouseLamps {
             for (long g : LAMPS.groups()) around(level, g);
             LAMPS.clear();
         }
-        if (on && !mc.isPaused() && LAMPS.size() > 0 && level.getGameTime() % LOOK == 0) look(level);
+        if (on && !mc.isPaused() && LAMPS.size() > 0 && level.getGameTime() % (Rouse.HEARD.idle(level.getGameTime()) ? LOOK : 2) == 0) look(level);
         Iterator<Long> i = WAITING.iterator();
         for (int n = 0; n < BUILDS && i.hasNext(); n++) {
             long s = i.next();
@@ -104,7 +105,9 @@ public final class HouseLamps {
                 if (be instanceof ArmorShowcaseBlockEntity bay && bay.task().works() && bay.bay() != null)
                     for (int up = 0; up < 4; up += 3) works.add(Lamps.group(be.getBlockPos().getX(), be.getBlockPos().getY() + up, be.getBlockPos().getZ()));
         }
-        for (long g : LAMPS.tick(level.getGameTime(), who.toArray(new double[0][]), works::contains)) around(level, g);
+        long now = level.getGameTime();
+        boolean calls = !Rouse.HEARD.idle(now);      // 0.1.11.489: light runs ahead of who was called
+        for (long g : LAMPS.tick(level.getGameTime(), who.toArray(new double[0][]), calls ? g -> works.contains(g) || Rouse.HEARD.ready(Lamps.corner(g, 0) + 4, Lamps.corner(g, 1) + 4, Lamps.corner(g, 2) + 4, now) : works::contains)) around(level, g);
     }
 
     /** The sections whose walls see the lamps of a group. */

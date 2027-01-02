@@ -112,6 +112,17 @@ public final class DriveRenderer implements BlockEntityRenderer<DriveBlockEntity
         }
     }
 
+    /** The drives in sight that a block at {@code at} may matter to. */
+    static List<int[]> near(ClientLevel level, BlockPos at) {
+        List<int[]> out = new ArrayList<>();
+        int r = Opening.WIDEST + Opening.DEEPEST + 1;
+        for (DriveBlockEntity d : DRAWN.keySet()) {
+            BlockPos p = d.getBlockPos();
+            if (!d.isRemoved() && d.getLevel() == level && Math.abs(p.getX() - at.getX()) <= r && Math.abs(p.getZ() - at.getZ()) <= r && Math.abs(p.getY() - at.getY()) <= 64) out.add(new int[]{p.getX(), p.getY(), p.getZ()});
+        }
+        return out;
+    }
+
     /** What is said of an opening to who looks at it: to everybody at its drive; at the wall itself only to its owner, or while it is open, for not everybody has to know that it opens. */
     @Nullable
     public static DriveBlockEntity answers(ClientLevel level, BlockPos p, Player player) {

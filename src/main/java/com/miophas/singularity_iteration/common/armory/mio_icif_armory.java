@@ -599,6 +599,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             Vec3 top = launchTopFor(set);
             House.opens(this, top, sameDimension ? player.getEyePosition() : top.add(0, WingmanService.SKY, 0), (int) sent.latest() + 20);      // 0.1.11.470
         }
+        House.rouse(this, player, launchTopFor(set), (int) sent.latest(), WingmanService.fights(player));      // 0.1.11.489
         playerLevel.playSound(null, player.blockPosition(), mio_icif_sounds.POWER_WARM.get(), SoundSource.PLAYERS, 0.7F, 1.1F);
 
         // 0.1.8.0: this suit came from the Armory, so "return" sends it here (not to a projector); 0.1.11.466: each piece notes its place as it is put on

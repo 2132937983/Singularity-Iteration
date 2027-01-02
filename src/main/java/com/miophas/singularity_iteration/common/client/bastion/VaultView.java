@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
 import com.miophas.singularity_iteration.common.bastion.cube.Face;
 import com.miophas.singularity_iteration.common.bastion.cube.Swarm;
 import com.miophas.singularity_iteration.common.bastion.cube.Vault;
+import com.miophas.singularity_iteration.common.bastion.view.Heed;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.bastion.view.Ink;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -43,6 +44,7 @@ public final class VaultView {
     private double last = Double.NaN, stays = Double.NEGATIVE_INFINITY, origin;
     private long tick = Long.MIN_VALUE;
     private boolean near;
+    private final Heed heed = new Heed();
 
     public static VaultView of(mio_icif_armory a) { return ALL.computeIfAbsent(a, k -> new VaultView()); }
 
@@ -61,7 +63,7 @@ public final class VaultView {
         if (level.getGameTime() != tick) {
             tick = level.getGameTime();
             BlockPos p = a.getBlockPos();
-            near = powered && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty() && level.getNearestPlayer(p.getX() + .5, p.getY() + .5, p.getZ() + .5, NEAR, false) != null;
+            near = heed.step(powered && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty() && GearWallView.wanted(level, p.getX() + .5, p.getY() + .9, p.getZ() + .5, 1, 0, 0, NEAR), 1);
         }
         How want = passes > 0 ? How.PASSES : works && near ? How.WORKS : near ? How.TABLE : How.REST;
         boolean home = how == How.REST && !flock.busy(now(now));

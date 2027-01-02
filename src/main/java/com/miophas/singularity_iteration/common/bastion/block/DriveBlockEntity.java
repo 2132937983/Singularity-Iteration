@@ -63,6 +63,8 @@ public final class DriveBlockEntity extends StatefulBlockEntity implements Owned
     /** Not kept: that it looks again at the blocks, and when at the earliest; that it looks for a signal; when somebody last had need of it; until when it does not try to shut. */
     private boolean asked = true, signal = true, unloads;
     private long not = Long.MIN_VALUE / 2, seen = Long.MIN_VALUE / 2, waits = Long.MIN_VALUE / 2, pressed = Long.MIN_VALUE / 2;
+    /** Not kept: its owner gave an order: it is open from then until then ({@link House#rouse}). */
+    private long ready = Long.MAX_VALUE, until = Long.MIN_VALUE;
     @Nullable private UUID owner, pressedBy;
     private String ownerName = "";
     final DriveLift lift = new DriveLift(this);
@@ -153,6 +155,14 @@ public final class DriveBlockEntity extends StatefulBlockEntity implements Owned
     @Override
     public void expects(Vec3 from, Vec3 to, int ticks) {
         if (level != null && leads() && roof() && Way.of(opening).crosses(from.x, from.y, from.z, to.x, to.y, to.z)) seen = Math.max(seen, level.getGameTime() + Math.max(0, ticks - HATCH_STAYS));
+    }
+
+    @Override
+    public void readies(long from, long until) {
+        if (!leads() || roof()) return;
+        if (level != null && this.until <= level.getGameTime()) ready = Long.MAX_VALUE;
+        ready = Math.min(ready, from);
+        this.until = Math.max(this.until, until);
     }
 
     // ------------------------------------------------------------------ a click
@@ -301,7 +311,7 @@ public final class DriveBlockEntity extends StatefulBlockEntity implements Owned
         int how = how();
         if (seen > now + 1200) seen = now;
         if (!(shaft && lift.here()) && (now + worldPosition.asLong()) % LOOK == 0 && someone(hatch, shaft)) seen = Math.max(seen, now);
-        boolean want = shaft ? !lift.here() && (lift.needs(now) || now - seen < HATCH_STAYS && now >= seen - AGAIN) : held || powered || now - seen < (hatch ? HATCH_STAYS : STAYS);
+        boolean want = shaft ? !lift.here() && (lift.needs(now) || now - seen < HATCH_STAYS && now >= seen - AGAIN) : held || powered || now >= ready && now < until || now - seen < (hatch ? HATCH_STAYS : STAYS);
         float at = at(now, 0);
         if (want != opens && (want || now >= waits)) {
             if (!want && how == Cell.OPEN && blocked()) waits = now + AGAIN;

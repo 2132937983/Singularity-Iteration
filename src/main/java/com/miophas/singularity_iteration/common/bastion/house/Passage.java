@@ -20,4 +20,6 @@ public interface Passage {
     void use(ServerPlayer player);
     /** Something of its owner goes out or comes in along this line in a moment. */
     void expects(Vec3 from, Vec3 to, int ticks);
+    /** 0.1.11.489: its people are called: a way through a wall is open from one world time until another. */
+    default void readies(long from, long until) { }
 }

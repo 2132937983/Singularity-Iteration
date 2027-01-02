@@ -4,8 +4,10 @@ package com.miophas.singularity_iteration.common.bastion.house;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.plan.Net;
+import com.miophas.singularity_iteration.common.bastion.view.Muster;
 import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -13,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
@@ -77,6 +80,26 @@ public final class House {
     /** Something leaves the base or comes home along this line: the roofs of {@code armory} that are in its way open for so many ticks at least. */
     public static void opens(mio_icif_armory armory, Vec3 from, Vec3 to, int ticks) {
         for (BlockEntity be : around(armory)) if (be instanceof Passage g) g.expects(from, to, ticks);
+    }
+
+    /**
+     * 0.1.11.489: its owner gave an order: the base gets ready from where he is, or round {@code out} when he is not here. Once for one order; those that follow right after it only make it
+     * last longer. ticks: until the last of what he wanted has arrived; fast: in a fight.
+     */
+    public static void rouse(mio_icif_armory armory, ServerPlayer player, Vec3 out, int ticks, boolean fast) {
+        if (!(armory.getLevel() instanceof ServerLevel level) || !NUMBERS.containsKey(at(armory))) return;
+        boolean here = player.level() == level && player.position().distanceToSqr(Vec3.atCenterOf(armory.getBlockPos())) < Net.REACH * Net.REACH;
+        Vec3 from = here ? player.position().add(0, 1, 0) : out;
+        long now = level.getGameTime();
+        List<BlockPos> racks = new ArrayList<>();
+        int reach = Muster.racks(fast);
+        if (here) for (BlockEntity be : around(armory)) {      // nobody is there to go through a door, or to take something
+            double far = Math.sqrt(be.getBlockPos().distToCenterSqr(from));
+            if (be instanceof Passage g && !g.roof() && far < Muster.REACH) { long at = now + (long) Muster.delay(far, fast); g.readies(at, Math.max(at, now + ticks) + Muster.STAYS); }
+            else if (be instanceof GearWallBlockEntity w && w.rack() && far < reach && !w.item(0).isEmpty()) racks.add(be.getBlockPos());
+        }
+        racks.sort(Comparator.comparingDouble(p -> p.distToCenterSqr(from)));
+        new Rouse(armory.getBlockPos(), from, ticks, fast, racks.size() > Muster.MOST ? racks.subList(0, Muster.MOST) : racks).send(level);
     }
 
     /** The gear walls of {@code armory} that are awake. */

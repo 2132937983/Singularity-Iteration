@@ -397,6 +397,7 @@ public final class WingmanService {
         // 0.1.11.317 (T11): each launch sounds on its salvo delay, as the clients show it (a salvo rang as one chord)
         int soundDelay = WingmanDeployRules.staggerDelayTicks(salvoIdx);
         if (launch) House.opens(armory, at, new Vec3(at.x, at.y + SKY, at.z), SKY_TICKS + soundDelay);      // 0.1.11.470: the roof over it opens first
+        if (launch) House.rouse(armory, player, at, SKY_TICKS + soundDelay, fights(player));      // 0.1.11.489
         if (launch) w.helm.inbound();      // 0.1.11.450: from as far as it can take off it also gets there: it was pulled to its owner on the way
         if (hall != null) w.passage.leave(hall, set, fights(player), way);
         else if (bay != null) {
@@ -442,7 +443,7 @@ public final class WingmanService {
     }
 
     /** 0.1.11.445: in a fight a few seconds ago, so its Wingmen are wanted now. */
-    private static boolean fights(ServerPlayer player) {
+    static boolean fights(ServerPlayer player) {
         return player.tickCount - player.getLastHurtByMobTimestamp() < 160 && player.getLastHurtByMob() != null
             || player.tickCount - player.getLastHurtMobTimestamp() < 160 && player.getLastHurtMob() != null;
     }

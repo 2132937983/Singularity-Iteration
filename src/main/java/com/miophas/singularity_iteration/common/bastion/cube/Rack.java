@@ -50,6 +50,9 @@ public final class Rack {
         return new Matrix4f().translate(middle - (lo.z + hi.z) / 2 * size, LIES / 16 - lo.y * size, -(DEEP / 16 - Math.max(.0F, (DEEP / 16 - thick) / 2)) + hi.x * size + out).rotateY((float) Math.PI / 2);
     }
 
+    /** The way from its left end to its right one, for a side it looks to. */
+    public static int[] along(int side) { return Pen.U[side].clone(); }
+
     /** The row that a block belongs to: blocks along it before and after this one. */
     public static int[] row(Field f, int x, int y, int z) {
         int c = f.at(x, y, z), side = Cell.face(c);

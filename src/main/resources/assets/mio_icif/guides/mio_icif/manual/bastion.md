@@ -91,7 +91,7 @@ It does not close on a player, a Wingman or an animal. Without its drive a door 
 ## A door that nobody sees
 
 Put a Drive behind a plain white wall, three blocks or more above the floor. It must look at the wall.
-Now the wall below it opens, three blocks wide. From the outside it looks like the rest of the wall.
+Now the wall below it opens, three blocks wide. While it is shut, you only see some more plain seams in the wall.
 
 Put drives side by side to make it wider. Drives with one block between them still make one door. Only the owner sees its label before it opens.
 

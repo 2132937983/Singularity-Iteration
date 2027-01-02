@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.client.bastion;
 
 import com.miophas.singularity_iteration.common.armory.ArmoryBlock;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
+import com.miophas.singularity_iteration.common.bastion.cube.Cell;
 import com.miophas.singularity_iteration.common.bastion.cube.Face;
 import com.miophas.singularity_iteration.common.bastion.cube.Swarm;
 import com.miophas.singularity_iteration.common.bastion.cube.Vault;
@@ -32,6 +33,15 @@ public final class VaultView {
     private static final float STAYS = 12, MOVES = 12, FREE = .45F;
 
     private static final List<Face> LEFT = Vault.lid(false), RIGHT = Vault.lid(true), LOCK = Vault.lock();
+    /** The light its roof has while it is shut, and when that was asked. */
+    private final int[][] wall = new int[3][];
+    private long lit = Long.MIN_VALUE / 2;
+
+    private void lights(mio_icif_armory a, Matrix4f m) {
+        if (!(a.getLevel() instanceof ClientLevel level) || Math.abs(level.getGameTime() - lit) < WallLight.AGAIN) return;
+        lit = level.getGameTime();
+        for (int i = 0; i < 3; i++) wall[i] = WallLight.of(level, i == 0 ? LEFT : i == 1 ? RIGHT : LOCK, Cell.UP, a.getBlockPos(), new Matrix4f().translation(.5F, 1, .5F).mul(m).mul(i < 2 ? Vault.lidAt(i == 1, 0) : Vault.lockAt(0)), Cell.UP);
+    }
     /** Round the small picture of a suit over the roof, and round what goes through it in its own size; from the middle of the top. */
     public static final float FOOT = .3F;
     private static final Vector3f LO = new Vector3f(-.36F, FOOT, -.36F), HI = new Vector3f(.36F, FOOT + .96F, .36F), WIDE_LO = new Vector3f(-.48F, .3F, -.42F), WIDE_HI = new Vector3f(.48F, 1.5F, .42F);
@@ -105,10 +115,11 @@ public final class VaultView {
         for (int i = 0; i < ready.length; i++) if (ready[i] >= 0) CubePen.draw(Vault.bar(i, ready[i]), pose.last(), m, vc, light);
         if (roof) {
             Matrix4f r = new Matrix4f(m);
+            if (open < 1) lights(a, m);
             if (open <= 0) r.translate(0, -.0015F, 0);      // the block covers them as soon as it is whole again
-            CubePen.draw(LEFT, pose.last(), new Matrix4f(r).mul(Vault.lidAt(false, open)), vc, light);
-            CubePen.draw(RIGHT, pose.last(), new Matrix4f(r).mul(Vault.lidAt(true, open)), vc, light);
-            if (open < .3F) CubePen.draw(LOCK, pose.last(), new Matrix4f(r).mul(Vault.lockAt(open)), vc, light);
+            CubePen.draw(LEFT, wall[0], 1 - open, pose.last(), new Matrix4f(r).mul(Vault.lidAt(false, open)), vc, light);
+            CubePen.draw(RIGHT, wall[1], 1 - open, pose.last(), new Matrix4f(r).mul(Vault.lidAt(true, open)), vc, light);
+            if (open < .3F) CubePen.draw(LOCK, wall[2], 1 - open, pose.last(), new Matrix4f(r).mul(Vault.lockAt(open)), vc, light);
         }
         pose.popPose();
     }

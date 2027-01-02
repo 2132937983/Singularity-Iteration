@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.bastion.cube;
 
+import com.miophas.singularity_iteration.common.bastion.build.Gleam;
+import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import com.miophas.singularity_iteration.common.bastion.view.Heed;
 import com.miophas.singularity_iteration.common.bastion.view.Ink;
 import com.miophas.singularity_iteration.common.bastion.view.Muster;
@@ -64,6 +66,22 @@ public final class Measure {
         return b.fill(Cell.of(Cell.DRIVE, Cell.EAST), -1, 1, 0, -1, 1, 0);
     }
 
+    /** What WallLight of the client asks: each corner of the faces that looked out of the wall, with two rows of lamps before it and behind it. */
+    private static int light(Field f, Opening o, List<Leaf> leaves) {
+        List<Gleam.Source> lamps = new ArrayList<>();
+        for (int i = 0; i < 12; i++) for (int s = -1; s < 2; s += 2) lamps.add(new Gleam.Source(i * 2 - 2.5F, o.high() + 2.9F, s * 3 + .5F, 0, -1, 0, 3, .93F, .97F, 1));
+        Gleam g = new Gleam(new Gleam.Place() {
+            @Override public int shut(int x, int y, int z) { return Cell.base(f.at(x, y, z)) && Cell.gap(f.at(x, y, z)) < Cell.MOVES ? Kit.ALL : 0; }
+            @Override public int block(int x, int y, int z) { return 9; }
+            @Override public int sky(int x, int y, int z) { return 0; }
+        }, lamps);
+        float[] l = new float[5];
+        int n = 0;
+        for (Leaf q : leaves) for (Face c : q.faces()) if (c.side() == Cell.side(o.normal(), q.face() > 0))
+            for (int k = 0; k < 4; k++, n++) g.at(c.p()[k * 3], c.p()[k * 3 + 1], c.p()[k * 3 + 2], 0, 0, q.face(), Math.min(1, c.open()[k]), 9, 0, l);
+        return n;
+    }
+
     public static void main(String[] a) throws IOException {
         OUT.append("# 堡垒四：离线测量\n\n由 `./gradlew bastionMeasure` 生成，没有启动 Minecraft。下面是算法在一台电脑上的耗时（多次运行的中位数），**不是游戏帧率，也不是服务器 TPS**。\n");
         OUT.append("\n- Java ").append(System.getProperty("java.version")).append("，").append(System.getProperty("os.name")).append(' ').append(System.getProperty("os.arch")).append("，单线程\n");
@@ -85,15 +103,15 @@ public final class Measure {
         }
         OUT.append("\n网格只在方块变化时重建，由后台线程做。静止的墙每帧没有额外开销。\n");
 
-        head("二、开口", "大小", "找出开口", "切出门板", "门板数", "门板的面");
+        head("二、开口", "大小", "找出开口", "切出门板", "给门板上光", "门板数", "门板的面");
         for (int[] s : new int[][]{{1, 2}, {3, 3}, {5, 5}, {9, 6}, {15, 12}}) {
             Blocks b = door(s[0], s[1]);
             Field f = packed(b, -8, -4, -6, s[0] + 18, s[1] + 12, 13);
             Opening o = Finder.of(f, -1, 1, 0).opening();
             List<Leaf> l = Leaf.of(f, o);
-            row(s[0] + "×" + s[1], us(time(() -> Finder.of(f, -1, 1, 0).opening().wide())), us(time(() -> Leaf.of(f, o).size())), l.size(), l.stream().mapToInt(q -> q.faces().size()).sum());
+            row(s[0] + "×" + s[1], us(time(() -> Finder.of(f, -1, 1, 0).opening().wide())), us(time(() -> Leaf.of(f, o).size())), us(time(() -> light(f, o, l))), l.size(), l.stream().mapToInt(q -> q.faces().size()).sum());
         }
-        OUT.append("\n找开口只在附近方块变化后做一次。切门板只在开始动的时候做一次。\n");
+        OUT.append("\n找开口只在附近方块变化后做一次。切门板只在开始动的时候做一次。上光在动的时候每秒做一次，用的是墙面网格的同一套算法，这里按 24 盏灯算。\n");
 
         head("三、手持预览", "附近的驱动块", "推算一次");
         for (int drives : new int[]{0, 1, 8, 32}) {

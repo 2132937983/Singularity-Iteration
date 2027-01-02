@@ -370,7 +370,23 @@ public final class Hall {
     }
 
     /** What moves: lit by the cell it is in, as a renderer does it. */
-    void live(State w, List<Face> faces, List<Batch> out, List<Batch> clear) {
+    /** 0.1.11.492: where a face was when it was a part of a wall, and how much of the light it had there it has still: what WallLight does in the game. */
+    record Rest(Face at, float share) { }
+
+    private final Map<State, Map<Face, float[]>> fronts = new java.util.concurrent.ConcurrentHashMap<>();
+    private synchronized float[] front(State w, Face f) {
+        return fronts.computeIfAbsent(w, k -> new java.util.IdentityHashMap<>()).computeIfAbsent(f, k -> {
+            int nx = f.side() == 5 ? 1 : f.side() == 4 ? -1 : 0, ny = f.side() == 1 ? 1 : f.side() == 0 ? -1 : 0, nz = f.side() == 3 ? 1 : f.side() == 2 ? -1 : 0;
+            float[] l = new float[3], all = new float[12];
+            for (int c = 0; c < 4; c++) {
+                gleam(w, (int) Math.floor(f.mid(0) - nx * .3F), (int) Math.floor(f.mid(1) - ny * .3F), (int) Math.floor(f.mid(2) - nz * .3F), f.p()[c * 3], f.p()[c * 3 + 1], f.p()[c * 3 + 2], nx, ny, nz, Math.min(1, f.open()[c]), l);
+                for (int i = 0; i < 3; i++) all[c * 3 + i] = Math.max(l[i], f.open()[c] - 1);
+            }
+            return all;
+        });
+    }
+
+    void live(State w, List<Face> faces, Map<Face, Rest> rests, List<Batch> out, List<Batch> clear) {
         if (faces == null || faces.isEmpty()) return;
         Batch b = new Batch(tex(CUBE), 1), g = new Batch(tex(CUBE), .28F);
         float[] l = new float[3];
@@ -383,12 +399,15 @@ public final class Hall {
             float mx = f.mid(0) + x * .3F, my = f.mid(1) + y * .3F, mz = f.mid(2) + z * .3F;
             int i = at((int) Math.floor(mx), (int) Math.floor(my), (int) Math.floor(mz));
             boolean in = i >= 0 && w.shut[i];
+            Rest rest = rests == null ? null : rests.get(f);
+            float[] wall = rest == null || rest.share <= 0 ? null : front(w, rest.at);
             Gleam.Probe probe = in ? null : spot(w, (int) Math.floor(mx), (int) Math.floor(my), (int) Math.floor(mz));
             for (int k = 0; k < 4; k++) {
                 corner(w, f, k, q);
                 if (f.what() == Face.LIT) { q[k * 8 + 5] = q[k * 8 + 6] = q[k * 8 + 7] = 1; continue; }
                 if (in) l[0] = l[1] = l[2] = .16F * side(x, y, z); else seen(probe, q[k * 8 + 1], x, y, z, l);
                 for (int j = 0; j < 3; j++) q[k * 8 + 5 + j] = Math.max(l[j] * (.55F + .45F * Math.min(1, f.open()[k])), f.open()[k] - 1);
+                if (wall != null) for (int j = 0; j < 3; j++) q[k * 8 + 5 + j] += (wall[k * 3 + j] - q[k * 8 + 5 + j]) * rest.share;
             }
             (f.what() == Face.CLEAR ? g : b).put(q);
         }
@@ -780,10 +799,10 @@ public final class Hall {
         day = s.has("day") ? s.get("day").getAsFloat() : 1;
     }
 
-    BufferedImage shoot(JsonObject f, int w, int h, int ss, boolean wide) { return shoot(f, w, h, ss, wide, null, null); }
+    BufferedImage shoot(JsonObject f, int w, int h, int ss, boolean wide) { return shoot(f, w, h, ss, wide, null, null, null); }
 
     /** live: what moves in this picture. */
-    BufferedImage shoot(JsonObject f, int w, int h, int ss, boolean wide, List<Face> live, com.miophas.singularity_iteration.common.bastion.view.Ink units) {
+    BufferedImage shoot(JsonObject f, int w, int h, int ss, boolean wide, List<Face> live, Map<Face, Rest> rests, com.miophas.singularity_iteration.common.bastion.view.Ink units) {
         JsonObject cam = f.getAsJsonObject("cam");
         List<float[]> cuts = new ArrayList<>();
         if (f.has("cut")) for (JsonElement e : f.getAsJsonArray("cut")) cuts.add(nums(e));
@@ -812,7 +831,7 @@ public final class Hall {
         if (f.has("leaves")) for (JsonElement e : f.getAsJsonArray("leaves")) thing(q, level, rims, GearShow.leaves(e.getAsJsonObject()), things, clear, cuts);
         if (f.has("ink")) for (JsonElement e : f.getAsJsonArray("ink"))
             InkShow.draw(InkShow.read(e.getAsJsonArray()), nums(cam.get("eye")), nums(cam.get("at")), cam.has("fov") ? cam.get("fov").getAsFloat() : 70, h, this, q, things, clear);
-        live(q, live, things, clear);
+        live(q, live, rests, things, clear);
         if (units != null && !units.empty()) InkShow.draw(units, nums(cam.get("eye")), nums(cam.get("at")), cam.has("fov") ? cam.get("fov").getAsFloat() : 70, h, this, q, things, clear);
         for (Batch b : things) s.add(b);
         for (Batch b : clear) s.add(b);

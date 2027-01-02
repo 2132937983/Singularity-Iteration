@@ -33,6 +33,22 @@ public class Yard {
 
     static final class Live {
         final List<Face> faces = new ArrayList<>();
+        final Map<Face, Hall.Rest> rests = new IdentityHashMap<>();
+        /** A plate of a wall: what looked out of it keeps the light it had. */
+        void leaf(Leaf l, Opening o, float q) {
+            float[] d = new float[3];
+            l.at(q, d);
+            int n = faces.size();
+            add(l.faces(), d[0], d[1], d[2]);
+            int side = Cell.side(o.normal(), l.face() > 0);
+            for (int i = 0; i < l.faces().size(); i++) if (l.faces().get(i).side() == side) rests.put(faces.get(n + i), new Hall.Rest(l.faces().get(i), 1));
+        }
+        /** The same for what turns: shut: the same faces where they are in the wall, null where one does not see them. */
+        void turn(List<Face> f, List<Face> shut, Matrix4f m, float share) {
+            int n = faces.size();
+            add(f, m);
+            for (int i = 0; i < f.size(); i++) if (shut.get(i) != null) rests.put(faces.get(n + i), new Hall.Rest(shut.get(i), share));
+        }
         final JsonArray things = new JsonArray(), held = new JsonArray();
         /** Units and strokes, counted from the corner of the world. */
         final com.miophas.singularity_iteration.common.bastion.view.Ink ink = new com.miophas.singularity_iteration.common.bastion.view.Ink(0, 0, 0);
@@ -94,8 +110,7 @@ public class Yard {
                 float q = (float) when.applyAsDouble(t);
                 if (q <= 0) return;
                 synchronized (leaves) { if (leaves[0] == null) leaves[0] = Leaf.of(field, o); }
-                float[] d = new float[3];
-                for (Leaf l : leaves[0]) { l.at(q, d); out.add(l.faces(), d[0], d[1], d[2]); }
+                for (Leaf l : leaves[0]) out.leaf(l, o, q);
             }
         });
         return o;
@@ -134,10 +149,22 @@ public class Yard {
                 float q = (float) when.applyAsDouble(t), o = (float) cover.applyAsDouble(t);
                 synchronized (made) { if (made[0] == null) { made[0] = Plate.of(field, low); made[1] = Leaf.of(field, upper); } }
                 if (q > 0) out.add((List<Face>) made[0], 0, q * (y2 - y), 0);
-                float[] d = new float[3];
-                if (o > 0) for (Leaf l : (List<Leaf>) made[1]) { l.at(o, d); out.add(l.faces(), d[0], d[1], d[2]); }
+                if (o > 0) for (Leaf l : (List<Leaf>) made[1]) out.leaf(l, upper, o);
             }
         });
+    }
+
+    /** Faces where they are while it is shut; null: they do not look out of the wall. */
+    private static List<Face> shut(List<Face> f, Matrix4f m, int front, int side) {
+        List<Face> out = new ArrayList<>();
+        Vector3f v = new Vector3f();
+        for (Face q : f) {
+            if (q.side() != front || q.what() != Face.PLAIN) { out.add(null); continue; }
+            float[] p = q.p().clone();
+            for (int i = 0; i < 4; i++) { m.transformPosition(v.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2])); p[i * 3] = v.x; p[i * 3 + 1] = v.y; p[i * 3 + 2] = v.z; }
+            out.add(new Face(p, q.uv(), q.open(), side, q.what()));
+        }
+        return out;
     }
 
     private interface Put { void set(int x, int y, int z, UnaryOperator<Integer> f); }
@@ -162,14 +189,15 @@ public class Yard {
         for (int i = 0; i < n; i++) if (what[i] != null) { lo[i] = new Vector3f(); hi[i] = new Vector3f(); GearShow.box(what[i], lo[i], hi[i]); long0[i] = hi[i].z - lo[i].z; }
         Rack.Lay lay = Rack.lay(long0);
         Rack.Flaps flaps = Rack.flaps(field, x, y, z);
+        List<Face> tray = shut(flaps.tray(), row, Cell.SOUTH, side), roof = shut(flaps.roof(), row, Cell.SOUTH, side);
         show(new Show() {
             @Override public int phase(float t) { return open.applyAsDouble(t) > 0 ? 1 : 0; }
             @Override public void blocks(int phase, Cells c) { if (phase > 0) for (int i = 0; i < n; i++) c.set(x + u[0] * i, y, z + u[1] * i, v -> Cell.of(Cell.RACK, side, Cell.OPEN, 0)); }
             @Override public void live(float t, Live out) {
                 float q = (float) open.applyAsDouble(t);
                 if (q <= 0) return;
-                out.add(flaps.tray(), new Matrix4f(row).mul(Rack.swings(q, false)));
-                out.add(flaps.roof(), new Matrix4f(row).mul(Rack.swings(q, true)));
+                out.turn(flaps.tray(), tray, new Matrix4f(row).mul(Rack.swings(q, false)), 1 - q);
+                out.turn(flaps.roof(), roof, new Matrix4f(row).mul(Rack.swings(q, true)), 1 - q);
                 float k = job == null ? -1 : (float) job.applyAsDouble(t);
                 for (int i = 0; i < n; i++) {
                     if (what[i] == null) continue;
@@ -271,7 +299,7 @@ public class Yard {
         if (label != null) cam.addProperty("label", label);
         f.add("cam", cam); f.add("things", l.things); f.add("held", l.held);
         if (cut.length > 0) { JsonArray a = new JsonArray(); for (float[] q : cut) a.add(list(q)); f.add("cut", a); }
-        return hall(t).shoot(f, w, h, ss, wide, l.faces, l.ink);
+        return hall(t).shoot(f, w, h, ss, wide, l.faces, l.rests, l.ink);
     }
 
     static final Path OUT = Path.of("build/bastion/show");
@@ -287,14 +315,32 @@ public class Yard {
     }
 
     /** The same place at several times. */
-    void strip(String name, int across, Cam c, double... times) { List<BufferedImage> l = new ArrayList<>(); for (double t : times) l.add(shoot((float) t, c, String.format("%.2f 秒", t), true)); sheet(name, across, l); }
+    void strip(String name, int across, Cam c, double... times) { if (FPS > 0) return; List<BufferedImage> l = new ArrayList<>(); for (double t : times) l.add(shoot((float) t, c, String.format("%.2f 秒", t), true)); sheet(name, across, l); }
 
-    void film(String name, Function<Float, Cam> cam, float from, float to, int fps) {
+    /** Pictures of a film, each second: 0: the sheets are drawn instead. Only the film of this name, if one is given. */
+    static final int FPS = Integer.getInteger("fps", 0);
+
+    /** One film, a picture after the other; films.sh makes a film of them. Pictures that are there already are left: it can be stopped and go on. */
+    void film(String name, Function<Float, Cam> cam, float from, float to, float[]... cut) {
+        if (FPS == 0) return;
+        w = Integer.getInteger("wide", 1280); h = w * 9 / 16;
         Path dir = Path.of("build/bastion/film", name);
         try { Files.createDirectories(dir); } catch (IOException x) { throw new UncheckedIOException(x); }
-        int n = Math.round((to - from) * fps);
-        IntStream.range(0, n).parallel().forEach(i -> { float t = from + i / (float) fps; try { ImageIO.write(shoot(t, cam.apply(t), null, false), "png", dir.resolve(String.format("%05d.png", i)).toFile()); } catch (IOException x) { throw new UncheckedIOException(x); } });
+        int n = Math.round((to - from) * FPS);
+        long began = System.nanoTime();
+        IntStream.range(0, n).parallel().filter(i -> Files.notExists(dir.resolve(String.format("%05d.png", i)))).forEach(i -> {
+            float t = from + i / (float) FPS;
+            try {
+                Path p = dir.resolve(i + ".part");
+                ImageIO.write(shoot(t, cam.apply(t), null, false, cut), "png", p.toFile());
+                Files.move(p, dir.resolve(String.format("%05d.png", i)));
+            } catch (IOException x) { throw new UncheckedIOException(x); }
+        });
+        System.out.println(name + ": " + n + " pictures, " + (System.nanoTime() - began) / 1000000000 + " s");
     }
+
+    /** From one place to another between two times. */
+    static Function<Float, Cam> pan(Cam a, Cam b, float from, float to) { return t -> a.to(b, Curve.glide(t, from, to)); }
 
     public static void main(String[] a) throws Exception {
         System.setProperty("java.awt.headless", "true");

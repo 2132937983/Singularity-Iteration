@@ -106,6 +106,10 @@ public final class CubeModel {
         out[3] = out[4] = 0;
     }, WHITE = (x, y, z, side, open, out) -> { out[0] = out[1] = out[2] = .55F + .45F * open; out[3] = out[4] = 0; };      // a slot shades it itself
 
+    /** What {@link Gleam} says of a corner, as a mesh wants it. */
+    static int colour(float[] l, int alpha) { return alpha << 24 | Math.round(l[2] * 255) << 16 | Math.round(l[1] * 255) << 8 | Math.round(l[0] * 255); }
+    static int light(float[] l) { return Math.round(l[3] * 16) | Math.round(l[4] * 16) << 16; }
+
     /** It goes from the place of {@code pos} to its own corner. bx: where the corner of the block is in the faces. */
     private static BakedQuad quad(Face f, float bx, float by, float bz, TextureAtlasSprite sprite, Shade shade, float burns, float[] l) {
         int[] to = new int[4 * STRIDE];
@@ -123,10 +127,10 @@ public final class CubeModel {
             to[o] = Float.floatToRawIntBits(x);
             to[o + 1] = Float.floatToRawIntBits(y);
             to[o + 2] = Float.floatToRawIntBits(z);
-            to[o + 3] = (clear ? GLASS : 255) << 24 | Math.round(l[2] * 255) << 16 | Math.round(l[1] * 255) << 8 | Math.round(l[0] * 255);
+            to[o + 3] = colour(l, clear ? GLASS : 255);
             to[o + 4] = Float.floatToRawIntBits(sprite.getU(f.uv()[k * 2]));
             to[o + 5] = Float.floatToRawIntBits(sprite.getV(f.uv()[k * 2 + 1]));
-            to[o + 6] = Math.round(l[3] * 16) | Math.round(l[4] * 16) << 16;
+            to[o + 6] = light(l);
             to[o + 7] = normal;
         }
         return new BakedQuad(to, -1, d, sprite, false, false);

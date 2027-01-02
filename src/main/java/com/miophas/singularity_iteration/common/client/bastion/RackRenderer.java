@@ -4,6 +4,8 @@ package com.miophas.singularity_iteration.common.client.bastion;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.bastion.block.BastionRegistry;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
+import com.miophas.singularity_iteration.common.bastion.block.RackBlock;
+import com.miophas.singularity_iteration.common.bastion.cube.Cell;
 import com.miophas.singularity_iteration.common.bastion.cube.Rack;
 import com.miophas.singularity_iteration.common.bastion.view.Handover;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
@@ -32,17 +34,28 @@ import org.joml.Vector3f;
 final class RackRenderer implements BlockEntityRenderer<GearWallBlockEntity> {
     private static final Vector3f NONE = new Vector3f();
 
-    private record Cut(int blocks, long at, Rack.Flaps flaps) { }
+    private record Cut(int blocks, long at, Rack.Flaps flaps, int[][] light, long[] lit) {
+        /** As the wall has it, the tray and the roof. */
+        int[][] light(ClientLevel level, BlockPos base, Matrix4f rest, int side) {
+            long now = level.getGameTime();
+            if (Math.abs(now - lit[0]) >= WallLight.AGAIN) {
+                lit[0] = now;
+                light[0] = WallLight.of(level, flaps.tray(), Cell.SOUTH, base, rest, side);
+                light[1] = WallLight.of(level, flaps.roof(), Cell.SOUTH, base, rest, side);
+            }
+            return light;
+        }
+    }
     private static final Map<GearWallBlockEntity, Cut> CUTS = ClientState.perReload(ClientState.perLevel(new WeakHashMap<>()));
 
-    private static Rack.Flaps flaps(GearWallBlockEntity wall, GearWallView view, ClientLevel level, double now) {
+    private static Cut flaps(GearWallBlockEntity wall, GearWallView view, ClientLevel level, double now) {
         Cut c = CUTS.get(wall);
         if (c == null || c.blocks != view.row.size() || now - c.at > 100 || now < c.at) {      // the seams run on from the wall beside it, and that may change
             BlockPos p = wall.getBlockPos();
             int x = DriveRenderer.fold(p.getX()), y = DriveRenderer.fold(p.getY()), z = DriveRenderer.fold(p.getZ());
-            CUTS.put(wall, c = new Cut(view.row.size(), (long) now, Rack.flaps(DriveRenderer.field(level, x, y, z), p.getX() - x, p.getY() - y, p.getZ() - z)));
+            CUTS.put(wall, c = new Cut(view.row.size(), (long) now, Rack.flaps(DriveRenderer.field(level, x, y, z), p.getX() - x, p.getY() - y, p.getZ() - z), new int[2][], new long[]{Long.MIN_VALUE / 2}));
         }
-        return c.flaps;
+        return c;
     }
 
     @Override
@@ -73,12 +86,13 @@ final class RackRenderer implements BlockEntityRenderer<GearWallBlockEntity> {
         }
         if (view.index == 0) {
             float q = view.flaps();
-            Rack.Flaps cut = flaps(wall, view, level, now);
+            Cut cut = flaps(wall, view, level, now);
             Matrix4f row = view.space(wall, f);
+            int[][] in = q < 1 ? cut.light(level, wall.getBlockPos(), new Matrix4f().translation(.5F, 0, .5F).mul(row), wall.getBlockState().getValue(RackBlock.FACING).get3DDataValue()) : new int[2][];
             if (q <= 0) row.translate(0, 0, -.0015F);      // the wall covers them as soon as it is there
             VertexConsumer vc = CubePen.begin(room);
-            CubePen.draw(cut.tray(), pose.last(), new Matrix4f(row).mul(Rack.swings(q, false)), vc, game);
-            CubePen.draw(cut.roof(), pose.last(), new Matrix4f(row).mul(Rack.swings(q, true)), vc, game);
+            CubePen.draw(cut.flaps.tray(), in[0], 1 - q, pose.last(), new Matrix4f(row).mul(Rack.swings(q, false)), vc, game);
+            CubePen.draw(cut.flaps.roof(), in[1], 1 - q, pose.last(), new Matrix4f(row).mul(Rack.swings(q, true)), vc, game);
         }
         pose.popPose();
     }

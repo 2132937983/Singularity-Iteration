@@ -52,13 +52,21 @@ public final class RoomLight implements MultiBufferSource {
     }
 
     /** Colour and light wait for the normal, which comes last. */
-    private final class Lit implements VertexConsumer {
+    /** 0.1.11.492: the next corner has the light it had in a wall ({@link WallLight}), or a share of it. */
+    interface Keeps { void keeps(int colour, int light, float share); }
+
+    private final class Lit implements VertexConsumer, Keeps {
         private final VertexConsumer out;
         private final float[] tint = new float[3];
         private float y;
         private int r, g, b, a, block, sky;
+        private int wall, wallLight;
+        private float keeps;
 
         Lit(VertexConsumer out) { this.out = out; }
+
+        @Override public void keeps(int colour, int light, float share) { wall = colour; wallLight = light; keeps = share; }
+        private int kept(int c, int shift) { return keeps <= 0 ? c : Math.round(Curve.mix(c, wall >> shift & 255, keeps)); }
 
         @Override public VertexConsumer addVertex(float x, float y, float z) { this.y = y; out.addVertex(x, y, z); return this; }
         @Override public VertexConsumer setColor(int r, int g, int b, int a) { this.r = r; this.g = g; this.b = b; this.a = a; return this; }
@@ -71,7 +79,10 @@ public final class RoomLight implements MultiBufferSource {
             if ((block | sky << 16) == LightTexture.FULL_BRIGHT) { out.setColor(r, g, b, a).setUv2(block, sky).setNormal(x, y, z); return this; }
             float l = (float) Math.sqrt(x * x + y * y + z * z), n = l < 1e-4F ? 0 : 1 / l;
             probe.at(this.y + down, x * n, n == 0 ? 1 : y * n, z * n, tint);
-            out.setColor(lit(r, 0), lit(g, 1), lit(b, 2), a).setUv2(16 * Math.round(Curve.mix(block / 16F, probe.level, share)), 16 * Math.round(Curve.mix(sky / 16F, probe.sky, share)));
+            float to = Curve.mix(block / 16F, probe.level, share), day = Curve.mix(sky / 16F, probe.sky, share);
+            if (keeps > 0) { to = Curve.mix(to, (wallLight & 0xFFFF) / 16F, keeps); day = Curve.mix(day, (wallLight >>> 16) / 16F, keeps); }
+            out.setColor(kept(lit(r, 0), 0), kept(lit(g, 1), 8), kept(lit(b, 2), 16), a).setUv2(16 * Math.round(to), 16 * Math.round(day));
+            keeps = 0;
             if (pack) out.setNormal(x, y, z); else out.setNormal(x * (1 - share), Curve.mix(y, 1, share), z * (1 - share));
             return this;
         }

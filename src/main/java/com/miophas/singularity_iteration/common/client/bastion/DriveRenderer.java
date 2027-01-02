@@ -58,7 +58,15 @@ public final class DriveRenderer implements BlockEntityRenderer<DriveBlockEntity
     private static final int FOLD = 48;
 
     /** ends: of each plate the faces that one sees when it lies in the wall. */
-    private record Cut(Opening of, long since, List<Leaf> leaves, List<List<Face>> ends) { }
+    private record Cut(Opening of, long since, List<Leaf> leaves, List<List<Face>> ends, int[][] light, long[] lit) {
+        /** As the wall has it; counted from {@code base}. */
+        int[] light(int i, ClientLevel level, BlockPos base) {
+            long now = level.getGameTime();
+            if (Math.abs(now - lit[0]) >= WallLight.AGAIN) { lit[0] = now; java.util.Arrays.fill(light, null); }
+            int side = Cell.side(of.normal(), leaves.get(i).face() > 0);
+            return light[i] != null ? light[i] : (light[i] = WallLight.of(level, leaves.get(i).faces(), side, base, null, side));
+        }
+    }
 
     /** What is in sight, or was: whose opening one looks at is asked of these. */
     private static final Map<DriveBlockEntity, Boolean> DRAWN = ClientState.perLevel(new WeakHashMap<>());
@@ -79,7 +87,7 @@ public final class DriveRenderer implements BlockEntityRenderer<DriveBlockEntity
         if (c == null || c.since != d.since() || !c.of.equals(o)) {
             int x = fold(o.x()), y = fold(o.y()), z = fold(o.z());
             List<Leaf> l = Leaf.of(field(level, x, y, z), moved(o, x, y, z));
-            CUTS.put(d, c = new Cut(o, d.since(), l, l.stream().map(q -> q.faces().stream().filter(f -> Cell.axisOf(f.side()) == o.axis()).toList()).toList()));
+            CUTS.put(d, c = new Cut(o, d.since(), l, l.stream().map(q -> q.faces().stream().filter(f -> Cell.axisOf(f.side()) == o.axis()).toList()).toList(), new int[l.size()][], new long[]{Long.MIN_VALUE / 2}));
         }
         return c;
     }
@@ -113,6 +121,7 @@ public final class DriveRenderer implements BlockEntityRenderer<DriveBlockEntity
         int x = fold(o.x()), y = fold(o.y()), z = fold(o.z());
         float[] go = new float[3];
         Cut cut = cut(d, level, o);
+        BlockPos base = new BlockPos(x, y, z);
         for (int s = 0; s < 2; s++) {
             if ((s == 1) != side > 0 && q <= 0) continue;      // from behind one sees nothing of a wall that is shut
             MultiBufferSource room = RoomLight.in(level, from[s], high, 1, buffers);
@@ -123,7 +132,7 @@ public final class DriveRenderer implements BlockEntityRenderer<DriveBlockEntity
                 if (l.face() != (s == 1 ? 1 : -1)) continue;
                 l.at(q, go);
                 go[o.normal()] -= l.face() * BEHIND;
-                CubePen.draw(q >= 1 ? cut.ends.get(i) : l.faces(), pose.last(), new Matrix4f().translation(x - home.getX() + go[0], y - home.getY() + go[1], z - home.getZ() + go[2]), vc, game);
+                CubePen.draw(q >= 1 ? cut.ends.get(i) : l.faces(), q >= 1 ? null : cut.light(i, level, base), 1, pose.last(), new Matrix4f().translation(x - home.getX() + go[0], y - home.getY() + go[1], z - home.getZ() + go[2]), vc, game);
             }
         }
     }

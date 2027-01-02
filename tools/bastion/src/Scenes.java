@@ -17,10 +17,11 @@ final class Scenes {
         y.cube(D, 0, -1, -4, 18, 0, 6);
         y.cube(S, 0, 0, 0, 18, 5, 1).cube(F, 0, 5, 0, 18, 6, 1);
         y.cube(F, 3, 0, 0, 4, 4, 1).cube(F, 8, 0, 0, 9, 4, 1).cube(F, 3, 3, 0, 9, 4, 1);
-        y.opening(4, 0, 0, 2, 0, 4, 3, Yard.stroke(.2F, 20, 9));
-        y.opening(12, 0, 0, 2, 0, 3, 3, Yard.stroke(.2F, 20, 9));
+        y.opening(4, 0, 0, 2, 0, 4, 3, Yard.stroke(.2F, 20, 2.6F));
+        y.opening(12, 0, 0, 2, 0, 3, 3, Yard.stroke(.2F, 20, 3.1F));
         y.man(6, 0, 3.5F, 200);
         Yard.Cam c = Yard.cam(9.5, 2.4, 10.5, 9, 2.2, .5, 62);
+        y.film("doors", Yard.pan(Yard.cam(10.6, 2.5, 9.6, 9, 2.1, .5, 62), Yard.cam(7.6, 2.0, 7.6, 8.4, 1.8, .5, 62), -.6F, 4.6F), -.6F, 4.6F);
         y.strip("doors", 2, c, 0, .5, .8, 1.3);
         y.strip("doors_near", 2, Yard.cam(5.2, 1.7, 3.4, 4.2, 1.5, .5, 70), .35, .5, .75, 1.3);
     }
@@ -36,9 +37,10 @@ final class Scenes {
         String[][] gear = {{"electric_rifle:rifle", null, null}, {"plasma_launcher:rifle", "scanner:scanner", null}, {"quantum_saber:saber", null, null}, {"iridium_drill:drill", null, null}, {"chainsaw:chainsaw", "wrench:wrench", null}, {"nano_saber:saber", null, null}};
         for (int i = 0; i < 6; i++) {
             int x = i < 3 ? 2 : 7, h = 1 + i % 3, at = i;
-            y.rack(x, h, 0, gear[i], t -> Math.max(0, Math.min(1, (t - .2 - at % 3 * .1) * 20 / Rack.TICKS)), i == 1 ? t -> (t - 1.5F) * 20 : null, 5.6F, 1.35F, 2.6F, 200);
+            y.rack(x, h, 0, gear[i], t -> opens(t, .2 + at % 3 * .1, 4.4 + at % 3 * .1, Rack.TICKS), i == 1 ? t -> (t - 1.5F) * 20 : null, 5.6F, 1.35F, 2.6F, 200);
         }
         y.man(5.6F, 0, 3.0F, 200);
+        y.film("racks", Yard.pan(Yard.cam(7.6, 2.0, 8.6, 5.9, 2.1, .5, 58), Yard.cam(3.1, 2.1, 7.4, 5.0, 1.9, .5, 56), 0, 3.4F), -.6F, 5.8F);
         y.strip("racks", 2, Yard.cam(6, 1.9, 7.6, 6, 2.2, .5, 60), 0, .45, .6, 1.2);
         y.strip("racks_near", 2, Yard.cam(5.9, 2.1, 3.4, 3.6, 2.0, .2, 62), 1.2, 1.75, 2.1, 2.3);
     }
@@ -54,6 +56,7 @@ final class Scenes {
             y.cube(Cell.of(BAY, UP), x, 0, 2);
             y.berth(x + .5F, 1, 2.5F, 0, kind[i], i, 0, Berth.State.EMPTY, .2, Berth.State.AWAIT, 1, Berth.State.HOLD, 2, Berth.State.SCAN, 4, Berth.State.TEND, 7, Berth.State.READY, 8, Berth.State.EMPTY);
         }
+        y.film("bay", Yard.pan(Yard.cam(6.9, 2.4, 7.8, 5.6, 1.75, 2.4, 74), Yard.cam(4.3, 2.2, 7.6, 5.4, 1.75, 2.4, 72), 0, 9), 0, 9.4F);
         y.strip("bay", 3, Yard.cam(5.5, 2.3, 7.6, 5.5, 1.9, 2.4, 62), 0, .9, 1.35, 3, 5.2, 7.8);
         y.strip("bay_near", 2, Yard.cam(3.9, 2.6, 5.4, 1.7, 2.0, 2.5, 50), 1.4, 4.4, 5.0, 5.9);
     }
@@ -72,6 +75,7 @@ final class Scenes {
         });
         y.man(6.4F, 0, 3.6F, 240);
         Yard.Cam c = Yard.cam(5.4, 2.9, 5.0, 3.7, 1.25, 1.5, 55);
+        y.film("vault", Yard.pan(Yard.cam(3.4, 2.5, 6.6, 4.5, 1.15, 1.8, 52), Yard.cam(2.2, 2.2, 5.9, 4.5, 1.25, 1.9, 52), 0, 6), -.4F, 6.2F);
         y.strip("vault", 3, c, 0, .6, .85, 1.3, 2.1, 4.4);
     }
 
@@ -101,11 +105,12 @@ final class Scenes {
         y.cube(Cell.of(BAY, UP), 5, -1, -1);
         int r = Cell.of(RACK, SOUTH);
         y.cube(r, 3, 1, -3, 5, 3, -2).cube(r, 6, 1, -3, 8, 3, -2);
-        y.opening(3, 0, 0, 2, 0, 5, 3, t -> t < 7 ? Yard.stroke(.3F, 22, 100).applyAsDouble(t) : 0);
-        y.berth(5.5F, 0, -.5F, 0, "quantum", 1, 0, Berth.State.EMPTY, .1, Berth.State.HOLD, 1.9, Berth.State.SCAN, 3.4, Berth.State.TEND, 5, Berth.State.READY);
+        y.opening(3, 0, 0, 2, 0, 5, 3, Yard.stroke(.3F, 22, 7.6F));
+        y.berth(5.5F, 0, -.5F, 0, "quantum", 1, 0, Berth.State.EMPTY, .1, Berth.State.HOLD, 1.9, Berth.State.SCAN, 3.4, Berth.State.TEND, 5, Berth.State.READY, 6.8, Berth.State.HOLD);
         String[][] gear = {{"electric_rifle:rifle", null}, {"quantum_saber:saber", null}, {"plasma_gun:rifle", null}, {"scanner:scanner", "wrench:wrench"}};
-        for (int i = 0; i < 4; i++) { int at = i; y.rack(i < 2 ? 3 : 6, 1 + i % 2, -3, gear[i], t -> Math.max(0, Math.min(1, (t - 1.2 - at % 2 * .12) * 20 / Rack.TICKS)), null, 0, 0, 0, 0); }
+        for (int i = 0; i < 4; i++) { int at = i; y.rack(i < 2 ? 3 : 6, 1 + i % 2, -3, gear[i], t -> opens(t, 1.2 + at % 2 * .12, 6.7 + at % 2 * .1, Rack.TICKS), null, 0, 0, 0, 0); }
         y.man(9.3F, 0, 3.2F, 150);
+        y.film("hide", Yard.pan(Yard.cam(7.8, 1.9, 7.2, 5.4, 1.5, -.3, 62), Yard.cam(6.6, 1.8, 4.6, 5.3, 1.3, -1, 62), .2F, 4), -.8F, 9.4F);
         y.strip("hide", 3, Yard.cam(7.6, 1.9, 6.6, 5.3, 1.45, -.5, 62), 0, .8, 1.15, 1.7, 2.6, 5.6);
     }
 
@@ -125,10 +130,12 @@ final class Scenes {
                 float fx = x + .5F, fy = h + .5F - Berth.BELOW + Berth.FLOATS;
                 y.show((t, out) -> {
                     float a = k == 1 ? Curve.glide(t, 1.2F, 2.6F) : 1 - Curve.glide(t, .4F, 2F);
-                    out.suit("quantum", fx + (k == 1 ? 3.5F : 4.5F) * a * a, fy + (k == 1 ? 1.2F : 0) * a, 1 + Berth.REACH + 7F * a, k == 1 ? 30 * a : -35 * a);
+                    if (k == 1 && a >= 1) return;      // it is out of the room
+                    out.suit("quantum", fx + (k == 1 ? Yard.FPS > 0 ? -2.5F : 3.5F : 4.5F) * a * a, fy + (k == 1 ? 1.2F : 0) * a, 1 + Berth.REACH + (k == 1 && Yard.FPS > 0 ? 13 : 7F) * a, k == 1 ? 30 * a : -35 * a);
                 });
             } else y.berth(true, x + .5F, h + .5F, 1, 0, k == 5 ? null : "quantum", 1, when);
         }
+        y.film("dock", Yard.pan(Yard.cam(13.4, 3.2, 12.0, 6.8, 3.9, 0, 62), Yard.cam(11.0, 3.6, 10.6, 7.2, 4.1, 0, 62), 0, 4), 0, 5.2F);
         y.strip("dock", 2, Yard.cam(12.6, 3.2, 12.4, 6.6, 3.9, 0, 62), 0, 1.5, 2.1, 3.3);
     }
 
@@ -139,11 +146,15 @@ final class Scenes {
         y.cube(D, 0, -7, 0, 12, -6, 11).cube(S, 0, -7, -1, 12, 4, 0).cube(S, -1, -7, -1, 0, 4, 11).cube(D, 0, -1, 0, 12, 0, 11).cube(lamp(DOWN), 1, -1, 7, 11, 0, 8);
         y.cube(F, 3, -7, 1, 8, -6, 6).cube(D, 4, -7, 2, 7, -6, 5).cube(F, 3, -1, 1, 8, 0, 6).cube(D, 4, -1, 2, 7, 0, 5);
         for (int i = 0; i < 4; i++) y.cube(F, i % 2 == 0 ? 3 : 7, -6, i < 2 ? 1 : 5, i % 2 == 0 ? 4 : 8, -1, i < 2 ? 2 : 6);
-        java.util.function.DoubleUnaryOperator up = t -> Curve.glide((float) t, .8F, 2.4F);
-        y.lift(4, -7, 2, 3, 3, -1, up, t -> t < 2 ? Curve.glide((float) t, .6F, 1.3F) : 1);
+        java.util.function.DoubleUnaryOperator up = t -> Curve.glide((float) t, .8F, 2.4F) * (1 - Curve.glide((float) t, 3.8F, 5.4F));
+        y.lift(4, -7, 2, 3, 3, -1, up, t -> Curve.glide((float) t, .6F, 1.3F) * (1 - Curve.glide((float) t, 4.9F, 5.6F)));
         y.show((t, out) -> out.suit("nano", 5.5F, -6 + 6 * (float) up.applyAsDouble(t), 3.5F, 20));
+        y.film("lift", Yard.pan(Yard.cam(10.4, -2.6, 16.6, 5.6, -3.0, 3, 50), Yard.cam(9.6, .6, 16.0, 5.6, -1.9, 3, 50), .6F, 2.8F), -.2F, 6.4F, new float[]{2, 6, 1});      // cut open before the shaft
         y.strip("lift", 2, Yard.cam(9.6, 3.4, 10.4, 5.4, -1.8, 3.2, 68), 0, 1.2, 1.7, 2.6);
     }
+
+    /** 0 until from, then open, and shut again from back on. */
+    private static double opens(double t, double from, double back, double ticks) { return Math.max(0, Math.min(1, Math.min((t - from) * 20 / ticks, 1 - (t - back) * 20 / ticks))); }
 
     private static float up(double t, double from, double to) { return Curve.glide((float) t, (float) from, (float) to); }
 
@@ -199,6 +210,9 @@ final class Scenes {
     }
     static void camp() {
         Yard y = camp(false);
+        Yard.Cam out = Yard.cam(-5, 9, 41, 12, 4.5, 14, 62), in = Yard.cam(12.5, 3.2, 26.4, 12.5, 4.6, 8, 78), up = Yard.cam(18.6, 8.2, 24.4, 9, 4.2, 9, 80);
+        y.film("camp", t -> t < 1.6F ? out.to(Yard.cam(-2, 7.5, 40, 12, 4, 16, 62), up(t, -.6, 1.8)) : t < 5.4F ? Yard.cam(14.0, 2.5, 29, 12.3, 3.5, 8, 74).to(Yard.cam(14.4, 3.9, 27.6, 12.0, 3.5, 8, 74), up(t, 1.6, 4.4)) : t < 8.1F ? up.to(Yard.cam(18.2, 9.4, 23.4, 10, 6.6, 10, 80), up(t, 6.2, 8.1))
+            : t < 10.6F ? out.to(Yard.cam(-6, 13, 40, 12, 9, 14, 62), up(t, 8.1, 9.6)) : in.to(Yard.cam(14.0, 2.7, 28.8, 12.3, 3.7, 8, 74), up(t, 11, 14)), -.6F, 14.4F);
         y.strip("camp_out", 2, Yard.cam(-5, 9, 41, 12, 4.5, 14, 62), 0, 8.4);
         y.strip("camp_in", 3, Yard.cam(12.5, 3.2, 26.4, 12.5, 4.6, 8, 78), .5, 2.3, 3.6, 5.6, 7.4, 8.8);
         y.strip("camp_up", 2, Yard.cam(18.6, 8.2, 24.4, 9, 4.2, 9, 80), .5, 5.0, 7.6, 8.3);

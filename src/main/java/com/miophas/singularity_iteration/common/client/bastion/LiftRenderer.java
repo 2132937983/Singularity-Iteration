@@ -13,6 +13,7 @@ import com.miophas.singularity_iteration.common.bastion.cube.Field;
 import com.miophas.singularity_iteration.common.bastion.cube.Opening;
 import com.miophas.singularity_iteration.common.bastion.cube.Plate;
 import com.miophas.singularity_iteration.common.bastion.view.Leaves;
+import com.miophas.singularity_iteration.common.bastion.view.Lift;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -103,18 +104,27 @@ final class LiftRenderer implements BlockEntityRenderer<LiftBlockEntity> {
 
         /** 0.1.11.488: the floor that was cut out of its opening ({@link Plate}). */
         private void floor(LiftEntity e, ClientLevel level, Vec3 at, PoseStack pose, MultiBufferSource buffers, int light) {
-            List<Face> f = FLOORS.get(e);
+            Floor f = FLOORS.get(e);
             int w = e.wide(), d = e.deep();
             if (f == null) {
                 int x = Mth.floor(at.x - w / 2. + .01), y = Mth.floor(at.y + .01) - 1, z = Mth.floor(at.z - d / 2. + .01), bx = DriveRenderer.fold(x), by = DriveRenderer.fold(y), bz = DriveRenderer.fold(z);
                 Field here = DriveRenderer.field(level, bx, by, bz);      // as it was part of the floor it leaves
                 Opening o = new Opening(x - bx, y - by, z - bz, 1, 0, w, d, 1, 3);
-                FLOORS.put(e, f = Plate.of((a, b, c) -> { int q = here.at(a, b, c); return o.holds(a, b, c) && !Cell.leaf(q) ? Cell.DECK : q; }, o).stream().map(q -> q.from(o.x(), o.y(), o.z())).toList());
+                FLOORS.put(e, f = new Floor(Plate.of((a, b, c) -> { int q = here.at(a, b, c); return o.holds(a, b, c) && !Cell.leaf(q) ? Cell.DECK : q; }, o).stream().map(q -> q.from(o.x(), o.y(), o.z())).toList(), new int[2][]));
             }
-            CubePen.draw(f, pose.last(), new Matrix4f().translation(-w / 2F, -1, -d / 2F), CubePen.begin(over(level, at.x, at.y, at.z, buffers)), light);
+            // 0.1.11.492: near a landing it has the light that it has there as a part of the floor
+            Lift way = e.way();
+            int end = Math.abs(at.y - way.from()) < Math.abs(at.y - way.to()) ? 0 : 1;
+            double y = end == 0 ? way.from() : way.to();
+            float in = 1 - (float) Math.min(1, Math.abs(at.y - y) / NEAR);
+            if (in > 0 && f.light[end] == null) f.light[end] = WallLight.of(level, f.faces, Cell.UP, new BlockPos(Mth.floor(at.x - w / 2. + .01), Mth.floor(y + .01) - 1, Mth.floor(at.z - d / 2. + .01)), null, Cell.UP);
+            CubePen.draw(f.faces, f.light[end], in, pose.last(), new Matrix4f().translation(-w / 2F, -1, -d / 2F), CubePen.begin(over(level, at.x, at.y, at.z, buffers)), light);
         }
 
-        private static final Map<LiftEntity, List<Face>> FLOORS = ClientState.perReload(ClientState.perLevel(new WeakHashMap<>()));
+        private static final double NEAR = 1.5;
+        /** light: where it comes from, and where it goes. */
+        private record Floor(List<Face> faces, int[][] light) { }
+        private static final Map<LiftEntity, Floor> FLOORS = ClientState.perReload(ClientState.perLevel(new WeakHashMap<>()));
 
         @Override
         protected int getBlockLightLevel(LiftEntity e, BlockPos pos) { return super.getBlockLightLevel(e, BlockPos.containing(e.getX(), e.getY() + .5, e.getZ())); }

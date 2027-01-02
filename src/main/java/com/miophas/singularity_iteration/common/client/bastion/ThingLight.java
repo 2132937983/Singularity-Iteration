@@ -44,6 +44,9 @@ final class ThingLight {
         return probe;
     }
 
+    /** 0.1.11.492: what the mesh of a section asks; places are counted from the corner of the section of {@code p}. */
+    static Gleam gleam(ClientLevel level, BlockPos p) { return room(level, p.getX() >> 4, p.getY() >> 4, p.getZ() >> 4, level.getGameTime()); }
+
     private static Gleam room(ClientLevel level, int sx, int sy, int sz, long now) {
         long key = SectionPos.asLong(sx, sy, sz);
         Room r = ROOMS.get(key);

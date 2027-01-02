@@ -53,6 +53,9 @@ public final class HomeTag {
         return n != 0 ? n : put(stack);
     }
 
+    /** 0.1.11.480: another number than the one it has: it is a copy, and the other one was there first. */
+    public static long renew(ItemStack stack) { return put(stack); }
+
     /** It is at home, and needs no number there. True when {@code stack} changed. */
     static boolean clear(ItemStack stack) {
         if (of(stack) == 0) return false;

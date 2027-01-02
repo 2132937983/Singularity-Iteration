@@ -9,10 +9,8 @@ import com.miophas.singularity_iteration.common.bastion.plan.Asset;
 import com.miophas.singularity_iteration.common.bastion.plan.Loadout;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -170,8 +168,37 @@ public final class GearCall {
         return say(off ? "alone_again" : "along", armory.setName(set), name);
     }
 
-    /** What came of it: ticks until it is there, and what has to be said, or null. */
-    record Along(long latest, @Nullable Component said) { }
+    /** What came of it: ticks until it is there, and what has to be said, or null. news: it is not what was said before. */
+    record Along(long latest, @Nullable Component said, boolean news) {
+        Along(long latest, @Nullable Component said) { this(latest, said, latest == 0); }
+    }
+
+    /** One thing in a wall, and where. */
+    private record Spot(Asset asset, GearWallBlockEntity wall, int place, Loadout.Use use) { }
+
+    /** All that hangs in the walls of {@code armory} or has its place there, and whether it can be had now. */
+    private static List<Spot> spots(ServerPlayer player, mio_icif_armory armory) {
+        List<Spot> out = new ArrayList<>();
+        for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < GearWall.PLACES; i++) {
+            Asset a = w.belongsTo(player) ? w.asset(i) : null;
+            if (a != null) out.add(new Spot(a, w, i, w.item(i).isEmpty() ? Loadout.Use.WORN : w.job(i) != null ? Loadout.Use.MOVING : Loadout.Use.FREE));
+        }
+        return out;
+    }
+
+    private static Spot at(List<Spot> spots, Asset a) {
+        for (Spot s : spots) if (s.asset == a) return s;
+        throw new IllegalArgumentException("not one of them");
+    }
+
+    /** What keeps what it takes along away; and when another one would do that only he can allow, which one. */
+    private static Component gap(Loadout.Pick pick, List<Spot> spots) {
+        Component why = say("gap." + pick.gap().name().toLowerCase(Locale.ROOT));
+        if (pick.ask() == null) return why;
+        Spot s = at(spots, pick.ask());
+        Component name = s.wall.item(s.place).getHoverName();
+        return pick.gap() == Loadout.Gap.ASK_FIRST ? say("gap.ask_first", name) : Component.empty().append(why).append(" · ").append(say("gap.ask_too", name));
+    }
 
     /** Something that leaves its wall at {@code at}, to be there at {@code by} (game time of the Armory). Until then it hangs where it is. */
     record Later(UUID who, int set, long at, long by) { }
@@ -187,7 +214,7 @@ public final class GearCall {
         ServerPlayer p = armory.getLevel() == null || armory.getLevel().getServer() == null ? null : armory.getLevel().getServer().getPlayerList().getPlayer(l.who);
         if (p == null || !p.isAlive() || p.isSpectator() || !armory.isOwner(p)) return;
         Along a = along(p, armory, l.set, Math.max(1, l.by - armory.getLevel().getGameTime()), true);
-        if (a.latest == 0 && a.said != null) p.displayClientMessage(a.said, true);
+        if (a.news && a.said != null) p.displayClientMessage(a.said, true);
     }
 
     /** Suit {@code set} is on its way to {@code player}: what it takes along comes with it, and is there when the suit is shut ({@code by}); in a fight as soon as it can. */
@@ -196,22 +223,12 @@ public final class GearCall {
     private static Along along(ServerPlayer player, mio_icif_armory armory, int set, long by, boolean now) {
         Loadout.Want want = armory.carries(set);
         if (want == null || pocket(player, want.piece()) >= 0) return new Along(0, null);      // he has it
-        List<Asset> all = new ArrayList<>();
-        Map<Asset, Loadout.Use> use = new HashMap<>();
-        Map<Asset, GearWallBlockEntity> walls = new HashMap<>();
-        Map<Asset, Integer> places = new HashMap<>();
-        for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < GearWall.PLACES; i++) {
-            Asset a = w.asset(i);
-            if (a == null || !w.belongsTo(player)) continue;
-            all.add(a);
-            walls.put(a, w);
-            places.put(a, i);
-            use.put(a, w.item(i).isEmpty() ? Loadout.Use.WORN : w.job(i) != null ? Loadout.Use.MOVING : Loadout.Use.FREE);
-        }
-        Loadout.Pick pick = new Loadout(armory.setName(set), List.of(want)).fit(all, use::get).picks().getFirst();
-        if (pick.asset() == null) return new Along(0, say("gap." + pick.gap().name().toLowerCase(Locale.ROOT)));
-        GearWallBlockEntity wall = walls.get(pick.asset());
-        int place = places.get(pick.asset());
+        List<Spot> spots = spots(player, armory);
+        Loadout.Pick pick = new Loadout(armory.setName(set), List.of(want)).fit(spots.stream().map(Spot::asset).toList(), a -> at(spots, a).use).picks().getFirst();
+        if (pick.asset() == null) return new Along(0, gap(pick, spots));
+        Spot spot = at(spots, pick.asset());
+        GearWallBlockEntity wall = spot.wall;
+        int place = spot.place;
         Component name = wall.item(place).getHoverName();
         Component with = say(pick.standIn() ? "stand_in" : "with", name);
         int ahead = ahead(player, wall, place);
@@ -224,6 +241,6 @@ public final class GearCall {
         long price = mio_icif_armory.cost(1, far(player, wall, place), player.level() == wall.getLevel());
         ArmoryDispatch.Sent sent = send(player, armory, wall, place, price, true, SuitCall.pressed(player) ? 0 : by);
         if (sent == null) return new Along(0, say("gap.power"));
-        return new Along(sent.latest(), sent.pieces() == 0 ? null : with);
+        return new Along(sent.latest(), sent.pieces() == 0 ? null : with, pick.standIn());      // it may have been the thing itself when he called
     }
 }

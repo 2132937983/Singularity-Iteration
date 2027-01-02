@@ -21,6 +21,7 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -224,13 +225,22 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
 
     // ------------------------------------------------------------------ its own place
     private void hang(int place, ItemStack thing) {
+        List<GearWallBlockEntity> beside = House.beside(this);
         long n = HomeTag.keep(thing);
-        for (GearWallBlockEntity w : House.beside(this)) w.forget(n);
+        boolean twin = holds(n, thing);
+        for (GearWallBlockEntity w : beside) twin |= w.holds(n, thing);
+        if (twin) n = HomeTag.renew(thing);      // a copy of one that hangs here: it is another thing, and no suit means it
+        for (GearWallBlockEntity w : beside) w.forget(n);
         forget(n);
         items.set(place, thing);
         waits[place] = 0;
         kinds[place] = "";
         with &= ~(1 << place);
+    }
+
+    private boolean holds(long number, ItemStack but) {
+        for (ItemStack s : items) if (s != but && number != 0 && HomeTag.of(s) == number) return true;
+        return false;
     }
 
     private ItemStack leave(int place, boolean suit) {
@@ -272,11 +282,11 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
         return -1;
     }
 
-    /** What hangs in a place, or what it waits for, as the plans see it; null: neither. */
+    /** What hangs in a place, or what it waits for, as the plans see it; null: neither. Of what is out only its number and its kind are known, so it counts as somebody's own. */
     @Nullable
     public Asset asset(int place) {
         ItemStack s = items.get(place);
-        if (s.isEmpty()) return waits[place] == 0 ? null : new Asset(waits[place], kinds[place], "", Set.of(), 1, 1, false, worldPosition.asLong());
+        if (s.isEmpty()) return waits[place] == 0 ? null : new Asset(waits[place], kinds[place], "", Set.of(), 1, 1, true, worldPosition.asLong());
         if (HomeTag.of(s) == 0 && HomeTag.keep(s) != 0) setChanged();      // it came here in a way that gave it none
         return HomeTag.of(s) == 0 ? null : Gear.asset(s, HomeTag.of(s), worldPosition.asLong());
     }

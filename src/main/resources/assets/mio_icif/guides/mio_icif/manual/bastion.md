@@ -183,7 +183,8 @@ An Armory of yours less than 48 blocks away takes care of the wall:
 That suit is the one that you wear. If you wear none, it is the suit that the Armory charges first.
 When you call that suit, the item comes with it. It comes to your hand when the suit closes.
 When you send the suit home, the item goes back to its place.
-If the item is not in a wall, the Armory sends an equal one. It does not do this with an item that has an enchantment or a name.
+If the item is not in a wall, the Armory can send another plain one of the same type. This is only possible when your item is plain too.
+An item with an enchantment, a name, modules or other changes never comes in place of another one. The message tells you which one could help, and you can take it yourself.
 
 ## Doors and gates
 

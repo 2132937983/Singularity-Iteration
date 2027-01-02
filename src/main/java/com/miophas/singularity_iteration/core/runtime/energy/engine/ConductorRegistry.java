@@ -171,7 +171,7 @@ public final class ConductorRegistry implements AutoCloseable {
     /** Live components. */
     private final HashSet<Component> components = new HashSet<>();
     /** Positions whose component must be rebuilt (edited positions and their neighbours). */
-    private final HashSet<Position> dirty = new HashSet<>();
+    private HashSet<Position> dirty = new HashSet<>();
     /** One LRU of route searches over all components (the old per-snapshot limits). */
     private final LinkedHashMap<RouteKey, ConductorGraph.Routes> routeCache = new LinkedHashMap<>(16, .75f, true);
     private long cachedRouteVertices;
@@ -421,11 +421,12 @@ public final class ConductorRegistry implements AutoCloseable {
         int kept = components.size();
         if (dirty.isEmpty()) { lastRebuiltComponents = 0; lastKeptComponents = kept; return; }
         ArrayDeque<Position> work = new ArrayDeque<>();
-        for (Position at : dirty) {
+        var edited = dirty;
+        dirty = new HashSet<>();      // 0.1.11.487: one that was filled by a whole works keeps its size, and each later edit would walk through all of it
+        for (Position at : edited) {
             dissolve(componentAt.get(at), work);
             if (available(at)) work.add(at);
         }
-        dirty.clear();
         kept = components.size();
         HashSet<Position> assigned = new HashSet<>();
         int rebuilt = 0;

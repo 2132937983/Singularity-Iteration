@@ -47,6 +47,8 @@ final class GridSamples {
     static void flows(WorldGrid grid, long now) {
         if (!grid.flows.active()) return;
         for (var pending : grid.pendingWires) flow(grid, pending);
+        var cables = grid.conductors;
+        grid.flows.sort(cables::islandAt, cables.revision() * 31 + cables.rebuildCount());
         for (var run : grid.islandFlows) grid.flows.take(run.cables(), run.flow());
         grid.flows.advance(now);
     }

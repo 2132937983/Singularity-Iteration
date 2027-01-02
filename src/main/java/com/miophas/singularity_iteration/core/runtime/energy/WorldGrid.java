@@ -293,6 +293,8 @@ final class WorldGrid implements AutoCloseable {
     final ArrayList<GridClearing.RunFlow> islandFlows = new ArrayList<>();
     /** 0.1.11.478: which way the energy goes through the cables that somebody looks at ({@link GridView}). */
     final FlowField flows = new FlowField();
+    /** 0.1.11.487: the state of the runs that somebody looks at, by the run; it goes when its run goes. A second watcher costs no second reading. */
+    final Map<Object, GridView.Known> lineViews = new java.util.WeakHashMap<>();
     /**
      * 0.1.10.7: effect profiles of the delivery paths ({@link PathProfile}). 0.1.11.0 (P-3): a new snapshot
      * ({@code profileSnapshot}) drops only the profiles of islands that an edit ended (until 0.1.10.44: all).
@@ -629,7 +631,7 @@ final class WorldGrid implements AutoCloseable {
         planCache.clear(); planCacheCounts.clear(); planCacheSources = null;
         skeletons = new PortSkeleton[0]; machineList = null; portTable = new PortTable();
         catchUpEndpoints.clear(); effectEndpoints.clear(); shocks.clear(); includedEndpoints = null; excludedEndpoints = null;
-        registered.clear(); foreign.clear(); failedQueries.clear(); samples.clear(); tallies.clear(); pendingWires.clear(); flows.clear(); islandFlows.clear(); clearing = null; scanAnchors = List.of();
+        registered.clear(); foreign.clear(); failedQueries.clear(); samples.clear(); tallies.clear(); pendingWires.clear(); flows.clear(); lineViews.clear(); islandFlows.clear(); clearing = null; scanAnchors = List.of();
         entries.close(); conductors.close(); machines.clear(); machinesRevision++; transformerRouting.clear(); transformers.clear(); specialCables.clear(); specialObserved.clear(); specialPublished.clear(); specialPending.clear(); initialGeneratorContacts.clear(); conductorChunks.clear(); cutChunks.clear(); conductorTypes.clear(); conductorOwners.clear(); catchUp = false; effectPauseFrame = -1;
     }
 

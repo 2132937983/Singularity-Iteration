@@ -67,7 +67,8 @@ public final class GridView {
     private record Link(Position from, Position to, int axis, int line) { }
     private record Contact(Position cable, Direction side, int line, BlockPos block) { }
     private record Sum(long tick, PortTotals totals) { }
-    private record Known(long tick, Line line) { }
+    /** What was read of a run, and when: for all who look at it ({@link WorldGrid#lineViews}). */
+    record Known(long tick, Line line) { }
 
     private @Nullable ServerLevel level;
     private BlockPos from = BlockPos.ZERO;
@@ -80,7 +81,6 @@ public final class GridView {
     private List<Position> runs = List.of();
     private boolean cut;
     private final Map<BlockPos, ArrayDeque<Sum>> sums = new HashMap<>();
-    private final Map<Object, Known> known = new HashMap<>();
     private Frame told = Frame.EMPTY;
 
     /** The view from {@code at}, or null when it is what the last call gave. {@code fresh}: the watcher has nothing yet. */
@@ -94,7 +94,7 @@ public final class GridView {
 
     private Frame frame(IndependentSiEnergy engine, ServerLevel level, WorldGrid grid, BlockPos at, int reach) {
         long now = engine.server.getTickCount();
-        if (this.level != level) { sums.clear(); known.clear(); }
+        if (this.level != level) sums.clear();
         boolean moved = this.level != level || from.distSqr(at) > 36;
         if (moved || now - scanned >= SCAN || now < scanned || revision != grid.conductors.revision()) {
             this.level = level; from = at.immutable(); scanned = now; revision = grid.conductors.revision();
@@ -199,18 +199,17 @@ public final class GridView {
             }
         }
         runs = first;
-        known.keySet().removeIf(run -> !numbers.containsKey(run));
     }
 
     // ------------------------------------------------------------------ what is so
     private Line line(IndependentSiEnergy engine, ServerLevel level, WorldGrid grid, Position cable, long now) {
         var run = grid.conductors.islandAt(cable);
-        var last = run == null ? null : known.get(run);
+        var last = run == null ? null : grid.lineViews.get(run);
         if (last != null && now - last.tick < READ && now >= last.tick) return last.line;
         var at = new BlockPos(cable.x(), cable.y(), cable.z());
         var state = GridSurvey.read(engine, level, grid, at);
         var line = new Line(state == null ? NOTHING : rounded(state), GridSurvey.hazard(engine, level, grid, at));
-        if (run != null) known.put(run, new Known(now, line));
+        if (run != null) grid.lineViews.put(run, new Known(now, line));
         return line;
     }
 

@@ -940,6 +940,17 @@ tasks.register('acousticLab', JavaExec) {
     args findProperty('port') ?: ''
 }
 
+// 0.1.11.487: the lattice at large sizes, without the game; writes docs/dev/lattice/stress.md. Times of algorithms and sizes of packets, no frame rate and no TPS.
+tasks.register('latticeStress', JavaExec) {
+    group = 'verification'
+    description = 'Measures the lattice at large sizes without the game (docs/dev/lattice/stress.md).'
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.miophas.singularity_iteration.common.lattice.Stress'
+    maxHeapSize = '900m'
+    args file('docs/dev/lattice/stress.md').absolutePath
+}
+
 // 0.1.11.455: the industrial lab: the same player tasks on the old and the new numbers, without the game (tools/industrial_lab/README.md).
 tasks.register('industrialLab', JavaExec) {
     group = 'verification'

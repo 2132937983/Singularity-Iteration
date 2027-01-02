@@ -77,6 +77,49 @@ class FlowFieldTest {
         return new Tick(registry, run, plan, result, sourceAt, receiverAt, new IslandFlow(plan, result, packet));
     }
 
+    private static void take(FlowField field, Tick tick, IslandFlow flow) {
+        field.sort(tick.registry::islandAt, tick.registry.revision() * 31 + tick.registry.rebuildCount());
+        field.take(tick.run, flow);
+    }
+
+    /** One line along X from {@code x}, with what 10 EU from its first to its last cable carry. */
+    private record Line(List<Position> cables, ConductorRegistry.Run run, IslandFlow flow) {
+        static List<Position> at(int row, int length) { return java.util.stream.IntStream.range(0, length).mapToObj(x -> new Position(x, 0, row * 2)).toList(); }
+        static Line of(ConductorRegistry registry, List<Position> cables) {
+            var run = registry.snapshot().run(cables.getFirst());
+            int from = run.index(cables.getFirst()), to = run.index(cables.getLast());
+            var tree = FlowTree.of(run.tree(), new int[] {from, to});
+            var plan = new IslandClearing.Plan(tree, new int[] {tree.nodeAt(from)}, new int[] {tree.nodeAt(to)}, new int[] {-1}, new int[1][]);
+            var result = IslandClearing.settle(plan, List.of(new FairShareDistributor.Source(new EnergyAmount(1000, 0), 32, 0)), List.of(new FairShareDistributor.Receiver(new EnergyAmount(10, 0), null, 0)),
+                FairShareDistributor.LineLoss.PROPORTIONAL, 0);
+            return new Line(cables, run, new IslandFlow(plan, result, new double[] {32}));
+        }
+    }
+
+    /** 0.1.11.487: many runs in one view, and edits while it is open: each cable shows what its own run carries, and none of it is lost or counted twice. */
+    @Test
+    void manyRunsAndEditsInOneView() {
+        var registry = new ConductorRegistry(100_000, 4096);
+        for (int row = 0; row < 40; row++) for (var at : Line.at(row, 12)) registry.put(at, 0);
+        var field = new FlowField();
+        long now = 0;
+        for (int round = 0; round < 12; round++) {
+            int cut = round % 3 == 2 ? round : -1;      // now and then a cable of one row is gone
+            if (cut >= 0) registry.remove(new Position(6, 0, cut * 2));
+            var lines = new ArrayList<Line>();
+            for (int row = 0; row < 40; row++) lines.add(Line.of(registry, row == cut ? Line.at(row, 6) : Line.at(row, 12)));
+            for (int i = 0; i < FlowField.PART * FlowField.PARTS; i++, now++) {
+                if (i % 10 == 0) for (int who = 0; who < 3; who++) for (int row = 0; row < 30; row++) field.watch(Line.at(row + who * 5, 12), now + 40);      // three watchers that see much of the same
+                field.sort(registry::islandAt, registry.revision() * 31 + registry.rebuildCount());
+                for (var line : lines) field.take(line.run, line.flow);
+                field.advance(now);
+            }
+            for (int row = 0; row < 40; row++) for (int x = 0; x < 11; x++)
+                assertEquals(row == cut && x > 4 ? 0 : 10, field.flow(new Position(x, 0, row * 2), 0), 1e-6, "round " + round + " row " + row + " x " + x);
+            if (cut >= 0) registry.put(new Position(6, 0, cut * 2), 0);
+        }
+    }
+
     @Test
     void whatAWholeRunCarriesIsWhatItsDeliveriesCarry() {
         int moved = 0;
@@ -87,7 +130,7 @@ class FlowFieldTest {
             var tick = settled(random, cables);
             var whole = new FlowField();
             whole.watch(cables, 100);
-            whole.take(tick.run, tick.flow);
+            take(whole, tick, tick.flow);
             whole.advance(1);
             var single = new FlowField();   // the same tick, delivery by delivery along the shortest way, as the window does it
             single.watch(cables, 100);
@@ -122,7 +165,7 @@ class FlowFieldTest {
             var some = new FlowField();
             all.watch(cables, 100);
             some.watch(part, 100);
-            for (var field : List.of(all, some)) { field.take(tick.run, tick.flow); field.advance(1); }
+            for (var field : List.of(all, some)) { take(field, tick, tick.flow); field.advance(1); }
             for (var at : part) for (int axis = 0; axis < 3; axis++) {
                 int[] s = STEPS[axis];
                 if (part.contains(new Position(at.x() + s[0], at.y() + s[1], at.z() + s[2]))) assertEquals(all.flow(at, axis), some.flow(at, axis), 1e-9, "seed " + seed);
@@ -204,9 +247,9 @@ class FlowFieldTest {
         var near = cables.subList(0, Math.min(2048, cables.size()));
         var field = new FlowField();
         field.watch(near, Long.MAX_VALUE);
-        for (int i = 0; i < 400; i++) { field.take(tick.run, tick.flow); field.advance(i); }
+        for (int i = 0; i < 400; i++) { take(field, tick, tick.flow); field.advance(i); }
         long start = System.nanoTime();
-        for (int i = 0; i < 400; i++) { field.take(tick.run, new IslandFlow(tick.plan, tick.result, new double[8])); field.advance(i); }
+        for (int i = 0; i < 400; i++) { take(field, tick, new IslandFlow(tick.plan, tick.result, new double[8])); field.advance(i); }
         double each = (System.nanoTime() - start) / 400e6;
         System.out.printf("one watcher, %d of %d cables: %.3f ms a tick%n", near.size(), cables.size(), each);
         assertTrue(each < 10, each + " ms");

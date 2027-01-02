@@ -13,6 +13,7 @@
     "mio_icif:bastion/walk",
     "mio_icif:bastion/walk_lit",
     "mio_icif:bastion/walk_turn",
+    "mio_icif:bastion/walk_open",
     "mio_icif:bastion/corner_base",
     "mio_icif:bastion/corner_mid",
     "mio_icif:bastion/corner_lit",

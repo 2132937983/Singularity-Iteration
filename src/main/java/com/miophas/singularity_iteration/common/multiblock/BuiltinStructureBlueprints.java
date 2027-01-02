@@ -7,8 +7,11 @@ import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintR
 import net.minecraft.resources.ResourceLocation;
 import com.miophas.singularity_iteration.common.armory.HangarHall;
 import com.miophas.singularity_iteration.common.armory.HangarRules;
-import java.util.Arrays;
+import com.miophas.singularity_iteration.common.bastion.build.Plans;
 import com.miophas.singularity_iteration.common.fusion.FusionStructure;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 0.1.10.19: the build plans of the SI multiblocks and placement rules for the JEI category "Multiblock
@@ -36,6 +39,7 @@ public final class BuiltinStructureBlueprints {
         tesu();            // 0.1.11.157
         armoryHangar();    // 0.1.11.293
         armoryHangarHall();
+        bases();           // 0.1.11.470
     }
 
     /**
@@ -288,6 +292,32 @@ public final class BuiltinStructureBlueprints {
             .note(KEY + "armory_hangar_hall.note.bays")
             .note(KEY + "armory_hangar_hall.note.use")
             .note(KEY + "armory_hangar.note.link"));
+    }
+
+    /**
+     * 0.1.11.470 (BASTION): three buildings that are ready to be built ({@link Plans}). No controller checks them: they are there for the Blueprint Builder and for whoever builds after
+     * them by hand. Every cell of a module has a symbol of its own; the material list counts a module once.
+     */
+    private static void bases() {
+        Plans.all().forEach((name, base) -> {
+            int[] lo = base.low(), size = base.size();
+            char[][][] grid = new char[size[1]][size[2]][size[0]];
+            for (char[][] layer : grid) for (char[] row : layer) Arrays.fill(row, '.');
+            StructureBlueprint.Builder plan = StructureBlueprint.builder(id(name));
+            Map<String, Character> symbols = new HashMap<>();
+            for (Plans.Cell c : base.cells()) {
+                String key = c.of() == null ? c.block() : c.block() + " " + c.of().turn() + " " + c.part();
+                Character symbol = symbols.get(key);
+                if (symbol == null) {
+                    symbols.put(key, symbol = (char) (0x100 + symbols.size()));
+                    BlockRef ref = block("bastion/" + c.block());
+                    plan.key(symbol, c.of() == null ? ref : ref.with("turn", Integer.toString(c.of().turn())).with("part", Integer.toString(c.part())));
+                }
+                grid[c.y() - lo[1]][c.z() - lo[2]][c.x() - lo[0]] = symbol;
+            }
+            for (char[][] layer : grid) plan.layer(Arrays.stream(layer).map(String::new).toArray(String[]::new));
+            register(plan.note(KEY + name + ".note").note(KEY + "bastion.note.ground").note(KEY + "bastion.note.armory"));
+        });
     }
 
     private static BlockRef block(String path) {

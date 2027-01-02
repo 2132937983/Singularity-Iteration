@@ -132,14 +132,14 @@ public final class BuilderPlanPackets {
         boolean valid(ServerPlayer player) {
             var level = player.serverLevel();
             return level.dimension() == dimension && level.isLoaded(builder) && player.distanceToSqr(builder.getCenter()) <= REACH * REACH
-                && level.getBlockEntity(builder) instanceof BlueprintBuilderBlockEntity b && b.planVersion() == version && b.plan() == plan;
+                && level.getBlockEntity(builder) instanceof BlueprintBuilderBlockEntity b && b.planVersion() == version && b.shown() == plan;
         }
     }
 
     /** Answers {@code player}'s request: the first part now, the rest by {@link #onServerTick}. */
     static void send(ServerPlayer player, BlueprintBuilderBlockEntity builder) {
         BlockPos at = builder.getBlockPos().immutable();
-        List<Blueprint.Entry> plan = builder.plan();
+        List<Blueprint.Entry> plan = builder.shown();
         int[] offset = builder.planOffset().clone();
         Map<BlockPos, Sending> mine = SENDING.get(player.getUUID());
         if (mine != null) mine.remove(at);   // a new request starts the plan again (the client has not got it)
@@ -204,7 +204,7 @@ public final class BuilderPlanPackets {
     /** All parts of a builder's plan at once (one empty part when there is nothing to show); the game sends them by ticks. */
     public static List<Part> parts(BlueprintBuilderBlockEntity builder) {
         BlockPos at = builder.getBlockPos();
-        List<Blueprint.Entry> plan = builder.plan();
+        List<Blueprint.Entry> plan = builder.shown();
         int[] offset = builder.planOffset().clone();
         if (plan == null || plan.isEmpty()) return List.of(new Part(at, builder.planVersion(), 0, 0, at, offset, new int[0]));
         return parts(at, builder.planVersion(), offset, origin(builder.bounds(), plan), plan);

@@ -149,7 +149,8 @@ public final class RecipeViews {
             for (StructureBlueprint.BlockRef ref : key.blocks()) {
                 BlockState state = ref.resolve();
                 if (state != null && BlueprintBuilderBlockEntity.material(state) == Items.AIR) return;
-                same.add(ref.block());
+                Item item = state == null ? Items.AIR : state.getBlock().asItem();
+                same.add(item == Items.AIR ? ref.block() : item);      // 0.1.11.470: two blocks of one item are one material
             }
             same.add(String.valueOf(key.noteKey()));
             out.merge(first.computeIfAbsent(same, k -> key), count, Integer::sum);

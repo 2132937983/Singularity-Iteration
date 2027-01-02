@@ -3061,6 +3061,14 @@
   "structure.mio_icif.armory_hangar_hall.note.shaft": "Keep the 3 x 3 shaft over the pad clear, up through the ring: suits and Wingmen come and go here.",
   "structure.mio_icif.armory_hangar_hall.note.bays": "Bays are optional: build the frame first and add them one by one. The place decides the number. A suit without a bay stays with the Armory, without the faster service.",
   "structure.mio_icif.armory_hangar_hall.note.use": "Use a bay with an empty hand to put its suit on; use an empty bay to dock the suit you wear. Sneak-use opens the Armory.",
+  "structure.mio_icif.bastion_room": "Bastion Room (small)",
+  "structure.mio_icif.bastion_room.note": "12 by 8 blocks inside. One suit bay and two gear walls, behind one door.",
+  "structure.mio_icif.bastion_hall": "Bastion Hall (medium)",
+  "structure.mio_icif.bastion_hall.note": "Eight sides, 16 blocks across. A magazine for six suits, two gear walls, and a roof that opens over the middle.",
+  "structure.mio_icif.bastion_chamber": "Bastion Chamber (flagship)",
+  "structure.mio_icif.bastion_chamber.note": "Eight sides, 32 blocks across and 19 high. A main gate for Wingmen, a walk all round, a lift, a magazine, four gear walls, and a roof that opens 16 by 8.",
+  "structure.mio_icif.bastion.note.ground": "The lowest layer is the floor. To be level with the ground, put it one block into the ground.",
+  "structure.mio_icif.bastion.note.armory": "The Armory is not part of it. Put yours within 16 blocks of a magazine and within 48 blocks of the gear walls: they link by themselves.",
   "message.mio_icif.command.recall_lost_at": "Recall: a Wingman did not answer. Last seen at %s %s %s (%s).",
   "message.mio_icif.wingman.repairing": "%s was shot down and is under repair: %s left.",
   "gui.mio_icif.wingman.toggle.companion": "Companion",
@@ -8495,5 +8503,7 @@
   "armory.mio_icif.status.shot_down": "Shot down",
   "armory.mio_icif.status.no_power": "The Armory has no power",
   "armory.mio_icif.status.worn_out": "Worn out",
-  "armory.mio_icif.status.out_of_reach": "Out of reach"
+  "armory.mio_icif.status.out_of_reach": "Out of reach",
+  "block.mio_icif.bastion.walk_open": "Open Gallery",
+  "use.mio_icif.bastion.walk_open": "Its rail has a way through: a lift stops here"
 }

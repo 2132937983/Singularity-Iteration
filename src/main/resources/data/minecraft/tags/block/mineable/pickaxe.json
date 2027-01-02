@@ -1116,6 +1116,10 @@
     {
       "id": "mio_icif:bastion/magazine",
       "required": false
+    },
+    {
+      "id": "mio_icif:bastion/walk_open",
+      "required": false
     }
   ]
 }

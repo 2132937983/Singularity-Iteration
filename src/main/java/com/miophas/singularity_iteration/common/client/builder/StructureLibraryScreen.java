@@ -122,8 +122,8 @@ public final class StructureLibraryScreen extends Screen {
         for (Blueprint.Entry e : bp.entries()) {
             positions.add(e.pos());
             states.add(e.state());
-            Item item = e.state().getBlock().asItem();
-            if (item != Items.AIR) counts.merge(item, 1, Integer::sum);
+            Item item = BlueprintBuilderBlockEntity.material(e.state());   // 0.1.11.470: what comes with another block costs nothing
+            if (item != null && item != Items.AIR) counts.merge(item, 1, Integer::sum);
         }
         sizeX = bp.size().getX();
         sizeY = bp.size().getY();

@@ -35,6 +35,7 @@ MODULES = {
     'walk': (('栈桥', 'Gallery', 'ギャラリー', 'Галерея'), ('点着墙面放，会贴着墙站好', 'Point at a wall and it lines up with it', '壁面を指して置くと壁に沿う', 'Наведитесь на стену, и она встанет вдоль неё')),
     'walk_lit': (('带灯栈桥', 'Lit Gallery', '灯付きギャラリー', 'Галерея с лампой'), ('栈桥，底灯照亮下面的墙', 'A gallery whose lamp lights the wall below', '下の壁を照らすギャラリー', 'Галерея, лампа которой освещает стену внизу')),
     'walk_turn': (('栈桥转角', 'Gallery Corner', 'ギャラリーの角', 'Угол галереи'), ('接在栈桥一端，绕过柱子', 'Goes past the end of a gallery, round a column', 'ギャラリーの端につなぎ、柱を回る', 'Продолжает галерею вокруг колонны')),
+    'walk_open': (('带口栈桥', 'Open Gallery', '開口付きギャラリー', 'Галерея с проходом'), ('前面的栏杆留了一个口，升降机停在这里', 'Its rail has a way through: a lift stops here', '手すりに開口がある。昇降機はここに止まる', 'В перилах есть проход: здесь останавливается лифт')),
     'corner_base': (('转角柱础', 'Corner Column Base', '角柱の礎', 'База угловой колонны'), COLUMN),
     'corner_mid': (('转角柱', 'Corner Column', '角柱', 'Угловая колонна'), COLUMN),
     'corner_lit': (('带灯转角柱', 'Lit Corner Column', '灯付き角柱', 'Угловая колонна с лампой'), COLUMN),
@@ -119,7 +120,7 @@ WORDS = {
 }
 RIFLED = ['wall_r0', 'wall_r1', 'wall_r2', 'wall_r3']
 BELOW = ('beam_lit', 'walk_lit', 'spot')                    # their lamps look down: in a slot one sees them from below
-LAYER = dict(window='glass', walk='cutout', walk_lit='cutout', walk_turn='cutout')
+LAYER = dict(window='glass', walk='cutout', walk_lit='cutout', walk_open='cutout', walk_turn='cutout')
 ITEMS = list(SHEETS) + list(MODULES) + list(DEVICES)
 BLOCKS = ITEMS + RIFLED[1:]
 LANGS = ('zh_cn', 'en_us', 'ja_jp', 'ru_ru')

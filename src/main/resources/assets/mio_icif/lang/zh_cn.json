@@ -3089,6 +3089,14 @@
   "structure.mio_icif.armory_hangar_hall.note.shaft": "发射台上方 3×3、一直到环心的竖井要空着：战甲和僚机从这里进出。",
   "structure.mio_icif.armory_hangar_hall.note.bays": "整备位是可选的，先搭骨架、以后再逐个加也行；号数由位置决定。没有整备位的那一套仍由武装库照管，没有加速。",
   "structure.mio_icif.armory_hangar_hall.note.use": "空手使用整备位穿上那套战甲；整备位空着时，把身上这套停进去。潜行使用打开武装库界面。",
+  "structure.mio_icif.bastion_room": "堡垒：整备间（小）",
+  "structure.mio_icif.bastion_room.note": "里面 12×8 格。一个整备位、两面器械壁、一扇小门。",
+  "structure.mio_icif.bastion_hall": "堡垒：整备厅（中）",
+  "structure.mio_icif.bastion_hall.note": "八面，里面约 16 格宽。一座能挂六套的弹仓、两面器械壁，中间的屋顶会开。",
+  "structure.mio_icif.bastion_chamber": "堡垒：枪膛（旗舰）",
+  "structure.mio_icif.bastion_chamber.note": "八面，外廓 32 格宽、19 格高。僚机能进出的主闸门、环形栈桥、升降机、弹仓、四面器械壁，屋顶能开 16×8 格。",
+  "structure.mio_icif.bastion.note.ground": "最下面一层是地板。想和地面齐平，就把它放低一格。",
+  "structure.mio_icif.bastion.note.armory": "里面没有武装库。把你的武装库放在弹仓 16 格内、器械壁 48 格内，它们会自己连上。",
   "message.mio_icif.command.recall_lost_at": "召回：有一架僚机没有响应，最后位置 %s %s %s（%s）。",
   "message.mio_icif.wingman.repairing": "%s 被击落，正在维修，还剩 %s。",
   "gui.mio_icif.wingman.toggle.companion": "同伴",
@@ -8495,5 +8503,7 @@
   "armory.mio_icif.status.shot_down": "被击落",
   "armory.mio_icif.status.no_power": "武装库没有电",
   "armory.mio_icif.status.worn_out": "损坏",
-  "armory.mio_icif.status.out_of_reach": "联系不上"
+  "armory.mio_icif.status.out_of_reach": "联系不上",
+  "block.mio_icif.bastion.walk_open": "带口栈桥",
+  "use.mio_icif.bastion.walk_open": "前面的栏杆留了一个口，升降机停在这里"
 }

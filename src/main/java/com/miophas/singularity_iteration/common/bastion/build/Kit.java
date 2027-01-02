@@ -108,7 +108,7 @@ public final class Kit {
         /**
          * The part that this one becomes when the world is turned by quarters (clockwise, seen from above) after it was mirrored (x: 1 or -1, z: 1 or -1).
          * It belongs to the layout of {@link Kit#turned}. -1: none. Two blocks deep and aslant, a module takes the cells at one of its ends only, so that the next one finds
-         * room; in a mirror that is the other end, and one column of it has no place.
+         * room; in a mirror that is the other end, and one column of it has no place. So it is with a turn of the walk, which fills what those leave.
          */
         public int moved(int part, int x, int z, int quarters) {
             double dx = (cells[part][0] + .5 - cx) * x, dz = (cells[part][2] + .5 - cz) * z;
@@ -243,6 +243,7 @@ public final class Kit {
         float[][] walk = box(-32, 8, -16, 32, 16, 16, -32, 16, 12, 32, 32, 16);
         add(new Kind("walk", Family.WALK, 4, 2, 2, 45, Shut.OPEN, 0, 0, 0, walk, NONE));
         add(new Kind("walk_lit", Family.WALK, 4, 2, 2, 45, Shut.OPEN, 12, 15, DAY, walk, points(new float[]{-28, -24, -20, -16, -12, -8, -4, 0, 4, 8, 12, 16, 20, 24, 28}, new float[]{6.5F}, 8.2F, 10, 11.8F)));
+        add(new Kind("walk_open", Family.WALK, 4, 2, 2, 45, Shut.OPEN, 0, 0, 0, box(-32, 8, -16, 32, 16, 16, -32, 16, 12, -16, 32, 16, 16, 16, 12, 32, 32, 16), NONE));      // a lift stops before it
         add(new Kind("walk_turn", Family.WALK_TURN, 1, 2, 1, 22.5F, Shut.OPEN, 0, 0, 0, box(-19, 8, -17, 19, 16, 16, -19, 16, 12, 19, 32, 16), NONE));
         for (String n : new String[]{"corner", "col"}) {
             float[][] shaft = box(-20, 0, -20, 20, 64, 20);
@@ -295,8 +296,22 @@ public final class Kit {
         return new Layout(k, turn, out.toArray(new int[0][]), all.cx, all.cz, all.stretch, all.wide, all.deep);
     }
 
+    /**
+     * The cells of a turn of the walk, from its middle, for its first four turns; the others are these a quarter round. It takes what the walks on both sides and the column behind it
+     * leave free of its floor and its rail: else one would fall through what looks like a floor.
+     */
+    private static final int[][][] BEND = {{{0, 0}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}}, {{0, 0}, {1, 0}, {1, 1}}, {{0, 0}, {1, 0}, {1, 1}}, {{0, 0}, {0, -1}, {1, 0}, {0, 1}, {1, 1}}};
+
     private static Layout box(Kind k, int turn) {
         List<int[]> out = new ArrayList<>();
+        if (k.family() == Family.WALK_TURN) {
+            for (int y = 0; y < k.h; y++) for (int[] c : BEND[turn % 4]) {
+                int x = c[0], z = c[1];
+                for (int q = turn / 4; q > 0; q--) { int n = x; x = z; z = -n; }
+                out.add(new int[]{1 + x, y, 1 + z});
+            }
+            return new Layout(k, turn, out.toArray(new int[0][]), 1.5F, 1.5F, 1, 3, 3);
+        }
         if (!k.slanted(turn)) {
             boolean side = k.step >= 45 && Math.abs(Math.sin(Math.toRadians(k.yaw(turn)))) > .9;
             int w = side ? k.d : k.w, d = side ? k.w : k.d;

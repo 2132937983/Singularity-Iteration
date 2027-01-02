@@ -21,6 +21,7 @@ item_ids:
   - mio_icif:bastion/beam_lit
   - mio_icif:bastion/walk
   - mio_icif:bastion/walk_lit
+  - mio_icif:bastion/walk_open
   - mio_icif:bastion/walk_turn
   - mio_icif:bastion/corner_base
   - mio_icif:bastion/corner_mid
@@ -77,6 +78,7 @@ item_ids:
 <Row>
   <ItemImage id="mio_icif:bastion/walk" scale="2" />
   <ItemImage id="mio_icif:bastion/walk_lit" scale="2" />
+  <ItemImage id="mio_icif:bastion/walk_open" scale="2" />
   <ItemImage id="mio_icif:bastion/walk_turn" scale="2" />
   <ItemImage id="mio_icif:bastion/parapet" scale="2" />
   <ItemImage id="mio_icif:bastion/spot" scale="2" />
@@ -228,6 +230,7 @@ item_ids:
 </Row>
 
 每层楼板上放一个升降台，上下对齐，就是一部升降机，台面只有一个。
+升降机停在栈桥旁边时，那一段用带口栈桥，栏杆上留了口。
 洞口宽 6 格，楼层之间的空间要留空。
 
 <RecipesFor id="mio_icif:bastion/landing" />
@@ -263,6 +266,31 @@ item_ids:
 
 这里只显示你自己的东西。有红框的机器，中间没有墙挡着才会显示。
 受伤或者出手攻击时，视界自己关上。想自己关，就在轮盘里再选一次。
+
+## 现成的三座建筑
+
+不想自己设计，就让[蓝图建造机](machines/producer_block_blueprint_builder.md)来建。
+
+1. 在蓝图建造机里打开“结构库”。
+2. 选一座：整备间（小）、整备厅（中）、枪膛（旗舰）。
+3. 摆好位置，把材料放进军械库资材接口，开始建造。
+
+一块墙在材料里只算一件，无人机一次就放好整块。
+建筑里没有武装库。把你自己的放在旁边，弹仓和器械壁会自己连上。
+
+<GameScene zoom="2" interactive={true}>
+  <SiStructure id="mio_icif:bastion_room" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:bastion_room" />
+
+<GameScene zoom="1.2" interactive={true}>
+  <SiStructure id="mio_icif:bastion_hall" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:bastion_hall" />
+
+枪膛有 32 格宽，在结构库和 JEI 的“多方块结构”里能转着看。
 
 ## 建一个八角大厅
 

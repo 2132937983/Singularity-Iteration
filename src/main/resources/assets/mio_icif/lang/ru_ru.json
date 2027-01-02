@@ -3052,6 +3052,14 @@
   "structure.mio_icif.armory_hangar_hall.note.shaft": "Держите шахту 3 x 3 над площадкой свободной до самого кольца: здесь проходят костюмы и ведомые.",
   "structure.mio_icif.armory_hangar_hall.note.bays": "Ниши необязательны: сначала постройте каркас, потом добавляйте их по одной. Номер зависит от места. Костюм без ниши остаётся в Арсенале без ускоренного обслуживания.",
   "structure.mio_icif.armory_hangar_hall.note.use": "Используйте нишу пустой рукой, чтобы надеть её костюм; пустая ниша примет костюм, который на вас. Использование крадучись открывает Арсенал.",
+  "structure.mio_icif.bastion_room": "Бастион: комната (малая)",
+  "structure.mio_icif.bastion_room.note": "Внутри 12×8 блоков: один док, две стены снаряжения и дверь.",
+  "structure.mio_icif.bastion_hall": "Бастион: зал (средний)",
+  "structure.mio_icif.bastion_hall.note": "Восемь сторон, 16 блоков в поперечнике. Барабан на шесть костюмов, две стены снаряжения, крыша над серединой открывается.",
+  "structure.mio_icif.bastion_chamber": "Бастион: камора (флагман)",
+  "structure.mio_icif.bastion_chamber.note": "Восемь сторон, 32 блока в поперечнике, 19 в высоту. Главные ворота для ведомых, галерея по кругу, лифт, барабан, четыре стены снаряжения, крыша открывается на 16×8.",
+  "structure.mio_icif.bastion.note.ground": "Нижний слой — пол. Чтобы он был вровень с землёй, опустите постройку на один блок.",
+  "structure.mio_icif.bastion.note.armory": "Арсенала в ней нет. Поставьте свой в 16 блоках от барабана и в 48 от стен снаряжения: они соединятся сами.",
   "message.mio_icif.command.recall_lost_at": "Отзыв: ведомый не ответил. Последний раз замечен в %s %s %s (%s).",
   "message.mio_icif.wingman.repairing": "%s был сбит и в ремонте: осталось %s.",
   "gui.mio_icif.wingman.toggle.companion": "Спутник",
@@ -8495,5 +8503,7 @@
   "armory.mio_icif.status.shot_down": "Сбит",
   "armory.mio_icif.status.no_power": "В арсенале нет энергии",
   "armory.mio_icif.status.worn_out": "Изношен",
-  "armory.mio_icif.status.out_of_reach": "Нет связи"
+  "armory.mio_icif.status.out_of_reach": "Нет связи",
+  "block.mio_icif.bastion.walk_open": "Галерея с проходом",
+  "use.mio_icif.bastion.walk_open": "В перилах есть проход: здесь останавливается лифт"
 }

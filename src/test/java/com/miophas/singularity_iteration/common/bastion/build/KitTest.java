@@ -262,7 +262,9 @@ class KitTest {
             Layout l = Kit.layout(k, t);
             Set<Integer> to = new HashSet<>();
             for (int p = 0; p < l.cells().length; p++) to.add(l.moved(p, m[0], m[1], q));
-            boolean end = k.slanted(t) && k.d() == 2 && m[0] * m[1] < 0;      // Layout.moved says why
+            boolean end = (k.slanted(t) && k.d() == 2 || k.family() == Kit.Family.WALK_TURN) && m[0] * m[1] < 0;      // Layout.moved says why
+            int n = Kit.layout(k, Kit.turned(k, t, m[0], m[1], q)).cells().length;
+            if (end && (to.size() - (to.contains(-1) ? 1 : 0)) * 2 <= n) wrong.add("the Blueprint Builder would not know " + k + " turn " + t);      // BuiltModules.whole
             if (!end && (to.contains(-1) || to.size() != l.cells().length)) wrong.add(k + " turn " + t + " quarters " + q + " mirrored " + m[0] + " " + m[1]);
         }
         assertEquals(List.of(), wrong);

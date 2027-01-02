@@ -567,6 +567,14 @@
   "structure.mio_icif.armory_hangar_hall.note.shaft": "発進台の上 3×3 の縦穴はリングの中まで空けておく：スーツと僚機がここを通る。",
   "structure.mio_icif.armory_hangar_hall.note.bays": "整備ベイは任意：先に骨組みを建て、後から 1 基ずつ足せる。番号は位置で決まる。ベイのないスーツは武装庫が管理し、高速整備は受けられない。",
   "structure.mio_icif.armory_hangar_hall.note.use": "素手でベイを使うとそのスーツを着る。空のベイを使うと着ているスーツを格納する。スニーク使用で武装庫の画面を開く。",
+  "structure.mio_icif.bastion_room": "要塞：整備室（小）",
+  "structure.mio_icif.bastion_room.note": "内側 12×8 マス。整備ベイ 1 つ、器械壁 2 枚、小型扉 1 枚。",
+  "structure.mio_icif.bastion_hall": "要塞：整備ホール（中）",
+  "structure.mio_icif.bastion_hall.note": "八角形で幅は約 16 マス。6 着のスーツマガジン、器械壁 2 枚、中央の屋根が開く。",
+  "structure.mio_icif.bastion_chamber": "要塞：薬室（旗艦）",
+  "structure.mio_icif.bastion_chamber.note": "八角形で外幅 32 マス、高さ 19 マス。僚機が通れる主ゲート、一周する桟橋、昇降機、スーツマガジン、器械壁 4 枚。屋根は 16×8 マス開く。",
+  "structure.mio_icif.bastion.note.ground": "一番下の層は床。地面とそろえるには 1 マス下げる。",
+  "structure.mio_icif.bastion.note.armory": "武装庫は含まれない。自分の武装庫をスーツマガジンから 16 マス以内、器械壁から 48 マス以内に置くと自動でつながる。",
   "message.mio_icif.command.recall_lost_at": "回収：応答しない僚機がいます。最後の位置 %s %s %s（%s）。",
   "message.mio_icif.wingman.repairing": "%s は撃墜され修理中、残り %s。",
   "gui.mio_icif.wingman.toggle.companion": "随伴",
@@ -8495,5 +8503,7 @@
   "armory.mio_icif.status.shot_down": "撃墜された",
   "armory.mio_icif.status.no_power": "武装庫に電力がない",
   "armory.mio_icif.status.worn_out": "破損",
-  "armory.mio_icif.status.out_of_reach": "応答なし"
+  "armory.mio_icif.status.out_of_reach": "応答なし",
+  "block.mio_icif.bastion.walk_open": "開口付きギャラリー",
+  "use.mio_icif.bastion.walk_open": "手すりに開口がある。昇降機はここに止まる"
 }

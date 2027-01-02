@@ -21,6 +21,7 @@ item_ids:
   - mio_icif:bastion/beam_lit
   - mio_icif:bastion/walk
   - mio_icif:bastion/walk_lit
+  - mio_icif:bastion/walk_open
   - mio_icif:bastion/walk_turn
   - mio_icif:bastion/corner_base
   - mio_icif:bastion/corner_mid
@@ -77,6 +78,7 @@ item_ids:
 <Row>
   <ItemImage id="mio_icif:bastion/walk" scale="2" />
   <ItemImage id="mio_icif:bastion/walk_lit" scale="2" />
+  <ItemImage id="mio_icif:bastion/walk_open" scale="2" />
   <ItemImage id="mio_icif:bastion/walk_turn" scale="2" />
   <ItemImage id="mio_icif:bastion/parapet" scale="2" />
   <ItemImage id="mio_icif:bastion/spot" scale="2" />
@@ -228,6 +230,7 @@ item_ids:
 </Row>
 
 各階の床に昇降台を一つずつ、縦にそろえて置く。全体で一台の昇降機になり、台は一つだけである。
+ギャラリーの横に止まるときは、そこを開口付きギャラリーにする。手すりに開口がある。
 開口部の幅は 6 マスである。階の間の空間は空けておく。
 
 <RecipesFor id="mio_icif:bastion/landing" />
@@ -263,6 +266,31 @@ item_ids:
 
 見えるのは自分の物だけである。赤い印の機械は、間に壁がないときだけ見える。
 傷を受けたとき、または攻撃したときに、ビューは自動で閉じる。自分で閉じるには、ホイールでもう一度選ぶ。
+
+## そのまま建てられる三つの建物
+
+自分で設計しないときは、[ブループリントビルダー](machines/producer_block_blueprint_builder.md)に任せる。
+
+1. ブループリントビルダーで「構造集」を押す。
+2. 整備室（小）、整備ホール（中）、薬室（旗艦）から一つ選ぶ。
+3. 位置を決める。武装庫資材インターフェースに材料を入れて、建築を始める。
+
+材料では、壁 1 枚は 1 個と数える。ドローンは 1 枚をまとめて置く。
+建物に武装庫は含まれない。自分の武装庫を近くに置くと、スーツマガジンと器械壁が自動でつながる。
+
+<GameScene zoom="2" interactive={true}>
+  <SiStructure id="mio_icif:bastion_room" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:bastion_room" />
+
+<GameScene zoom="1.2" interactive={true}>
+  <SiStructure id="mio_icif:bastion_hall" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:bastion_hall" />
+
+薬室の幅は 32 マスである。「構造集」や JEI の「マルチブロック構造」で、回して見ることができる。
 
 ## 八角形の広間を作る
 

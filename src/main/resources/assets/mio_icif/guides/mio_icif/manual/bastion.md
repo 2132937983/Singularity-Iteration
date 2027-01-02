@@ -21,6 +21,7 @@ item_ids:
   - mio_icif:bastion/beam_lit
   - mio_icif:bastion/walk
   - mio_icif:bastion/walk_lit
+  - mio_icif:bastion/walk_open
   - mio_icif:bastion/walk_turn
   - mio_icif:bastion/corner_base
   - mio_icif:bastion/corner_mid
@@ -77,6 +78,7 @@ The pattern of a plain block continues from block to block across 4 blocks.
 <Row>
   <ItemImage id="mio_icif:bastion/walk" scale="2" />
   <ItemImage id="mio_icif:bastion/walk_lit" scale="2" />
+  <ItemImage id="mio_icif:bastion/walk_open" scale="2" />
   <ItemImage id="mio_icif:bastion/walk_turn" scale="2" />
   <ItemImage id="mio_icif:bastion/parapet" scale="2" />
   <ItemImage id="mio_icif:bastion/spot" scale="2" />
@@ -228,6 +230,7 @@ When you or a member of your team flies to it, it opens by itself and closes aga
 </Row>
 
 Put one Lift Landing into each floor, one above the other. Together they are a lift with one deck.
+Put an Open Gallery where the lift stops beside a gallery: its rail has a way through.
 The opening is 6 blocks wide. Keep the space between the floors empty.
 
 <RecipesFor id="mio_icif:bastion/landing" />
@@ -263,6 +266,31 @@ The line below a suit shows its charge.
 
 You see only what is yours. You see a machine with a red frame only when no wall is in the way.
 The view closes when you are hurt or when you attack. To close it yourself, select it in the wheel again.
+
+## Three buildings that are ready
+
+The [Blueprint Builder](machines/producer_block_blueprint_builder.md) can build one for you.
+
+1. Click "Catalog" in the Blueprint Builder.
+2. Select a building: the Bastion Room (small), the Bastion Hall (medium) or the Bastion Chamber (flagship).
+3. Set its position. Put the materials into an Armory Material Interface and start.
+
+In the materials a wall is one item. The drones set down all of it at once.
+There is no Armory in these buildings. Put your own near them: the Suit Magazine and the Gear Walls link to it.
+
+<GameScene zoom="2" interactive={true}>
+  <SiStructure id="mio_icif:bastion_room" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:bastion_room" />
+
+<GameScene zoom="1.2" interactive={true}>
+  <SiStructure id="mio_icif:bastion_hall" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:bastion_hall" />
+
+The Bastion Chamber is 32 blocks across. You can turn it and look at it in the Catalog, and in JEI under "Multiblock Structures".
 
 ## To build a hall with eight sides
 

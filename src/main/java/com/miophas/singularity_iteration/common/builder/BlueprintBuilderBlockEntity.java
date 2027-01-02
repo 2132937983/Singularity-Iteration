@@ -490,7 +490,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         clientName = name;
         // order: bottom layer first, then near the builder first (deterministic: saved drone tasks refer to it)
         List<Blueprint.Entry> ordered = new ArrayList<>(placed.size());
-        for (Blueprint.Entry e : placed) if (material(e.state()) != null && world.isInWorldBounds(e.pos())) ordered.add(e);
+        for (Blueprint.Entry e : BuiltModules.whole(placed)) if (material(e.state()) != null && world.isInWorldBounds(e.pos())) ordered.add(e);   // 0.1.11.470: a module is one entry
         BlockPos c = worldPosition;
         ordered.sort((a, b) -> {
             if (a.pos().getY() != b.pos().getY()) return Integer.compare(a.pos().getY(), b.pos().getY());
@@ -499,6 +499,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
             return Long.compare(a.pos().asLong(), b.pos().asLong());
         });
         plan = List.copyOf(ordered);
+        shown = BuiltModules.shown(plan);
         done = new boolean[plan.size()];
         claimed = new boolean[plan.size()];
         cursor = 0;
@@ -506,7 +507,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         obstructed = 0;
         doneCount = 0;
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-        for (Blueprint.Entry e : plan) {
+        for (Blueprint.Entry e : shown) {
             BlockPos p = e.pos();
             minX = Math.min(minX, p.getX()); minY = Math.min(minY, p.getY()); minZ = Math.min(minZ, p.getZ());
             maxX = Math.max(maxX, p.getX()); maxY = Math.max(maxY, p.getY()); maxZ = Math.max(maxZ, p.getZ());
@@ -597,6 +598,10 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
 
     /** 0.1.11.184: the plan (world positions and target states), or null; for the plan packets (server side). */
     @Nullable public List<Blueprint.Entry> plan() { return plan; }
+
+    /** 0.1.11.470: every block that {@link #plan} sets down: a module is one entry there and all its cells here. */
+    @Nullable private List<Blueprint.Entry> shown;
+    @Nullable public List<Blueprint.Entry> shown() { return plan == null ? null : shown; }
 
     /** 0.1.11.182: the uploaded blueprint in use ({@code "<uuid>/<name>"}), or empty (the tests). */
     public String upload() { return upload; }
@@ -697,7 +702,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
 
     /** 0.1.11.189: whether the position holds the plan's block (its running or lit states, its joins aside). */
     static boolean built(BlockState here, BlockState target) {
-        return here.equals(target) || target(here).equals(target) || here.getBlock() == target.getBlock();
+        return here.equals(target) || target(here).equals(target) || BuiltModules.same(here, target);
     }
 
     private static boolean clearing() {
@@ -844,19 +849,27 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         if (plan == null || a.taskIndex >= a.tasks.length) { afterBatch(world, i, a); return; }
         int t = a.tasks[a.taskIndex];
         Blueprint.Entry e = plan.get(t);
-        if (!world.isLoaded(e.pos())) {
+        BlockState target = target(e.state());
+        List<Blueprint.Entry> cells = BuiltModules.cells(e, target);   // 0.1.11.470: all of a module, or the one block
+        if (!cells.stream().allMatch(c -> world.isLoaded(c.pos()))) {
             // 0.1.11.3: the chunk unloaded after the claim; the block waits for it (reading it here loaded the chunk)
             claimed[t] = false;
             a.taskIndex++;
             return;
         }
-        BlockState target = target(e.state());
         BlockState here = world.getBlockState(e.pos());
-        boolean finished = true;
-        boolean inTheWay = !here.canBeReplaced();
+        List<Blueprint.Entry> ways = new ArrayList<>();
+        boolean finished = true, stuck = false;
+        for (Blueprint.Entry c : cells) {
+            stuck |= !world.isInWorldBounds(c.pos());
+            BlockState there = world.getBlockState(c.pos());
+            if (there.canBeReplaced()) continue;
+            ways.add(new Blueprint.Entry(c.pos(), there));
+            stuck |= !clearable(world, c.pos(), there);
+        }
         if (built(here, target)) {
             // somebody else built it (0.1.11.188: its running, lit or similar states may differ)
-        } else if (inTheWay && !clearable(world, e.pos(), here)) {
+        } else if (stuck) {
             obstructed++;
         } else {
             Item m = material(target);
@@ -865,17 +878,19 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
                 // no cargo for this one: give it back to the plan
                 claimed[t] = false;
                 finished = false;
-            } else if (apiGetStoredEnergy() < EU_PER_BLOCK * (inTheWay ? 2 : 1)) {
+            } else if (apiGetStoredEnergy() < EU_PER_BLOCK * (1 + ways.size())) {
                 a.from = a.to; a.legStart = now; a.legTicks = 10;               // hover in place, wait for power
                 return;
-            } else if (mayPlace(world, e.pos(), target) && (!inTheWay || mayBreak(world, e.pos(), here))) {
-                if (inTheWay) {   // 0.1.11.189: the block in the way goes first (its drops to the interface)
+            } else if (cells.stream().allMatch(c -> mayPlace(world, c.pos(), c.state())) && ways.stream().allMatch(w -> mayBreak(world, w.pos(), w.state()))) {
+                for (Blueprint.Entry w : ways) {   // 0.1.11.189: the block in the way goes first (its drops to the interface)
                     apiConsumeEnergy(EU_PER_BLOCK);
-                    clear(world, e.pos(), here);
+                    if (world.getBlockState(w.pos()) != w.state()) continue;   // 0.1.11.470: it went with the one before
+                    clear(world, w.pos(), w.state());
+                    if (BuiltModules.is(w.state())) world.removeBlock(w.pos(), false);   // all of it goes
                 }
                 apiConsumeEnergy(EU_PER_BLOCK);
                 if (cost > 0) a.cargo.shrink(cost);
-                world.setBlock(e.pos(), target, flags(target));
+                for (Blueprint.Entry c : cells) world.setBlock(c.pos(), c.state(), flags(c.state()));
                 BuiltBlocks.afterPlace(world, e.pos(), target, placer(world));   // 0.1.11.188: ports, owner, extra parts
                 var sound = target.getSoundType(world, e.pos(), null);
                 world.playSound(null, e.pos(), sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
@@ -1078,7 +1093,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         if (s.getBlock() instanceof LiquidBlock || s.isAir()) return null;
         if (s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) return Items.AIR;
         if (s.hasProperty(BlockStateProperties.BED_PART) && s.getValue(BlockStateProperties.BED_PART) == BedPart.FOOT) return Items.AIR;
-        if (ArmoryHangarBayBlock.free(s)) return Items.AIR;
+        if (ArmoryHangarBayBlock.free(s) || BuiltModules.comes(s)) return Items.AIR;
         Item item = s.getBlock().asItem();
         return item == Items.AIR ? null : item;
     }

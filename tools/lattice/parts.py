@@ -746,6 +746,14 @@ M['walk'], M['walk_lit'] = walk(False), walk(True)
 
 
 @part
+def walk_open(m):                                                # the same with a way through its rail, 2 wide: a lift stops before it
+    m.bar(-32, 12, -16, 32, 16, 16, mesh, sides=clad(W, 4, (64, 99))); m.bar(-32, 8, -12, 32, 12, -8, GRA); m.bar(-32, 7, 7, 32, 12, 13, GRA)
+    for s in (-1, 1):
+        for x in (30, 17): a, b = sorted((s * x, s * (x + 2) if x == 17 else s * (x - 2))); m.bar(a, 16, 13, b, 30, 15, GRA)
+        a, b = sorted((s * 16, s * 32)); m.bar(a, 30, 12, b, 32, 16, clad(W, 6, (64, 99))); m.bar(a, 22, 13.5, b, 23.5, 14.5, clad(E, 5))
+
+
+@part
 def walk_turn(m):                                                # what joins two of them in front of a column
     m.bar(-19, 11.8, -17, 19, 15.8, 16, mesh, sides=clad(W, 4, (64, 99))); m.bar(-19, 7, 7, 19, 11.8, 13, GRA)
     for x in (-17, 15): m.bar(x, 15.8, 13, x + 2, 30, 15, GRA)

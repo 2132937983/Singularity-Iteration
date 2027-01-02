@@ -278,5 +278,61 @@
             "files": 13462,
             "packed": 20402229
         }
+    },
+    "0.1.11.470": {
+        "classes: content": {
+            "files": 3902,
+            "raw": 22447766,
+            "packed": 9942737
+        },
+        "audio": {
+            "files": 559,
+            "raw": 3779217,
+            "packed": 3625651
+        },
+        "classes: core": {
+            "files": 907,
+            "raw": 3381193,
+            "packed": 1523530
+        },
+        "models": {
+            "files": 2254,
+            "raw": 4003722,
+            "packed": 1417765
+        },
+        "textures": {
+            "files": 2169,
+            "raw": 838389,
+            "packed": 1248165
+        },
+        "data": {
+            "files": 3214,
+            "raw": 1115320,
+            "packed": 1143553
+        },
+        "guide": {
+            "files": 774,
+            "raw": 2003366,
+            "packed": 1087430
+        },
+        "language": {
+            "files": 4,
+            "raw": 2843716,
+            "packed": 699276
+        },
+        "other": {
+            "files": 93,
+            "raw": 678123,
+            "packed": 126566
+        },
+        "shaders": {
+            "files": 49,
+            "raw": 91283,
+            "packed": 45967
+        },
+        "total": {
+            "files": 13925,
+            "packed": 20987986
+        }
     }
 }

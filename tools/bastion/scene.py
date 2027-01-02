@@ -1,5 +1,5 @@
 """PROJECT BASTION: a building is written down as blocks, modules, suits and tools; tools/bastion/src/Hall.java draws it. Places are in blocks."""
-import json, math, os, subprocess, sys
+import json, math, os, subprocess, sys, zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, 'build/bastion')
@@ -36,9 +36,9 @@ class Scene:
                 f = os.path.join(OUT, 'assets', m + '.json')
                 self.data[m] = json.load(open(f)) if os.path.exists(f) else {}
             l = self.data[m].get('light', [])
-            for i in range(0, len(l) if lit else 0, 4):
+            for i in range(0, len(l) if lit is not False else 0, 4):
                 v = turned(l[i:i + 3], yaw)
-                self.d['lights'].append([at[0] + v[0], at[1] + v[1] + .01, at[2] + v[2], l[i + 3]])
+                self.d['lights'].append([at[0] + v[0], at[1] + v[1] + .01, at[2] + v[2], l[i + 3]] + ([] if lit is True else [lit]))
         return o
 
     def put(self, m, x, y, z, yaw=0, pose=None, **k):
@@ -49,8 +49,8 @@ class Scene:
         for m in (['player'] if person else []) + ['suit_' + kind]:
             self.thing(m, at, yaw, into=into, size=S, free=1, **k)
 
-    def light(self, x, y, z, v=15):
-        self.d['lights'].append([x + .5, y + .5, z + .5, v])
+    def light(self, x, y, z, v=15, group=-1):
+        self.d['lights'].append([x + .5, y + .5, z + .5, v, group])
 
     def shot(self, name, eye, at, fov=70, label=None, cut=None, things=None, glows=None, **k):
         cam = dict(eye=eye, at=at, fov=fov, **k)
@@ -61,6 +61,25 @@ class Scene:
         if glows: f['glows'] = glows
         self.d['frames'].append(f)
         return f
+
+    def machine(self, ref, at, yaw=0):
+        """A block model of the mod as the game has it (front to -z in its file; here yaw 0 looks to +z). at: the block."""
+        sys.path.insert(0, os.path.join(ROOT, 'tools/forge'))
+        import raster, assets as A
+        from PIL import Image
+        m = self.d.setdefault('meshes', {})
+        if ref not in m:
+            tex = {}
+            for q in raster.model_quads(ref):
+                if not isinstance(q.tex, str):
+                    name = 'm_%08x' % (zlib.crc32(q.tex.tobytes()) & 0xffffffff); f = os.path.join(OUT, 'assets', name + '.png')
+                    if not os.path.exists(f): Image.fromarray(q.tex).save(f + '.%d' % os.getpid(), 'PNG'); os.replace(f + '.%d' % os.getpid(), f)      # whole or not at all: others read it
+                p = q.p / 16 if abs(q.p).max() > 2.5 else q.p
+                l = tex.setdefault(name, [])
+                l.append([*(float(c) for v in p for c in v), *(float(c) for v in q.uv for c in v), *map(float, q.n), float(q.glow)])
+            m[ref] = tex
+        self.d.setdefault('machines', []).append([ref, at[0] + .5, at[1], at[2] + .5, yaw + 180])
+        self.d['solid'].append([float(c) for c in at])
 
     def draw(self, name, out=None):
         os.makedirs(os.path.join(OUT, 'scenes'), exist_ok=True)
@@ -76,8 +95,9 @@ A, B, HAND, SHOULDER = 20 / 16, 18 / 16, 11 / 16, 13 / 16          # the links o
 BOUNDS = ((-105, 105), (-15, 150), (-120, 120))
 
 
-def reach(foot, yaw, to, aim=(0, -1, 0), jaws=0.0, hang=False, roll=0.0):
+def reach(foot, yaw, to, aim=(0, -1, 0), jaws=0.0, hang=False, roll=0.0, dim=None):
     """The pose of an arm that stands at foot: its jaws are at 'to' and point along 'aim'. Closed form; None: out of reach."""
+    A, B, HAND, SHOULDER = (dim[k] for k in ('A', 'B', 'HAND', 'SHOULDER')) if dim else (20 / 16, 18 / 16, 11 / 16, 13 / 16)
     d = turned([to[i] - foot[i] for i in range(3)], -yaw)
     u = turned(aim, -yaw)
     if hang: d, u = [-d[0], -d[1], d[2]], [-u[0], -u[1], u[2]]      # it hangs from the ceiling: turned over about z

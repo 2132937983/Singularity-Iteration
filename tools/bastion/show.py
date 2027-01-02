@@ -24,7 +24,7 @@ def easy(pose, rest, w):
 
 class Live(Scene):
     """live(t, put): what moves; eye(t): where one looks from: (eye, at, fov)."""
-    live, eye, title, cut, back = None, None, '', None, {}
+    live, eye, title, cut, back, extra = None, None, '', None, {}, None         # extra(t, eye): what else a frame says: on, glows, level
 
     def film(self, name, secs, rate=30, w=960, h=540):
         d = os.path.join(OUT, 'films', name)
@@ -42,13 +42,15 @@ class Live(Scene):
         put = lambda m, at, yaw=0, pose=None, **q: self.thing(m, at, yaw, pose, into=l, **q)
         if self.live: self.live(t, put)
         e = eye or self.eye(t)
-        cam = dict(eye=e[0], at=e[1], fov=e[2] if len(e) > 2 else 70, label=label or self.title, **k)
+        cam = dict(eye=e[0], at=e[1], fov=e[2] if len(e) > 2 else 70, **k)
+        if label or self.title: cam['label'] = label or self.title
         f = dict(name=name, cam=cam, things=l)
         if cut: f['cut'] = cut
+        if self.extra: f.update(self.extra(t, e))
         return f
 
     def still(self, name, t, eye=None, label=None, cut=None, **k):
-        self.d['frames'].append(self.frame(name, t, eye, label, cut, **k))
+        self.d['frames'].append(self.frame(name, t, eye, label, cut, **{**self.back, **k}))
 
 
 def film(name, *folders, rate=30):

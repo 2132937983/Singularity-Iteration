@@ -53,8 +53,7 @@ def body(lo, hi, mat, tone=2, look='plate', cut=(16, 16), seed=0, faces=None, op
                 q = d[3] if len(d) > 3 else cut
                 break
         v = np.array(v, float)
-        if spin:
-            ax, deg, org = spin
+        for ax, deg, org in ([spin] if spin and isinstance(spin[0], str) else spin or []):      # one turn, or several, one after the other
             assert abs(deg / 22.5 - round(deg / 22.5)) < 1e-6, 'only steps of 22.5'
             a, org, i = math.radians(deg), np.array(org, float), 'xyz'.index(ax)
             u, w = (i + 1) % 3, (i + 2) % 3
@@ -71,6 +70,10 @@ def body(lo, hi, mat, tone=2, look='plate', cut=(16, 16), seed=0, faces=None, op
 def paint(tile, mats, ao, row, seed):
     f, W, H = tile.f, tile.W, tile.H
     n, mat, look = tile.n, f.mat, f.look
+    if callable(look):                                           # a picture of its own (foundry.py)
+        pic = look(W, H).a[..., :3][::-1].astype(float)
+        if mat not in GLOW: pic *= np.where(ao < .34, .70, np.where(ao < .55, .85, 1))[..., None]
+        return pic.astype(np.uint8)
     i, j = tile.grid()
     col, line = (i - .5).astype(int), H - 1 - (j - .5).astype(int)
     t = np.full((H, W), f.tone)
@@ -161,12 +164,17 @@ class Mod:
         self.box(x0, y0, z0, x1, y1, z1, mat, tone, look, **k)
         s = k.pop('spin', None)
         if s:
-            k['spin'] = (s[0], s[1] if s[0] == 'x' else -s[1], (-s[2][0], s[2][1], s[2][2]))
+            k['spin'] = [(q[0], q[1] if q[0] == 'x' else -q[1], (-q[2][0], q[2][1], q[2][2])) for q in ([s] if isinstance(s[0], str) else s)]
         return self.box(-x1, y0, z0, -x0, y1, z1, mat, tone, look, **k)
 
     def light(self, *at):
         """Lamps of the module: blocks from its foot, and how bright."""
         self.a.data.setdefault('light', []).extend(float(c) for p in at for c in p)
+        return self
+
+    def wash(self, base, *lamps):
+        """Its own lamps on its own sheets, baked into the corners: how bright it is without them, then (x0 y0 z0 x1 y1 z1 reach strength)."""
+        self.a.data.setdefault('wash', [float(base)]).extend(float(c) for p in lamps for c in p)
         return self
 
     def solid(self, *at):

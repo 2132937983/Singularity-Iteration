@@ -57,29 +57,62 @@ public final class Hall {
 
     // ---------------------------------------------------------------------------------------------- the world
     int ox, oy, oz, nx, ny, nz;
-    byte[] cell, block, sky;          // palette number (0 air), light
+    byte[] cell;                      // palette number (0 air)
     boolean[] solid;
     final List<String> palette = new ArrayList<>(List.of("air"));
     float day = 1;
 
     int at(int x, int y, int z) { x -= ox; y -= oy; z -= oz; return x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? -1 : (y * nz + z) * nx + x; }
 
-    void spread(byte[] l, ArrayDeque<int[]> q) {
+    /** The light while some lamps are on and some doors are open: every set of them is worked out once, as the game does when one is switched. */
+    final class State {
+        final byte[] block = new byte[nx * ny * nz], sky = new byte[nx * ny * nz];
+        final boolean[] shut = solid.clone();
+        final long on;
+
+        State(long on) {
+            this.on = on;
+            if (scene.has("doors")) for (JsonElement e : scene.getAsJsonArray("doors")) {
+                float[] c = nums(e);
+                if (!has(c[6])) for (int y = (int) c[1]; y < c[4]; y++) for (int z = (int) c[2]; z < c[5]; z++) for (int x = (int) c[0]; x < c[3]; x++) { int i = at(x, y, z); if (i >= 0) shut[i] = true; }
+            }
+            ArrayDeque<int[]> q = new ArrayDeque<>();
+            for (int x = ox; x < ox + nx; x++) for (int z = oz; z < oz + nz; z++) for (int y = oy + ny - 1; y >= oy; y--) { int i = at(x, y, z); if (shut[i]) break; sky[i] = 15; q.add(new int[]{x, y, z}); }
+            spread(sky, q);
+            for (JsonElement e : scene.getAsJsonArray("lights")) {
+                float[] c = nums(e);
+                int x = (int) Math.floor(c[0]), y = (int) Math.floor(c[1]), z = (int) Math.floor(c[2]), i = at(x, y, z);
+                if (i < 0 || c.length > 4 && !has(c[4])) continue;
+                block[i] = (byte) Math.max(block[i], c[3]);
+                q.add(new int[]{x, y, z});
+            }
+            spread(block, q);
+        }
+
+        boolean has(float group) { return group < 0 || (on >> (int) group & 1) != 0; }
+
+        void spread(byte[] l, ArrayDeque<int[]> q) {
         int[][] d = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
         while (!q.isEmpty()) {
             int[] c = q.poll();
             int v = l[at(c[0], c[1], c[2])];
             for (int[] e : d) {
                 int x = c[0] + e[0], y = c[1] + e[1], z = c[2] + e[2], i = at(x, y, z);
-                if (i < 0 || solid[i]) continue;
+                if (i < 0 || shut[i]) continue;
                 int w = l == sky && v == 15 && e[1] == -1 ? 15 : v - 1;
                 if (w > l[i]) { l[i] = (byte) w; q.add(new int[]{x, y, z}); }
             }
         }
+        }
+
+        final Map<String, List<Batch>> walls = new java.util.concurrent.ConcurrentHashMap<>();
     }
+    final Map<Long, State> states = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Light at a point, between the middles of the cells; walls do not count. */
-    void light(float x, float y, float z, float[] out) {
+    void light(State q, float x, float y, float z, float[] out) {
+        final byte[] block = q.block, sky = q.sky;
+        final boolean[] solid = q.shut;
         float fx = x - 0.5F, fy = y - 0.5F, fz = z - 0.5F;
         int ix = (int) Math.floor(fx), iy = (int) Math.floor(fy), iz = (int) Math.floor(fz);
         fx -= ix; fy -= iy; fz -= iz;
@@ -126,7 +159,7 @@ public final class Hall {
     boolean opaque(int x, int y, int z) { int i = at(x, y, z); return i >= 0 && solid[i]; }
 
     /** cut: blocks whose middle is beyond it are left out {axis, limit, +1 or -1}. */
-    List<Batch> blocks(List<float[]> cuts) {
+    List<Batch> blocks(State w, List<float[]> cuts) {
         Map<String, Batch> out = new LinkedHashMap<>();
         float[] l = new float[3];
         for (int y = oy; y < oy + ny; y++) for (int z = oz; z < oz + nz; z++) for (int x = ox; x < ox + nx; x++) {
@@ -151,7 +184,7 @@ public final class Hall {
                         boolean e1 = opaque(x + n[0] + u[0], y + n[1] + u[1], z + n[2] + u[2]), e2 = opaque(x + n[0] + v[0], y + n[1] + v[1], z + n[2] + v[2]), e3 = e1 && e2 || opaque(x + n[0] + u[0] + v[0], y + n[1] + u[1] + v[1], z + n[2] + u[2] + v[2]);
                         ao = (4 - (e1 ? .8F : 0) - (e2 ? .8F : 0) - (e3 ? .8F : 0)) / 4;
                     }
-                    if (bare) map(0, 15, l); else light(x + p[0] + n[0] * .5F, y + p[1] + n[1] * .5F, z + p[2] + n[2] * .5F, l);
+                    if (bare) map(0, 15, l); else light(w, x + p[0] + n[0] * .5F, y + p[1] + n[1] * .5F, z + p[2] + n[2] * .5F, l);
                     float f = side(n[0], n[1], n[2]) * ao * (bare ? .55F : 1);
                     q[k * 8] = x + p[0]; q[k * 8 + 1] = y + p[1]; q[k * 8 + 2] = z + p[2]; q[k * 8 + 3] = UV[k][0]; q[k * 8 + 4] = UV[k][1];
                     q[k * 8 + 5] = l[0] * f; q[k * 8 + 6] = l[1] * f; q[k * 8 + 7] = l[2] * f;
@@ -181,7 +214,7 @@ public final class Hall {
     }
 
     /** A thing of components. pose: what each does on top of its place, {part: [move x y z, turn x y z in degrees]} about its pivot. */
-    void thing(JsonObject o, List<Batch> out, List<Batch> clear, List<float[]> cuts) {
+    void thing(State q0, float[] level, JsonObject o, List<Batch> out, List<Batch> clear, List<float[]> cuts) {
         ArmsModel m = model(o.get("m").getAsString());
         float[] p = nums(o.get("at"));
         if (gone(cuts, p[0], p[1] + (o.has("free") ? 0 : .5F), p[2])) return;
@@ -203,12 +236,21 @@ public final class Hall {
         Vector3f w = new Vector3f(), n = new Vector3f();
         float[] l = new float[3];
         boolean[] off = new boolean[at.length];
+        float by = level != null && o.has("g") && o.get("g").getAsInt() < level.length ? level[o.get("g").getAsInt()] : 1;      // the lamps of its part of the hall
+        float wash = (o.has("wash") ? o.get("wash").getAsFloat() : 1) * by;
+        if (!o.has("glow")) glow = by;
+        float[][] own = wash > 0 ? baked(m) : null;       // its own lamps, worked out when the model is baked
+        float[] key = o.has("key") ? nums(o.get("key")) : null;      // display light: a base, then directions (they turn with the thing) and strengths
+        if (key != null) for (int i = 1; i + 3 < key.length; i += 4) { n.set(key[i], key[i + 1], key[i + 2]).normalize().rotateY(Math.toRadians(o.has("light") ? o.get("light").getAsFloat() : o.has("yaw") ? o.get("yaw").getAsFloat() : 0)); key[i] = n.x; key[i + 1] = n.y; key[i + 2] = n.z; }
+        if (key != null) for (int i = 0; i < key.length; i += i == 0 ? 4 : 4) key[i] *= by;
+        int no = -1;
         for (ArmsModel.Part q : m.parts) {
             Matrix4f t = ArmsModel.local(q, ch, new Matrix4f());
             if (pose.has(q.name)) {
                 float[] d = nums(pose.get(q.name));
                 Matrix4f e = new Matrix4f().translate(d[0], d[1], d[2]);
-                if (d.length > 3) e.translate(q.pivot).rotateYXZ(Math.toRadians(d[4]), Math.toRadians(d[3]), Math.toRadians(d[5])).translate(-q.pivot.x, -q.pivot.y, -q.pivot.z);
+                if (d.length == 7) e.translate(q.pivot).rotate(Math.toRadians(d[3]), new Vector3f(d[4], d[5], d[6]).normalize()).translate(-q.pivot.x, -q.pivot.y, -q.pivot.z);      // degrees, axis
+                else if (d.length > 3) e.translate(q.pivot).rotateYXZ(Math.toRadians(d[4]), Math.toRadians(d[3]), Math.toRadians(d[5])).translate(-q.pivot.x, -q.pivot.y, -q.pivot.z);
                 t = e.mul(t);
             }
             at[q.index] = q.parent < 0 ? (bones == null || Bone.of(q.bone) == null ? new Matrix4f(base) : new Matrix4f(base).mul(bones[Bone.of(q.bone).ordinal()])).mul(t) : new Matrix4f(at[q.parent]).mul(t);
@@ -217,15 +259,23 @@ public final class Hall {
             boolean glass = q.kind.equals("glass");
             for (int k = 0; k < q.faces.length; k++) {
                 float[] f = q.faces[k];
+                no = first(m, q.index) + k;
                 at[q.index].transformDirection(f[20], f[21], f[22], n).normalize();
                 float[] v = new float[32];
                 boolean lit = (q.flags[k] & ArmsModel.GLOW) != 0;
                 for (int c = 0; c < 4; c++) {
                     at[q.index].transformPosition(f[c * 5], f[c * 5 + 1], f[c * 5 + 2], w);
-                    light(w.x + n.x * .3F, w.y + n.y * .3F, w.z + n.z * .3F, l);
+                    light(q0, w.x + n.x * .3F, w.y + n.y * .3F, w.z + n.z * .3F, l);
                     float e = side(n.x, n.y, n.z);
                     v[c * 8] = w.x; v[c * 8 + 1] = w.y; v[c * 8 + 2] = w.z; v[c * 8 + 3] = f[c * 5 + 3]; v[c * 8 + 4] = f[c * 5 + 4];
-                    for (int i = 0; i < 3; i++) v[c * 8 + 5 + i] = lit ? Math.max(glow, l[i] * e * .5F) : l[i] * e;
+                    if (key != null) {
+                        float a = key[0] * (.72F + .28F * n.y);
+                        for (int i = 1; i + 3 < key.length; i += 4) a += Math.max(0, n.x * key[i] + n.y * key[i + 1] + n.z * key[i + 2]) * key[i + 3];
+                        for (int i = 0; i < 3; i++) v[c * 8 + 5 + i] = lit ? Math.max(glow, a * .5F) : Math.min(1, a);
+                        continue;
+                    }
+                    float a = own == null ? 0 : own[no][c] * Math.min(1, wash);
+                    for (int i = 0; i < 3; i++) v[c * 8 + 5 + i] = lit ? Math.max(glow, l[i] * e * .5F) : own == null ? l[i] * e : l[i] * e * (1 - Math.min(1, wash)) + a * (wash > 1 ? Math.min(1 / Math.max(a, .01F), wash) : 1);
                 }
                 (glass ? g : b).put(v);
             }
@@ -234,8 +284,84 @@ public final class Hall {
         if (g.n > 0) clear.add(g);
     }
 
-    /** Planes of light that add up: a picture of their own, [x y z] of four corners and a colour. */
-    record Light(float[] v, float r, float g, float b) { }
+    /** A block model of the mod: {picture: [12 places, 8 uv, normal, glow]}. */
+    void machine(State w, JsonArray o, List<Batch> out, List<float[]> cuts) {
+        float x = o.get(1).getAsFloat(), y = o.get(2).getAsFloat(), z = o.get(3).getAsFloat();
+        if (gone(cuts, x, y + .5F, z)) return;
+        Matrix4f at = new Matrix4f().translate(x, y, z).rotateY(Math.toRadians(o.get(4).getAsFloat())).translate(-.5F, 0, -.5F);
+        Vector3f p = new Vector3f(), n = new Vector3f();
+        float[] l = new float[3];
+        for (var e : scene.getAsJsonObject("meshes").getAsJsonObject(o.get(0).getAsString()).entrySet()) {
+            Batch b = new Batch(tex(e.getKey()), 1);
+            for (JsonElement f : e.getValue().getAsJsonArray()) {
+                float[] v = nums(f), q = new float[32];
+                at.transformDirection(v[20], v[21], v[22], n).normalize();
+                for (int i = 0; i < 4; i++) {
+                    int k = (3 - i) * 8;
+                    at.transformPosition(v[i * 3], v[i * 3 + 1], v[i * 3 + 2], p);
+                    light(w, p.x + n.x * .5F, p.y + n.y * .5F, p.z + n.z * .5F, l);
+                    float s = side(n.x, n.y, n.z);
+                    q[k] = p.x; q[k + 1] = p.y; q[k + 2] = p.z; q[k + 3] = v[12 + i * 2]; q[k + 4] = v[13 + i * 2];
+                    for (int j = 0; j < 3; j++) q[k + 5 + j] = v[23] > 0 ? 1 : l[j] * s;
+                }
+                b.put(q);
+            }
+            out.add(b);
+        }
+    }
+
+    static int first(ArmsModel m, int part) { int n = 0; for (ArmsModel.Part p : m.parts) { if (p.index == part) return n; n += p.faces.length; } return n; }
+
+    /** What the lamps of a module do to its own sheets: one number for each corner, as a model loader writes it into the corners of its quads. */
+    static final Map<String, float[][]> BAKED = new java.util.concurrent.ConcurrentHashMap<>();
+    static final float[][] NONE = {};
+    static float[][] baked(ArmsModel m) {
+        float[][] b = BAKED.computeIfAbsent(m.name, k -> {
+            Path f = Path.of("build/bastion/assets", k + ".json");
+            if (!Files.exists(f)) return NONE;
+            JsonObject d;
+            try { d = JsonParser.parseReader(Files.newBufferedReader(f)).getAsJsonObject(); } catch (IOException x) { throw new UncheckedIOException(x); }
+            if (!d.has("wash")) return NONE;
+            float[] w = nums(d.get("wash"));      // base, then lamps: from x y z to x y z, how far, how strong
+            List<float[]> out = new ArrayList<>();
+            for (ArmsModel.Part p : m.parts) for (float[] q : p.faces) {
+                float[] c = new float[4];
+                float nx = q[20], ny = q[21], nz = q[22];
+                for (int i = 0; i < 4; i++) {
+                    float x = q[i * 5], y = q[i * 5 + 1], z = q[i * 5 + 2], a = w[0] * (.80F + .20F * ny + .08F * Math.abs(nz));
+                    for (int j = 1; j + 7 < w.length; j += 8) {
+                        float ux = w[j + 3] - w[j], uy = w[j + 4] - w[j + 1], uz = w[j + 5] - w[j + 2], l2 = ux * ux + uy * uy + uz * uz;
+                        float t = l2 < 1e-6F ? 0 : Math.max(0, Math.min(1, ((x - w[j]) * ux + (y - w[j + 1]) * uy + (z - w[j + 2]) * uz) / l2));
+                        float dx = w[j] + ux * t - x, dy = w[j + 1] + uy * t - y, dz = w[j + 2] + uz * t - z, len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        float face = len < .5F ? 1 : Math.max(0, .15F + .85F * (nx * dx + ny * dy + nz * dz) / len), near = Math.max(0, 1 - len / w[j + 6]);
+                        a += w[j + 7] * face * near * near * (3 - 2 * near);
+                    }
+                    c[i] = Math.min(1, a);
+                }
+                out.add(c);
+            }
+            return out.toArray(new float[0][]);
+        });
+        return b == NONE ? null : b;
+    }
+
+    /** Light that is added: quads of a place and a strength for each corner. */
+    static Batch sheets(JsonObject... from) {
+        Batch b = new Batch(WHITE, -1);
+        for (JsonObject o : from) if (o.has("glows")) for (JsonElement e : o.getAsJsonArray("glows")) {
+            float[] g = nums(e);      // 4 x (x y z), a colour, 4 strengths
+            float[] v = new float[32], w = new float[32];
+            for (int i = 0; i < 4; i++) for (int k = 0; k < 2; k++) {
+                float[] t = k == 0 ? v : w;
+                int c = (k == 0 ? i : 3 - i) * 8;
+                System.arraycopy(g, i * 3, t, c, 3);
+                for (int j = 0; j < 3; j++) t[c + 5 + j] = g[12 + j] * (g.length > 15 ? g[15 + i] : 1);
+            }
+            b.put(v); b.put(w);
+        }
+        return b;
+    }
+    static final Tex WHITE = new Tex(1, 1, new int[]{-1});
 
     static float[] nums(JsonElement e) { JsonArray a = e.getAsJsonArray(); float[] f = new float[a.size()]; for (int i = 0; i < f.length; i++) f[i] = a.get(i).getAsFloat(); return f; }
 
@@ -328,28 +454,9 @@ public final class Hall {
                     int c = t.t.at((b0 * v[4] + b1 * v[13] + b2 * v[22]) * w, (b0 * v[5] + b1 * v[14] + b2 * v[23]) * w);
                     if (c >>> 24 < 26) continue;
                     float cr = (c >> 16 & 255) / 255F * (b0 * v[6] + b1 * v[15] + b2 * v[24]) * w, cg = (c >> 8 & 255) / 255F * (b0 * v[7] + b1 * v[16] + b2 * v[25]) * w, cb = (c & 255) / 255F * (b0 * v[8] + b1 * v[17] + b2 * v[26]) * w;
+                    if (t.alpha < 0) { r[i] += cr; g[i] += cg; b[i] += cb; continue; }
                     float a = t.alpha >= 1 ? 1 : t.alpha >= .99F ? (c >>> 24) / 255F : t.alpha;
                     if (a >= .99F) { z[i] = d; r[i] = cr; g[i] = cg; b[i] = cb; } else { r[i] += (cr - r[i]) * a; g[i] += (cg - g[i]) * a; b[i] += (cb - b[i]) * a; }
-                }
-            }
-        }
-
-        /** Light that is added, and hidden by what stands before it. */
-        void glow(Light l) {
-            Vector4f[] c = new Vector4f[4];
-            for (int i = 0; i < 4; i++) { c[i] = both.transform(new Vector4f(l.v[i * 3], l.v[i * 3 + 1], l.v[i * 3 + 2], 1)); if (c[i].w < .05F) return; }
-            for (int[] t : new int[][]{{0, 1, 2}, {0, 2, 3}}) {
-                float[] x = new float[3], y = new float[3], d = new float[3];
-                for (int i = 0; i < 3; i++) { Vector4f p = c[t[i]]; x[i] = (p.x / p.w + 1) * W / 2; y[i] = (1 - p.y / p.w) * H / 2; d[i] = p.z / p.w; }
-                float det = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]);
-                if (Math.abs(det) < 1e-6F) continue;
-                int ax = Math.max(0, (int) Math.min(x[0], Math.min(x[1], x[2]))), bx = Math.min(W - 1, (int) Math.max(x[0], Math.max(x[1], x[2])) + 1), ay = Math.max(0, (int) Math.min(y[0], Math.min(y[1], y[2]))), by = Math.min(H - 1, (int) Math.max(y[0], Math.max(y[1], y[2])) + 1);
-                for (int j = ay; j <= by; j++) for (int i = ax; i <= bx; i++) {
-                    float px = i + .5F, py = j + .5F, b1 = ((px - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (py - y[0])) / det, b2 = ((x[1] - x[0]) * (py - y[0]) - (px - x[0]) * (y[1] - y[0])) / det, b0 = 1 - b1 - b2;
-                    if (b0 < 0 || b1 < 0 || b2 < 0) continue;
-                    int k = j * W + i;
-                    if (b0 * d[0] + b1 * d[1] + b2 * d[2] >= z[k]) continue;
-                    r[k] += l.r; g[k] += l.g; b[k] += l.b;
                 }
             }
         }
@@ -374,7 +481,7 @@ public final class Hall {
         float[] lo = nums(s.get("lo")), hi = nums(s.get("hi"));
         ox = (int) lo[0]; oy = (int) lo[1]; oz = (int) lo[2]; nx = (int) hi[0] - ox; ny = (int) hi[1] - oy; nz = (int) hi[2] - oz;
         int n = nx * ny * nz;
-        cell = new byte[n]; block = new byte[n]; sky = new byte[n]; solid = new boolean[n];
+        cell = new byte[n]; solid = new boolean[n];
         for (JsonElement e : s.getAsJsonArray("blocks")) {
             JsonArray a = e.getAsJsonArray();
             String k = a.get(6).getAsString();
@@ -388,11 +495,6 @@ public final class Hall {
         }
         if (s.has("solid")) for (JsonElement e : s.getAsJsonArray("solid")) { float[] c = nums(e); int i = at((int) c[0], (int) c[1], (int) c[2]); if (i >= 0) solid[i] = true; }
         day = s.has("day") ? s.get("day").getAsFloat() : 1;
-        ArrayDeque<int[]> q = new ArrayDeque<>();
-        for (int x = ox; x < ox + nx; x++) for (int z = oz; z < oz + nz; z++) for (int y = oy + ny - 1; y >= oy; y--) { int i = at(x, y, z); if (solid[i]) break; sky[i] = 15; q.add(new int[]{x, y, z}); }
-        spread(sky, q);
-        for (JsonElement e : s.getAsJsonArray("lights")) { float[] c = nums(e); int x = (int) Math.floor(c[0]), y = (int) Math.floor(c[1]), z = (int) Math.floor(c[2]), i = at(x, y, z); if (i < 0) continue; block[i] = (byte) Math.max(block[i], c[3]); q.add(new int[]{x, y, z}); }
-        spread(block, q);
     }
 
     BufferedImage shoot(JsonObject f, int w, int h, int ss, boolean wide) {
@@ -402,15 +504,19 @@ public final class Hall {
         Shot s = new Shot(w * ss, h * ss, cam, wide);
         int top = cam.has("top") ? Integer.parseInt(cam.get("top").getAsString(), 16) : 0x7BA4E8, low = cam.has("low") ? Integer.parseInt(cam.get("low").getAsString(), 16) : 0xC4D8F4;
         s.back(top, low);
-        List<Batch> out = blocks(cuts), clear = new ArrayList<>();
+        float[] level = f.has("level") ? nums(f.get("level")) : null;
+        long on = f.has("on") ? f.get("on").getAsLong() : -1;
+        State q = states.computeIfAbsent(on, State::new);
+        List<Batch> out = q.walls.computeIfAbsent(String.valueOf(f.get("cut")), k -> blocks(q, cuts)), clear = new ArrayList<>();
         for (Batch b : out) if (b.alpha >= 1) s.add(b); else clear.add(b);
         List<Batch> things = new ArrayList<>();
-        for (String k : new String[]{"things"}) for (JsonElement e : scene.getAsJsonArray(k)) thing(e.getAsJsonObject(), things, clear, cuts);
-        if (f.has("things")) for (JsonElement e : f.getAsJsonArray("things")) thing(e.getAsJsonObject(), things, clear, cuts);
+        for (String k : new String[]{"things"}) for (JsonElement e : scene.getAsJsonArray(k)) thing(q, level, e.getAsJsonObject(), things, clear, cuts);
+        if (f.has("things")) for (JsonElement e : f.getAsJsonArray("things")) thing(q, level, e.getAsJsonObject(), things, clear, cuts);
+        if (scene.has("machines")) for (JsonElement e : scene.getAsJsonArray("machines")) machine(q, e.getAsJsonArray(), things, cuts);
         for (Batch b : things) s.add(b);
         for (Batch b : clear) s.add(b);
+        s.add(sheets(scene, f));
         s.draw();
-        for (JsonObject o : new JsonObject[]{scene, f}) if (o.has("glows")) for (JsonElement e : o.getAsJsonArray("glows")) { float[] v = nums(e); s.glow(new Light(Arrays.copyOf(v, 12), v[12], v[13], v[14])); }
         BufferedImage im = s.image(ss);
         if (cam.has("label")) {
             Graphics2D g = im.createGraphics();

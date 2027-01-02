@@ -4,10 +4,11 @@ package com.miophas.singularity_iteration.core.runtime.energy.engine;
 import java.util.Objects;
 import java.util.List;
 import java.util.ArrayList;
-import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
 
 /** Transformer output batch, with receiver order and route losses explicitly supplied. */
 public final class TransformerBatch {
+    /** This allocator works packet by packet (the settlement does not), so it stays at the old bound. */
+    private static final int MAX_PACKETS = 64;
     private TransformerBatch() { }
 
     public static final class Allocation {
@@ -69,7 +70,7 @@ public final class TransformerBatch {
         Objects.requireNonNull(room, "room");
         Objects.requireNonNull(priority, "priority");
         Objects.requireNonNull(pathLoss, "pathLoss");
-        int maximum = EnergyPacketPolicy.MAX_PACKETS_PER_ROUND;
+        int maximum = MAX_PACKETS;
         if (packet <= 0 || budget < 0 || budget / packet > maximum || budget / packet == maximum && budget % packet != 0
                 || room.length != priority.length || room.length != pathLoss.length)
             throw new IllegalArgumentException("Invalid quoted budget or vector dimensions");

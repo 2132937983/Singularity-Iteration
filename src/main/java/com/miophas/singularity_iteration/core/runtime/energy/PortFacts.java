@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.core.runtime.energy;
 import com.miophas.singularity_iteration.core.api.energy.EnergyNodeProfile;
 import com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry;
 import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
+import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.energy.ICableEnergyNode;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyPacketSource;
 import com.miophas.singularity_iteration.core.api.energy.grid.IEnergySource;
@@ -272,7 +273,9 @@ final class PortFacts {
         if (profile == null || !profile.dynamicTier() || !(tile instanceof IEnergySource source)) return fallback;
         int tier = source.getSourceTier();
         if (tier < 0) return fallback;
+        // 0.1.11.471: 8 * 4^14 is one EU above the MAX tier that cables and machines are rated for
         long packet = (long) Math.floor(EnergyNetGlobal.getPowerFromTier(tier));
+        if (packet == CableTier.MAX.getPowerRating() + 1) packet--;
         return packet > 0 ? packet : fallback;
     }
 

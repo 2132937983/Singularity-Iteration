@@ -25,7 +25,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import com.miophas.singularity_iteration.core.runtime.PerfCounters;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.StorageHysteresis;
 import java.util.function.BooleanSupplier;
-import java.util.function.IntSupplier;
+import java.util.function.LongSupplier;
 
 /**
  * 0.1.11.400: the blocks of other mods on SI cables (FE). It finds them, reads what they offer and take, and moves their energy
@@ -324,8 +324,8 @@ final class ForeignExchange {
             // supplying even with surplus around. As a source it still supplies loads only (no battery-to-battery transfer).
             var adapter = endpoint.adapters[first];
             var contact = new ForeignContact(endpoint.at, Direction.values()[first]);
-            long stored = foreignAmount(grid, contact, adapter::getEnergyStored);
-            long capacity = foreignAmount(grid, contact, adapter::getMaxEnergyStored);
+            long stored = foreignAmount(grid, contact, adapter::storedFe);
+            long capacity = foreignAmount(grid, contact, adapter::capacityFe);
             boolean idle = endpoint.role == StorageHysteresis.Role.CHARGE ? !took && stored > 0
                 : endpoint.role == StorageHysteresis.Role.DISCHARGE && !gave && stored < capacity;
             endpoint.idleFrames = idle ? endpoint.idleFrames + 1 : 0;
@@ -341,15 +341,15 @@ final class ForeignExchange {
             endpoint.role = null;
             endpoint.inputs = receive; endpoint.outputs = extract;
         }
-        int accept = 0, give = 0;
+        long accept = 0, give = 0;
         for (int face = 0; face < 6; face++) {
             var adapter = endpoint.adapters[face];
             if (adapter == null) continue;
             var contact = new ForeignContact(endpoint.at, Direction.values()[face]);
             if ((endpoint.inputs & (1 << face)) != 0)
-                accept = Math.max(accept, foreignAmount(grid, contact, () -> adapter.receiveEnergy(Integer.MAX_VALUE, true)));
+                accept = Math.max(accept, foreignAmount(grid, contact, () -> adapter.receiveFe(Long.MAX_VALUE, true)));
             if ((endpoint.outputs & (1 << face)) != 0)
-                give = Math.max(give, foreignAmount(grid, contact, () -> adapter.extractEnergy(Integer.MAX_VALUE, true)));
+                give = Math.max(give, foreignAmount(grid, contact, () -> adapter.extractFe(Long.MAX_VALUE, true)));
         }
         endpoint.acceptFe = accept; endpoint.extractFe = give;
         // the packet of the frame: a frozen allowance compares the packet policy, so it must not change while the frame lasts
@@ -408,16 +408,16 @@ final class ForeignExchange {
      */
     void takeForeign(WorldGrid grid, ForeignEndpoint endpoint, EnergyAmount need) {
         if (endpoint.retired || endpoint.outputs == 0 || endpoint.extractFe <= endpoint.extractedFe) return;
-        long wanted = need.whole() * FeLedger.FE_PER_EU
+        long wanted = need.whole() >= Long.MAX_VALUE / FeLedger.FE_PER_EU - 1 ? Long.MAX_VALUE : need.whole() * FeLedger.FE_PER_EU
             + (need.fraction() + EnergyAmount.UNITS / FeLedger.FE_PER_EU - 1) / (EnergyAmount.UNITS / FeLedger.FE_PER_EU);
-        int want = (int) Math.min(endpoint.extractFe - (long) endpoint.extractedFe, wanted);
-        int taken = 0;
+        long want = Math.min(endpoint.extractFe - endpoint.extractedFe, wanted);
+        long taken = 0;
         for (int face = 0; face < 6 && taken < want; face++) {
             var adapter = endpoint.adapters[face];
             if (adapter == null || (endpoint.outputs & (1 << face)) == 0) continue;
-            int ask = want - taken;
+            long ask = want - taken;
             taken += Math.min(ask, foreignAmount(grid, new ForeignContact(endpoint.at, Direction.values()[face]),
-                () -> adapter.extractEnergy(ask, false)));
+                () -> adapter.extractFe(ask, false)));
         }
         if (taken == 0) return;
         endpoint.extractedFe += taken;
@@ -439,14 +439,14 @@ final class ForeignExchange {
      */
     void handForeign(ServerLevel level, WorldGrid grid, ForeignEndpoint endpoint) {
         if (endpoint.retired || endpoint.receiveFaces == 0) return;
-        int fe = FeLedger.fe(endpoint.held());
-        int handed = 0;
+        long fe = FeLedger.wideFe(endpoint.held());
+        long handed = 0;
         for (int face = 0; face < 6 && handed < fe; face++) {
             var adapter = endpoint.adapters[face];
             if (adapter == null || (endpoint.receiveFaces & (1 << face)) == 0) continue;
-            int offer = fe - handed;
+            long offer = fe - handed;
             handed += Math.min(offer, foreignAmount(grid, new ForeignContact(endpoint.at, Direction.values()[face]),
-                () -> adapter.receiveEnergy(offer, false)));
+                () -> adapter.receiveFe(offer, false)));
         }
         if (handed == 0) return;
         endpoint.deliveredFe += handed;
@@ -480,9 +480,9 @@ final class ForeignExchange {
     }
 
     /** 0.1.11.1: one foreign call that returns an amount; a failure or a blocked contact gives 0 (see {@link #foreignQuery}). */
-    int foreignAmount(WorldGrid grid, ForeignContact contact, IntSupplier call) {
-        int[] amount = {0};
-        if (!foreignQuery(grid, contact, () -> { amount[0] = call.getAsInt(); return true; })) return 0;
+    long foreignAmount(WorldGrid grid, ForeignContact contact, LongSupplier call) {
+        long[] amount = {0};
+        if (!foreignQuery(grid, contact, () -> { amount[0] = call.getAsLong(); return true; })) return 0;
         return Math.max(0, amount[0]);
     }
 }

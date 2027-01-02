@@ -72,7 +72,6 @@ import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities
 import com.miophas.singularity_iteration.common.util.RadiationProtectionUtil;
 import com.miophas.singularity_iteration.common.util.RadiationShielding;
 import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
-import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource;
 import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
 import com.miophas.singularity_iteration.core.runtime.ComparatorSignals;
@@ -112,7 +111,7 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
      * BuiltinEnergyProfiles). A reactor at or below 524,288 EU/t still sends IV packets only.
      */
     public static final long REACTOR_PACKET=8192,REACTOR_PACKET_HIGH=32768;
-    public static final int MAX_PACKETS=EnergyPacketPolicy.MAX_PACKETS_PER_ROUND;
+    public static final int MAX_PACKETS=64;
     /** 0.1.11.88: the most the reactor sends in IV packets in one tick (64 x 8,192 EU); above it the packets are LuV. */
     public static final long IV_CEILING=REACTOR_PACKET*MAX_PACKETS;
     public static final long ENERGY_GENERATION_RATE=0,ENERGY_CAPACITY=1000000,MAX_RECEIVE=0,MAX_EXTRACT=ENERGY_CAPACITY;

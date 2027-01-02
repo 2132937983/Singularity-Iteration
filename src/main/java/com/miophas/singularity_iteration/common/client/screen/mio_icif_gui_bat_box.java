@@ -99,7 +99,8 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         int ox = bx + BOX;
         g.fill(ox, line - 1, cx + CH_W, line + 3, 0xFF1B1F24);
         g.fill(ox, line, cx + CH_W, line + 2, out ? 0xFF5A4A1E : 0xFF34383C);
-        int packet = Math.max(1, menu.packetSize.get()), packets = out ? (int) Math.min(10, Math.max(1, Math.ceil(menu.bankOut.get() / (double) packet))) : 0;
+        long packet = Math.max(1, menu.packetSize.get());
+        int packets = out ? (int) Math.min(10, Math.max(1, Math.ceil(menu.bankOut.get() / (double) packet))) : 0;
         for (int i = 0; i < packets; i++) {
             int dx = ox + (int) (((time * 0.9 + i / (double) packets) % 1) * (cx + CH_W - ox - 3));
             g.fill(dx, line, dx + 3, line + 2, 0xFFF2C14E);

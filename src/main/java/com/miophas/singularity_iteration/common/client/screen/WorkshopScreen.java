@@ -107,7 +107,7 @@ public abstract class WorkshopScreen<T extends AbstractContainerMenu> extends Ca
 
     // ---- hover texts of what the machine shows ----
 
-    protected final void energyHover(int x, int y, int w, int h, MachineMenu.Value stored, MachineMenu.Value capacity) { hover(x, y, w, h, energyTip(stored, capacity)); }
+    protected final void energyHover(int x, int y, int w, int h, MachineMenu.Reading stored, MachineMenu.Reading capacity) { hover(x, y, w, h, energyTip(stored, capacity)); }
 
     protected final void tankHover(int x, int y, int w, int h, MachineMenu.Tank tank) {
         hover(x, y, w, h, () -> List.of(tank.empty() ? Component.translatable("gui.mio_icif.gauge.empty") : tank.name(), amount(tank.amount(), tank.capacity(), "mB")));

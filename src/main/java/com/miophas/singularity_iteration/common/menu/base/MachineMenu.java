@@ -167,12 +167,16 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
 
     // ---- the numbers for the screen ----
 
+    /** 0.1.11.471: a number of the machine at its full size, for bars and tips that take either kind. */
+    public interface Reading { long amount(); }
+
     /** A number of the machine, sent to the client as a whole int. */
-    public static final class Value {
+    public static final class Value implements Reading {
         private int now;
         Value() {}
 
         public int get() { return now; }
+        @Override public long amount() { return now; }
         /** The number as a switch. */
         public boolean on() { return now != 0; }
         /** The screen shows what the player just set, until the server sends a number. */
@@ -180,11 +184,12 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
     }
 
     /** A number of the machine beyond the int range. */
-    public static final class Wide {
+    public static final class Wide implements Reading {
         private final Value low, high;
         Wide(Value low, Value high) { this.low = low; this.high = high; }
 
         public long get() { return (long) high.now << 32 | low.now & 0xFFFFFFFFL; }
+        @Override public long amount() { return get(); }
         /** The number sent with {@link #real}. */
         public double real() { return Double.longBitsToDouble(get()); }
     }

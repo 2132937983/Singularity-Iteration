@@ -270,6 +270,52 @@ public final class FECompatTile implements IEnergySink, ILocatableTile, IEnergyS
         if (extracted < 0 || extracted > amount) throw new IllegalStateException("Invalid external FE extraction at " + pos);
         return extracted;
     }
+    /**
+     * 0.1.11.471: as {@link #receiveEnergy}, for any amount: a layer that counts in {@code long} gets the whole offer in EU, a
+     * layer of plain FE at most one {@code int} a call (that is the limit of its interface).
+     */
+    public long receiveFe(long amount, boolean simulate) {
+        if (amount <= Integer.MAX_VALUE) return receiveEnergy((int) Math.max(0, amount), simulate);
+        if (!loaded()) return 0;
+        if (ae2WhenLoaded() == null) {
+            long accepted = receiveWide(cap(EUApi.SIDED), amount, simulate);
+            if (accepted < 0) accepted = receiveWide(cap(ILongEnergyStorage.BLOCK), amount, simulate);
+            if (accepted >= 0) return accepted;
+        }
+        return receiveEnergy(Integer.MAX_VALUE, simulate);
+    }
+
+    private long receiveWide(ILongEnergyStorage target, long amount, boolean simulate) {
+        if (target == null || !loaded() || !target.canReceive() || !loaded()) return -1;
+        long offered = amount / FE_PER_EU, accepted = target.receive(offered, simulate);
+        if (accepted < 0 || accepted > offered) throw new IllegalStateException("Invalid external EU receipt at " + pos);
+        return accepted > 0 ? accepted * FE_PER_EU : -1;
+    }
+
+    /** 0.1.11.471: as {@link #extractEnergy}, for any amount. */
+    public long extractFe(long amount, boolean simulate) {
+        if (amount <= Integer.MAX_VALUE) return extractEnergy((int) Math.max(0, amount), simulate);
+        if (!loaded()) return 0;
+        if (!(capabilityWhenLoaded() instanceof ILongEnergyStorage target)) return extractEnergy(Integer.MAX_VALUE, simulate);
+        if (!loaded() || !target.canExtract() || !loaded()) return 0;
+        long wanted = amount / FE_PER_EU, extracted = target.extract(wanted, simulate);
+        if (extracted < 0 || extracted > wanted) throw new IllegalStateException("Invalid external EU extraction at " + pos);
+        return extracted * FE_PER_EU;
+    }
+
+    /** 0.1.11.471: the FE stored and the FE capacity of the first present layer, beyond the int range too. */
+    public long storedFe() {
+        if (!loaded()) return 0;
+        return capabilityWhenLoaded() instanceof ILongEnergyStorage target ? wide(target.getAmount()) : getEnergyStored();
+    }
+
+    public long capacityFe() {
+        if (!loaded()) return 0;
+        return capabilityWhenLoaded() instanceof ILongEnergyStorage target ? wide(target.getCapacity()) : getMaxEnergyStored();
+    }
+
+    private static long wide(long eu) { return Math.min(eu, Long.MAX_VALUE / FE_PER_EU) * FE_PER_EU; }
+
     /** Returns the FE stored in the first present layer, or 0. */
     @Override public int getEnergyStored() {
         if (!loaded()) return 0;

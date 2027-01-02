@@ -27,7 +27,7 @@ public final class FeLedger {
     public FeLedger(CustomEUEnergyStorage storage, LongSupplier clock, BooleanSupplier active) {
         this.storage = storage; this.clock = clock; this.active = active;
     }
-    public static EnergyAmount eu(int fe) {
+    public static EnergyAmount eu(long fe) {
         if (fe < 0) throw new IllegalArgumentException("Negative FE");
         return new EnergyAmount(fe / FE_PER_EU, (fe % FE_PER_EU) * (EnergyAmount.UNITS / FE_PER_EU));
     }
@@ -56,6 +56,10 @@ public final class FeLedger {
     public static int fe(EnergyAmount eu) {
         if (eu.whole() >= (Integer.MAX_VALUE / FE_PER_EU) + 1L) return Integer.MAX_VALUE;
         return (int)Math.min(Integer.MAX_VALUE, eu.whole() * FE_PER_EU + eu.fraction() / (EnergyAmount.UNITS / FE_PER_EU));
+    }
+    /** 0.1.11.471: the whole FE in {@code eu}, for partners that count in long. */
+    public static long wideFe(EnergyAmount eu) {
+        return eu.whole() >= Long.MAX_VALUE / FE_PER_EU ? Long.MAX_VALUE : eu.whole() * FE_PER_EU + eu.fraction() / (EnergyAmount.UNITS / FE_PER_EU);
     }
     private long limit(long eu) { return eu > Long.MAX_VALUE / FE_PER_EU ? Long.MAX_VALUE : Math.max(0, eu) * FE_PER_EU; }
     private long received() { return tick == now() ? received : 0; }

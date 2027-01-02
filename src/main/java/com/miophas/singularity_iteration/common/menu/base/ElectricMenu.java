@@ -8,8 +8,8 @@ import org.jetbrains.annotations.Nullable;
 /** 0.1.11.392: the menu of a machine that runs on EU: what its buffer holds and whether it works. */
 public abstract class ElectricMenu<E extends AbstractProcessingMachineBlockEntity> extends MachineMenu<E> {
 
-    public final Value working = flag(AbstractProcessingMachineBlockEntity::isWorking),
-        energy = value(m -> m.getEnergyStorage().getAmount()), maxEnergy = value(m -> m.getEnergyStorage().getCapacity());
+    public final Value working = flag(AbstractProcessingMachineBlockEntity::isWorking);
+    public final Wide energy = wide(m -> m.getEnergyStorage().getAmount()), maxEnergy = wide(m -> m.getEnergyStorage().getCapacity());
 
     protected ElectricMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, int size) {
         super(type, id, inventory, machine, AbstractProcessingMachineBlockEntity::getItemHandler, size);

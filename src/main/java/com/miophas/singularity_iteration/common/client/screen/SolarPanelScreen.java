@@ -316,7 +316,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
             int tw = Math.min(font.width(t), w / 2);
             drawFitted(g, font, Component.translatable(K + "grid", n), left, y + 4, w - tw - 4, SiGuiTheme.INK, false);
             drawFitted(g, font, t, right - tw, y + 4, tw, SiGuiTheme.DIM, false);
-            drawFitted(g, font, Component.translatable(K + "grid_out", f1(menu.gridOutput.get() / 100.0)), left, y + 14, w, SiGuiTheme.GOOD, false);
+            drawFitted(g, font, Component.translatable(K + "grid_out", f1(menu.gridOutput.real())), left, y + 14, w, SiGuiTheme.GOOD, false);
         } else {
             drawFitted(g, font, Component.translatable(K + (none ? "alone.none" : "alone")), left, y + 4, w, SiGuiTheme.INK, false);
             drawFitted(g, font, Component.translatable(K + (none ? "alone.none.hint" : "alone.hint")), left, y + 14, w, SiGuiTheme.DIM, false);

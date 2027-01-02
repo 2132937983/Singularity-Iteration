@@ -31,7 +31,8 @@ public final class StorageHysteresis {
     /** The first role of a battery that holds {@code stored} of {@code capacity}. */
     public static Role initial(long stored, long capacity) {
         if (capacity <= 0) return Role.CHARGE;
-        return Math.max(0, stored) * 2 >= capacity ? Role.DISCHARGE : Role.CHARGE;
+        long held = Math.clamp(stored, 0, capacity);
+        return held >= capacity - held ? Role.DISCHARGE : Role.CHARGE;
     }
 
     /**

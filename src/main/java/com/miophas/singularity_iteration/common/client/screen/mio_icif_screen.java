@@ -997,7 +997,7 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
     protected int statusLampColor() {
         Object be = null;
         Boolean working = null;
-        int energy = -1, maxEnergy = -1;
+        long energy = -1, maxEnergy = -1;
         if (this.menu instanceof ElectricMenu<?> m) {
             be = m.boundBlockEntity(); working = m.working.on(); energy = m.energy.get(); maxEnergy = m.maxEnergy.get();
         } else if (this.menu instanceof MachineMenu<?> m) {

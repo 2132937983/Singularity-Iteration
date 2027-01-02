@@ -98,7 +98,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
 
     /** The stored share of the buffer (0..1) for the energy bolt. */
     protected double energyFraction() {
-        long e = Integer.toUnsignedLong(menu.energy.get()), cap = Math.max(1, Integer.toUnsignedLong(menu.maxEnergy.get()));
+        long e = menu.energy.get(), cap = Math.max(1, menu.maxEnergy.get());
         return (double) e / cap;
     }
 
@@ -384,8 +384,8 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
             g.renderComponentTooltip(this.font, withRecipes(List.of(Component.translatable(K + "tip.progress", menu.progress.get(), menu.maxProgress.get()))), mouseX, mouseY);
         } else if (inside(rx, ry, boltX() - 2, boltY() - 1, 13, 15)) {   // the bolt is the stored energy
             g.renderComponentTooltip(this.font, withPowerLines(List.of(Component.translatable(K + "tip.energy",
-                Quantity.exact(Integer.toUnsignedLong(menu.energy.get())),
-                Quantity.exact(Integer.toUnsignedLong(menu.maxEnergy.get()))))), mouseX, mouseY);
+                Quantity.exact(menu.energy.get()),
+                Quantity.exact(menu.maxEnergy.get())))), mouseX, mouseY);
         }
     }
 

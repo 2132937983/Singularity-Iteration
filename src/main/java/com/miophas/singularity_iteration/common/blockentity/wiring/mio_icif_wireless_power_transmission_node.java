@@ -35,6 +35,8 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
 
     /** The limits before 0.1.10.38 (now the floor of the config value). */
     public static final long TRANSFER_SPEED = 32768L;
+    /** Packets a tick of a receiver node: more power needs a higher voltage at its cable. */
+    private static final int MAX_PACKETS = 64;
     public static final long DEFAULT_CAPACITY = 196608L;
     public static final long DEFAULT_MAX_RECEIVE = 32768L;
     public static final long DEFAULT_MAX_EXTRACT = 32768L;
@@ -148,7 +150,7 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
     @Override
     public EnergyPacketPolicy getEnergyPacketPolicy() {
         long packet = Math.max(1, outputPacket);
-        int count = (int) Math.max(1, Math.min(EnergyPacketPolicy.MAX_PACKETS_PER_ROUND, transferSpeed / packet));
+        int count = (int) Math.max(1, Math.min(MAX_PACKETS, transferSpeed / packet));
         return new EnergyPacketPolicy(packet, count, true);
     }
 

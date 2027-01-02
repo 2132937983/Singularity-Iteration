@@ -7,7 +7,6 @@ import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.fusion.FusionPlasma;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
@@ -29,6 +28,8 @@ import org.jetbrains.annotations.Nullable;
 public class FusionPowerPortBlockEntity extends AbstractEnergyBlockEntity implements FusionControllerBlockEntity.FusionPart {
     public static final int MIN_TIER = 5, MAX_TIER = 11;   // IV .. UIV (0.1.11.98: was UHV)
     public static final long CAPACITY = FusionPlasma.OUTPUT_LIMIT;
+    /** Packets a tick: a stronger reactor needs a higher voltage, not more packets. */
+    private static final int PACKETS = 64;
     private @Nullable BlockPos controller;
     private boolean sourceRole;
     private int tier = MIN_TIER;
@@ -44,7 +45,7 @@ public class FusionPowerPortBlockEntity extends AbstractEnergyBlockEntity implem
     /** The lowest tier (IV at least) whose 64 packets carry {@code perTick}. */
     public static int tierFor(long perTick) {
         int t = MIN_TIER;
-        while (t < MAX_TIER && packet(t) * EnergyPacketPolicy.MAX_PACKETS_PER_ROUND < perTick) t++;
+        while (t < MAX_TIER && packet(t) * PACKETS < perTick) t++;
         return t;
     }
 
@@ -131,7 +132,7 @@ public class FusionPowerPortBlockEntity extends AbstractEnergyBlockEntity implem
         return c == null || c.output() <= 0 && c.buffer() <= 0 ? 0 : c.portShare();
     }
 
-    @Override public int getPacketCount() { return EnergyPacketPolicy.MAX_PACKETS_PER_ROUND; }
+    @Override public int getPacketCount() { return PACKETS; }
 
     @Override public int getSourceTier() { return isPowerSource() ? tier : -1; }
 

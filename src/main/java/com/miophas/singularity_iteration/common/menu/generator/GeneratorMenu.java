@@ -15,14 +15,14 @@ import org.jetbrains.annotations.Nullable;
 
 /** A generator: the EU it has stored, and the player's inventory where the generator screens have it. */
 public abstract class GeneratorMenu<E extends BlockEntity> extends MachineMenu<E> {
-    public final Value energy, maxEnergy;
+    public final Wide energy, maxEnergy;
 
     /** @see MachineMenu#MachineMenu */
     protected GeneratorMenu(MenuType<?> type, int id, Inventory inventory, @Nullable E machine, @Nullable Function<E, IItemHandler> items, int size,
                             Function<E, IEnergyStorageAccess> storage) {
         super(type, id, inventory, machine, items, size);
-        energy = value(m -> storage.apply(m).getAmount());
-        maxEnergy = value(m -> storage.apply(m).getCapacity());
+        energy = wide(m -> storage.apply(m).getAmount());
+        maxEnergy = wide(m -> storage.apply(m).getCapacity());
     }
 
     /** A generator without slots. */

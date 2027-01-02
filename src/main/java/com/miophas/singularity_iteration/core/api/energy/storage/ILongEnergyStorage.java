@@ -131,7 +131,7 @@ public interface ILongEnergyStorage extends IEnergyStorage {
     @ApiStatus.NonExtendable
     @Deprecated(since = "0.1.7.14")
     default int getEnergyStored() {
-        return Ints.saturatedCast(getAmount() * FE_PER_EU);
+        return Ints.saturatedCast(Math.min(getAmount(), Integer.MAX_VALUE) * FE_PER_EU);
     }
 
     /** @deprecated FE bridge for {@link net.neoforged.neoforge.energy.IEnergyStorage} callers. Use the EU methods ({@link #receive}, {@link #extract}, {@link #getAmount}, {@link #getCapacity}). */
@@ -139,7 +139,7 @@ public interface ILongEnergyStorage extends IEnergyStorage {
     @ApiStatus.NonExtendable
     @Deprecated(since = "0.1.7.14")
     default int getMaxEnergyStored() {
-        return Ints.saturatedCast(getCapacity() * FE_PER_EU);
+        return Ints.saturatedCast(Math.min(getCapacity(), Integer.MAX_VALUE) * FE_PER_EU);
     }
 
     /** @deprecated FE bridge for {@link net.neoforged.neoforge.energy.IEnergyStorage} callers. Use the EU methods ({@link #receive}, {@link #extract}, {@link #getAmount}, {@link #getCapacity}). */

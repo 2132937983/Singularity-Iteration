@@ -23,8 +23,9 @@ public class BatBoxMenu extends MachineMenu<AbstractEnergyStorageBlockEntity> {
     public final Wide energy = wide(AbstractEnergyStorageBlockEntity::bankAmount), maxEnergy = wide(AbstractEnergyStorageBlockEntity::bankCapacity),
         ownEnergy = wide(m -> m.getEnergyStorage().getAmount());
     public final Value redstoneMode = value(AbstractEnergyStorageBlockEntity::getRedstoneMode), bankSize = value(AbstractEnergyStorageBlockEntity::getBankSize);
-    public final Value packetSize = value(AbstractEnergyStorageBlockEntity::getPacketSize), bankIn = value(AbstractEnergyStorageBlockEntity::getBankIn),
-        bankOut = value(AbstractEnergyStorageBlockEntity::getBankOut), tier = value(AbstractEnergyStorageBlockEntity::bankTierCode),
+    public final Wide packetSize = wide(AbstractEnergyStorageBlockEntity::getPacketSize), bankIn = wide(AbstractEnergyStorageBlockEntity::getBankIn),
+        bankOut = wide(AbstractEnergyStorageBlockEntity::getBankOut);
+    public final Value tier = value(AbstractEnergyStorageBlockEntity::bankTierCode),
         outputOn = flag(AbstractEnergyStorageBlockEntity::outputOn);
     /** This box's column (x + width times z), then a byte for each column: how full it is, how many boxes stand in it. */
     public final Values map = values(1 + AbstractEnergyStorageBlockEntity.MAP_INTS, AbstractEnergyStorageBlockEntity::bankMap);

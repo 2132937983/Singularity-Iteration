@@ -53,8 +53,8 @@ public final class ProtectionRelay {
     public static final int SETTLE_TICKS = 600;
     /** Flow / rated flow from which the cable opens in the same tick. */
     public static final double INSTANT_RATIO = 10;
-    /** Setting bounds. 0.1.11.34: a rated flow of 0 is "not set". */
-    public static final long MIN_FLOW = 0, MAX_FLOW = 1L << 31;
+    /** Setting bounds. 0.1.11.34: a rated flow of 0 is "not set". 0.1.11.471: a line carries many packets, so its flow goes far beyond the largest packet (2^31 EU/t before). */
+    public static final long MIN_FLOW = 0, MAX_FLOW = 1_000_000_000_000_000L, MAX_VOLTAGE = 1L << 31;
     /** 0.1.11.34: rated voltage values: 0 follows the line, -1 is off. */
     public static final long VOLTAGE_AUTO = 0, VOLTAGE_OFF = -1;
     /** The save format: 2 since 0.1.11.34 (0 = automatic voltage, 0 = flow not set). */
@@ -108,7 +108,7 @@ public final class ProtectionRelay {
     /** Settings within bounds; a fuse never recloses. */
     public void configure(long ratedFlow, long ratedVoltage, int delay, boolean autoReclose) {
         this.ratedFlow = Math.max(MIN_FLOW, Math.min(MAX_FLOW, ratedFlow));
-        this.ratedVoltage = Math.max(VOLTAGE_OFF, Math.min(MAX_FLOW, ratedVoltage));
+        this.ratedVoltage = Math.max(VOLTAGE_OFF, Math.min(MAX_VOLTAGE, ratedVoltage));
         this.delay = Math.max(MIN_DELAY, Math.min(MAX_DELAY, delay));
         this.autoReclose = kind == Kind.BREAKER && autoReclose;
     }

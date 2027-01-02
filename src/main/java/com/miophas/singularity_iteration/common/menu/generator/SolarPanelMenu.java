@@ -16,9 +16,10 @@ public class SolarPanelMenu extends GeneratorMenu<SolarPanelBlockEntity> {
 
     /** The light on the panel and that of a clear sky, W/m². */
     public final Value irradiance = value(m -> Math.round(m.getIrradiance())), clearSky = value(m -> Math.round(m.getClearSky()));
-    /** Hundredths of an EU/t: now, at full light, and of all the panels joined to this one. */
-    public final Value output = value(m -> Math.round(m.getOutput() * 100)), rated = value(m -> Math.round(m.ratedNow() * 100)),
-        gridOutput = value(m -> Math.round(m.gridOutput() * 100));
+    /** Hundredths of an EU/t: now and at full light. */
+    public final Value output = value(m -> Math.round(m.getOutput() * 100)), rated = value(m -> Math.round(m.ratedNow() * 100));
+    /** EU/t of all the panels joined to this one: a field of them makes more than hundredths in an int hold. */
+    public final Wide gridOutput = real(SolarPanelBlockEntity::gridOutput);
     /** The cell in tenths of a degree; what the heat leaves, what the cloud lets through, the cooling and the night sky in thousandths. */
     public final Value cellTemperature = value(m -> Math.round(m.getCellTemperature() * 10)), derate = value(m -> Math.round(m.getDerate() * 1000)),
         cloud = value(m -> Math.round(m.getCloud() * 1000)), cooling = value(m -> Math.round(SolarRoutes.cooling(m.getProfile()) * 1000)),

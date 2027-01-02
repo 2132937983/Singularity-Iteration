@@ -58,12 +58,12 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
     }
 
     /** The energy bolt (9 x 13). */
-    protected final void energy(int x, int y, MachineMenu.Value stored, MachineMenu.Value capacity) {
+    protected final void energy(int x, int y, MachineMenu.Reading stored, MachineMenu.Reading capacity) {
         gauges.add(new Gauge(x, y, 9, 13, (g, px, py) -> VanillaFrame.bolt(g, px, py, share(stored, capacity)), energyTip(stored, capacity)));
     }
 
-    protected final Supplier<List<Component>> energyTip(MachineMenu.Value stored, MachineMenu.Value capacity) {
-        return () -> withPowerLines(List.of(amount(stored.get(), capacity.get(), "EU")));
+    protected final Supplier<List<Component>> energyTip(MachineMenu.Reading stored, MachineMenu.Reading capacity) {
+        return () -> withPowerLines(List.of(amount(stored.amount(), capacity.amount(), "EU")));
     }
 
     /** A flame (14 x 14) that burns down with {@code left}. */
@@ -180,8 +180,8 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
         for (int i = 0; i < Math.min(2, lines.size()); i++) SmallText.draw(g, font, lines.get(i).getString(), x, y - 1 + 8 * i, 0.75F, rgb);
     }
 
-    protected static double share(MachineMenu.Value part, MachineMenu.Value whole) {
-        return whole.get() <= 0 ? 0 : Math.clamp((double) part.get() / whole.get(), 0, 1);
+    protected static double share(MachineMenu.Reading part, MachineMenu.Reading whole) {
+        return whole.amount() <= 0 ? 0 : Math.clamp((double) part.amount() / whole.amount(), 0, 1);
     }
 
     /**

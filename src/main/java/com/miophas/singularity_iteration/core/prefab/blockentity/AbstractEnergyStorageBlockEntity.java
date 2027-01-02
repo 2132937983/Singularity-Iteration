@@ -12,6 +12,7 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.item.IItemAPI;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
@@ -616,7 +617,7 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     /** The bank this box is in (server; rebuilt when it is invalid). */
     StorageBank bank;
     /** What it held after the bank's last balance (EU). */
-    double bankAfter;
+    EnergyAmount bankAfter = EnergyAmount.ZERO;
     /** 0.1.11.295: its place in {@link #bank} (the bank checks it before use). */
     int bankIndex = -1;
     /** Its own packet size and intake a tick, before a bank multiplies them. */
@@ -674,7 +675,7 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
             && !other.isRemoved() && StorageBank.joins(this, other);
     }
 
-    /** In a bank on the independent network a box sends and takes one packet a tick for every box (at most 64). */
+    /** In a bank on the independent network a box sends and takes one packet a tick for every box. */
     private void updateBankRates() {
         // 0.1.11.275: the bank's packets are shared by the boxes that use them (see StorageBank#packetsFor)
         int limit = EnergyPacketPolicy.MAX_PACKETS_PER_ROUND;

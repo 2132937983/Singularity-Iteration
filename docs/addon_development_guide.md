@@ -414,14 +414,14 @@ private EnergyPacketPolicy packets = new EnergyPacketPolicy(32, 8, true);
 @Override public EnergyPacketPolicy getEnergyPacketPolicy() { return packets; }
 ```
 
-`EnergyPacketPolicy(packetSize, packetCount, partialPackets)`：单包 EU、每轮包数、是否允许残包。上限 `EnergyPacketPolicy.MAX_PACKETS_PER_ROUND = 64`。
+`EnergyPacketPolicy(packetSize, packetCount, partialPackets)`：单包 EU、每轮包数、是否允许残包。上限 `EnergyPacketPolicy.MAX_PACKETS_PER_ROUND = 2^30`（0.1.11.471 之前是 64）。
 
 约束：
 - 显式策略优先于 `getPacketCount()` 和默认单包描述。
 - 策略 getter 必须无副作用、不得修改世界或存储；变更后调用 `energy.portsChanged()`。
 - 原生 EU 与 FE 输出共享存储的输出额度；改变策略、拓扑或再查询能力不会重置已使用额度。
 - `partialPackets=false` 要求开始一个包时有完整单包库存；已接受的包仍可分配给多个负载，剩余部分可在后续结算窗口处理。这不要求一个接收者一次吞下整个包。
-- 64 包上限是当前引擎的实现限制，不是 IC2 的通用物理规则。包数是结算轮的策略参数，不能把每次 START / END 阶段调用都当成新一轮，再重复输出。
+- 包数上限只用来保证「单包 × 包数」不溢出，不是物理规则，也不影响开销：结算按能量规划，不逐包计算。一个电压为 MAX 的端口每 tick 可以送出约 2.3×10^18 EU。包数是结算轮的策略参数，不能把每次 START / END 阶段调用都当成新一轮，再重复输出。
 - 路由按工作预算分步完成，大网络可能跨 tick；同一轮后续窗口沿用初始报价，途中新增库存不能重复计入这一轮。附属不应调用内部引擎来强行刷新预算。
 
 ### 5.5 导线颜色与恢复诊断

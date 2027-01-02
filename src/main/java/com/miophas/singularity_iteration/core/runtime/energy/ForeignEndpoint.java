@@ -49,9 +49,9 @@ final class ForeignEndpoint {
     /** The faces of the port in this frame: the role of a battery closes one direction. */
     int inputs, outputs;
     /** FE the block would take and give in this frame (simulated before any transfer). */
-    int acceptFe, extractFe;
+    long acceptFe, extractFe;
     /** FE handed to the block and taken from it in this frame. */
-    int deliveredFe, extractedFe;
+    long deliveredFe, extractedFe;
     /** The packet size of the frame in EU (fixed while the frame lasts). */
     long packet = 1;
     /** The role of a battery, or {@code null} for a block that only receives or only extracts. */
@@ -83,7 +83,7 @@ final class ForeignEndpoint {
      */
     long capacity() {
         if (inputs == 0 || acceptFe <= deliveredFe) return 0;
-        return (acceptFe - (long) deliveredFe) / FeLedger.FE_PER_EU;
+        return (acceptFe - deliveredFe) / FeLedger.FE_PER_EU;
     }
 
     /** The EU this port can give in this frame: the staged balance and what the block still gives. */

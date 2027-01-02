@@ -122,8 +122,10 @@ import java.util.LinkedHashMap;
  * cannot overspend. Conservation is exact: each debit is the sum of its credit
  * and its loss in the same {@code long} grid. The method converts the result
  * to {@link EnergyAmount} without loss of precision (a left shift).
- * Budgets and rooms above 2<sup>38</sup> EU are clamped to 2<sup>38</sup> EU.
- * One round can never move more than that.
+ * 0.1.11.471: {@value #COARSE_BITS} bits hold rounds of up to 2<sup>37</sup> EU. A larger round uses fewer fraction bits
+ * ({@link #gridBits}: 20 at 2<sup>41</sup> EU, none at 2<sup>61</sup> EU), so its sums always fit. What a source has beyond
+ * 2<sup>61</sup> EU in one round stays with it. Before, a budget was clamped to 2<sup>38</sup> EU and a round above
+ * 2<sup>39</sup> EU failed.
  *
  * <h2>Cost</h2>
  * <p>The method visits each linked (source, receiver) pair of the route table a
@@ -171,7 +173,7 @@ import java.util.LinkedHashMap;
  *       电压越高损耗比例越低；损耗比例不小于 1 的路由无法输送。</li>
  *   <li><b>算术：</b>以 {@value #COARSE_BITS} 位小数的定点 {@code long}（2<sup>-24</sup> EU）规划；预算与容量向下取整，绝不超发。
  *       带线损的均分水位为 {@code double}，每笔输送受源剩余预算限制，舍入误差不会超支。守恒是精确的：每笔扣款 = 输送量 + 损耗（同一网格）。
- *       单个预算或容量超过 2<sup>38</sup> EU 时被截断。</li>
+ *       0.1.11.471：总预算超过 2<sup>37</sup> EU 的轮次自动减少小数位，合计不会溢出；一轮最多 2<sup>61</sup> EU，多出的留在源里。</li>
  *   <li><b>开销：</b>每个已连接的（源、接收方）对访问固定次数（选路 1 次，每阶段 2 次），最大最小均分在每个阶段对一个池的需求排序（0.1.10.12），即 {@code O(S * R log R)}；循环中无宽整数运算。
  *       引擎把一个窗口限制为 32 个源与 128 个接收方。</li>
  *   <li><b>不变量：</b>扣款总和 = 输送总和 + 损耗（否则抛出 {@link IllegalStateException}）；源不会超出预算；接收方不会超过本轮开始时的容量
@@ -206,7 +208,7 @@ import java.util.LinkedHashMap;
  *       電圧が高いほど損失の割合は小さい。損失の割合が 1 以上の経路は送電できない。</li>
  *   <li><b>演算：</b>小数 {@value #COARSE_BITS} ビットの固定小数点 {@code long}（2<sup>-24</sup> EU）で計画する。予算と空きは切り捨てるので、
  *       実際より多く渡すことはない。線路損失ありの均等配分の水位は {@code double}。各送電量は供給元の残り予算で上限をかけるので、丸め誤差で使い過ぎない。
- *       保存則は厳密：各引き落とし = 送電量 + 損失（同じ格子）。1 つの予算・空きが 2<sup>38</sup> EU を超えると切り詰める。</li>
+ *       保存則は厳密：各引き落とし = 送電量 + 損失（同じ格子）。0.1.11.471：合計予算が 2<sup>37</sup> EU を超えるラウンドは小数ビットを減らし、合計はあふれない。1 ラウンドは最大 2<sup>61</sup> EU で、残りは供給元に残る。</li>
  *   <li><b>コスト：</b>接続済みの（供給元、受信側）の組を決まった回数（経路選択 1 回、各段階 2 回）だけ訪れる。
  *       最大最小の均等配分は各段階で 1 つのプールの需要を並べ替える（0.1.10.12）ので {@code O(S * R log R)}。ループ内に多倍長演算はない。エンジンは 1 つのウィンドウを供給元 32、受信側 128 に制限する。</li>
  *   <li><b>不変条件：</b>引き落とし合計 = 送電合計 + 損失（違えば {@link IllegalStateException}）。供給元は予算を超えない。受信側は今回開始時の
@@ -218,10 +220,8 @@ public final class FairShareDistributor {
 
     /** Fraction bits of the planning grid. */
     public static final int COARSE_BITS = 24;
-    private static final int SHIFT = EnergyAmount.FRACTION_BITS - COARSE_BITS;
-    private static final long COARSE_MASK = (1L << COARSE_BITS) - 1;
-    /** Largest whole EU that the planning grid accepts for one budget or room. */
-    private static final long MAX_WHOLE = 1L << 38;
+    /** 0.1.11.471: the sum of all budgets of a round, in grid steps, stays at or below 2 to this power. */
+    private static final int SUM_BITS = 61;
 
     /** The line loss model. */
     public enum LineLoss { LOSSLESS, PROPORTIONAL }
@@ -364,16 +364,24 @@ public final class FairShareDistributor {
         public int receiverCount() { return credits.length; }
     }
 
-    /** Converts an amount to the planning grid, rounded down and clamped. */
-    static long toCoarse(EnergyAmount amount) {
-        if (amount.whole() >= MAX_WHOLE) return MAX_WHOLE << COARSE_BITS;
-        return (amount.whole() << COARSE_BITS) | (amount.fraction() >>> SHIFT);
+    /**
+     * 0.1.11.471: the fraction bits of a round whose sources give {@code total} whole EU together (rounded up):
+     * {@value #COARSE_BITS}, or as many as keep the sum of the budgets at or below 2<sup>61</sup> steps.
+     */
+    static int gridBits(long total) {
+        return Math.clamp(SUM_BITS - (Long.SIZE - Long.numberOfLeadingZeros(Math.max(1, total))), 0, COARSE_BITS);
     }
 
-    /** Converts a planning grid value to an amount. This conversion is exact. */
-    static EnergyAmount fromCoarse(long value) {
+    /** Converts an amount to a grid of {@code bits} fraction bits, rounded down, at most {@code most} whole EU. */
+    static long toGrid(EnergyAmount amount, int bits, long most) {
+        if (amount.whole() >= most) return most << bits;
+        return amount.whole() << bits | amount.fraction() >>> EnergyAmount.FRACTION_BITS - bits;
+    }
+
+    /** Converts a value of that grid to an amount. This conversion is exact. */
+    static EnergyAmount fromGrid(long value, int bits) {
         if (value < 0) throw new IllegalArgumentException("Negative planned energy");
-        return new EnergyAmount(value >>> COARSE_BITS, (value & COARSE_MASK) << SHIFT);
+        return new EnergyAmount(value >>> bits, (value & (1L << bits) - 1) << EnergyAmount.FRACTION_BITS - bits);
     }
 
     /**
@@ -414,6 +422,12 @@ public final class FairShareDistributor {
         int[] chargeLimit = new int[sourceCount], fill = new int[receiverCount];
         int[] sourceGroup = new int[sourceCount], receiverGroup = new int[receiverCount];
         long[] budget = new long[sourceCount], initialBudget = new long[sourceCount];
+        // 0.1.11.471: the grid of this round. No budget, and no room, needs more than what all sources give together.
+        long offer = 0;
+        for (var source : sources) offer = saturatingAdd(offer, source.budget().fraction() == 0 ? source.budget().whole() : saturatingAdd(source.budget().whole(), 1));
+        int bits = gridBits(offer);
+        long most = Math.min(offer, sourceCount == 0 ? 0 : (1L << SUM_BITS - bits) / sourceCount);
+        long mostRoom = Math.min(offer, 1L << SUM_BITS - bits);
         for (int i = 0; i < sourceCount; i++) {
             var source = sources.get(i);
             packet[i] = source.packet();
@@ -422,7 +436,7 @@ public final class FairShareDistributor {
             charges[i] = source.chargesStorage();
             chargeLimit[i] = source.chargeLimit();
             sourceGroup[i] = source.group();
-            budget[i] = toCoarse(source.budget());
+            budget[i] = toGrid(source.budget(), bits, offer <= 1L << SUM_BITS - bits ? offer : most);
             initialBudget[i] = budget[i];
         }
         int[] receiverClass = new int[receiverCount], tier = new int[receiverCount];
@@ -437,10 +451,10 @@ public final class FairShareDistributor {
             fill[r] = receiver.fill();
             tier[r] = receiver.tier();
             tierUsed[tier[r]] = true;
-            room[r] = toCoarse(receiver.room());
+            room[r] = toGrid(receiver.room(), bits, mostRoom);
             initialRoom[r] = room[r];
-            rateLeft[r] = receiver.rated() == null ? -1 : toCoarse(receiver.rated());
-            relayLeft[r] = receiver.receiverClass() == 1 ? toCoarse(receiver.relay()) : 0;
+            rateLeft[r] = receiver.rated() == null ? -1 : toGrid(receiver.rated(), bits, mostRoom);
+            relayLeft[r] = receiver.receiverClass() == 1 ? toGrid(receiver.relay(), bits, mostRoom) : 0;
         }
 
         // EN: Select the best route for each (source, receiver) pair: the lowest loss. A tie keeps
@@ -460,7 +474,7 @@ public final class FairShareDistributor {
                 int source = domain.sources[entry];
                 if (source < 0 || source >= sourceCount) throw new IllegalArgumentException("Invalid domain source");
                 var route = domain.routes.get(entry);
-                long den = Math.multiplyExact(1000L, packet[source]);
+                long den = packet[source] > Long.MAX_VALUE / 1000 ? Long.MAX_VALUE : 1000L * packet[source];
                 for (int r = 0; r < receiverCount; r++) {
                     if (r == ownReceiver[source] || !route.reaches(contacts[r])) continue;
                     // 0.1.11.275: never inside one battery bank
@@ -562,7 +576,7 @@ public final class FairShareDistributor {
                     // ZH: 以剩余预算为上限，舍入误差不会超支。
                     // JA: 残り予算で上限をかけるので、丸め誤差で使い過ぎない。
                     if (credit + pathLoss > poolBudget) {
-                        credit = f[c] == 0 ? poolBudget : (long) Math.floor(poolBudget / (1.0 + f[c]));
+                        credit = f[c] == 0 ? poolBudget : Math.min(poolBudget, (long) Math.floor(poolBudget / (1.0 + f[c])));
                     }
                     if (credit <= 0) continue;
                     // EN: Northwest-corner rule: pay this credit from the pool members in visit order, each with the loss of
@@ -573,7 +587,8 @@ public final class FairShareDistributor {
                     while (creditLeft > 0 && member < pool.length) {
                         int payer = pool[member];
                         double own = fraction[payer][c];
-                        long afford = own == 0 ? budget[payer] : (long) Math.floor(budget[payer] / (1.0 + own));
+                        // 0.1.11.471: a double holds 53 bits; above them the quotient can round up past the budget
+                        long afford = own == 0 ? budget[payer] : Math.min(budget[payer], (long) Math.floor(budget[payer] / (1.0 + own)));
                         long creditPart = Math.min(creditLeft, afford);
                         if (creditPart <= 0) { member++; continue; }
                         long lossPart = own == 0 ? 0 : Math.min(budget[payer] - creditPart, (long) Math.floor(creditPart * own));
@@ -620,22 +635,22 @@ public final class FairShareDistributor {
                 // 0.1.11.31 (cable audit D3, user decision): the packet is the source's, capped by what it has to give this
                 // tick; the room of the receiver no longer lowers it (a nearly full machine let an over-voltage source
                 // through unharmed, an empty one did not)
-                double offered = fromCoarse(initialBudget[source]).toDouble();
-                double debit = fromCoarse(credit + pathLoss).toDouble();
+                double offered = fromGrid(initialBudget[source], bits).toDouble();
+                double debit = fromGrid(credit + pathLoss, bits).toDouble();
                 double voltage = Math.min((double) packet[source], Math.max(debit, offered));
                 deliveries.add(new Delivery(linkDomain[source][r], linkEntry[source][r], source, r,
-                    fromCoarse(credit), fromCoarse(pathLoss), voltage));
+                    fromGrid(credit, bits), fromGrid(pathLoss, bits), voltage));
             }
         }
 
         long debitTotal = 0, creditTotal = 0;
         var debitAmounts = new EnergyAmount[sourceCount];
         var creditAmounts = new EnergyAmount[receiverCount];
-        for (int i = 0; i < sourceCount; i++) { debitTotal = Math.addExact(debitTotal, debits[i]); debitAmounts[i] = fromCoarse(debits[i]); }
-        for (int r = 0; r < receiverCount; r++) { creditTotal = Math.addExact(creditTotal, credits[r]); creditAmounts[r] = fromCoarse(credits[r]); }
+        for (int i = 0; i < sourceCount; i++) { debitTotal = Math.addExact(debitTotal, debits[i]); debitAmounts[i] = fromGrid(debits[i], bits); }
+        for (int r = 0; r < receiverCount; r++) { creditTotal = Math.addExact(creditTotal, credits[r]); creditAmounts[r] = fromGrid(credits[r], bits); }
         if (debitTotal != Math.addExact(creditTotal, lossTotal))
             throw new IllegalStateException("Fair-share allocation lost energy");
-        return new Round(debitAmounts, creditAmounts, fromCoarse(lossTotal), deliveries, lossCut);
+        return new Round(debitAmounts, creditAmounts, fromGrid(lossTotal, bits), deliveries, lossCut);
     }
 
     /**

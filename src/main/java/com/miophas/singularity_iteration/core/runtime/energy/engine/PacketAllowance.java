@@ -7,11 +7,15 @@ import java.util.Objects;
 public final class PacketAllowance {
     private final EnergyPacketPolicy policy;
     private EnergyAmount remaining;
+    /** 0.1.11.471: above this offer a round plans in coarser steps ({@link FairShareDistributor#gridBits}). */
+    private static final long COARSE_OFFER = 1L << 37;
+    private final boolean coarse;
 
     public PacketAllowance(EnergyPacketPolicy policy, EnergyAmount initialOffer) {
         this.policy = Objects.requireNonNull(policy);
         remaining = policy.partialPackets() ? initialOffer.min(EnergyAmount.of(policy.maximumTransfer()))
             : EnergyAmount.of(policy.quote(initialOffer.whole()));
+        coarse = remaining.whole() >= COARSE_OFFER;
     }
 
     public EnergyAmount quote(EnergyPacketPolicy current, EnergyAmount liveOffer, int windowPackets) {
@@ -25,4 +29,7 @@ public final class PacketAllowance {
     /** Only a successful storage commit can spend this budget. */
     public void debit(EnergyAmount amount) { remaining = remaining.subtract(amount); }
     public EnergyAmount remaining() { return remaining; }
+
+    /** 0.1.11.471: whether less is left than a round moves: {@code smallest}, or the part of an EU that a very large offer leaves. */
+    public boolean spent(EnergyAmount smallest) { return coarse && remaining.whole() == 0 || remaining.compareTo(smallest) < 0; }
 }

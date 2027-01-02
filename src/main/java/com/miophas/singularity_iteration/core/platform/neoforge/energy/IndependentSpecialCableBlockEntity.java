@@ -124,7 +124,7 @@ public final class IndependentSpecialCableBlockEntity extends StatefulBlockEntit
             if (level.getBlockEntity(at) instanceof IndependentSpecialCableBlockEntity) continue;
             limit = Math.min(limit, cable.getCableTier().getPowerRating());
         }
-        relay.setLineVoltage(limit == Long.MAX_VALUE || limit >= ProtectionRelay.MAX_FLOW ? 0 : limit);
+        relay.setLineVoltage(limit == Long.MAX_VALUE || limit >= ProtectionRelay.MAX_VOLTAGE ? 0 : limit);
         return relay.lineVoltage();
     }
 
@@ -172,7 +172,7 @@ public final class IndependentSpecialCableBlockEntity extends StatefulBlockEntit
         out.number("setting.mio_icif.protection_flow", relay.ratedFlow(), fresh.ratedFlow(), ProtectionRelay.MIN_FLOW, ProtectionRelay.MAX_FLOW,
             v -> configure(v, relay.ratedVoltage(), relay.delay(), relay.autoReclose()),
             v -> v <= 0 ? Component.translatable("gui.mio_icif.protection.not_set") : Component.literal(String.format(Locale.ROOT, "%,d EU/t", v)));
-        out.number("setting.mio_icif.protection_voltage", relay.ratedVoltage(), fresh.ratedVoltage(), ProtectionRelay.VOLTAGE_OFF, ProtectionRelay.MAX_FLOW,
+        out.number("setting.mio_icif.protection_voltage", relay.ratedVoltage(), fresh.ratedVoltage(), ProtectionRelay.VOLTAGE_OFF, ProtectionRelay.MAX_VOLTAGE,
             v -> configure(relay.ratedFlow(), v, relay.delay(), relay.autoReclose()),
             v -> v == ProtectionRelay.VOLTAGE_AUTO ? Component.translatable("setting.mio_icif.protection_voltage.auto")
                 : v < 0 ? Component.translatable("gui.mio_icif.protection.voltage_off") : Component.literal(String.format(Locale.ROOT, "%,d EU/p", v)));

@@ -20,7 +20,7 @@ import java.util.Arrays;
  *       while nothing draws (or for {@link #FOLLOW_TICKS} after the last draw) it is spread by capacity, so a box that
  *       is fed passes it on;</li>
  *   <li>the whole bank sends as many packets a tick as there are boxes (at most the network's
- *       {@code MAX_PACKETS_PER_ROUND} from one face), shared by the boxes that are sending, each packet of its own tier's
+ *       {@code MAX_PACKETS_PER_ROUND} from one face, far more than a bank has boxes), shared by the boxes that are sending, each packet of its own tier's
  *       size (0.1.11.275; before, each box could send that many, so a bank sent the square of its size).</li>
  * </ul>
  * Energy is moved, never made or lost; breaking a box takes only what it holds. A bank is found by a walk over joining
@@ -108,7 +108,7 @@ public final class StorageBank {
             if (m.bank != null && m.bank != bank) m.bank.invalidate();
             m.bank = bank;
             var s = m.bankStorage();
-            m.bankAfter = s.scexExactAmount().toDouble();
+            m.bankAfter = s.scexExactAmount();
         }
         return bank;
     }
@@ -189,9 +189,9 @@ public final class StorageBank {
             CustomEUEnergyStorage s = m.bankStorage();
             EnergyAmount amount = s.scexExactAmount();
             have[i] = amount.isZero() ? BigInteger.ZERO : amount.units();
-            double held = amount.toDouble();
             total = total.add(have[i]);
-            double change = held - m.bankAfter;
+            // 0.1.11.471: the exact difference; the difference of two doubles was wrong by up to 128 EU at 10^18 EU
+            double change = amount.compareTo(m.bankAfter) >= 0 ? amount.subtract(m.bankAfter).toDouble() : -m.bankAfter.subtract(amount).toDouble();
             if (change < -1e-6) outAt[i] = gameTime;
             else if (change > 1e-6) inAt[i] = gameTime;
             draw[i] = Math.max(0, -change);
@@ -253,7 +253,6 @@ public final class StorageBank {
 
     /** What each box holds after the balance, to see next tick what was drawn from it. */
     private void remember(BigInteger[] held, int shift) {
-        double scale = Math.scalb(1.0, -shift);
-        for (int i = 0; i < members.size(); i++) members.get(i).bankAfter = held[i].doubleValue() * scale;
+        for (int i = 0; i < members.size(); i++) members.get(i).bankAfter = EnergyAmount.fromUnits(held[i]);
     }
 }

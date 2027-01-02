@@ -289,11 +289,11 @@ public final class CableTier implements Comparable<CableTier>, ICableTier {
     public final long conductorBreakdownEnergy;
     /** The insulation breakdown threshold (EU). Above this value, the insulation is removed. Never less than {@link #conductorBreakdownEnergy}. */
     public final long insulationBreakdownEnergy;
-    /** The insulation absorption threshold of a bare cable (EU). Below this value, the insulation absorbs all energy. Above this value, the cable causes shock damage. It is Integer.MAX_VALUE when {@link #electricDamage} is 0 or less. */
+    /** The insulation absorption threshold of a bare cable (EU). Below this value, the insulation absorbs all energy. Above this value, the cable causes shock damage. It is at least Integer.MAX_VALUE when {@link #electricDamage} is 0 or less (0.1.11.471: unlimited for {@link #UNLIMITED}). */
     public final double insulationEnergyAbsorption;
     /** The conduction loss of a bare cable (EU per packet per block). */
     public final double conductionLoss;
-    /** The insulation absorption threshold of an insulated cable (EU). It is Integer.MAX_VALUE when {@link #electricDamage} is 0 or less. */
+    /** The insulation absorption threshold of an insulated cable (EU). It is at least Integer.MAX_VALUE when {@link #electricDamage} is 0 or less (0.1.11.471: unlimited for {@link #UNLIMITED}). */
     public final double insulatedInsulationEnergyAbsorption;
     /** The conduction loss of an insulated cable (EU per packet per block). */
     public final double insulatedConductionLoss;
@@ -338,9 +338,9 @@ public final class CableTier implements Comparable<CableTier>, ICableTier {
         this.electricDamage = electricDamage;
         this.conductorBreakdownEnergy = conductorBreakdownEnergy;
         this.insulationBreakdownEnergy = Math.max(insulationBreakdownEnergy, conductorBreakdownEnergy);
-        this.insulationEnergyAbsorption = electricDamage <= 0 ? Integer.MAX_VALUE : insulationEnergyAbsorption;
+        this.insulationEnergyAbsorption = electricDamage <= 0 ? Math.max(Integer.MAX_VALUE, insulationEnergyAbsorption) : insulationEnergyAbsorption;
         this.conductionLoss = conductionLoss;
-        this.insulatedInsulationEnergyAbsorption = electricDamage <= 0 ? Integer.MAX_VALUE : insulatedInsulationEnergyAbsorption;
+        this.insulatedInsulationEnergyAbsorption = electricDamage <= 0 ? Math.max(Integer.MAX_VALUE, insulatedInsulationEnergyAbsorption) : insulatedInsulationEnergyAbsorption;
         this.insulatedConductionLoss = insulatedConductionLoss;
     }
 
@@ -372,9 +372,9 @@ public final class CableTier implements Comparable<CableTier>, ICableTier {
         this.electricDamage = electricDamage;
         this.conductorBreakdownEnergy = conductorBreakdownEnergy;
         this.insulationBreakdownEnergy = Math.max(insulationBreakdownEnergy, conductorBreakdownEnergy);
-        this.insulationEnergyAbsorption = electricDamage <= 0 ? Integer.MAX_VALUE : insulationEnergyAbsorption;
+        this.insulationEnergyAbsorption = electricDamage <= 0 ? Math.max(Integer.MAX_VALUE, insulationEnergyAbsorption) : insulationEnergyAbsorption;
         this.conductionLoss = conductionLoss;
-        this.insulatedInsulationEnergyAbsorption = electricDamage <= 0 ? Integer.MAX_VALUE : insulatedInsulationEnergyAbsorption;
+        this.insulatedInsulationEnergyAbsorption = electricDamage <= 0 ? Math.max(Integer.MAX_VALUE, insulatedInsulationEnergyAbsorption) : insulatedInsulationEnergyAbsorption;
         this.insulatedConductionLoss = insulatedConductionLoss;
     }
 

@@ -281,7 +281,7 @@ final class FairInputs {
     static boolean spent(PacketAllowance allowance) {
         if (allowance == null) return true;
         var smallest = IndependentEnergyMode.lineLoss() == FairShareDistributor.LineLoss.PROPORTIONAL ? SMALLEST_LOSSY_SHARE : SMALLEST_SHARE;
-        return allowance.remaining().compareTo(smallest) < 0;
+        return allowance.spent(smallest);
     }
 
     /** True when no source has an allowance left: then no window of the native pass can offer energy. */

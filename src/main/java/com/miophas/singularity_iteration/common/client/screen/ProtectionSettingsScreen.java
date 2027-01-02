@@ -34,8 +34,8 @@ public class ProtectionSettingsScreen extends Screen {
     private static final int W = 240, H = 232;   // 0.1.11.34: taller for the longer help text
 
     private final BlockPos pos;
-    /** The largest rating the field takes (ten digits, as before). */
-    private static final long MAX_FLOW = 9_999_999_999L;
+    /** The largest rating the field takes (twelve digits fit it). */
+    private static final long MAX_FLOW = 999_999_999_999L;
 
     private NumberBox flowBox, delayBox;
     private SiButton voltageButton, recloseButton, resetButton;

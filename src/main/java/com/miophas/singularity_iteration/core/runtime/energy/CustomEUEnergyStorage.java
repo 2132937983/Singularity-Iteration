@@ -224,7 +224,7 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         // or callbacks; existing save and local machine readers still use energy.
         for (var write : writes) {
             var flow = write.storage().flow;
-            if (flow != null) flow.moved(write.storage().level.getGameTime(), write.next().toDouble() - write.expected().exactAmount().toDouble());
+            if (flow != null) flow.moved(write.storage().level.getGameTime(), difference(write.next(), write.expected().exactAmount()));
         }
         for (var write : writes) { write.storage().energy = write.next().whole(); write.storage().scexFraction = write.next().fraction(); }
         for (var write : writes) {
@@ -281,6 +281,11 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
     @Override
     public int getMaxEnergyStored() {
         return (int) Math.min(getCapacity(), Integer.MAX_VALUE);
+    }
+
+    /** 0.1.11.471: {@code next - before} without the error of two rounded balances (128 EU at 10^18 EU). */
+    private static double difference(EnergyAmount next, EnergyAmount before) {
+        return next.compareTo(before) >= 0 ? next.subtract(before).toDouble() : -before.subtract(next).toDouble();
     }
 
     public void setBlockContext(Level level, BlockPos pos) {

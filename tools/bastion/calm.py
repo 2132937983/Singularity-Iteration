@@ -48,14 +48,11 @@ class Calm(Work):
         self.p.add([f])
         return self
 
-    def ring(self, y0, y1, r0, r1, out=None, inn=None, top=None, under=None, mat=W, only=None, c=(0, 0, 0), axis='y'):
-        """Sixteen sides about y (or another axis, its middle is c); r0, r1: where its flat sides are. A picture that is None leaves that side out."""
+    def ring(self, y0, y1, r0, r1, out=None, inn=None, top=None, under=None, mat=W, only=None, c=(0, 0, 0)):
+        """Sixteen sides about y (its middle is c); r0, r1: where its flat sides are. A picture that is None leaves that side out."""
         for k in range(16) if only is None else only:
             a = math.radians(22.5 * k); s, q = math.sin(a), math.cos(a)
-            def at(u, y, r):
-                v = (u * q + r * s, y, r * q - u * s)
-                v = v if axis == 'y' else (v[1], -v[0], v[2]) if axis == 'x' else (v[0], -v[2], v[1])
-                return (c[0] + v[0], c[1] + v[1], c[2] + v[2])
+            at = lambda u, y, r: (c[0] + u * q + r * s, c[1] + y, c[2] - u * s + r * q)
             o, i = r1 * TAN, r0 * TAN
             if out: self.sheet([at(-o, y0, r1), at(o, y0, r1), at(o, y1, r1), at(-o, y1, r1)], out, mat)
             if inn: self.sheet([at(i, y0, r0), at(-i, y0, r0), at(-i, y1, r0), at(i, y1, r0)], inn, mat)
@@ -156,7 +153,14 @@ def ceiling(w=3, name='q_ceiling'):
     return Calm(name, '静顶').part('b').bar(-L, -.5, -L, L, 2, L, flat(W, 3), under=satin(W, 5)).wash(1.0)
 
 
-HOOKS = (-15, 0, 15)
+HOOKS = (-15, 0, 15)                                            # where a piece hangs, each over a small ring of its own
+
+
+def tray():
+    """托环: the small ring under each thing in the wall. It is the ring of the bay once more: what it holds floats over it, in the wall and on the way to a hand."""
+    m = Calm('q_tray', '托环').part('ring').ring(-.6, .6, 3.4, 4.9, satin(W, 6), None, satin(W, 7, False), satin(W, 4, False))
+    m.ring(.2, .6, 3.4, 3.41, None, flat(W, 6)).ring(-.6, -.2, 3.4, 3.41, None, flat(W, 4))
+    return m.part('l', 'ring').ring(-.2, .2, 3.7, 3.8, None, flat('ion', 6), mat='ion')
 
 
 def niche(name='q_niche'):
@@ -171,8 +175,6 @@ def niche(name='q_niche'):
     m.bar(-L + 1, lo, -21, L - 1, hi, -20, satin(W, 5), back=None, top=None, under=None, left=None, right=None)
     for a, b in ((-L, -L + 1), (L - 1, L)): m.bar(a, lo, -20, b, hi + 10, .5, flat(W, 5), back=None, top=None, under=None)
     m.bar(-L, lo - 1, -20, L, lo, .5, flat(G, 3), top=satin(G, 3), back=None, under=None).bar(-L, hi, -20, L, hi + 1, .5, flat(W, 3), back=None, top=None).bar(-L + 2, hi - .5, -3, L - 2, hi, -1.5, flat('lamp', 7), mat='lamp', top=None)
-    for x_ in HOOKS:                                            # where a piece hangs: a small ring under it
-        m.ring(0, .5, 2.6, 3.4, flat(W, 5), flat('ion', 5), flat(W, 7), mat='ion', c=(x_, lo, -9))
     m.part('shut', 'b').tall(-x, x, 4, 6, (lo, lo + 12, hi - .25), satin(W, 6, turn=1), under=flat(W, 3), top=flat(W, 6))
     return m.wash(.66, (-90, SEAM, 9, 90, SEAM, 9, 24, .34), (-90, H - 4, 9, 90, H - 4, 9, 50, .46), (-90, 2, 14, 90, 2, 14, 16, -.16), (-20, hi - 3, -4, 20, hi - 3, -4, 30, .45))
 
@@ -242,76 +244,7 @@ def table():
     return m.ring(13.7, 14.3, 19.9, 20, None, flat('ion', 7), mat='ion')
 
 
-# ---------------------------------------------------------------------------------------------------------------- the arm
-LINKS = dict(A=30 / 16, B=26 / 16, HAND=12 / 16, SHOULDER=12 / 16)
-
-
-def eyelet(m, y, r0, r1, half):
-    """A joint is a small ring of the same kind, lying on its side: nothing goes through it."""
-    c = (0, y, 0)
-    def rim(w, h):
-        s = satin(W, 6)(w, h); s.rect(0, h // 2, w, h // 2 + 1, (W, 2)); return s
-    m.ring(-half, half, r0, r1, rim, None, satin(W, 7, False), satin(W, 6, False), c=c, axis='x')
-    m.ring(.4, half, r0, r0 + .01, None, flat(W, 6), c=c, axis='x').ring(-half, -.4, r0, r0 + .01, None, flat(W, 5), c=c, axis='x')
-    return m.ring(-.4, .4, r0 + .3, r0 + .4, None, flat('ion', 6), mat='ion', c=c, axis='x')
-
-
-def limb(m, y0, y1, w, d):
-    """A long slender link, one step thinner at its ends; a fine line runs along its sides."""
-    def side(w_, h):
-        s = satin(W, 6)(w_, h); s.rect(w_ // 2, 4, w_ // 2 + 1, h - 4, (W, 2)); return s
-    e = 1.4
-    m.bar(-w / 2, y0 + e, -d / 2, w / 2, y1 - e, d / 2, satin(W, 6), left=side, right=side, top=satin(W, 7, False), under=satin(W, 4, False))
-    for p, q in ((y0, y0 + e), (y1 - e, y1)): m.bar(-w * .32, p, -d * .32, w * .32, q, d * .32, satin(W, 5), top=satin(W, 6, False), under=satin(W, 4, False))
-    return m
-
-
-def arm():
-    """约束臂: links that do not touch each other. The rings between them are its joints; the three fingers do not touch what they carry either."""
-    m = Calm('q_arm', '约束臂').part('foot')
-    m.ring(0, .5, 17, 17.5, flat(W, 5), flat(W, 5), flat(W, 7)).ring(0, 2.6, 9.5, 12.5, satin(W, 6), flat(W, 5), satin(W, 7, False)).ring(.9, 1.7, 9.4, 9.5, None, flat('ion', 6), mat='ion').disc(.4, 9.5, flat(G, 3))
-    m.part('turret', 'foot', (0, 3, 0)); eyelet(m, 12, 4.6, 6.2, 1.7)
-    m.part('upper', 'turret', (0, 12, 0)); limb(m, 19.2, 35.8, 4.6, 3.6); eyelet(m, 42, 3.8, 5.2, 1.5)
-    m.part('fore', 'upper', (0, 42, 0)); limb(m, 48.2, 62.8, 3.8, 3); eyelet(m, 68, 3, 4.2, 1.3)
-    m.part('wrist', 'fore', (0, 68, 0))
-    m.part('tool', 'wrist', (0, 72, 0)).bar(-2, 73, -2, 2, 74, 2, satin(W, 6), top=satin(W, 7, False))
-    for k, a in enumerate((0, 135, 225)):                       # fingers: each stands by itself round the axis
-        s = ('y', a, (0, 0, 0)) if a else None
-        m.part('f%d' % k, 'tool', (0, 74, 0))
-        m.bar(-.8, 75, 3.6, .8, 84.6, 4.8, satin(W, 7), spin=s).bar(-.25, 76.4, 3.5, .25, 83.4, 3.6, flat('ion', 6), mat='ion', spin=s)
-    return m
-
-
-# ---------------------------------------------------------------------------------------------------------------- the gun
-GUN = 26                                                        # the height of its middle while it stands
-COILS = 5
-
-
-def gun():
-    """轨道炮: it rests as a silver pillar over its base. The pillar is two rails; a current drives them apart, and five rings keep them together: no clamp, no bolt."""
-    m = Calm('q_gun', '轨道炮').part('foot')
-    m.bar(-7, 0, -7, 7, 1, 7, flat(G, 1)).bar(-8, 1, -8, 8, 4, 8, satin(W, 6), top=satin(W, 7), under=flat(W, 2))
-    m.ring(4, 5.4, 5.4, 7.2, satin(W, 6), flat(W, 5), satin(W, 7, False)).ring(4.5, 5, 5.3, 5.4, None, flat('ion', 6), mat='ion').disc(4.1, 5.4, flat(G, 3))
-    m.part('turret', 'foot', (0, 4, 0))
-    m.part('gun', 'turret', (0, GUN, 0))
-    def inner(w, h):                                            # what one sees when it opens: the conductor in its bed
-        s = Sheet(w, h, (G, 2)); c = w // 2
-        s.rect(0, 0, 1, h, (W, 5)).rect(w - 1, 0, w, h, (W, 4)).rect(c - 4, 0, c + 4, h, (K, 5)).rect(c - 4, 0, c - 3, h, (K, 7)).rect(c + 3, 0, c + 4, h, (K, 3))
-        for y in range(3, h, 6): s.rect(1, y, c - 5, y + 1, (G, 0)).rect(c + 5, y, w - 1, y + 1, (G, 0))
-        return s
-    for n, sg in (('rail_a', -1), ('rail_b', 1)):
-        m.part(n, 'gun')
-        for y0, y1, w, d in ((8, 9, 3.6, 4), (9, 52, 4.5, 5), (52, 57, 3.6, 4)):
-            z0, z1 = sorted((0, sg * d)); face = {'back' if sg > 0 else 'front': inner if d == 5 else flat(K, 5)}
-            m.bar(-w, y0, z0, w, y1, z1, satin(W, 6), top=satin(W, 7, False), under=satin(W, 4, False), **face)
-    for k in range(COILS):                                      # they rest round the foot of the pillar, one on the other
-        c = (0, 11 + 2.2 * k, 0)
-        m.part('c%d' % k, 'gun').ring(-1, 1, 8.5, 10.1, satin(W, 6), flat(W, 5), satin(W, 7, False), satin(W, 4, False), c=c)
-        m.part('g%d' % k, 'c%d' % k).ring(-.25, .25, 10.1, 10.15, flat('ion', 6), None, mat='ion', c=c).ring(-.5, .5, 8.4, 8.5, None, flat('ion', 7), mat='ion', c=c)
-    return m
-
-
-ALL = {f.__name__: f for f in (halo, seat, eye, sky, wall, floor, ceiling, niche, parapet, corner, paving, base, dome, table, arm, gun)}
+ALL = {f.__name__: f for f in (halo, seat, eye, sky, wall, floor, ceiling, niche, parapet, corner, paving, base, dome, table, tray)}
 
 if __name__ == '__main__':
     import time

@@ -95,9 +95,9 @@ A, B, HAND, SHOULDER = 20 / 16, 18 / 16, 11 / 16, 13 / 16          # the links o
 BOUNDS = ((-105, 105), (-15, 150), (-120, 120))
 
 
-def reach(foot, yaw, to, aim=(0, -1, 0), jaws=0.0, hang=False, roll=0.0, dim=None):
+def reach(foot, yaw, to, aim=(0, -1, 0), jaws=0.0, hang=False):
     """The pose of an arm that stands at foot: its jaws are at 'to' and point along 'aim'. Closed form; None: out of reach."""
-    A, B, HAND, SHOULDER = (dim[k] for k in ('A', 'B', 'HAND', 'SHOULDER')) if dim else (20 / 16, 18 / 16, 11 / 16, 13 / 16)
+    A, B, HAND, SHOULDER = 20 / 16, 18 / 16, 11 / 16, 13 / 16
     d = turned([to[i] - foot[i] for i in range(3)], -yaw)
     u = turned(aim, -yaw)
     if hang: d, u = [-d[0], -d[1], d[2]], [-u[0], -u[1], u[2]]      # it hangs from the ceiling: turned over about z
@@ -115,8 +115,7 @@ def reach(foot, yaw, to, aim=(0, -1, 0), jaws=0.0, hang=False, roll=0.0, dim=Non
     hand = math.atan2(ahead, u[1]) - up - fore
     hand = (hand + math.pi) % (2 * math.pi) - math.pi
     D = math.degrees
-    return {'turret': [0, 0, 0, 0, D(turn), 0], 'upper': [0, 0, 0, D(up), 0, 0], 'fore': [0, 0, 0, D(fore), 0, 0], 'wrist': [0, 0, 0, D(hand), 0, 0], 'tool': [0, 0, 0, 0, roll, 0],
-            'jaw_l': [jaws, 0, 0], 'jaw_r': [-jaws, 0, 0]}
+    return {'turret': [0, 0, 0, 0, D(turn), 0], 'upper': [0, 0, 0, D(up), 0, 0], 'fore': [0, 0, 0, D(fore), 0, 0], 'wrist': [0, 0, 0, D(hand), 0, 0], 'jaw_l': [jaws, 0, 0], 'jaw_r': [-jaws, 0, 0]}
 
 
 REST = {'turret': [0, 0, 0, 0, 0, 0], 'upper': [0, 0, 0, -12, 0, 0], 'fore': [0, 0, 0, 150, 0, 0], 'wrist': [0, 0, 0, -48, 0, 0]}

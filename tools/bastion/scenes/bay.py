@@ -4,8 +4,8 @@ PROJECT BASTION: one bay in the calm look. Two rings hold a suit; the same ring 
 python3 tools/bastion/scenes/bay.py [try | film | stills]
 """
 import functools, os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from samples import *
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from show import *
 import field
 
 S = .9375

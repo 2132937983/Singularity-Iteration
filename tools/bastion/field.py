@@ -31,3 +31,15 @@ def lines(starts, loops, y0, y1, steps=26):
         r = r + np.clip(u / v, -2.5, 2.5) * (b - a)
         out.append(r)
     return ys, np.array(out)
+
+
+def trace(r, y, loops, length, steps=16):
+    """One line followed along itself from (r, y): it may turn and come down again, as the lines of a single coil do. Rows of (r, y)."""
+    h, out = length / steps, [(r, y)]
+    def way(r, y):
+        u, v = field([r], [y], loops); l = math.hypot(u[0], v[0]) or 1
+        return u[0] / l, v[0] / l
+    for _ in range(steps):
+        a, b = way(r, y); u, v = way(r + a * h / 2, y + b * h / 2)
+        r, y = r + u * h, y + v * h; out.append((r, y))
+    return out

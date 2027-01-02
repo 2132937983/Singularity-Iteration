@@ -1,11 +1,11 @@
-"""PROJECT BASTION, the calm look: the wall that opens, the arm, the gun, the hall. python3 tools/bastion/scenes/calm.py [try NAME t...| film NAME | look]"""
-import importlib.util, os, sys
+"""PROJECT BASTION, the calm look: the wall that opens and hands a thing over, the hall. python3 tools/bastion/scenes/calm.py [try NAME t...| film NAME... | near]"""
+import functools, importlib.util, os, sys
+import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bay as BAY
 from bay import *
 
 spec = importlib.util.spec_from_file_location('calm_parts', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'calm.py')); Q = importlib.util.module_from_spec(spec); spec.loader.exec_module(Q)
-DIM = Q.LINKS
 LIT = [.66, 0, 1, .15, .34, .35, .3, 1, .30, -.8, .2, .4, .14]
 SHUT = [0, 27.8, -3]
 
@@ -23,9 +23,6 @@ def room(w, d, walls, h=6):
     return s
 
 
-def upright(put, m, at, yaw, size=.75, mid=None, **k): put(m, at, 0, turn=[-90, yaw, 0], size=size, free=1, key=LIT, **({'mid': mid} if mid else {}), **k)
-
-
 def soft(t, a, b, over=.05):
     """It arrives, goes a little past and comes to rest: what hangs in a field."""
     x = go(t, a, b)
@@ -34,7 +31,7 @@ def soft(t, a, b, over=.05):
 
 # ------------------------------------------------------------------------------------------------ one: a rifle out of the wall
 KEPT = ['plasma_launcher', 'electric_rifle', 'drill']
-MID = {'quantum_saber': [0, 3.5, 0], 'plasma_launcher': [0, 0, 4.5], 'electric_rifle': [0, 1, 3.8], 'chainsaw': [0, 0, 3], 'drill': [0, 0, 4]}
+MID = {'quantum_saber': [0, 3.5, 0], 'plasma_launcher': [0, 0, 4.5], 'electric_rifle': [0, -.5, 2], 'chainsaw': [0, 0, 3], 'drill': [0, 0, 4]}
 
 
 def hang(put, m, at, turn, size=.75, mid=None, **k): put(m, at, 0, turn=turn, mid=mid or MID[m], size=size, free=1, key=LIT, **k)
@@ -47,157 +44,116 @@ def palm(you, yaw, arm):
     return [you[0] + (r[0] * 5.5 + f[0] * 10 * sin(arm)) * k, (22 - 10 * cos(arm)) * k, you[2] + (r[2] * 5.5 + f[2] * 10 * sin(arm)) * k]
 
 
-#: how far each finger stands out for the rifle: as its shape wants it, never nearer than a third of a pixel (apart() measures that)
-SPREAD = ((0, .4), (135, 2.5), (225, 2.5))                     # the single one from below, where there is room in front of the battery; the others over it
+@functools.lru_cache(None)
+def skin(item, size, mid):
+    """Points all over the boxes of a thing, half a pixel apart or less, as it hangs by mid."""
+    out = []
+    for l in open(os.path.join(OUT, 'assets', item + '.pieces')):
+        c = [float(x) for x in l.split()[4:10]]
+        g = np.meshgrid(*[np.linspace(c[k] - c[k + 3], c[k] + c[k + 3], int(c[k + 3] * 2 * size / .45) + 2) for k in range(3)], indexing='ij')
+        p = np.stack([x.ravel() for x in g], 1); out.append((p - np.array(mid)) * size)
+    return np.vstack(out)
 
 
-def apart(item='electric_rifle', size=.75):
-    """The gap between each finger and what hangs between them, pixels. The thing lies across the fingers: its x runs along them."""
-    boxes = [[float(c) for c in l.split()[4:10]] for l in open(os.path.join(OUT, 'assets', item + '.pieces'))]
-    m, out = MID[item], []
-    for a, r in SPREAD:
-        near = 99
-        for i in range(17):
-            for j in range(14):
-                u, v = -.8 + .1 * i, 3.5 + r + .1 * j
-                for s in (1, -1):                               # which way round the hand holds it does not matter
-                    y, z = u * sin(a) - v * cos(a), s * (v * sin(a) + u * cos(a))
-                    for b in boxes:
-                        d = [abs(y - (b[1] - m[1]) * size) - b[4] * size, abs(z - (b[2] - m[2]) * size) - b[5] * size]
-                        near = min(near, max(d) if max(d) < 0 else math.hypot(max(d[0], 0), max(d[1], 0)))
-        out.append(round(near, 2))
-    return out
+def turned_up(item, size, pitch, mid):
+    """The same points while it is turned: across, up, along."""
+    p = skin(item, size, tuple(mid)); return np.stack([p[:, 0], p[:, 1] * cos(pitch) - p[:, 2] * sin(pitch), p[:, 1] * sin(pitch) + p[:, 2] * cos(pitch)], 1)
+
+
+@functools.lru_cache(None)
+def below(item, size, pitch, mid):
+    """How far down a thing reaches over its ring, pixels."""
+    p = turned_up(item, size, pitch, mid); return float(-p[np.hypot(p[:, 0], p[:, 2]) < 6.2][:, 1].min())
+
+
+@functools.lru_cache(None)
+def coil(): return [field.trace(r, .3, [(4.2, 0, 1)], l, 14) for r, l in ((1.3, 13), (2.4, 12))]
+
+
+LEDGE = (Q.SEAM + 1.5 + .7) / 16                                # where the small rings rest
+GAP = 1.1                                                       # between a ring and what floats over it, pixels
+
+
+def tray(put, at, glow=.5):
+    put('q_tray', at, 0, free=1, drop='l', key=LIT); put('q_tray', at, 0, free=1, only='l', glow=glow)
 
 
 def take():
-    N = 13.5                                                    # the middle of the wall that opens
+    N, HY = 13.5, 42.5 / 16                                     # the middle of the wall that opens; how high the things hang
     s = room(18, 12, {N})
-    C2 = (5.0, 0, 4.6)
-    s.thing('q_eye', (C2[0], 5.95, C2[2]), 0, free=1, g=1); s.thing('q_sky', (C2[0], 5.95, C2[2]), 0, free=1, g=1); s.thing('q_seat', (C2[0], 0, C2[2]), 0, free=1, g=1)
-    F, HY = (N, 0, 3.3), 42.5 / 16
-    you, yaw = (11.7, 0, 7.0), 155
-    O, G, L, H, E = 1.0, 2.6, 3.2, 5.9, 8.2                     # the wall is open; the fingers are round it; it leaves; it is at the hand; the end
-    far = F[2] + .06                                            # from the foot to where the rifle hangs
+    C2 = (5.5, 0, 6.0)
+    s.thing('q_eye', (C2[0], 5.95, C2[2]), 0, free=1, g=1); s.thing('q_sky', (C2[0], 5.95, C2[2]), 0, free=1, g=1); s.thing('q_base', (C2[0], 0, C2[2]), 0, free=1, g=1)
+    you, yaw = (11.9, 0, 5.7), 155
+    O, LIFTS, OUT_, AT, HELD, HOME, E = 1.0, 1.75, 2.6, 4.2, 4.95, 6.3, 7.8     # open; it lifts; it is out; it waits at the hand; it is held; the ring is home; the end
+    hold = lambda t: 58 * go(t, AT - .8, AT + .1) - 12 * go(t, HELD + .2, HELD + 1.0)
+    f, r = (sin(yaw), 0, cos(yaw)), (-cos(yaw), 0, sin(yaw))
+    wait = add(add(palm(you, yaw, 58), f, .30), [0, .10, 0])    # a hand's breadth before the hand: you take it, it is not pressed on you
 
-    def where(t):
-        """Round its own foot: heading, how far out, how high."""
-        h = track(t, (0, 200), (1.4, 200), (G - .3, 180), (L + .55, 180), (H, 337), (H + .8, 337), (E - .2, 300), (E + 1, 300))
-        r = track(t, (0, 1.5), (1.4, 1.5), (G, far), (L, far), (L + .9, 2.1), (H - .8, 2.2), (H, 2.75), (H + .5, 2.75), (E - .2, 1.7), (E + 1, 1.7))
-        y = track(t, (0, 2.3), (1.0, 2.3), (G - .2, HY), (L, HY), (L + .9, HY + .12), (H, 1.42), (H + .5, 1.42), (E - .2, 2.3), (E + 1, 2.3))
-        return [F[0] + r * sin(h), y, F[2] + r * cos(h)], h
+    def way(t):
+        """The rifle on its way: first up, straight out, then over to you; each on its own clock, all of them there at once."""
+        return [track(t, (0, N), (OUT_ - .25, N), (AT, wait[0])), HY + .11 * go(t, LIFTS, LIFTS + .5) + (wait[1] - HY - .11) * go(t, OUT_ + .1, AT), track(t, (0, -.06), (LIFTS + .25, -.06), (OUT_ + .15, 1.55), (AT, wait[2])) if t < OUT_ + .15 else 1.55 + (wait[2] - 1.55) * go(t, OUT_ - .1, AT)]
 
     def live(t, put):
-        put('q_niche', (N, 0, .5), 0, {'shut': [0, SHUT[1] * go(t, .6, O + .55), SHUT[2] * go(t, .3, .62)]}, free=1, g=0)
-        to, h = where(t)
-        down = track(t, (0, 0), (L + .6, 0), (H - .4, -.2), (E, -.2))
-        lvl = lambda u: go(u, L + .5, H - .5)
-        p = reach(F, 0, to, (sin(h), down, cos(h)), 0, roll=270 + 90 * lvl(t), dim=DIM)
-        wide = track(t, (0, 1.2), (G - .1, 1.2), (G + .35, 0), (H + .25, 0), (H + .6, 1.5), (E, 1.5))
-        if p:
-            for k, (a, r) in enumerate(SPREAD): p['f%d' % k] = [(r + wide) * sin(a), 0, (r + wide) * cos(a)]
-            p.pop('jaw_l', 0); p.pop('jaw_r', 0)
-        else: easy.lost = getattr(easy, 'lost', 0) + 1; print('out of reach', t)
-        put('q_arm', F, 0, p or {}, free=1, key=LIT)
-        up = 58 * go(t, H - .7, H + .1)
-        for i, m in enumerate(KEPT):
-            at = (N + Q.HOOKS[i] / 16, HY + .02 * sin(t * 60 + i * 70), -.06)
-            if i != 1: hang(put, m, at, [-90, 90, 0]); continue
-            # the one that is taken: it comes after the hand a little late; the hand turns it level, across, as one hands a thing to somebody
-            u = t - .05
-            q, hq = where(u) if u > L else (at, 180)
-            f = go(t, H + .2, H + .95)
-            hang(put, m, mix(q, palm(you, yaw, up), f), [-90 + 90 * lvl(u), (hq - 90) * (1 - f) + yaw * f, 0], .75 + .1 * f, mid=[c * (1 - f) for c in MID[m]])
-        b = {'shoulder_r': [-up, 0, 0], 'head': [0, track(t, (0, 18), (L, 18), (H, -6), (E, 0)), 0]}
-        for m, k in (('player', {}), ('suit_quantum', dict(only=LINING.replace('lining_head,', '')))): put(m, you, yaw, size=S, free=1, body=b, key=LIT, **k)
-        at = (C2[0], (1 + LIFT + .3 * sin(t * 65)) / 16, C2[2])      # the suit of the next bay hangs there
+        shut = go(t, .6, O + .55) * (1 - go(t, HOME + .15, HOME + 1.0)); off = go(t, .3, .62) * (1 - go(t, HOME + 1.0, HOME + 1.25))
+        put('q_niche', (N, 0, .5), 0, {'shut': [0, SHUT[1] * shut, SHUT[2] * off]}, free=1, g=0)
+        lvl = go(t, OUT_, AT - .1); pitch = -90 + 90 * lvl
+        grip = go(t, AT + .35, HELD); q = add(way(t), [0, .012 * sin(t * 150) * (1 - grip), 0]); m = [c * (1 - grip) for c in MID['electric_rifle']]
+        for i, n in enumerate(KEPT):
+            x = N + Q.HOOKS[i] / 16; at = (x, HY + .02 * sin(t * 60 + i * 70) * (1 if i != 1 or t < LIFTS else 0), -.06)
+            if i == 1: continue
+            hang(put, n, at, [-90, 90, 0]); tray(put, (x, LEDGE, -.06))
+        # the ring goes first by a hair, the rifle comes after; the gap between them stays
+        u = back(t, LIFTS - .3, LIFTS, AT, HELD)
+        down = (below('electric_rifle', .75, round(pitch, 1), tuple(MID['electric_rifle'])) + GAP + .6) / 16
+        ring = add(way(t + .04), [0, -down, 0])
+        if t < LIFTS + .5: ring[1] = max(ring[1], LEDGE)
+        ring[1] -= .28 * go(t, AT + .3, HELD - .1)               # you have it: the ring lets go downwards
+        h = go(t, HELD, HOME)                                   # and home again by itself: aside first, then up, so that it never meets what you hold
+        if h > 0: ring = [ring[0] + .75 * go(h, 0, .3) * (1 - go(h, .4, .85)) + (N - ring[0]) * go(h, .1, .8), ring[1] + (LEDGE + .25 - ring[1]) * go(h, .2, .75) - .25 * go(h, .8, 1), ring[2] + (-.06 - ring[2]) * go(h, .15, .9)]
+        tray(put, ring, .35 + .65 * u)
+        p = palm(you, yaw, hold(t)); end = mix(q, p, grip)
+        hang(put, 'electric_rifle', end, [pitch + 6 * go(t, HELD + .2, HELD + 1.0), 90 + (yaw - 90) * lvl, 0], .75 + .1 * grip, mid=m)
+        take.now = dict(ring=ring, strong=u, at=end, pitch=pitch + 6 * go(t, HELD + .2, HELD + 1.0), yaw=90 + (yaw - 90) * lvl, size=.75 + .1 * grip, mid=m)
+        b = {'shoulder_r': [-hold(t), 0, 0], 'head': [track(t, (0, -8), (OUT_, -8), (AT, 16), (HELD + .3, 16), (E, 0)), track(t, (0, 12), (OUT_, 12), (AT, -6), (E, 0)), 0]}
+        for n, k in (('player', {}), ('suit_quantum', dict(only=LINING.replace('lining_head,', '')))): put(n, you, yaw, size=S, free=1, body=b, key=LIT, **k)
+        at = (C2[0], (1 + LIFT + .3 * sin(t * 65)) / 16, C2[2])  # the suit of the next bay hangs there
         put('suit_quantum', at, 0, size=S, free=1, drop=LINING, key=KEY(1))
         for y in (1, HIGH): put('q_halo', (C2[0], y / 16, C2[2]), 0, free=1, key=[.61, 0, 1, .15, .3, .35, .3, 1, .30], glow=.6)
 
     def extra(t, e):
         keep = C[:]; BAY.C = C2; g = bottle(1, HIGH, e[0], .06); BAY.C = keep
-        if .05 < t < 1.1:                                       # the seam carries the call to the wall that opens
-            q = go(t, .05, .75); x = 8 + (N - 8) * q; g += streak([x - .9, 27 / 16, 1.04], [x + .6, 27 / 16, 1.04], .09, e[0], WHITE, 0, .9 * (1 - go(t, .7, 1.1)))
+        k = take.now                                            # the lines of one coil alone: they open upwards, round what floats there
+        if k['strong'] > .02:
+            for n in range(12):
+                l = coil()[n % 2]; a = 30 * n + 15
+                p = [[k['ring'][0] + r / 16 * sin(a), k['ring'][1] + y / 16, k['ring'][2] + r / 16 * cos(a)] for r, y in l]
+                v = lambda i: .30 * k['strong'] * math.sin(math.pi * (1 - i / (len(p) - 1)) ** .7)
+                for i in range(len(p) - 1): g += streak(p[i], p[i + 1], .006, e[0], ICE, v(i), v(i + 1))
+        for a, x0, x1 in ((.05, 8, N), (HOME + 1.0, N, 8)):     # the seam carries the call to the wall that opens, and the word that it is shut
+            if a < t < a + 1.05:
+                q = go(t, a, a + .7); x = x0 + (x1 - x0) * q; d = 1 if x1 > x0 else -1
+                g += streak([x - .9 * d, 27 / 16, 1.04], [x + .6 * d, 27 / 16, 1.04], .09, e[0], WHITE, 0, .9 * (1 - go(t, a + .65, a + 1.05)))
         return dict(level=[1, 1], glows=[[round(c, 4) for c in q] for q in g], rims=[[C2[0], HIGH / 16, C2[2], 1.45, 1.5, .2, *ICE]])
-    s.live, s.extra, s.where = live, extra, where
-    s.eye = lambda t: (track(t, (0, [16.6, 2.15, 6.4]), (3.2, [16.6, 2.15, 5.5]), (E, [15.6, 1.9, 9.6])), track(t, (0, [12.6, 2.0, 2.2]), (L, [12.6, 2.05, 2.0]), (H, [11.8, 1.6, 4.6]), (E, [11.2, 1.5, 5.2])), 58)
-    s.secs = E
-    return s
-
-
-# ------------------------------------------------------------------------------------------------ two: the pillar becomes a gun
-def fire():
-    s = Live([-3, -3, -3], [28, 14, 20], 1280, 720, day=.44); s.title = ''; s.back = dict(top='0e1420', low='4d5f78')
-    s.fill(0, -1, 0, 24, 0, 18, 'deepslate_tiles')
-    for x in range(8):
-        for z in range(6): s.thing('q_floor', (x * 3 + 1.5, 0, z * 3 + 1.5), 0, free=1)
-        s.thing('q_parapet', (x * 3 + 1.5, 0, .5), 0, free=1)
-    for z in range(1, 7): s.thing('q_parapet', (.5, 0, z * 3 - .5), 90, free=1)
-    P = (9, 0, 6); YAW = 68; E = 9.6
-    UP, TILT, PART, LOAD, HOT, SHOT, BACK, REST = .7, 1.2, 2.1, 3.3, 4.3, 4.75, 6.2, 8.9
-    s.secs = E
-    slide = lambda k, t: soft(t, PART + .1 * (4 - k), PART + .75 + .1 * (4 - k), .03) * (1 - go(t, BACK + .1 * k, BACK + .8 + .1 * k))
-
-    def pose(t):
-        w = go(t, UP, PART + .25) * (1 - go(t, BACK + .7, REST - .2))
-        rise = soft(t, .35, UP + .9, .04) * (1 - go(t, BACK + 1.2, REST))
-        kick = 0 if t < SHOT else 9 * min(1, (t - SHOT) / .05) * math.exp(-max(0, t - SHOT - .05) * 2.6) * cos(min(90, (t - SHOT) * 70))
-        gap = 1.9 * go(t, PART - .1, PART + .6) * (1 - go(t, BACK, BACK + .6))
-        bob = .35 * sin(t * 70)
-        return dict(yaw=YAW * go(t, UP, PART + .3) * (1 - go(t, BACK + .6, REST - .3)), tilt=(90 - 11) * w, rise=7 * rise + bob, kick=kick, gap=gap)
-
-    def along(t):
-        """A point on its axis: so many pixels from its middle, towards the muzzle."""
-        q = pose(t); a = 90 - q['tilt']
-        d = [sin(q['yaw']) * cos(a), sin(a), cos(q['yaw']) * cos(a)]
-        o = [P[0], P[1] + (Q.GUN + q['rise']) / 16, P[2]]
-        return (lambda y: add(o, d, (y - Q.GUN - q['kick']) / 16)), d
-
-    def live(t, put):
-        q = pose(t); a = math.radians(q['tilt'])
-        g = {'turret': [0, 0, 0, 0, q['yaw'], 0], 'gun': [0, q['rise'] - q['kick'] * math.cos(a), -q['kick'] * math.sin(a), q['tilt'], 0, 0], 'rail_a': [0, 0, -q['gap']], 'rail_b': [0, 0, q['gap']]}
-        for k in range(5): g['c%d' % k] = [0, (14.5 + 7.4 * k - 11 - 2.2 * k) * slide(k, t), 0]
-        put('q_gun', P, 0, g, free=1, key=LIT, drop=','.join('g%d' % k for k in range(5)))
-        for k in range(5):                                      # the coils take their turn, from the breech on; then all of them are dark for a moment
-            v = .16 + .84 * back(t, LOAD + .16 * k, LOAD + .16 * k + .2, HOT, HOT + .12)
-            if t >= SHOT: v = max(.16, math.exp(-abs(t - SHOT - .018 * k) * 5))
-            put('q_gun', P, 0, g, free=1, only='g%d' % k, glow=v)
-        put('player', (6.9, 0, 5.0), 62, size=S, free=1, key=[.5, 0, 1, .2, .3, .4, .3, 1, .25])
-
-    def extra(t, e):
-        eye, g = e[0], []
-        at, d = along(t); tip = 57
-        load = go(t, LOAD, HOT) * (1 - go(t, HOT, HOT + .14))
-        if t < SHOT:
-            if load > 0:
-                for k in range(5):
-                    v = back(t, LOAD + .16 * k, LOAD + .16 * k + .2, HOT, HOT + .12); g += flare(at(14.5 + 7.4 * k), .62, eye, ION, .10 * v, 16)
-                g += streak(at(9), at(9 + 48 * load), .05 + .05 * load, eye, ION, .2 * load, .55 * load)
-        else:
-            u = t - SHOT; v = math.exp(-u * 6.5); m = at(tip + 2)
-            if u < .7:
-                far = add(m, d, 34)
-                g += streak(at(10), m, .10 * v + .02, eye, ION, .2 * v, .8 * v) + streak(m, far, .20 * v + .03, eye, ION, .6 * v, .5 * v) + streak(m, far, .06, eye, (1, 1, 1), .9 * v, .9 * v)
-                g += flare(m, .6 * v + .15, eye, ION, .4 * v, 16)
-                # two rings of light run ahead: what the shot pushes before it, thinner and wider
-                f, r = unit(cross(d, [0, 1, 0])), 0; h = cross(f, d)
-                for n, z in enumerate((9, 24)):
-                    w = math.exp(-u * 5) * (1 if u > .02 * n else 0); R = (.45 + .25 * n) + u * (1.5 + .6 * n); c = add(at(tip), d, z / 16 + u * 1.2)
-                    pts = [add(add(c, f, R * cos(a)), h, R * sin(a)) for a in range(0, 361, 15)]
-                    for p, q_ in zip(pts, pts[1:]): g += streak(p, q_, .035, eye, ICE, .6 * w, .6 * w)
-        move = max(back(t, .4, 1.0, PART, PART + .8), back(t, BACK, BACK + .5, REST - .3, REST))
-        q = pose(t)
-        return dict(glows=[[round(c, 4) for c in q_] for q_ in g], rims=[[P[0], 5 / 16, P[2], .35, 1.3, .25 + .5 * move, *ICE]] + ([[*at(tip), .05, 5.5, 1.1 * math.exp(-(t - SHOT) * 7), *ICE]] if SHOT <= t < SHOT + .6 else []))
     s.live, s.extra = live, extra
-
-    def eye(t):
-        k = math.exp(-(t - SHOT) * 9) * .06 if t >= SHOT else 0
-        j = [k * sin(t * 4100), k * sin(t * 5300 + 40), 0]
-        return add(track(t, (0, [8.6, 1.7, 12.4]), (PART + .4, [10.6, 1.25, 12.2]), (BACK, [10.9, 1.2, 12.0]), (E, [9.2, 1.6, 12.6])), j), add(track(t, (0, [8.9, 1.95, 6]), (PART + .4, [10.2, 2.05, 6.4]), (BACK, [10.3, 2.05, 6.4]), (E, [9.0, 1.9, 6])), j), 50
-    s.eye = eye
+    s.eye = lambda t: (track(t, (0, [16.6, 2.1, 7.9]), (OUT_, [16.5, 2.1, 7.6]), (AT + .3, [15.3, 1.7, 7.4]), (E, [15.9, 1.95, 8.2])), track(t, (0, [12.5, 2.0, 3.4]), (OUT_, [12.5, 2.05, 3.2]), (AT + .3, [12.0, 1.3, 4.7]), (E, [11.9, 1.7, 3.9])), track(t, (0, 55), (OUT_, 53), (AT + .3, 51), (E, 56)))
+    s.secs = E
     return s
 
 
-# ------------------------------------------------------------------------------------------------ three: the hall
+def near():
+    """Measures take(): the nearest that ring and rifle come to each other, pixels, and when; from the lift to the end, both as the solid things they are."""
+    s = take(); l = []
+    for i in range(int(s.secs * 30)):
+        s.live(i / 30, lambda *a, **k: None); k = take.now
+        p = turned_up('electric_rifle', k['size'], k['pitch'], k['mid']); y_ = math.radians(k['yaw'])
+        d = [(a - b) * 16 for a, b in zip(k['at'], k['ring'])]
+        x, z = p[:, 0] * math.cos(y_) + p[:, 2] * math.sin(y_) + d[0], -p[:, 0] * math.sin(y_) + p[:, 2] * math.cos(y_) + d[2]
+        r, y = np.hypot(x, z), p[:, 1] + d[1]
+        l.append((round(float(np.hypot(np.maximum(np.maximum(3.4 - r, r - 4.9 / math.cos(math.radians(11.25))), 0), np.maximum(abs(y) - .6, 0)).min()), 2), round(i / 30, 2)))
+    return sorted(l)[:4]
+
+
+# ------------------------------------------------------------------------------------------------ two: the hall
 def contours(f, n, levels, R):
     """The lines of equal height of f on a round plate of radius R: (level, a, b) in the plane."""
     out = []; h = 2 * R / n
@@ -260,7 +216,8 @@ def hall():
             if t > a:
                 for i, m in enumerate(KEPT):
                     x, z = Q.HOOKS[i] / 16, -.56
-                    hang(put, m, (at[0] + x * cos(yaw) + z * sin(yaw), 42.5 / 16 + .02 * sin(t * 60 + i * 70), at[2] - x * sin(yaw) + z * cos(yaw)), [-90, yaw + 90, 0])
+                    u, v = at[0] + x * cos(yaw) + z * sin(yaw), at[2] - x * sin(yaw) + z * cos(yaw)
+                    hang(put, m, (u, 42.5 / 16 + .02 * sin(t * 60 + i * 70), v), [-90, yaw + 90, 0]); tray(put, (u, LEDGE, v))
         up = 50 * back(t, .15, TOUCH, TOUCH + .9, TOUCH + 1.9)
         at = spot(52, 2.2)                                      # beside the line from the way in to the first bay: nobody stands in front of it
         b = {'shoulder_r': [-up, 0, 0], 'head': [track(t, (0, 14), (2.2, 14), (3.4, -4), (E, -4)), track(t, (0, 0), (4.2, 0), (5.6, 24), (7.4, 24), (9.0, -14), (E, -14)), 0]}
@@ -293,33 +250,13 @@ def hall():
     return s
 
 
-def look():
-    """The parts by themselves."""
-    s = Live([-3, -2, -4], [19, 9, 12], 1280, 720, day=1.0); s.title = ''; s.fill(-3, -1, -4, 19, 0, 12, 'smooth_stone')
-    def arms(put):
-        p = reach((3, 0, 1), 0, (3.2, 1.6, 3.6), (0, -.5, 1), 0, dim=DIM); put('q_arm', (3, 0, 1), 0, p, key=LIT)
-    def guns(put):
-        put('q_gun', (9, 0, 1), 0, key=LIT)
-        put('q_gun', (12.5, 0, 1), 65, {'gun': [0, 6, 0, 82, 0, 0], 'rail_a': [0, 0, -2.2], 'rail_b': [0, 0, 2.2], **{'c%d' % k: [0, 15 + 7 * k - 11 - 2.2 * k, 0] for k in range(5)}}, key=LIT)
-    view(s, 'arm', [6.4, 2.0, 5.4], [3.1, 1.5, 1.8], 46, arms, top='2a3340', low='8794a6')
-    view(s, 'gun', [11.2, 1.9, 7.0], [11.4, 1.7, 1.2], 50, guns, top='2a3340', low='8794a6')
-    view(s, 'niche', [3, 2, 7.0], [3, 2.6, 0], 56, lambda put: (put('q_niche', (1.5, 0, .5), 0, free=1), put('q_niche', (4.5, 0, .5), 0, {'shut': [0, 33, -3]}, free=1)), top='2a3340', low='8794a6')
-    s.draw('look', os.path.join(OUT, 'calm'))
-
-
-CLIPS = {'take': take, 'fire': fire, 'hall': hall}
+CLIPS = {'take': take, 'hall': hall}
 
 if __name__ == '__main__':
-    what = sys.argv[1:] or ['look']
-    if what[0] == 'look': look()
-    elif what[0] == 'apart': print(apart())
+    what = sys.argv[1:] or ['near']
+    if what[0] == 'near': print(near())
     elif what[0] == 'film':
         for n in what[1:] or CLIPS: s = CLIPS[n](); s.film('calm_' + n, s.secs, w=1280, h=720)
-    elif what[0] == 'hand':
-        s = take(); e = s.eye
-        for n, t, eye in (('grip', 2.97, [15.3, 3.2, 1.7]), ('carry', 5.0, [13.9, 2.7, 5.6]), ('give', 6.0, [14.2, 2.0, 7.4])):
-            at, d = s.where(t); s.still('hand_' + n, t, (eye, at, 34))
-        s.draw('calm_hand', os.path.join(OUT, 'calm'))
     else:
         s = CLIPS[what[1]]()
         for t in map(float, what[2:]): s.still('%s_%04d' % (what[1], round(t * 100)), t)

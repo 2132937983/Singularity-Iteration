@@ -9,7 +9,7 @@ import java.util.List;
  *
  * <p>A drive that is part of a frame, or of a floor beside it, and looks at what the frame holds: all of that opens. So the size of a door is the size of its frame.
  *
- * <p>A drive that stands behind a plain wall and looks at it: the wall opens below that block, three wide, down to the floor. Several of them side by side make it wider. There is no
+ * <p>A drive that stands behind a plain wall and looks at it: the wall opens below that block, three wide, down to the floor. Several of them side by side, or with one block between them, make it wider. There is no
  * frame, and from outside there is nothing to be seen.
  *
  * @param opening what opens; null: nothing does
@@ -136,9 +136,9 @@ public record Finder(Opening opening, Why why) {
         for (int s = -1; s < 2; s += 2) for (int k = 1; k < Opening.WIDEST; k++) {
             int[] q = d.clone();
             q[a] += s * k;
-            int c = f.at(q[0], q[1], q[2]);
-            if (Cell.what(c) != Cell.DRIVE || Cell.face(c) != side) break;
-            if (s < 0) lo = k; else hi = k;
+            int c = f.at(q[0], q[1], q[2]), last = s < 0 ? lo : hi;
+            if (Cell.what(c) == Cell.DRIVE && Cell.face(c) == side) { if (s < 0) lo = k; else hi = k; }
+            else if (k > last + 1) break;      // with one block between them their doors would share a column: it is one door
         }
         int w = lo + hi + 3, h = 0;
         if (w > Opening.WIDEST) return new Finder(null, Why.LARGE);

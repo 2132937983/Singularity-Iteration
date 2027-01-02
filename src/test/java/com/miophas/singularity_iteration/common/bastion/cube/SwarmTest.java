@@ -77,4 +77,17 @@ class SwarmTest {
         }
         return n;
     }
+
+    /** 0.1.11.491: what stands still is the same array each time: that is how one knows that it does. */
+    @Test
+    void whatIsHeldStandsStill() {
+        for (boolean wall : new boolean[]{false, true}) for (Berth.State s : Berth.State.ALL) {
+            Berth b = new Berth(wall);
+            b.was(s, 1, 50);
+            assertTrue(b.is(s, 1));
+            assertEquals(Swarm.BAY * 3, b.at(50).length);
+            boolean moves = s == Berth.State.SCAN || s == Berth.State.TEND;
+            assertEquals(!moves, b.at(60) == b.at(75), s + (wall ? " in a wall" : ""));
+        }
+    }
 }

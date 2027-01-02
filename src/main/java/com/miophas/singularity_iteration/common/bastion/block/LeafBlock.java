@@ -17,12 +17,16 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.AABB;
@@ -31,12 +35,13 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 0.1.11.488 (BASTION IV): shell and deck: what a wall and a floor are made of, and what opens when a drive beside it says so. The state says to which kind of opening a block belongs:
  * across which axis it opens, along which its plates go, and whether it is shut, moves and is still a wall, or is out of the way. Everything else the drive knows ({@link DriveBlockEntity}).
  */
-public final class LeafBlock extends CubeBlock {
+public final class LeafBlock extends CubeBlock implements LiquidBlockContainer {
     /** 0: a block like any other. Otherwise 1 + 3 * (2 * normal + which of the other two axes) + {@link Cell#SHUT} to {@link Cell#OPEN} - 1. */
     public static final IntegerProperty GAP = IntegerProperty.create("gap", 0, 18);
 
@@ -82,6 +87,20 @@ public final class LeafBlock extends CubeBlock {
 
     @Override protected boolean isPathfindable(BlockState state, PathComputationType type) { return how(state) == Cell.OPEN; }
     @Override public PushReaction getPistonPushReaction(BlockState state) { return state.getValue(GAP) == 0 ? null : PushReaction.BLOCK; }
+
+    /** 0.1.11.491: an open door is no hole for water: it would wash the wall away. */
+    @Override protected boolean canBeReplaced(BlockState state, Fluid fluid) { return false; }
+    @Override public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) { return false; }
+    @Override public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) { return false; }
+
+    /** 0.1.11.491: a piece of a door that somebody copied here without its drive looks for one, and is a wall when there is none. */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState before, boolean moved) {
+        super.onPlace(state, level, pos, before, moved);
+        if (state.getValue(GAP) != 0 && !before.is(this) && !level.isClientSide) level.scheduleTick(pos, this, LOOKS);
+    }
+
+    private static final int LOOKS = 20;
 
     /** Nobody works it any more: it is a wall again as soon as nobody stands in it. */
     @Override

@@ -173,6 +173,10 @@ public final class Skin {
     private int along(int[] d) { return (d[0] * x + d[1] * y + d[2] * z - (d[0] + d[1] + d[2] < 0 ? 1 : 0)) * 16; }
 
     private Opening leaf;
+
+    /** 0.1.11.491: other blocks may stand at the same places now. */
+    public void begin() { leaf = null; }
+
     /** Where the plates of a leaf part, if they go along d. */
     private float[] parting(int[] d) {
         if (leaf == null || !leaf.holds(x, y, z)) leaf = Opening.of(f, x, y, z);

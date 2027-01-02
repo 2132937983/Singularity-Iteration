@@ -77,6 +77,7 @@ One rule is enough: white moves, dark does not, and a drive opens the white part
 3. Replace one block of that frame with a Drive that looks at the door.
 
 The door is as large as its frame: from 1×2 to 16×16. The plates sink into the wall and slide behind the blocks beside it. Leave some wall on both sides for them.
+A frame can have more than one drive, and the door is still one door. When you remove a drive, another one works the door.
 
 - Walk to the door: it opens. It closes behind you. It stays closed when you only walk past it.
 - Use the door or the drive: it stays open. Use it again: it works by itself again.
@@ -92,7 +93,7 @@ It does not close on a player, a Wingman or an animal. Without its drive a door 
 Put a Drive behind a plain white wall, three blocks or more above the floor. It must look at the wall.
 Now the wall below it opens, three blocks wide. From the outside it looks like the rest of the wall.
 
-Put drives side by side to make it wider. Only the owner sees its label before it opens.
+Put drives side by side to make it wider. Drives with one block between them still make one door. Only the owner sees its label before it opens.
 
 <GameScene zoom="2.5" interactive={true}>
   <SiStructure id="mio_icif:arsenal_cell" />
@@ -112,6 +113,9 @@ On the lift:
 - Jump to go up. Sneak to go down.
 - Use the hatch of a floor to call the deck.
 - A redstone signal calls the deck too.
+- The deck does not take other players to a floor that opens only for you.
+
+A large deck waits for the hatch above it to open before it leaves. If you remove the floor it goes to, it comes back.
 
 ## The Service Bay
 

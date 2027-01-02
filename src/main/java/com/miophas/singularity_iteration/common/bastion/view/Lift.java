@@ -42,6 +42,28 @@ public record Lift(double from, double to, int ticks) {
         return !flies && Math.abs(feet - old) < near && up <= .01 || feet >= old - UNDER && feet < now;
     }
 
+    /** 0.1.11.491: the same way in the other direction, and which tick of that one the deck is as high as at t of this one. */
+    public Lift back() { return new Lift(to, from, ticks); }
+    public int turned(int t) { return Math.min(arrives() - 1, 2 * REST + ticks - t); }
+
+    private static final double TALL = 1.9;
+
+    /**
+     * 0.1.11.491: ticks that the deck stands still before it starts, so that nobody on it comes to a cover that is not open yet: a large one is slow, and a low storey is short.
+     * ahead: ticks the cover takes to open; pass: the part of them after which one may go through; told: it opens at once, and not only when the deck is near.
+     */
+    public int waits(double floor, int ahead, float pass, boolean told) {
+        int opens = (int) Math.ceil(ahead * pass) + 2;
+        for (int w = 0; w < 60; w++) {
+            int from = -w;
+            if (!told) while (from < arrives() && !needs(floor, from, ahead)) from++;
+            int hit = -w;
+            while (hit <= arrives() && !(to > this.from ? at(hit) + TALL > floor - 1 : at(hit) < floor - .01)) hit++;
+            if (hit > arrives() || from + opens <= hit) return w;
+        }
+        return 60;
+    }
+
     /** The cover of a landing at that height has to be open now. */
     public boolean needs(double floor, int t) { return needs(floor, t, AHEAD); }
 

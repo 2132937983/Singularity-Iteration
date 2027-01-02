@@ -43,6 +43,8 @@ final class DriveLift {
     /** Not kept: that it looks at its shaft; how many stops that has; until when it is wanted open and the lift is under way; what was asked for meanwhile. */
     private boolean asked = true, called;
     private int stops = 1, sneaks;
+    /** Not kept: since when it finds fewer stops than it had. */
+    private long fewer = -1;
     private long needed = Long.MIN_VALUE / 2, busy = Long.MIN_VALUE / 2;
 
     DriveLift(DriveBlockEntity e) { this.e = e; }
@@ -54,6 +56,19 @@ final class DriveLift {
     void passes(long now) { needed = now; }
     boolean needs(long now) { return coming || now - needed >= 0 && now - needed <= 2; }
     void signal(boolean on) { if (on && more()) called = true; }
+
+    void takes(DriveLift d) {
+        here = d.here; coming = d.coming; called = d.called; busy = d.busy; needed = d.needed; stops = d.stops;
+        d.here = d.coming = d.called = false;
+        asked = true;
+    }
+
+    void waits(long until, boolean comes) {
+        busy = until;
+        if (comes == coming) return;
+        coming = comes;
+        e.sync();
+    }
 
     // ------------------------------------------------------------------ the shaft
     /** All stops of this lift from the lowest to the highest. */
@@ -115,6 +130,7 @@ final class DriveLift {
     private void call(@Nullable Player player) {
         List<DriveBlockEntity> all = shaft();
         if (here || all.size() < 2) return;
+        if (player != null && !e.admits(player) && !player.hasPermissions(2)) { DriveBlockEntity.say(player, "gate.not_owner"); return; }      // by whatever way he asks for it
         long now = e.getLevel().getGameTime();
         for (DriveBlockEntity d : all) if (now < d.lift.busy) { called = true; return; }      // it is under way: after that
         called = false;
@@ -127,14 +143,16 @@ final class DriveLift {
         if (b < a && !e.getLevel().getEntitiesOfClass(LivingEntity.class, way(e.opening(), b - 1, a - .6, 0), q -> !q.isSpectator() && q.getY() < a - .6).isEmpty()) { say(player, "somebody"); return; }
         Lift lift = Lift.of(a, b);
         List<BlockPos> places = new ArrayList<>();
+        int wait = 0;
+        for (DriveBlockEntity d : all) if (d != at && d.floor() >= Math.min(a, b) && d.floor() <= Math.max(a, b)) wait = Math.max(wait, lift.waits(d.floor(), d.ahead(), Opening.PASS, d == e));
         for (DriveBlockEntity d : all) {
             places.add(d.getBlockPos());
-            d.lift.busy = now + lift.arrives() + Lift.STAYS + 2;
+            d.lift.busy = now + wait + lift.arrives() + Lift.STAYS + 2;
         }
         coming = true;
         e.sync();
         Way w = Way.of(e.opening());
-        e.getLevel().addFreshEntity(new LiftEntity(e.getLevel(), new Vec3(w.mx(), a, w.mz()), x(e.opening()), z(e.opening()), lift, at.getBlockPos(), e.getBlockPos(), places));
+        e.getLevel().addFreshEntity(new LiftEntity(e.getLevel(), new Vec3(w.mx(), a, w.mz()), x(e.opening()), z(e.opening()), lift, wait, at.getBlockPos(), e.getBlockPos(), places));
     }
 
     // ------------------------------------------------------------------ what the deck says while it goes
@@ -169,8 +187,13 @@ final class DriveLift {
 
     /** One deck to a lift: a new one has it at its lowest stop; two that became one lose the upper one; one that was under way when the world stopped has come. */
     private void settle(long now) {
+        Opening o = e.opening();
+        if (o == null || !Drives.loaded(e.getLevel(), o.x() - 1, o.z() - 1, o.x() + x(o), o.z() + z(o))) return;
         List<DriveBlockEntity> all = shaft();
         for (DriveBlockEntity d : all) if (now < d.lift.busy) return;
+        if (all.size() >= stops) fewer = -1;
+        else if (fewer < 0 || now < fewer) { fewer = now; return; }
+        else if (now - fewer < LOOK) return;      // one of them may only not be awake yet, and the deck is where it is
         for (DriveBlockEntity d : all) if (d.lift.stops != all.size()) { d.lift.stops = all.size(); d.sync(); }
         if (all.size() < 2) { if (here || coming) { here = coming = false; e.sync(); } return; }
         DriveBlockEntity at = null, to = null;

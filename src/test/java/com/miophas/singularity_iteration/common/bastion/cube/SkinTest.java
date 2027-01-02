@@ -54,4 +54,27 @@ class SkinTest {
             }
         }
     }
+
+    /** 0.1.11.491: one that draws section after section does not take one door for another that is at the same place now. */
+    @Test
+    void itForgetsTheDoorThatWasThere() {
+        List<Face> out = new ArrayList<>();
+        Field[] now = {null};
+        Skin one = new Skin((x, y, z) -> now[0].at(x, y, z), out::add);
+        for (int[] s : new int[][]{{3, 3}, {5, 3}, {2, 4}, {7, 5}, {3, 3}}) {
+            Blocks b = new Blocks().fill(Cell.SHELL, -6, 0, 0, 14, 7, 0);
+            Opening o = Opening.plan(b, 0, 0, 0, 2, 0, s[0], s[1]);
+            assertNotNull(o);
+            now[0] = b.shut(o);
+            one.begin();
+            for (int i = 0; i < o.wide(); i++) for (int j = 0; j < o.high(); j++) {
+                List<Face> want = new ArrayList<>();
+                out.clear();
+                one.draw(i, j, 0);
+                new Skin(b, want::add).draw(i, j, 0);
+                assertEquals(want.size(), out.size(), s[0] + " by " + s[1] + " at " + i + " " + j);
+                for (int k = 0; k < want.size(); k++) assertArrayEquals(want.get(k).p(), out.get(k).p());
+            }
+        }
+    }
 }

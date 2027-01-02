@@ -112,6 +112,10 @@ public final class DriveBlockEntity extends StatefulBlockEntity implements Owned
         super.onLoad();
         unloads = false;
         Drives.here(this);
+        if (level != null && !level.isClientSide && opening != null) {
+            for (DriveBlockEntity d : mates()) if (d != this && d.leads && leads) (d.worldPosition.compareTo(worldPosition) < 0 ? this : d).yields();      // another one stood in for this while it was not here
+            lift.ask();
+        }
         House.here(this, owner, Net.Kind.GATE);
     }
 
@@ -135,7 +139,7 @@ public final class DriveBlockEntity extends StatefulBlockEntity implements Owned
     private boolean mine(Player player) { return owner == null || owner.equals(player.getUUID()); }
 
     /** Everybody, until its owner keeps it for himself and his team. */
-    private boolean admits(@Nullable Player player) {
+    boolean admits(@Nullable Player player) {
         if (!closed) return true;
         if (player == null || mine(player)) return player != null;
         PlayerTeam team = player.level().getScoreboard().getPlayersTeam(ownerName);
@@ -159,7 +163,7 @@ public final class DriveBlockEntity extends StatefulBlockEntity implements Owned
 
     @Override
     public void readies(long from, long until) {
-        if (!leads() || roof()) return;
+        if (!leads() || roof() || closed) return;      // what he keeps for himself does not open for others because he called for something
         if (level != null && this.until <= level.getGameTime()) ready = Long.MAX_VALUE;
         ready = Math.min(ready, from);
         this.until = Math.max(this.until, until);
@@ -224,6 +228,25 @@ public final class DriveBlockEntity extends StatefulBlockEntity implements Owned
         return null;
     }
 
+    private void yields() {
+        leads = false;
+        sync();
+    }
+
+    /** 0.1.11.491: this one works the opening from now on: whose it is, who may pass and what was said to it stay as they are. */
+    private void takes(DriveBlockEntity d) {
+        if (d.owner != null) { owner = d.owner; ownerName = d.ownerName; }
+        held = d.held;
+        closed = d.closed;
+        powered = d.powered;
+        opens = d.opens;
+        from = d.from;
+        since = d.since;
+        lift.takes(d.lift);
+        d.leads = false;
+        d.setChanged();
+    }
+
     // ------------------------------------------------------------------ what it opens
     private BlockPos cell(Opening o, int i, int j) { return new BlockPos(o.cell(i, j, 0), o.cell(i, j, 1), o.cell(i, j, 2)); }
 
@@ -232,14 +255,20 @@ public final class DriveBlockEntity extends StatefulBlockEntity implements Owned
     /** What is meant now, from the blocks. */
     private void seek(long now) {
         int r = Drives.REACH;
-        if (!level.hasChunksAt(worldPosition.offset(-r, 0, -r), worldPosition.offset(r, 0, r))) { not = now + LATER; return; }
+        if (!Drives.loaded(level, worldPosition.getX() - r, worldPosition.getZ() - r, worldPosition.getX() + r, worldPosition.getZ() + r)) { not = now + LATER; return; }
         asked = false;
         Finder f = Finder.of(Cubes.field(level), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
         Opening had = opening, is = f.opening();
         why = f.why();
+        if (is != null) for (DriveBlockEntity d : Drives.near(level, worldPosition, r, r)) if (d != this && d.leads() && !same(d.opening, is) && d.opening.meets(is)) {      // a block is part of one door only: of the one that was there
+            is = null;
+            why = Finder.Why.ROOM;
+            break;
+        }
         opening = is;
         boolean first = is != null, was = leads;
         if (is != null) for (DriveBlockEntity d : mates()) if (d != this && !d.isRemoved() && d.worldPosition.compareTo(worldPosition) < 0) first = false;
+        if (first && !was) for (DriveBlockEntity d : mates()) if (d != this && d.leads) { takes(d); d.sync(); }
         leads = first;
         if (had != null && (is == null || !is.equals(had))) release(had);
         if (leads && (!was || !is.equals(had))) {
@@ -260,6 +289,13 @@ public final class DriveBlockEntity extends StatefulBlockEntity implements Owned
     /** It is taken away. */
     void lets() {
         Opening had = opening;
+        DriveBlockEntity next = null;
+        if (leads()) for (DriveBlockEntity d : mates()) if (d != this && !d.isRemoved() && (next == null || d.worldPosition.compareTo(next.worldPosition) < 0)) next = d;
+        if (next != null) {
+            next.takes(this);
+            next.leads = true;
+            next.sync();
+        }
         opening = null;
         leads = false;
         Drives.gone(this);
@@ -392,6 +428,8 @@ public final class DriveBlockEntity extends StatefulBlockEntity implements Owned
     @Override public void leaves() { lift.leaves(); }
     @Override public void arrives() { lift.arrives(); }
     @Override public void up() { lift.up(); }
+    @Override public void waits(long until, boolean comes) { lift.waits(until, comes); }
+    @Nullable @Override public LiftStop works() { return opening == null ? null : first(); }
 
     // ------------------------------------------------------------------ what the lattice reads of it
     private static Component says(String what, Object... with) { return Component.translatable("lattice.mio_icif.drive." + what, with); }

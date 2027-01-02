@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -38,7 +39,8 @@ final class Ajar {
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || OPEN.isEmpty() || level.getGameTime() % FORGETS != 0) return;
+        if (level == null || level.getGameTime() % FORGETS != 0) return;
+        GearWallView.ALL.keySet().removeIf(BlockEntity::isRemoved);      // a row knows its racks: what is gone would never be forgotten
         for (Map.Entry<Long, Long> e : OPEN.entrySet()) if (Math.abs(level.getGameTime() - e.getValue()) > FORGETS) shows(BlockPos.of(e.getKey()), false);
     }
 }

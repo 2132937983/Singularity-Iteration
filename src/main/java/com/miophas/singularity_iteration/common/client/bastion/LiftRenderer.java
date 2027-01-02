@@ -91,7 +91,7 @@ final class LiftRenderer implements BlockEntityRenderer<LiftBlockEntity> {
 
         @Override
         public void render(LiftEntity e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-            if (!(e.level() instanceof ClientLevel level)) return;
+            if (e.rests() || !(e.level() instanceof ClientLevel level)) return;
             Vec3 at = e.getPosition(partial);
             if (e.wide() > 0) { floor(e, level, at, pose, buffers, light); return; }
             LiveModule live = LiveModule.of(Kit.of("landing"));

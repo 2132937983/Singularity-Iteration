@@ -47,6 +47,7 @@ final class RackRenderer implements BlockEntityRenderer<GearWallBlockEntity> {
 
     @Override
     public void render(GearWallBlockEntity wall, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (wall.isRemoved()) return;      // the game draws it until its section is built again
         GearWallBlockEntity.Front f = wall.front();
         if (!wall.rack() || !(wall.getLevel() instanceof ClientLevel level)) return;
         GearWallView view = GearWallView.of(wall);
@@ -82,13 +83,18 @@ final class RackRenderer implements BlockEntityRenderer<GearWallBlockEntity> {
         pose.popPose();
     }
 
+    /** 0.1.11.491: the first of a row draws the flaps of all of it, and may stand in a section that one does not see, and still be in sight. The game asks for the box below then. */
+    @Override
+    public boolean shouldRenderOffScreen(GearWallBlockEntity wall) { return true; }
+
     @Override
     public int getViewDistance() { return 48; }
 
     @Override
     public AABB getRenderBoundingBox(GearWallBlockEntity wall) {
-        GearWallView view = GearWallView.of(wall);
         AABB own = new AABB(wall.getBlockPos());
+        if (wall.isRemoved()) return own;
+        GearWallView view = GearWallView.of(wall);
         if (view.index == 0) for (GearWallBlockEntity w : view.row) own = own.minmax(new AABB(w.getBlockPos()));
         return own.inflate(wall.job(0) != null || view.shows[0] != null ? 8 : 1.2);
     }

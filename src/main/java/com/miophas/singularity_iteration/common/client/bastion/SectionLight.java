@@ -24,6 +24,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -81,7 +82,8 @@ final class SectionLight {
     private int look(int x, int y, int z) {
         BlockPos p = new BlockPos(ox + x, oy + y, oz + z);
         boolean far = real && (x < 0 || y < 0 || z < 0 || x > 15 || y > 15 || z > 15);
-        int c = Cubes.cell(level, p, far ? world.getBlockState(p) : level.getBlockState(p));
+        BlockGetter in = far ? world : level;      // what a mesh builder hands out ends a little beyond the section: nobody may ask it for more
+        int c = Cubes.cell(in, p, in.getBlockState(p));
         if ((Cell.what(c) == Cell.RACK || Cell.what(c) == Cell.CORE) && real && Ajar.open(p)) return c | Cell.MOVES << 7;
         return Cell.what(c) == Cell.LAMP && real && HouseLamps.level(p.getX(), p.getY(), p.getZ()) < Lamps.ON ? Cell.rests(c) : c;
     }
@@ -113,6 +115,7 @@ final class SectionLight {
         int x0 = ox, y0 = oy, z0 = oz;
         fx = Math.floorMod(ox, 48); fy = Math.floorMod(oy, 48); fz = Math.floorMod(oz, 48);      // the sheets begin again after so many blocks
         Arrays.fill(cells, 0);
+        skin.begin();
         ClientLevel world = this.world = Minecraft.getInstance().level;
         boolean real = this.real = world != null && world.isLoaded(pos) && world.getBlockState(pos) == state;      // a preview, a ponder scene, a flying contraption: what it shows is all there is
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();

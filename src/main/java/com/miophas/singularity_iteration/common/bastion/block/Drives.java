@@ -35,6 +35,12 @@ public final class Drives {
         return out;
     }
 
+    /** 0.1.11.491: all of it is there, not only asked for. */
+    static boolean loaded(Level level, int x0, int z0, int x1, int z1) {
+        for (int x = x0 >> 4; x <= x1 >> 4; x++) for (int z = z0 >> 4; z <= z1 >> 4; z++) if (level.getChunkSource().getChunkNow(x, z) == null) return false;
+        return true;
+    }
+
     /** A block of a base came or went: those near it look again at what they open. */
     public static void changed(Level level, BlockPos pos) { if (!level.isClientSide && ALL.containsKey(level.dimension())) for (DriveBlockEntity e : near(level, pos, REACH, REACH)) e.ask(); }
 

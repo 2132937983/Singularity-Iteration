@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.common.bastion.block.DriveBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.block.LeafBlock;
 import com.miophas.singularity_iteration.common.bastion.build.Way;
 import com.miophas.singularity_iteration.common.bastion.cube.Cell;
+import com.miophas.singularity_iteration.common.bastion.cube.Face;
 import com.miophas.singularity_iteration.common.bastion.cube.Field;
 import com.miophas.singularity_iteration.common.bastion.cube.Finder;
 import com.miophas.singularity_iteration.common.bastion.cube.Leaf;
@@ -56,7 +57,8 @@ public final class DriveRenderer implements BlockEntityRenderer<DriveBlockEntity
     /** Places of the faces are counted from here, or they would be blurred far from the middle of the world; the sheets begin again after so many blocks. */
     private static final int FOLD = 48;
 
-    private record Cut(Opening of, long since, List<Leaf> leaves) { }
+    /** ends: of each plate the faces that one sees when it lies in the wall. */
+    private record Cut(Opening of, long since, List<Leaf> leaves, List<List<Face>> ends) { }
 
     /** What is in sight, or was: whose opening one looks at is asked of these. */
     private static final Map<DriveBlockEntity, Boolean> DRAWN = ClientState.perLevel(new WeakHashMap<>());
@@ -72,21 +74,33 @@ public final class DriveRenderer implements BlockEntityRenderer<DriveBlockEntity
 
     static Opening moved(Opening o, int x, int y, int z) { return new Opening(o.x() - x, o.y() - y, o.z() - z, o.normal(), o.axis(), o.wide(), o.high(), o.plates(), o.ends()); }
 
-    private static List<Leaf> leaves(DriveBlockEntity d, ClientLevel level, Opening o) {
+    private static Cut cut(DriveBlockEntity d, ClientLevel level, Opening o) {
         Cut c = CUTS.get(d);
         if (c == null || c.since != d.since() || !c.of.equals(o)) {
             int x = fold(o.x()), y = fold(o.y()), z = fold(o.z());
-            CUTS.put(d, c = new Cut(o, d.since(), Leaf.of(field(level, x, y, z), moved(o, x, y, z))));
+            List<Leaf> l = Leaf.of(field(level, x, y, z), moved(o, x, y, z));
+            CUTS.put(d, c = new Cut(o, d.since(), l, l.stream().map(q -> q.faces().stream().filter(f -> Cell.axisOf(f.side()) == o.axis()).toList()).toList()));
         }
-        return c.leaves;
+        return c;
     }
 
-    private static boolean shows(DriveBlockEntity d, long now) { return d.leads() && (d.opens() || d.age(now) < d.from() * d.opening().ticks() + STAYS); }
+    /** Until when the plates of an opening are drawn, world time. */
+    private static final Map<DriveBlockEntity, Long> UNTIL = ClientState.perLevel(new WeakHashMap<>());
+
+    /** While it is not shut, and for a moment after that. The server says when it is: its clock may be behind this one. */
+    private static boolean shows(DriveBlockEntity d, ClientLevel level, long now) {
+        if (!d.leads()) return false;
+        Opening o = d.opening();
+        BlockState s = level.getBlockState(new BlockPos(o.x(), o.y(), o.z()));
+        if (d.opens() || d.age(now) < d.from() * o.ticks() || s.getBlock() instanceof LeafBlock && LeafBlock.how(s) > Cell.SHUT) { UNTIL.put(d, now + STAYS); return true; }
+        return d.age(now) < d.from() * o.ticks() + STAYS || now < UNTIL.getOrDefault(d, Long.MIN_VALUE);
+    }
 
     @Override
     public void render(DriveBlockEntity d, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (d.isRemoved()) return;
         DRAWN.put(d, true);
-        if (!(d.getLevel() instanceof ClientLevel level) || !shows(d, level.getGameTime())) return;
+        if (!(d.getLevel() instanceof ClientLevel level) || !shows(d, level, level.getGameTime())) return;
         Opening o = d.opening();
         float q = d.at(level.getGameTime(), partial);
         Way w = Way.of(o);
@@ -98,16 +112,18 @@ public final class DriveRenderer implements BlockEntityRenderer<DriveBlockEntity
         BlockPos home = d.getBlockPos();
         int x = fold(o.x()), y = fold(o.y()), z = fold(o.z());
         float[] go = new float[3];
+        Cut cut = cut(d, level, o);
         for (int s = 0; s < 2; s++) {
             if ((s == 1) != side > 0 && q <= 0) continue;      // from behind one sees nothing of a wall that is shut
             MultiBufferSource room = RoomLight.in(level, from[s], high, 1, buffers);
             VertexConsumer vc = CubePen.begin(room);
             int game = LevelRenderer.getLightColor(level, BlockPos.containing(from[s].x, from[s].y + high / 2, from[s].z));
-            for (Leaf l : leaves(d, level, o)) {
+            for (int i = 0; i < cut.leaves.size(); i++) {
+                Leaf l = cut.leaves.get(i);
                 if (l.face() != (s == 1 ? 1 : -1)) continue;
                 l.at(q, go);
                 go[o.normal()] -= l.face() * BEHIND;
-                CubePen.draw(l.faces(), pose.last(), new Matrix4f().translation(x - home.getX() + go[0], y - home.getY() + go[1], z - home.getZ() + go[2]), vc, game);
+                CubePen.draw(q >= 1 ? cut.ends.get(i) : l.faces(), pose.last(), new Matrix4f().translation(x - home.getX() + go[0], y - home.getY() + go[1], z - home.getZ() + go[2]), vc, game);
             }
         }
     }
@@ -135,6 +151,10 @@ public final class DriveRenderer implements BlockEntityRenderer<DriveBlockEntity
         for (DriveBlockEntity d : DRAWN.keySet()) if (d.leads() && !d.isRemoved() && d.getLevel() == level && d.opening().holds(p.getX(), p.getY(), p.getZ())) return d.belongsTo(player) || d.opens() ? d : null;
         return null;
     }
+
+    /** 0.1.11.491: the plates of a large one reach far from the drive, which may be in a section that one does not see, and still be in sight. The game asks for the box below then. */
+    @Override
+    public boolean shouldRenderOffScreen(DriveBlockEntity d) { return true; }
 
     /** A hall without its gate looks open from afar: they go as far as the blocks around them. */
     @Override

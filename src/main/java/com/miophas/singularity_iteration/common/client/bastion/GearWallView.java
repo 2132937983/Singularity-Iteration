@@ -150,6 +150,7 @@ public final class GearWallView {
         long tick = level.getGameTime();
         double now = tick + (double) partial;
         if (now == asked) return;
+        if (wall.rack() && open > 0 && !Ajar.open(wall.getBlockPos())) { open = 0; asked = now; }      // one looked away for so long that its blocks were shut: it opens once more, and is not there twice
         float dt = Double.isNaN(asked) || now < asked || now - asked > 40 ? OPENS : (float) (now - asked);
         asked = now;
         if (tick != looked) {

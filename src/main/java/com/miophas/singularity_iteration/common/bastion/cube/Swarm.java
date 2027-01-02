@@ -117,6 +117,13 @@ public final class Swarm {
 
         public Flock(float[] rest, float heart) { figure = t -> rest; this.heart = was = heart; lasts = 0; since = -1000; }
 
+        /** At once: nobody saw how it came to that. */
+        public void is(Figure to, float now, float heart) {
+            figure = to; since = now; lasts = 0;
+            morph = null;
+            this.heart = was = heart;
+        }
+
         public void go(Figure to, float now, float ticks, float waves, float heart) {
             was = heartAt(now);
             morph = new Morph(at(now), to.at(0), waves);

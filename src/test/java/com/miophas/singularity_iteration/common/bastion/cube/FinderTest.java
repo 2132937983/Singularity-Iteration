@@ -62,4 +62,17 @@ class FinderTest {
         b = new Blocks().fill(D, -5, -1, -2, 5, -1, 2).fill(S, -5, 0, 0, 5, 4, 0).fill(Cell.of(Cell.DRIVE, Cell.SOUTH), 0, 1, -1, 0, 1, -1);
         assertEquals(Finder.Why.LOW, Finder.of(b, 0, 1, -1).why());
     }
+
+    /** 0.1.11.491: a block is a part of one door only. */
+    @Test
+    void doorsThatWouldShareABlockAreOneDoor() {
+        for (int apart = 1; apart < 8; apart++) {
+            int drive = Cell.of(Cell.DRIVE, Cell.SOUTH);
+            Blocks b = new Blocks().fill(D, -12, -1, -3, 18, -1, 3).fill(S, -12, 0, 0, 18, 6, 0).fill(drive, 0, 3, -1, 0, 3, -1).fill(drive, apart, 3, -1, apart, 3, -1);
+            Opening o = Finder.of(b, 0, 3, -1).opening(), p = Finder.of(b, apart, 3, -1).opening();
+            assertNotNull(o); assertNotNull(p);
+            if (apart < 3) { assertEquals(o, p, "one door, whichever of them one asks"); assertEquals(apart + 3, o.wide()); assertTrue(o.meets(p)); }
+            else { assertFalse(o.meets(p)); assertFalse(p.meets(o)); assertEquals(3, o.wide()); }
+        }
+    }
 }

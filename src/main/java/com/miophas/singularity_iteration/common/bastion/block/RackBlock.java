@@ -62,6 +62,7 @@ public final class RackBlock extends CubeBlock implements EntityBlock {
 
     /** The racks that share their length with this one, from the left end, as who looks at them sees it. */
     public static List<GearWallBlockEntity> row(Level level, BlockPos pos) {
+        if (!(level.getBlockState(pos).getBlock() instanceof RackBlock)) return List.of();      // it was taken away a moment ago
         int[] r = Rack.row(Cubes.field(level), pos.getX(), pos.getY(), pos.getZ());
         Direction right = level.getBlockState(pos).getValue(FACING).getCounterClockWise();
         List<GearWallBlockEntity> out = new ArrayList<>();

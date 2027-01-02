@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.bastion.block.BastionModuleBlock;
 import com.miophas.singularity_iteration.common.bastion.block.CubeBlock;
+import com.miophas.singularity_iteration.common.bastion.block.RackBlock;
 import com.miophas.singularity_iteration.common.bastion.build.Gleam;
 import com.miophas.singularity_iteration.common.bastion.cube.Cell;
 import com.miophas.singularity_iteration.common.bastion.house.Rouse;
@@ -16,6 +17,7 @@ import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -126,13 +128,16 @@ public final class HouseLamps {
     private static boolean takesLight(BlockState s) { return s.getBlock() instanceof BastionModuleBlock || s.getBlock() instanceof CubeBlock; }
 
     /** How far along a wall, and up it, another block of it takes part in how it looks ({@link com.miophas.singularity_iteration.common.bastion.cube.Skin}). */
-    private static final int ALONG = 9, UP = 33;
+    private static final int ALONG = 9, UP = 33, RACKS = 33;
 
     /** 0.1.11.488: a block of a base came, went or became part of something: the sections of the walls it may belong to are built again. Those right beside it the game does itself. */
     public static void changed(ClientLevel level, BlockPos pos, BlockState before, BlockState now) {
-        if (!(before.getBlock() instanceof CubeBlock) && !(now.getBlock() instanceof CubeBlock) || kind(before) == kind(now)) return;
+        if (!(before.getBlock() instanceof CubeBlock) && !(now.getBlock() instanceof CubeBlock)) {
+            if (before.isSolidRender(level, pos) == now.isSolidRender(level, pos) || !touches(level, pos)) return;      // 0.1.11.491: what stands before a wall covers a part of it, and its seams run round that
+        } else if (kind(before) == kind(now)) return;
+        int along = before.getBlock() instanceof RackBlock || now.getBlock() instanceof RackBlock ? RACKS : ALONG;
         int mx = pos.getX() >> 4, my = pos.getY() >> 4, mz = pos.getZ() >> 4;
-        for (int sx = pos.getX() - ALONG >> 4; sx <= pos.getX() + ALONG >> 4; sx++) for (int sz = pos.getZ() - ALONG >> 4; sz <= pos.getZ() + ALONG >> 4; sz++) {
+        for (int sx = pos.getX() - along >> 4; sx <= pos.getX() + along >> 4; sx++) for (int sz = pos.getZ() - along >> 4; sz <= pos.getZ() + along >> 4; sz++) {
             LevelChunk chunk = level.getChunkSource().getChunk(sx, sz, false);
             if (chunk == null) continue;
             for (int sy = pos.getY() - UP >> 4; sy <= pos.getY() + UP >> 4; sy++) {
@@ -140,6 +145,11 @@ public final class HouseLamps {
                 if (index >= 0 && index < chunk.getSectionsCount() && !(sx == mx && sy == my && sz == mz) && chunk.getSection(index).maybeHas(s -> s.getBlock() instanceof CubeBlock)) WAITING.add(SectionPos.asLong(sx, sy, sz));
             }
         }
+    }
+
+    private static boolean touches(ClientLevel level, BlockPos pos) {
+        for (Direction d : Direction.values()) if (level.getBlockState(pos.relative(d)).getBlock() instanceof CubeBlock) return true;
+        return false;
     }
 
     /** What others see of it: that its plates move does not change the wall around. */

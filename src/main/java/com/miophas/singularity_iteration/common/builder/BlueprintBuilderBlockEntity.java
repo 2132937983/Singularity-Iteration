@@ -1077,7 +1077,8 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
      */
     static final Set<String> RUNTIME = Set.of("lit", "active", "working", "spinning", "charging", "discharging",
         "scanning", "replicating", "formed", "complete", "has_fluid", "powered",
-        "cell", "number", "held");   // 0.1.11.445: the pad of a hangar numbers its parts itself
+        "cell", "number", "held",   // 0.1.11.445: the pad of a hangar numbers its parts itself
+        "gap");   // 0.1.11.491: of which door a block is, and whether that is shut, says the drive beside it
 
     private static <T extends Comparable<T>> BlockState copy(BlockState to, BlockState from, Property<T> p) {
         return to.setValue(p, from.getValue(p));

@@ -55,10 +55,19 @@ public final class Berth {
 
     /** kind: 0 carbon, 1 quantum, 2 the best of them. */
     public void set(State state, int kind, float now) {
-        if (state == this.state && kind == this.kind) return;
+        if (is(state, kind)) return;
         this.state = state; this.kind = kind;
-        flock.go(figure(state, kind), now, CHANGES, .45F, state == State.EMPTY ? .25F : state == State.TEND ? 1 : .7F);
+        flock.go(figure(state, kind), now, CHANGES, .45F, heart(state));
     }
+
+    /** 0.1.11.491: it is like that already when one comes to see it. */
+    public void was(State state, int kind, float now) {
+        this.state = state; this.kind = kind;
+        flock.is(figure(state, kind), now, heart(state));
+    }
+
+    public boolean is(State state, int kind) { return state == this.state && kind == this.kind; }
+    private static float heart(State state) { return state == State.EMPTY ? .25F : state == State.TEND ? 1 : .7F; }
 
     public State state() { return state; }
     public void ink(Ink ink, Matrix4f m, float now) { flock.ink(ink, m, now); }
@@ -76,7 +85,15 @@ public final class Berth {
         if (s == State.EMPTY) { float[] p = wells(0); return t -> p; }
         if (s == State.AWAIT && !wall) { float[] p = wells(4); return t -> p; }
         Swarm.Figure f = held(s, kind);
-        return !wall ? f : t -> { float[] p = f.at(t).clone(); for (int i = 0; i < p.length; i += 3) { p[i + 1] -= BELOW; p[i + 2] += REACH - FORE; } return p; };
+        if (!wall) return f;
+        if (s != State.SCAN && s != State.TEND) { float[] p = front(f.at(0)); return t -> p; }      // it stands still
+        return t -> front(f.at(t));
+    }
+
+    private static float[] front(float[] of) {
+        float[] p = of.clone();
+        for (int i = 0; i < p.length; i += 3) { p[i + 1] -= BELOW; p[i + 2] += REACH - FORE; }
+        return p;
     }
 
     private static Swarm.Figure held(State s, int kind) {

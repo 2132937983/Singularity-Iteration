@@ -67,6 +67,7 @@ public final class VaultView {
         }
         How want = passes > 0 ? How.PASSES : works && near ? How.WORKS : near ? How.TABLE : How.REST;
         boolean home = how == How.REST && !flock.busy(now(now));
+        if (open > 0 && !Ajar.open(a.getBlockPos())) open = dt = 0;      // one looked away for so long that the block was shut: it opens once more
         float was = open;
         open = want != How.REST || !home ? Math.min(1, open + dt / Vault.TICKS) : Math.max(0, open - dt / Vault.TICKS);
         open = Math.max(open, passes);

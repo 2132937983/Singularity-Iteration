@@ -145,6 +145,14 @@ public final class LiftBlockEntity extends StatefulBlockEntity implements ILatti
         if (to >= 0 && to < all.size()) all.get(to).call(player);
     }
 
+    @Override
+    public void waits(long until, boolean comes) {
+        busy = until;
+        if (comes == coming) return;
+        coming = comes;
+        sync();
+    }
+
     private void call(@Nullable Player player) {
         List<LiftBlockEntity> all = shaft();
         Stand s = stand();

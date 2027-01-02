@@ -109,4 +109,40 @@ class LiftTest {
             org.junit.jupiter.api.Assertions.assertEquals(l.arrives() > t, l.left(t) > 0);
         }
     }
+
+    /** 0.1.11.491: a cover of any size is open before the head of who rides comes to it, and a small one costs no time. */
+    @Test
+    void nobodyRidesIntoACoverThatIsShut() {
+        for (int d = Lift.LEAST; d <= Lift.MOST; d++) for (int way = -1; way < 2; way += 2) for (int wide = 1; wide <= 16; wide++) for (int floors = 1; floors <= 2; floors++) {
+            Lift l = Lift.of(70, 70 + d * way);
+            int ahead = Math.round(9 + .16F * wide * 8);
+            float pass = .62F;
+            int mid = 70 + d * way / 2;
+            boolean last = floors == 1;
+            if (!last && (d < 2 * Lift.LEAST)) continue;
+            double floor = last ? l.to() : mid;
+            int w = l.waits(floor, ahead, pass, last);
+            assertTrue(w < 30, "it waits " + w);
+            int open = -w;
+            while (!last && !l.needs(floor, open, ahead)) open++;
+            for (int t = -w; t <= l.arrives(); t++) {
+                boolean there = way > 0 ? l.at(t) + 1.8 > floor - 1 : l.at(t) < floor - .01;
+                if (there) assertTrue(t >= open + Math.ceil(ahead * pass) + 1, d * way + " with " + wide + " wide: there at " + t + ", open at " + (open + ahead * pass));
+            }
+            if (last && wide <= 5 && d >= 5) assertTrue(w <= 2, wide + " wide, " + d * way + ": " + w);
+        }
+    }
+
+    /** 0.1.11.491: where it turns round it stands still for a moment at most: it is as high as before. */
+    @Test
+    void itTurnsRoundWhereItIs() {
+        for (int d = Lift.LEAST; d <= Lift.MOST; d += 4) for (int way = -1; way < 2; way += 2) {
+            Lift l = Lift.of(70, 70 + d * way), b = l.back();
+            assertEquals(l.to(), b.from());
+            assertEquals(l.from(), b.to());
+            for (int t = Lift.REST + 1; t < l.arrives(); t++) assertEquals(l.at(t), b.at(l.turned(t)), .01, d * way + " at " + t);
+            assertEquals(b.to(), b.at(l.turned(0)), .05, "it had not left yet");
+            assertTrue(l.turned(-9) < b.arrives(), "and it says that it has come");
+        }
+    }
 }

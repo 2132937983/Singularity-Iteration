@@ -37,6 +37,10 @@ import org.joml.Matrix4f;
 public final class BerthView {
     private static final Map<ArmorShowcaseBlockEntity, BerthView> ALL = ClientState.perReload(ClientState.perLevel(new WeakHashMap<>()));
     private static final double NEAR = 2.6, FAR = 40;
+    /** How many bays may begin something in one tick: each of them works out which unit goes where, and a hall has fifty. */
+    private static final int MANY = 8;
+    private static long turn = Long.MIN_VALUE;
+    private static int turns;
     /** How long a suit that came is looked through, ticks; so long it may be out of sight and is still where it was. */
     private static final int LOOKS = 50, GONE = 5;
 
@@ -68,7 +72,11 @@ public final class BerthView {
         else if (now - v.came < LOOKS) s = Berth.State.SCAN;
         else if (task == Berthing.Task.TENDS) s = Berth.State.TEND;
         else s = level.getNearestPlayer(bay.feet().x, bay.feet().y + 1, bay.feet().z, NEAR, false) != null ? Berth.State.READY : Berth.State.HOLD;
-        v.berth.set(s, kind, (float) (now - v.origin) - (first ? 1000 : 0));
+        float at = (float) (now - v.origin);
+        if (first) { v.berth.was(s, kind, at); return; }
+        if (v.berth.is(s, kind)) return;
+        if (turn != now) { turn = now; turns = 0; }
+        if (turns++ < MANY) v.berth.set(s, kind, at);      // else in the next tick
     }
     private int kind;
 

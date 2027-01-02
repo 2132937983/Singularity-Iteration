@@ -33,6 +33,12 @@ public record Opening(int x, int y, int z, int normal, int axis, int wide, int h
     /** One plate, pixels. */
     public float width() { return wide * (ends == 3 ? 8F : 16F) / plates; }
 
+    /** 0.1.11.491: both have a block in common. */
+    public boolean meets(Opening o) {
+        for (int i = 0; i < 3; i++) if (cell(0, 0, i) > o.cell(o.wide - 1, o.high - 1, i) || o.cell(0, 0, i) > cell(wide - 1, high - 1, i)) return false;
+        return true;
+    }
+
     /** How far the plate in the middle goes, pixels. */
     public float way() { return width() * plates; }
 

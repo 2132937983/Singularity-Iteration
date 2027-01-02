@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.bastion.house.Gear;
+import com.miophas.singularity_iteration.common.bastion.house.House;
+import com.miophas.singularity_iteration.common.bastion.plan.Loadout;
+import com.miophas.singularity_iteration.common.bastion.plan.Net;
+import com.miophas.singularity_iteration.common.bastion.sight.Mark;
 import com.miophas.singularity_iteration.common.armory.mind.Logbook;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
@@ -169,6 +174,51 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         return FIRST_SUIT_SLOT + set * PIECES + piece.column();
     }
 
+    // ------------------------------------------------------------------ 0.1.11.470 (BASTION): what is round it
+    private boolean unloads;
+    /** What each suit takes along from a gear wall, or null. */
+    private final Loadout.Want[] carries = new Loadout.Want[SETS];
+
+    /** Not kept: what leaves a wall in a moment to go with a suit that is under way. */
+    @Nullable private GearCall.Later later;
+
+    void later(GearCall.Later l) { later = l; }
+
+    private void due(long now) {
+        GearCall.Later l = later;
+        if (l == null || now < l.at() && l.at() - now < 1200) return;
+        later = null;
+        GearCall.due(this, l);
+    }
+
+    @Nullable
+    public Loadout.Want carries(int set) { return set < 0 || set >= SETS ? null : carries[set]; }
+
+    void carry(int set, @Nullable Loadout.Want what) {
+        carries[set] = what;
+        setChanged();
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        unloads = false;
+        House.here(this, owner, Net.Kind.STORE);
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        unloads = true;
+        House.sleeps(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        if (!unloads) House.gone(this);
+        super.setRemoved();
+    }
+
     // ------------------------------------------------------------------ ownership
     @Nullable public UUID owner() { return owner; }
     public String ownerName() { return ownerName; }
@@ -185,6 +235,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (getEnergyStorage().getAmount() < BIND_ENERGY) return Component.translatable("message.mio_icif.armory.unpowered", Quantity.exact(BIND_ENERGY));
         owner = player.getUUID();
         ownerName = player.getGameProfile().getName();
+        House.here(this, owner, Net.Kind.STORE);
         setChanged();
         sync();
         return Component.translatable("message.mio_icif.armory.bound", ownerName);
@@ -199,6 +250,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (!isOwner(player) && !player.hasPermissions(2)) return false;
         owner = null;
         ownerName = "";
+        House.gone(this);
         setChanged();
         sync();
         return true;
@@ -227,7 +279,10 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     }
 
     /** 0.1.11.470: a suit that was on its way out of its bay stays there after all: the next call need not wait for it. */
-    void halted() { busyUntil = level == null ? 0 : Math.min(busyUntil, level.getGameTime() + 5); }
+    void halted() {
+        later = null;
+        busyUntil = level == null ? 0 : Math.min(busyUntil, level.getGameTime() + 5);
+    }
 
     public boolean isBusy() {
         return level != null && level.getGameTime() < busyUntil;
@@ -520,7 +575,11 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (sent.pieces() < flying.size()) cost = cost(sent.pieces(), straight, sameDimension);
         ArmoryDispatch.settle(payment, this, cost);
         busyUntil = world.getGameTime() + sent.latest() + 20;
-        if (!sent.near()) opens(world);
+        if (!sent.near()) {
+            opens(world);
+            Vec3 top = launchTopFor(set);
+            House.opens(this, top, sameDimension ? player.getEyePosition() : top.add(0, WingmanService.SKY, 0), (int) sent.latest() + 20);      // 0.1.11.470
+        }
         playerLevel.playSound(null, player.blockPosition(), mio_icif_sounds.POWER_WARM.get(), SoundSource.PLAYERS, 0.7F, 1.1F);
 
         // 0.1.8.0: this suit came from the Armory, so "return" sends it here (not to a projector); 0.1.11.466: each piece notes its place as it is put on
@@ -531,7 +590,13 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         while (log.size() > LOG_SIZE) log.removeLast();
         setChanged();
         sync();
-        return new SummonResult(true, Component.translatable("message.mio_icif.armory.summoned", setName(set), cost), cost);
+        Component said = Component.translatable("message.mio_icif.armory.summoned", setName(set), cost);
+        if (only == null && !flying.contains(ArmoryPiece.MAINHAND)) {      // 0.1.11.470: what hangs in a wall for this suit comes with it
+            GearCall.Along with = GearCall.along(player, this, set, sent.latest());
+            busyUntil = Math.max(busyUntil, world.getGameTime() + with.latest() + 20);
+            if (with.said() != null) said = Mark.line(said, with.said());
+        }
+        return new SummonResult(true, said, cost);
     }
 
     /**
@@ -1383,6 +1448,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (level instanceof ServerLevel server) {
             ArmoryMaintenance.Report done = maintenance.tick(server.getGameTime());
             if (done != null) notifyOwner(server, done);
+            due(server.getGameTime());
             if (server.getGameTime() % 10 == 0) hearWork(server);
             // 0.1.10.32 (A-1): the gantry icons and the maintenance rings follow the stored suits
             if (server.getGameTime() % 20 == (worldPosition.asLong() & 15)) {
@@ -1499,6 +1565,13 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             tag.putInt("ArmoryReinforce", reinforceMask);   // 0.1.11.311 (audit P5)
             tag.putIntArray("ArmoryCareer", careerArray());   // 0.1.11.312 (audit P12)
             tag.putInt("ArmoryCareerRows", careerRows);   // 0.1.11.450
+            ListTag along = new ListTag();   // 0.1.11.470
+            for (int set = 0; set < SETS; set++) if (carries[set] != null) {
+                CompoundTag t = Gear.write(carries[set]);
+                t.putInt("Set", set);
+                along.add(t);
+            }
+            if (!along.isEmpty()) tag.put("ArmoryCarries", along);
         }
         if (s.loading()) {
             readShared(tag);
@@ -1517,6 +1590,9 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             for (Tag raw : tag.getList("ArmorySorties", Tag.TAG_COMPOUND)) {
                 if (raw instanceof CompoundTag t && t.hasUUID("Sortie") && t.getInt("Set") >= 0 && t.getInt("Set") < SETS) sorties[t.getInt("Set")] = t.getUUID("Sortie");
             }
+            Arrays.fill(carries, null);   // 0.1.11.470 (absent in older saves: none takes anything along)
+            for (Tag raw : tag.getList("ArmoryCarries", Tag.TAG_COMPOUND))
+                if (raw instanceof CompoundTag t && t.getInt("Set") >= 0 && t.getInt("Set") < SETS) carries[t.getInt("Set")] = Gear.read(t);
             readLinks(tag);
             if (tag.contains("ArmoryIcons")) readIcons(tag, s.registries());
             readRepair(tag);

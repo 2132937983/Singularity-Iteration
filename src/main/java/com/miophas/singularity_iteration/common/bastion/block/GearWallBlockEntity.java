@@ -2,16 +2,26 @@
 package com.miophas.singularity_iteration.common.bastion.block;
 
 import com.miophas.singularity_iteration.common.armament.Issue;
+import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
+import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ArmoryRules;
+import com.miophas.singularity_iteration.common.armory.GearCall;
+import com.miophas.singularity_iteration.common.armory.HomeTag;
+import com.miophas.singularity_iteration.common.armory.PieceStore;
 import com.miophas.singularity_iteration.common.armory.SuitCall;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
+import com.miophas.singularity_iteration.common.bastion.house.Gear;
+import com.miophas.singularity_iteration.common.bastion.house.House;
+import com.miophas.singularity_iteration.common.bastion.plan.Asset;
+import com.miophas.singularity_iteration.common.bastion.plan.Net;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
 import com.miophas.singularity_iteration.common.bastion.view.Handover;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -38,8 +48,11 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  *
  * <p>A thing that somebody asked for stays in its place, for every rule of the game, until the tick in which the hand has it; then it changes hands in one step. What one sees
  * before is a picture. So there is never a moment in which it belongs to nobody, and whatever goes wrong on the way (he dies, he leaves, the world stops), nothing has happened yet.
+ *
+ * <p>What was taken keeps its place: an empty place knows by its number ({@link HomeTag}) what it waits for, until something else is hung there. The nearest Armory of the same owner
+ * charges and mends what hangs here ({@link House}), and sends it after him from there ({@link GearCall}).
  */
-public final class GearWallBlockEntity extends StatefulBlockEntity {
+public final class GearWallBlockEntity extends StatefulBlockEntity implements PieceStore {
     /** Blocks that one may be away from the front of the wall and still be handed something. */
     private static final double FAR = 6.5;
     /** Ticks in which one click is one click: a key that is held down is sent again every few ticks. */
@@ -52,6 +65,15 @@ public final class GearWallBlockEntity extends StatefulBlockEntity {
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(GearWall.PLACES, ItemStack.EMPTY);
     private final Job[] jobs = new Job[GearWall.PLACES];
+    /** What an empty place waits for: its number, 0: nothing; and its kind. with: a bit for each place whose thing left with a suit, and comes back with it. */
+    private final long[] waits = new long[GearWall.PLACES];
+    private final String[] kinds = {"", "", ""};
+    private int with;
+    /** Something leaves or comes from afar: the shutters are up until then. */
+    private long stirs;
+    /** What the clients last saw of the charge and the wear. */
+    private int shown;
+    private boolean unloads;
     @Nullable private UUID owner, pressedBy;
     private long pressed = Long.MIN_VALUE / 2;
 
@@ -81,6 +103,36 @@ public final class GearWallBlockEntity extends StatefulBlockEntity {
         if (owner != null || player instanceof FakePlayer) return;
         owner = player.getUUID();
         setChanged();
+        House.here(this, owner, Net.Kind.RACK);
+    }
+
+    @Nullable @Override public UUID owner() { return owner; }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        unloads = false;
+        House.here(this, owner, Net.Kind.RACK);
+        tell();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        unloads = true;
+        House.sleeps(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        if (!unloads) House.gone(this);
+        super.setRemoved();
+    }
+
+    /** Its Armory looks again at what there is to do. */
+    private void tell() {
+        var armory = House.armory(this);
+        if (armory != null) armory.maintenance().markDirty();
     }
 
     /** True when it is his. */
@@ -108,12 +160,19 @@ public final class GearWallBlockEntity extends StatefulBlockEntity {
             jobs[place] = new Job(true, !held.isEmpty(), player.getId(), level.getGameTime(), SuitCall.pressed(player) ? Handover.HASTE : Handover.TAKE);
             sound(place, mio_icif_sounds.ARMORY_LATCH.get(), .5F, 1.15F);
             sync();
-        } else if (held.isEmpty()) say(player, "empty");
-        else put(player, place, held, false);
+        } else if (!held.isEmpty()) put(player, place, held, false);
+        else if (waits[place] == 0) say(player, "empty");
+        else player.displayClientMessage(GearCall.home(player, this, place), true);
+    }
+
+    /** The same from the lattice view: with what is in the hand, when the wall takes such a thing. */
+    public void click(ServerPlayer player, int place) {
+        ItemStack held = player.getMainHandItem();
+        use(player, place, takes(held) ? held : ItemStack.EMPTY);
     }
 
     private void put(ServerPlayer player, int place, ItemStack held, boolean trade) {
-        items.set(place, held.copyWithCount(1));
+        hang(place, held.copyWithCount(1));
         held.shrink(1);
         jobs[place] = new Job(false, trade, player.getId(), level.getGameTime(), Handover.PUT);
         sync();
@@ -147,19 +206,152 @@ public final class GearWallBlockEntity extends StatefulBlockEntity {
         ItemStack thing = items.get(place), held = who.getMainHandItem();
         jobs[place] = null;
         if (held.isEmpty()) {
-            items.set(place, ItemStack.EMPTY);
+            leave(place, false);
             who.setItemInHand(InteractionHand.MAIN_HAND, thing);
         } else if (j.trade && takes(held)) {
             ItemStack back = held.copy();
-            items.set(place, back);
+            leave(place, false);
+            hang(place, back);
             who.setItemInHand(InteractionHand.MAIN_HAND, thing);
             jobs[place] = new Job(false, true, who.getId(), level.getGameTime(), Handover.PUT);
         } else if (who.getInventory().getFreeSlot() >= 0) {      // he has taken up something else meanwhile
-            items.set(place, ItemStack.EMPTY);
+            leave(place, false);
             who.getInventory().add(thing);
         } else say(who, "full");
         sound(place, mio_icif_sounds.SHOWCASE_TAKE.get(), .6F, 1);
         sync();
+    }
+
+    // ------------------------------------------------------------------ its own place
+    private void hang(int place, ItemStack thing) {
+        long n = HomeTag.keep(thing);
+        for (GearWallBlockEntity w : House.beside(this)) w.forget(n);
+        forget(n);
+        items.set(place, thing);
+        waits[place] = 0;
+        kinds[place] = "";
+        with &= ~(1 << place);
+    }
+
+    private ItemStack leave(int place, boolean suit) {
+        ItemStack thing = items.get(place);
+        waits[place] = HomeTag.keep(thing);
+        kinds[place] = Gear.type(thing);
+        with = suit ? with | 1 << place : with & ~(1 << place);
+        items.set(place, ItemStack.EMPTY);
+        return thing;
+    }
+
+    /** It hangs somewhere else now: nobody waits for it any more. */
+    private void forget(long number) {
+        for (int i = 0; i < waits.length; i++) if (number != 0 && waits[i] == number) {
+            waits[i] = 0;
+            kinds[i] = "";
+            with &= ~(1 << i);
+            sync();
+        }
+    }
+
+    /** What an empty place waits for; 0: nothing. */
+    public long waits(int place) { return items.get(place).isEmpty() ? waits[place] : 0; }
+
+    /** The kind of it, for a name. */
+    public ItemStack ghost(int place) {
+        ResourceLocation id = waits(place) == 0 ? null : ResourceLocation.tryParse(kinds[place]);
+        return id == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(id));
+    }
+
+    /** It left with a suit, and comes back with it. */
+    public boolean withSuit(int place) { return (with & 1 << place) != 0; }
+
+    /** {@code stack} has its place here. */
+    public boolean awaits(ItemStack stack) { return home(HomeTag.of(stack)) >= 0; }
+
+    private int home(long number) {
+        for (int i = 0; i < waits.length; i++) if (number != 0 && waits(i) == number) return i;
+        return -1;
+    }
+
+    /** What hangs in a place, or what it waits for, as the plans see it; null: neither. */
+    @Nullable
+    public Asset asset(int place) {
+        ItemStack s = items.get(place);
+        if (s.isEmpty()) return waits[place] == 0 ? null : new Asset(waits[place], kinds[place], "", Set.of(), 1, 1, false, worldPosition.asLong());
+        if (HomeTag.of(s) == 0 && HomeTag.keep(s) != 0) setChanged();      // it came here in a way that gave it none
+        return HomeTag.of(s) == 0 ? null : Gear.asset(s, HomeTag.of(s), worldPosition.asLong());
+    }
+
+    // ------------------------------------------------------------------ from afar
+    /** It leaves to fly to somebody. suit: it goes with a suit, and comes back with it. */
+    public ItemStack fetch(int place, boolean suit) {
+        if (items.get(place).isEmpty() || jobs[place] != null) return ItemStack.EMPTY;
+        ItemStack thing = leave(place, suit);
+        stir(place, mio_icif_sounds.SHOWCASE_TAKE.get());
+        return thing;
+    }
+
+    /** To its own place; what has none here, to one that waits for nothing. */
+    @Override
+    public ItemStack storePiece(ArmoryPiece piece, ItemStack stack) {
+        if (!takes(stack)) return stack;
+        int to = home(HomeTag.of(stack));
+        for (int i = 0; i < waits.length && to < 0; i++) if (items.get(i).isEmpty() && waits[i] == 0 && jobs[i] == null) to = i;
+        if (to < 0) return stack;
+        hang(to, stack.copyWithCount(1));
+        stir(to, mio_icif_sounds.SHOWCASE_PLACE.get());
+        return stack.copyWithCount(stack.getCount() - 1);
+    }
+
+    @Override
+    public Vec3 mouth(ItemStack stack) {
+        long n = HomeTag.of(stack);
+        for (int i = 0; i < waits.length; i++) if (n != 0 && (waits(i) == n || HomeTag.of(items.get(i)) == n)) return mouth(i);
+        return mouth(1);
+    }
+
+    /** Before a place, where its carrier ends. */
+    public Vec3 mouth(int place) {
+        Stand s = stand();
+        if (s == null) return Vec3.atCenterOf(worldPosition);
+        double a = Math.toRadians(s.kind().yaw(s.turn()));
+        return new Vec3(s.mx() + Math.sin(a) * GearWall.OUT, s.y() + GearWall.middle(place), s.mz() + Math.cos(a) * GearWall.OUT);
+    }
+
+    /** Ticks that the shutters stay up for what leaves or comes by itself; and that they may be told to be up before. */
+    private static final int STIRS = 50, AHEAD = 400;
+
+    private void stir(int place, SoundEvent what) {
+        if (level != null) stirs = level.getGameTime() + STIRS;
+        sound(place, what, .6F, 1);
+        sync();
+    }
+
+    public boolean stirs(long now) { return now < stirs && stirs - now <= STIRS + AHEAD; }
+
+    /** Something leaves in so many ticks: the shutters go up now. */
+    public void readies(long ticks) {
+        if (level != null) stirs = level.getGameTime() + Math.min(AHEAD, ticks) + STIRS;
+        sync();
+    }
+
+    /** Near enough that the units hand it over. */
+    public boolean reaches(Player p) {
+        Stand s = stand();
+        return s != null && p.level() == level && p.distanceToSqr(s.mx(), s.y() + 1, s.mz()) < FAR * FAR;
+    }
+
+    /** The Armory has charged and mended what hangs here. The clients hear of it when one could see it. */
+    public void tended() {
+        int sum = 0;
+        for (ItemStack s : items) {
+            float charge = ArmoryItemEnergy.fraction(s);
+            sum = sum * 97 + (charge < 0 ? 0 : 1 + Math.round(charge * 8)) + (s.isDamaged() ? 10 + 8 * s.getDamageValue() / Math.max(1, s.getMaxDamage()) : 0);
+        }
+        super.setChanged();
+        if (sum != shown) {
+            shown = sum;
+            if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
     }
 
     private void sound(int place, SoundEvent what, float loud, float pitch) {
@@ -169,6 +361,7 @@ public final class GearWallBlockEntity extends StatefulBlockEntity {
 
     private void sync() {
         setChanged();
+        tell();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
@@ -191,6 +384,12 @@ public final class GearWallBlockEntity extends StatefulBlockEntity {
         super.state(s);
         for (int i = 0; i < items.size(); i++) items.set(i, s.opt("Item" + i, items.get(i), StateIO.SYNC));
         owner = s.opt("Owner", owner);
+        for (int i = 0; i < waits.length; i++) {
+            waits[i] = s.opt("Waits" + i, waits[i], 0L, StateIO.SYNC);
+            kinds[i] = s.opt("Kind" + i, kinds[i], "", StateIO.SYNC);
+        }
+        with = s.opt("With", with, 0);
+        stirs = s.opt("Stirs", stirs, 0L, StateIO.SYNC_ONLY);
         s.beside(tag -> {
             long[] v = new long[jobs.length * NUMBERS];
             for (int i = 0; i < jobs.length; i++) {

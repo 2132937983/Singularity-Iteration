@@ -56,7 +56,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * Items are kept in {@link ArmoryPiece#COLUMNS} order (helmet ... off hand).
  */
 @SuppressWarnings("null")
-public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
+public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements PieceStore {
     public static final int SLOTS = ArmoryPiece.COLUMNS.length;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
@@ -271,6 +271,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
     }
 
     /** Server: puts a piece onto the mannequin (a suit flown in exchange). Returns what did not fit. */
+    @Override
     public ItemStack storePiece(ArmoryPiece preferred, ItemStack stack) {
         if (stack.isEmpty() || link != null || isDrum()) return stack;
         ArmoryPiece piece = items.get(preferred.column()).isEmpty() ? preferred : pieceFor(stack);
@@ -318,7 +319,8 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         setChanged();
     }
 
-    @Nullable public UUID owner() { return owner; }
+    @Nullable @Override public UUID owner() { return owner; }
+    @Override public Vec3 mouth(ItemStack stack) { return launchTop(); }
 
     /** True when this player may summon the outfit from afar (0.1.11.3: the owner only). */
     public boolean remoteUsableBy(Player player) {
@@ -475,9 +477,46 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         long now = world.getGameTime();
         Bay bay = bay();
         if (armory == null || bay == null || owner == null || now >= chosen && now - chosen < CHOSEN || drumTurns(now) || armory.isBusy()) return;
-        if (!(world.getPlayerByUUID(owner) instanceof ServerPlayer p) || p.distanceToSqr(bay.feet()) > COMES * COMES) return;
+        ServerPlayer p = world.getServer().getPlayerList().getPlayer(owner);
+        int lands = p == null ? -1 : lands(p, armory, bay);
+        if (lands >= 0) {
+            if (lands != linkedSuit) turnTo(armory, lands);
+            return;
+        }
+        if (p == null || p.level() != world || p.distanceToSqr(bay.feet()) > COMES * COMES) {
+            if (now % TENDS < 5) tends(armory);
+            return;
+        }
         int set = ArmoryRemoteService.ownPlace(p.getData(ArmoryRegistry.ORIGIN), link, p, ArmoryRemoteService.returnable(p));
         if (set >= 0 && set != linkedSuit && armory.pieceCount(set) == 0 && !armory.deployed(set) && free(armory, set)) turnTo(armory, set);
+    }
+
+    /** Ticks between two looks at who needs the front most; blocks at which a Wingman on its way home counts. */
+    private static final int TENDS = 100;
+    private static final double LANDS = 48;
+
+    /** The place of a Wingman of this magazine that comes home, the nearest one; -1: none comes. */
+    private int lands(ServerPlayer player, mio_icif_armory armory, Bay bay) {
+        int set = -1;
+        double near = LANDS * LANDS;
+        for (WingmanEntity w : WingmanService.of(player)) {
+            if (w.state() != WingmanEntity.RETURNING || w.level() != level || w.loadedArmory((ServerLevel) level) != armory || !free(armory, w.set())) continue;
+            double d = w.position().distanceToSqr(bay.feet());
+            if (d < near) { near = d; set = w.set(); }
+        }
+        return set;
+    }
+
+    /** Nobody is here: the suit that gains most by it turns to the front, where it is charged and mended faster. In ticks of the service as it is without a bay. */
+    private void tends(mio_icif_armory armory) {
+        if (armory.maintenance().state() != ArmoryMaintenance.WORKING) return;
+        int[] eta = armory.maintenance().suitEta();
+        double[] work = new double[eta.length];
+        for (int set = 0; set < eta.length; set++) {
+            int boost = armory.serviceBoost(set);
+            work[set] = !free(armory, set) || armory.pieceCount(set) == 0 || set != linkedSuit && boost > 1 ? -1 : Math.max(0, eta[set]) * (double) boost;
+        }
+        turnTo(armory, Drum.next(linkedSuit, armory.serviceFirst(), work, HangarRules.BOOST));
     }
 
     /** One takes it from the bay with one's own hands: it costs nothing, and no Armory has to know. */

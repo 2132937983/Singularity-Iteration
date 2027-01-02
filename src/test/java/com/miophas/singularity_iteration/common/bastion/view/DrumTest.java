@@ -46,4 +46,28 @@ class DrumTest {
             assertEquals(at, Drum.pick(Math.sin(Math.toRadians(45 * turn)) * r, Math.cos(Math.toRadians(45 * turn)) * r, -Math.sin(Math.toRadians(45 * turn)), -Math.cos(Math.toRadians(45 * turn)), 45 * turn, at));
         }
     }
+
+    /** With nobody there: who gains most comes to the front, little is not worth a turn, and who is being served is served to the end. */
+    @Test
+    void itTurnsOnlyForAReason() {
+        double[] idle = {0, 0, 0, 0, 0, 0}, one = {0, 0, 0, 2400, 900, 0}, little = {0, 0, 200, 0, 0, 0};
+        assertEquals(1, Drum.next(1, -1, idle, 8));
+        assertEquals(3, Drum.next(0, -1, one, 8));
+        assertEquals(0, Drum.next(0, -1, little, 8));
+        assertEquals(4, Drum.next(4, -1, one, 8), "it is being served");
+        assertEquals(4, Drum.next(0, 4, one, 8), "its owner waits for that one");
+        assertEquals(3, Drum.next(0, -1, new double[]{-1, -1, -1, 2400, -1, -1}, 8), "nothing hangs at the front");
+        assertEquals(2, Drum.next(2, -1, new double[]{-1, 0, 0, -1, 5000, 0}, 1), "no faster there than elsewhere");
+
+        // six empty suits, left alone for a night: each comes to the front at most once, and it ends
+        double[] work = {9000, 4000, 12000, 700, 6000, 100};
+        int front = 5, turns = 0;
+        for (int t = 0; t < 40_000; t += 100) {
+            int next = Drum.next(front, -1, work, 8);
+            if (next != front) { turns++; front = next; }
+            for (int i = 0; i < 6; i++) work[i] = Math.max(0, work[i] - (i == front ? 800 : 100));
+        }
+        assertTrue(turns >= 3 && turns <= 5, turns + " turns");
+        for (double w : work) assertEquals(0, w);
+    }
 }

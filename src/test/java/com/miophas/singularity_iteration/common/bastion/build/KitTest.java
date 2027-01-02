@@ -198,6 +198,25 @@ class KitTest {
         }
     }
 
+    @Test
+    void aRoofOpensForWhoFliesThroughIt() {
+        for (int t = 0; t < Kit.of("sky").turns(); t++) {
+            Stand s = new Stand(Kit.of("sky"), t, 10, 80, 10);
+            Way w = Way.of(s);
+            double a = Math.toRadians(s.kind().yaw(t)), nx = Math.sin(a), nz = Math.cos(a), x = s.mx(), z = s.mz();
+            assertTrue(w.falls(x, 60, z, 0, .6, 0, 1.8, 62), "comes from below");
+            assertTrue(w.falls(x, 110, z, 0, -.6, 0, 1.8, 62), "comes from above");
+            assertFalse(w.falls(x, 60, z, 0, -.6, 0, 1.8, 62), "goes down and away");
+            assertFalse(w.falls(x, 60, z, 0, .1, 0, 1.8, 62), "too slow to be there soon");
+            assertFalse(w.falls(x - nx * 30, 86, z - nz * 30, nx, 0, nz, 1.8, 62), "flies along over it");
+            assertFalse(w.falls(x + nx * 5.5, 60, z + nz * 5.5, 0, .6, 0, 1.8, 62), "under the part that stays");
+            assertTrue(w.falls(x - nx * 20, 60, z - nz * 20, nx * .6, .6, nz * .6, 1.8, 62), "aslant");
+            assertTrue(w.falls(x, 77, z, 0, 0, 0, 1.8, 62), "waits right under it");
+            assertTrue(w.crosses(x, 70, z, x, 110, z) && w.crosses(x, 110, z, x, 70, z));
+            assertFalse(w.crosses(x, 70, z, x, 79, z) || w.crosses(x, 82, z, x, 110, z) || w.crosses(x + nx * 9, 70, z + nz * 9, x + nx * 9, 110, z + nz * 9));
+        }
+    }
+
     /** The walk in front of these walls closes too, and stands in the way of nothing. */
     @Test
     void theWalkGoesRound() {

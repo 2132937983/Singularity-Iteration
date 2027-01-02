@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.bastion.block;
 
+import com.miophas.singularity_iteration.common.armory.GearCall;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
@@ -70,7 +71,11 @@ public final class GearWallBlock extends BastionModuleBlock implements EntityBlo
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         GearWallBlockEntity store = store(level, state, pos);
         if (store == null) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer p) store.use(p, place(stand(state, pos), hit), ItemStack.EMPTY);
+        if (player instanceof ServerPlayer p) {
+            int at = place(stand(state, pos), hit);
+            if (p.isSecondaryUseActive()) p.displayClientMessage(GearCall.carry(p, store, at), true);      // its suit takes it along
+            else store.use(p, at, ItemStack.EMPTY);
+        }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

@@ -171,9 +171,9 @@ final class GearWallRenderer implements BlockEntityRenderer<GearWallBlockEntity>
             if (key != looked) { looked = key; since = now; }
             if (wall.job(p) != null) { since = now; return; }      // it is on its way: that shows by itself
             float k = Math.min(1, (now - since) / CLOSE_MS);
-            ItemStack lies = wall.item(p), held = mc.player.getMainHandItem();
+            ItemStack lies = wall.item(p), held = mc.player.getMainHandItem(), kept = wall.ghost(p);
             boolean takes = GearWallBlockEntity.takes(held);
-            String does = lies.isEmpty() ? takes ? "put" : "empty" : held.isEmpty() ? "take" : takes ? "swap" : null;
+            String does = lies.isEmpty() ? takes ? "put" : kept.isEmpty() ? "empty" : "kept" : held.isEmpty() ? "take" : takes ? "swap" : null;
             Matrix4f m = GearWallView.wall(s, false).translateLocal(foot(ink, s));
             List<Component> rows = new ArrayList<>();
             if (!lies.isEmpty()) {
@@ -183,9 +183,10 @@ final class GearWallRenderer implements BlockEntityRenderer<GearWallBlockEntity>
                 float charge = ArmoryItemEnergy.fraction(lies);
                 if (charge >= 0) rows.add(Component.translatable("lattice.mio_icif.charge", Math.round(100 * charge)));
                 else if (lies.isDamageableItem()) rows.add(Component.translatable("lattice.mio_icif.wear", lies.getMaxDamage() - lies.getDamageValue(), lies.getMaxDamage()));
+                if (held.isEmpty()) rows.add(Component.translatable("lattice.mio_icif.gear_wall.along"));
             }
             Vector3f at = m.transformPosition(new Vector3f(1.55F, GearWall.middle(p), .45F));
-            tags.add(new LatticePainter.Tag(at, lies.isEmpty() ? wall.getBlockState().getBlock().getName() : lies.getHoverName(), does == null ? Component.empty() : Component.translatable("lattice.mio_icif.gear_wall." + does), rows, k, 1, false));
+            tags.add(new LatticePainter.Tag(at, lies.isEmpty() ? kept.isEmpty() ? wall.getBlockState().getBlock().getName() : kept.getHoverName() : lies.getHoverName(), does == null ? Component.empty() : Component.translatable("lattice.mio_icif.gear_wall." + does), rows, k, 1, false));
         }
     }
 }

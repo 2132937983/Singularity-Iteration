@@ -5,6 +5,8 @@ import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
 import com.miophas.singularity_iteration.common.bastion.build.Way;
+import com.miophas.singularity_iteration.common.bastion.house.House;
+import com.miophas.singularity_iteration.common.bastion.plan.Net;
 import com.miophas.singularity_iteration.common.bastion.view.Leaves;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
@@ -35,7 +37,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  */
 public final class GateBlockEntity extends StatefulBlockEntity {
     /** Ticks: between two looks; that a way stays open after the last one went; before it tries again to shut; that one click is one click. */
-    private static final int LOOK = 3, STAYS = 14, AGAIN = 20, CLICK = 6;
+    private static final int LOOK = 3, STAYS = 14, AGAIN = 20, CLICK = 6, ROOF_STAYS = 40;
     /** How many strips of roof go together, at most, to each side; ticks from one to the next. */
     private static final int STRIPS = 32, AFTER = 3;
     /** Blocks within which somebody may be about to come. */
@@ -46,6 +48,7 @@ public final class GateBlockEntity extends StatefulBlockEntity {
     private long since;
     /** Not kept: when somebody last had need of it; until when it does not try to shut. */
     private long seen = Long.MIN_VALUE / 2, waits = Long.MIN_VALUE / 2, pressed = Long.MIN_VALUE / 2;
+    private boolean unloads;
     @Nullable private UUID owner, pressedBy;
     private String ownerName = "";
 
@@ -67,6 +70,8 @@ public final class GateBlockEntity extends StatefulBlockEntity {
     public boolean powered() { return powered; }
     public boolean closed() { return closed; }
     public boolean opens() { return opens; }
+    /** A roof that is open only because somebody flies through. */
+    public boolean flies() { return roof() && opens && !told; }
 
     // ------------------------------------------------------------------ whose it is
     void claim(Player player) {
@@ -74,6 +79,27 @@ public final class GateBlockEntity extends StatefulBlockEntity {
         owner = player.getUUID();
         ownerName = player.getScoreboardName();
         setChanged();
+        if (roof()) House.here(this, owner, Net.Kind.GATE);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        unloads = false;
+        if (roof()) House.here(this, owner, Net.Kind.GATE);
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        unloads = true;
+        House.sleeps(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        if (!unloads) House.gone(this);
+        super.setRemoved();
     }
 
     /** True when it is his, and not only open to him. */
@@ -87,6 +113,27 @@ public final class GateBlockEntity extends StatefulBlockEntity {
         if (player == null || mine(player)) return player != null;
         PlayerTeam team = player.level().getScoreboard().getPlayersTeam(ownerName);
         return team != null && team == player.getTeam();
+    }
+
+    private boolean admits(WingmanEntity w) { return !closed || w.owner() != null && (w.owner().equals(owner) || level != null && admits(level.getPlayerByUUID(w.owner()))); }
+
+    /** Blocks at which a Wingman that plans its way takes a shut gate for a way: it will open for it. Nearer than that it is a wall until it lets one through. */
+    private static final double PLANS = 3;
+
+    /** True when {@code w}, still some way off, need not fly round this gate. */
+    boolean lets(WingmanEntity w) {
+        Stand s = stand();
+        if (s == null || !admits(w)) return false;
+        boolean roof = roof();
+        double x = w.getX() - s.mx(), z = w.getZ() - s.mz(), y = w.getY() + w.getBbHeight() / 2 - s.y();
+        return (roof ? Math.abs(y) : Math.hypot(x, z)) > PLANS + (roof ? 0 : s.kind().w() / 2.);
+    }
+
+    /** Something of its owner goes out or comes in along this line in a moment. */
+    public void expects(Vec3 from, Vec3 to, int ticks) {
+        Stand s = stand();
+        Way w = s == null ? null : Way.of(s);
+        if (level != null && w != null && roof() && w.crosses(from.x, from.y, from.z, to.x, to.y, to.z)) seen = Math.max(seen, level.getGameTime() + Math.max(0, ticks - ROOF_STAYS));
     }
 
     private static void say(Player player, String what) { player.displayClientMessage(Component.translatable("message.mio_icif.gate." + what), true); }
@@ -170,8 +217,9 @@ public final class GateBlockEntity extends StatefulBlockEntity {
             }
         }
         boolean roof = roof(), open = getBlockState().getValue(GateBlock.OPEN) || passable(s);
-        if (!roof && (now + worldPosition.asLong()) % LOOK == 0 && someone(s, l)) seen = now;
-        boolean want = roof ? told : held || powered || now >= seen && now - seen < STAYS;
+        if (seen > now + 1200) seen = now;      // the clock of the world was set back
+        if ((now + worldPosition.asLong()) % LOOK == 0 && someone(s, l, roof)) seen = Math.max(seen, now);
+        boolean want = (roof ? told : held || powered) || now - seen < (roof ? ROOF_STAYS : STAYS);
         if (now < since - 200) { since = now; setChanged(); }      // the clock of the world was set back
         float at = at(l, now, 0);
         if (want != opens && (want || now >= waits)) {
@@ -242,19 +290,22 @@ public final class GateBlockEntity extends StatefulBlockEntity {
     }
 
     /** Somebody who may pass is about to. */
-    private boolean someone(Stand s, Leaves l) {
+    private boolean someone(Stand s, Leaves l, boolean roof) {
         Way w = Way.of(s);
         boolean near = false;
         for (Player p : level.players()) {
             if (p.isSpectator() || p.distanceToSqr(s.mx(), s.y(), s.mz()) > FAR * FAR) continue;
             near = true;
-            if (admits(p) && comes(w, p.getRootVehicle(), p.getKnownMovement(), l)) return true;
+            if (!admits(p)) continue;
+            if (roof ? (p.getAbilities().flying || p.isFallFlying()) && falls(w, p, p.getKnownMovement(), l) : comes(w, p.getRootVehicle(), p.getKnownMovement(), l)) return true;      // who jumps under a roof does not want to go through it
         }
         if (!near) return false;
         for (WingmanEntity e : level.getEntitiesOfClass(WingmanEntity.class, around(s, 24)))
-            if ((!closed || e.owner() != null && (e.owner().equals(owner) || admits(level.getPlayerByUUID(e.owner())))) && comes(w, e, e.getDeltaMovement(), l)) return true;
+            if (admits(e) && (roof ? !e.onGround() && falls(w, e, e.getDeltaMovement(), l) : comes(w, e, e.getDeltaMovement(), l))) return true;
         return false;
     }
+
+    private static boolean falls(Way w, Entity e, Vec3 v, Leaves l) { return w != null && w.falls(e.getX(), e.getY(), e.getZ(), v.x, v.y, v.z, e.getBbHeight(), l.ticks() + 6); }
 
     private static boolean comes(Way w, Entity e, Vec3 v, Leaves l) { return w != null && w.comes(e.getX(), e.getY(), e.getZ(), v.x, v.y, v.z, e.getBbHeight(), l.ticks() + 6); }
 

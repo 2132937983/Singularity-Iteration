@@ -85,7 +85,7 @@ public final class GearWallView {
             looked = tick;
             near = level.getNearestPlayer(s.mx(), s.y() + 1, s.mz(), NEAR, false) != null;
         }
-        boolean busy = false;
+        boolean busy = wall.stirs(tick);
         for (int p = 0; p < shows.length; p++) {
             GearWallBlockEntity.Job j = wall.job(p);
             Show had = shows[p];

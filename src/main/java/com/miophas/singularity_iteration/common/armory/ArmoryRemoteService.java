@@ -275,6 +275,7 @@ public final class ArmoryRemoteService {
         if (armory.isBusy()) return Component.translatable("message.mio_icif.armory.busy");
         if (!(armory.getLevel() instanceof ServerLevel world)) return Component.translatable("message.mio_icif.armory.failed");
         List<ArmoryPiece> worn = returnable(player);
+        worn.removeIf(p -> !p.isArmor() && GearCall.hangs(armory, player.getItemBySlot(p.slot)));      // 0.1.11.470: it has its place in a gear wall: what came with the suit goes there with it, anything else stays
         if (worn.isEmpty()) return Component.translatable("message.mio_icif.armory.nothing_worn");
         // 0.1.8.0 auto return: a suit summoned from a holo projector goes back to that projector;
         // when every Armory suit position is in use, an empty docked projector takes it.
@@ -303,6 +304,7 @@ public final class ArmoryRemoteService {
             if (kept.rest().isEmpty()) player.setData(ArmoryRegistry.ORIGIN, after);      // 0.1.11.469 (KINESIS): with no room for it there it stays with the player, and is still from there
             return kept;
         });
+        GearCall.follow(player, armory);
         return Component.translatable("message.mio_icif.armory.returned", n, armory.setName(set));
     }
 
@@ -382,6 +384,7 @@ public final class ArmoryRemoteService {
         if (payment == null) return Component.translatable("message.mio_icif.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
         payment.commit();
         int n = ArmoryPieceEntity.burstPurge(player, worn, GlobalPos.of(world.dimension(), projector.getBlockPos()), -1, projector::storePiece);
+        GearCall.follow(player, armory);
         player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.NONE);
         String label = projector.label().isEmpty() ? projector.getBlockPos().toShortString() : projector.label();
         return Component.translatable("message.mio_icif.projector.returned", n, label);

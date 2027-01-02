@@ -81,7 +81,10 @@ final class ArmoryDispatch {
      * 0.1.11.463: the suit leaves. What goes on round {@code wearer} (the owner or a companion) decides how long it takes and which
      * way it comes ({@link SuitCall}); nothing that is worn comes off before the piece that replaces it is there.
      */
-    static Sent send(ServerPlayer owner, LivingEntity wearer, List<ArmoryPiece> pieces, Origin from) {
+    static Sent send(ServerPlayer owner, LivingEntity wearer, List<ArmoryPiece> pieces, Origin from) { return send(owner, wearer, pieces, from, 0, 0); }
+
+    /** 0.1.11.470: {@code later}: ticks before the first one leaves, at least; {@code by}: none of them is there before that many ticks. */
+    static Sent send(ServerPlayer owner, LivingEntity wearer, List<ArmoryPiece> pieces, Origin from, int later, long by) {
         ServerLevel to = (ServerLevel) wearer.level();
         boolean same = to.dimension() == from.home.dimension();
         Map<ArmoryPiece, ItemStack> taken = new EnumMap<>(ArmoryPiece.class);
@@ -121,7 +124,7 @@ final class ArmoryDispatch {
             if (bay == null && from.hall != null && same && from.hall.seat(from.set, p).distanceTo(dock) <= ArmoryFlight.LOCAL_LAUNCH_RANGE) way = from.hall.way(from.set, p, meeting);
             if (way != null) start = way.mouth();
             double length = way != null ? ArmoryFlight.leaveLength(way, meeting, forward, p) : start.distanceTo(meeting) * 1.15;
-            int delay = lead + turn * tempo.stagger, duration = tempo.flight(length);
+            int duration = tempo.flight(length), delay = (int) Math.max(Math.max(lead + turn * tempo.stagger, later), by - duration);
             if (bay != null) {      // one line of time for all of them: see Berth
                 start = bay.feet();
                 length = start.distanceTo(feet);

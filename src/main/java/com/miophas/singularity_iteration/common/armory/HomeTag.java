@@ -47,6 +47,12 @@ public final class HomeTag {
         return n;
     }
 
+    /** 0.1.11.470 (BASTION): the number of {@code stack}, a new one when it has none yet: a gear wall keeps its place for it, in the wall and out of it. */
+    public static long keep(ItemStack stack) {
+        long n = of(stack);
+        return n != 0 ? n : put(stack);
+    }
+
     /** It is at home, and needs no number there. True when {@code stack} changed. */
     static boolean clear(ItemStack stack) {
         if (of(stack) == 0) return false;

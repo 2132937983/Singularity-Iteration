@@ -3,10 +3,14 @@ package com.miophas.singularity_iteration.common.bastion.sight;
 
 import com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlockEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
+import com.miophas.singularity_iteration.common.armory.ArmoryMaintenance;
 import com.miophas.singularity_iteration.common.armory.ArmorySight;
+import com.miophas.singularity_iteration.common.armory.GearCall;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
 import com.miophas.singularity_iteration.common.bastion.block.GateBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
+import com.miophas.singularity_iteration.common.bastion.house.House;
+import com.miophas.singularity_iteration.common.bastion.plan.Asset;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
 import com.miophas.singularity_iteration.common.tuning.SiTuningValues;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
@@ -36,7 +40,7 @@ public final class SightService {
     private static final int SCAN = 40, WATCHES = 40;
     /** Blocks at which a watcher is told why a machine stands that he sees. */
     public static final double MACHINE = 24;
-    private static final String GATE = "lattice.mio_icif.gate.";
+    private static final String GATE = "lattice.mio_icif.gate.", GEAR = "lattice.mio_icif.sight.gear.";
 
     private static final class Watch {
         long asked = Long.MIN_VALUE / 2, scanned = Long.MIN_VALUE / 2;
@@ -99,7 +103,7 @@ public final class SightService {
         for (BlockEntity be : things) {
             if (be instanceof mio_icif_armory a) ArmorySight.armory(player, a, drums, out);
             else if (be instanceof ArmorShowcaseBlockEntity s) ArmorySight.outfit(player, s, out);
-            else if (be instanceof GearWallBlockEntity w) wall(w, out);
+            else if (be instanceof GearWallBlockEntity w) wall(player, w, out);
             else if (be instanceof GateBlockEntity g) gate(g, out);
         }
         ArmorySight.wingmen(player, reach(), out);
@@ -108,20 +112,43 @@ public final class SightService {
         return out.size() > MOST ? List.copyOf(out.subList(0, MOST)) : out;
     }
 
-    private static void wall(GearWallBlockEntity wall, List<Mark> out) {
+    private static void wall(ServerPlayer player, GearWallBlockEntity wall, List<Mark> out) {
+        mio_icif_armory armory = House.armory(wall);
+        BlockPos home = armory == null ? null : armory.getBlockPos();
+        Component bars = GearCall.bars(player, wall), name = wall.getBlockState().getBlock().getName();
+        int mine = armory == null || !armory.isOwner(player) ? -1 : GearCall.suit(player, armory);
         for (int i = 0; i < GearWall.PLACES; i++) {
             ItemStack s = wall.item(i);
-            if (s.isEmpty()) continue;
-            float whole = s.isDamageableItem() ? 1 - (float) s.getDamageValue() / s.getMaxDamage() : 1, charge = ArmoryItemEnergy.fraction(s);
-            out.add(new Mark(Mark.Kind.GEAR, wall.getBlockPos(), i, null, s.getHoverName(), wall.getBlockState().getBlock().getName(), false, List.of(ArmorySight.health(charge, whole)), charge,
-                false, false, Component.empty(), Component.empty()));
+            Asset a = wall.asset(i);
+            if (s.isEmpty() && a == null) continue;
+            List<Component> rows = new ArrayList<>();
+            List<Object> suits = new ArrayList<>();
+            if (armory != null && a != null) for (int set = 0; set < mio_icif_armory.SETS; set++) if (armory.carries(set) != null && armory.carries(set).piece() == a.id()) suits.add(armory.setName(set));
+            boolean meant = mine >= 0 && a != null && armory.carries(mine) != null && armory.carries(mine).piece() == a.id();
+            Component second = mine < 0 || a == null || s.isEmpty() && !meant ? Component.empty() : Component.translatable(GEAR + (meant ? "leave" : "along"), armory.setName(mine));
+            float charge = -1;
+            if (s.isEmpty()) {      // it is out, and its place is kept
+                boolean with = GearCall.pocket(player, a.id()) >= 0;
+                rows.add(Component.translatable(GEAR + (with ? "with_you" : "away")));
+                if (!suits.isEmpty()) rows.add(Component.translatable(GEAR + "suits", Mark.line(suits.toArray())));
+                out.add(new Mark(Mark.Kind.GEAR, wall.getBlockPos(), i, home, wall.ghost(i).getHoverName(), Component.translatable(GEAR + "kept"), false, rows, charge, false, with && bars == null,
+                    !with ? Component.empty() : bars == null ? Component.translatable(GEAR + "home") : bars, second));
+                continue;
+            }
+            float whole = s.isDamageableItem() ? 1 - (float) s.getDamageValue() / s.getMaxDamage() : 1;
+            charge = ArmoryItemEnergy.fraction(s);
+            rows.add(ArmorySight.health(charge, whole));
+            if (!suits.isEmpty()) rows.add(Component.translatable(GEAR + "suits", Mark.line(suits.toArray())));
+            boolean moves = wall.job(i) != null, tended = armory != null && armory.maintenance().state() == ArmoryMaintenance.WORKING && (whole < 1 || ArmoryItemEnergy.room(s) > 0);
+            out.add(new Mark(Mark.Kind.GEAR, wall.getBlockPos(), i, home, s.getHoverName(), armory == null ? Component.translatable(GEAR + "alone") : name, false, rows, charge, tended, !moves && bars == null,
+                moves ? Component.empty() : bars == null ? Component.translatable(GEAR + "bring") : bars, second));
         }
     }
 
     private static void gate(GateBlockEntity gate, List<Mark> out) {
         boolean roof = gate.roof();
         out.add(new Mark(Mark.Kind.GATE, gate.getBlockPos(), 0, null, gate.getBlockState().getBlock().getName(),
-            Component.translatable(GATE + (gate.powered() ? "powered" : gate.held() ? "held" : !roof ? "self" : gate.opens() ? "powered" : "shut")), false, gate.closed() ? List.of(Component.translatable(GATE + "closed")) : List.of(), -1, false, true,
+            Component.translatable(GATE + (gate.powered() ? "powered" : gate.held() ? "held" : !roof ? "self" : gate.flies() ? "flies" : gate.opens() ? "powered" : "shut")), false, gate.closed() ? List.of(Component.translatable(GATE + "closed")) : List.of(), -1, false, true,
             Component.translatable(GATE + (roof ? gate.held() ? "close" : "open" : gate.held() ? "let" : "hold")), Component.translatable("lattice.mio_icif.sight.who")));
     }
 
@@ -139,7 +166,12 @@ public final class SightService {
                 double far = reach() + 8;
                 if (at.distSqr(player.blockPosition()) <= far * far && level.isLoaded(at) && level.getBlockEntity(at) instanceof GateBlockEntity g && g.belongsTo(player)) g.use(player);
             }
-            case ARMORY, GEAR -> { }
+            case GEAR -> {
+                double far = reach() + 8;
+                if (index < 0 || index >= GearWall.PLACES || at.distSqr(player.blockPosition()) > far * far || !level.isLoaded(at) || !(level.getBlockEntity(at) instanceof GearWallBlockEntity g) || !g.belongsTo(player)) return;
+                said = second ? GearCall.carry(player, g, index) : g.item(index).isEmpty() ? GearCall.home(player, g, index) : GearCall.bring(player, g, index);
+            }
+            case ARMORY -> { }
         }
         if (!said.getString().isEmpty()) player.displayClientMessage(said, true);
         Watch w = WATCH.get(player);

@@ -146,6 +146,7 @@ Put it less than 16 blocks away from your Armory. It links to the Armory by itse
 - Use the empty place at the front: your suit goes back into the Armory.
 
 When you come back in a suit of this Armory, the drum turns the place of that suit to the front.
+When nobody is near, the drum turns the suit that needs the most service to the front. Service is faster there.
 Each suit uses the EU of the Armory when you put it on.
 A suit on a rack of a hangar stays there. The drum shows it only when it is at the front.
 
@@ -166,6 +167,21 @@ A Gear Wall has three places for weapons and tools. It stands in line with other
 The item stays in the wall until your hand has it. If you go more than 6 blocks away, the item goes back to its place.
 In a fight the wall gives you the item in half a second.
 Only the owner can take items or put items in.
+
+An empty place remembers the item that you took.
+
+- Point at that place with an empty hand: the item goes back from your inventory.
+- Put a different item there: the place forgets the first item.
+
+An Armory of yours less than 48 blocks away takes care of the wall:
+
+- It charges and repairs the items in the wall, after the suits.
+- Sneak and point at a place with an empty hand: the item goes along with a suit. Do this again to stop it.
+
+That suit is the one that you wear. If you wear none, it is the suit that the Armory charges first.
+When you call that suit, the item comes with it. It comes to your hand when the suit closes.
+When you send the suit home, the item goes back to its place.
+If the item is not in a wall, the Armory sends an equal one. It does not do this with an item that has an enchantment or a name.
 
 ## Doors and gates
 
@@ -203,6 +219,8 @@ Put strips side by side: they open together, from the middle to the two ends.
 
 Rain and daylight come in when it is open.
 
+When you or a member of your team flies to it, it opens by itself and closes again after that. It does the same for a Wingman and for a suit that you called.
+
 ## The lift
 
 <Row>
@@ -234,6 +252,9 @@ The lattice view shows you what is yours in a base. You do not need it: everythi
 - A suit: it flies to you and you wear it. This needs a linked remote.
 - A suit, with sneak: the Armory charges and repairs it first. Do this again to stop it.
 - A Wingman: it flies home.
+- A weapon or a tool in a Gear Wall: it flies to your hand.
+- A place that waits for its item: the item goes back from your inventory.
+- A weapon or a tool, with sneak: it goes along with your suit, or stops this.
 - A door, a gate or a Sky Gate: it opens, as when you stand before it.
 - A red frame: a machine without power, or a machine that cannot go on. Look at it to read the cause.
 

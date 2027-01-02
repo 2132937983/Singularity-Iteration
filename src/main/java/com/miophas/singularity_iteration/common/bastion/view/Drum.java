@@ -3,6 +3,9 @@ package com.miophas.singularity_iteration.common.bastion.view;
 
 import com.miophas.singularity_iteration.common.advent.Curve;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
+import com.miophas.singularity_iteration.common.bastion.plan.Bays;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 0.1.11.470 (BASTION): the drum of a magazine: six suits on a circle, and one of them at the front. It turns the short way round. Places are counted from 0, the way of a yaw of the
@@ -34,6 +37,19 @@ public final class Drum {
     public static boolean turns(float from, int to, float age) {
         float way = way(from, to);
         return way != 0 && age >= 0 && age < ticks(way);
+    }
+
+    /**
+     * Who is to be at the front while nobody is here, where the service is {@code boost} times as fast ({@link Bays}).
+     *
+     * @param work  ticks of the usual service that each suit still takes; below 0: it is not here, or well served where it is
+     * @param first the suit that its owner wants before the others, or -1
+     */
+    public static int next(int front, int first, double[] work, double boost) {
+        List<Bays.Suit> suits = new ArrayList<>();
+        for (int i = 0; i < work.length; i++) if (work[i] >= 0) suits.add(new Bays.Suit(i, work[i], Double.MAX_VALUE, i == first ? 2 : 0, i == front ? 1 : 0, false));
+        for (Bays.Move m : Bays.plan(suits, List.of(new Bays.Bay(1, 20 * boost, ticks(Kit.PLACES / 2F) / 20, true)), 20)) if (m.to() == 1) return (int) m.suit();
+        return front;
     }
 
     /** The yaw of place {@code i}, degrees from the front. */

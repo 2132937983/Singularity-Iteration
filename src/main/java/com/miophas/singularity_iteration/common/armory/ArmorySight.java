@@ -28,7 +28,7 @@ public final class ArmorySight {
     /** From here on a suit counts as charged. */
     private static final float FULL = .98F;
 
-    private static boolean paired(ServerPlayer player, mio_icif_armory armory) {
+    static boolean paired(ServerPlayer player, mio_icif_armory armory) {
         return armory.getLevel() != null && GlobalPos.of(armory.getLevel().dimension(), armory.getBlockPos()).equals(ArmoryRemoteService.target(player));
     }
 

@@ -29,6 +29,7 @@ import com.miophas.singularity_iteration.common.advent.Plan;
 import com.miophas.singularity_iteration.common.advent.Route;
 import com.miophas.singularity_iteration.common.advent.Schedule;
 import com.miophas.singularity_iteration.common.advent.Tempo;
+import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -576,6 +577,11 @@ public class ArmoryPieceEntity extends Entity {
             stash(player, old);
             return;
         }
+        // 0.1.11.470: a gear wall takes back what is its own; anything else that was in the hand goes into the pack, as long as there is room
+        if (wall() != null && !wall().awaits(old) && player != null && wearer == player && spare(player) >= 0) {
+            stash(player, old);
+            return;
+        }
         int set = suit;
         ItemStack rest = old;
         mio_icif_armory box = box();
@@ -647,7 +653,7 @@ public class ArmoryPieceEntity extends Entity {
                     return e;
                 }
                 if (set >= 0) top = box.launchTopFor(set);
-            } else if (level.getBlockEntity(home.pos()) instanceof ArmorShowcaseBlockEntity showcase) top = showcase.launchTop();
+            } else if (level.getBlockEntity(home.pos()) instanceof PieceStore store) top = store.mouth(copy);
             if (top != null && top.distanceTo(at) <= ArmoryFlight.LOCAL_LAUNCH_RANGE) return echo(level, from, copy, piece, at, top);
         }
         return echo(level, from, copy, piece, at, homeTarget(level, home, at));
@@ -727,6 +733,14 @@ public class ArmoryPieceEntity extends Entity {
         return purged;
     }
 
+    /** 0.1.11.470: what one sees of {@code copy} on its way from {@code player} to the wall at {@code home}, where it hangs already. */
+    static void leaves(ServerPlayer player, ItemStack copy, GlobalPos home) {
+        ServerLevel level = player.serverLevel();
+        ArmoryPieceEntity echo = echoHome(level, player, copy, ArmoryPiece.MAINHAND, ArmoryFlight.dockPoint(player, 1, ArmoryPiece.MAINHAND), home, -1);
+        echo.armory = home;
+        level.addFreshEntity(echo.goes(SuitCall.leave(player, SuitCall.route(copy, false))));
+    }
+
     /** 0.1.11.466: a piece of a suit that was called as a whole. */
     ArmoryPieceEntity whole(boolean whole) {
         this.whole = whole;
@@ -741,6 +755,13 @@ public class ArmoryPieceEntity extends Entity {
         return home != null && home.getBlockEntity(armory.pos()) instanceof mio_icif_armory box && owner.equals(box.owner()) ? box : null;
     }
 
+    /** 0.1.11.470: the gear wall it came from; null: it came from elsewhere. */
+    @Nullable
+    private GearWallBlockEntity wall() {
+        ServerLevel home = armory == null || !(level() instanceof ServerLevel here) ? null : here.getServer().getLevel(armory.dimension());
+        return home != null && home.isLoaded(armory.pos()) && home.getBlockEntity(armory.pos()) instanceof GearWallBlockEntity w ? w : null;
+    }
+
     /** Puts an item into the Armory this piece came from; returns what did not fit. 0.1.11.445: not into one that another player owns by now. */
     private ItemStack storeHome(ItemStack stack, ArmoryPiece piece) {
         if (armory == null || !(level() instanceof ServerLevel here)) return stack;
@@ -748,7 +769,7 @@ public class ArmoryPieceEntity extends Entity {
         if (home == null || owner == null) return stack;
         var block = home.getBlockEntity(armory.pos());
         if (block instanceof mio_icif_armory box && owner.equals(box.owner())) return box.store(suit, piece, stack);
-        if (block instanceof ArmorShowcaseBlockEntity showcase && owner.equals(showcase.owner())) return showcase.storePiece(piece, stack);
+        if (block instanceof PieceStore store && owner.equals(store.owner())) return store.storePiece(piece, stack);
         return stack;
     }
 

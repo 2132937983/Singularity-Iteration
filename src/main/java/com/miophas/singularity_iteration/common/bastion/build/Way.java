@@ -46,5 +46,26 @@ public record Way(Stand stand, float[] lo, float[] hi) {
         return t <= ticks && hits(u + along(vx, vz) * t, v + vy * t, h, .8);
     }
 
+    /** Somebody flies up or down through a roof: he is right at it, or he will be there within {@code ticks}. Who flies along over it does not open it. */
+    public boolean falls(double x, double y, double z, double vx, double vy, double vz, double h, int ticks) {
+        double u = along(x - stand.mx(), z - stand.mz()), w = across(x - stand.mx(), z - stand.mz()), v = y - stand.y();
+        boolean above = v + h / 2 > (lo[1] + hi[1]) / 2;
+        double gap = above ? v - hi[1] : lo[1] - v - h;
+        if (gap < NEAR && over(u, w, .3)) return true;
+        if (above ? vy > -1e-3 : vy < 1e-3) return false;
+        double t = gap / Math.abs(vy);
+        return t <= ticks && over(u + along(vx, vz) * t, w + across(vx, vz) * t, .8);
+    }
+
+    /** A straight line from one place to the other goes through this roof. */
+    public boolean crosses(double x, double y, double z, double tx, double ty, double tz) {
+        double mid = stand.y() + (lo[1] + hi[1]) / 2;
+        if (y > mid == ty > mid) return false;
+        double t = (mid - y) / (ty - y), px = x + (tx - x) * t - stand.mx(), pz = z + (tz - z) * t - stand.mz();
+        return over(along(px, pz), across(px, pz), .8);
+    }
+
+    private boolean over(double u, double w, double more) { return u > lo[0] - more && u < hi[0] + more && w > lo[2] - more && w < hi[2] + more; }
+
     private boolean hits(double u, double v, double h, double more) { return u > lo[0] - more && u < hi[0] + more && v + h > lo[1] - more && v < hi[1] + more; }
 }

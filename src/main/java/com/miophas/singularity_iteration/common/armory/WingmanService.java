@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.bastion.house.House;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
@@ -319,6 +320,9 @@ public final class WingmanService {
         return worn.isEmpty() ? null : Component.translatable("message.mio_icif.wingman.needs_repair", worn.getHoverName());
     }
 
+    /** 0.1.11.470: blocks over the place it leaves from in which a roof may be in its way; ticks such a roof is asked to be open. */
+    static final int SKY = 40, SKY_TICKS = 120;
+
     /** Deploys suit {@code set} of {@code armory} as a Wingman in {@code mode}. */
     public static Component deploy(ServerPlayer player, mio_icif_armory armory, int set, WingmanMode mode) {
         Component refused = refused(player, armory, set);
@@ -390,6 +394,7 @@ public final class WingmanService {
         float dropHeight = launch ? 0F : (float) Math.max(0.0, at.y - player.getY());
         // 0.1.11.317 (T11): each launch sounds on its salvo delay, as the clients show it (a salvo rang as one chord)
         int soundDelay = WingmanDeployRules.staggerDelayTicks(salvoIdx);
+        if (launch) House.opens(armory, at, new Vec3(at.x, at.y + SKY, at.z), SKY_TICKS + soundDelay);      // 0.1.11.470: the roof over it opens first
         if (launch) w.helm.inbound();      // 0.1.11.450: from as far as it can take off it also gets there: it was pulled to its owner on the way
         if (hall != null) w.passage.leave(hall, set, fights(player), way);
         else if (launch) {

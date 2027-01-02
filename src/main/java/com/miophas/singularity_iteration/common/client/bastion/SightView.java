@@ -288,7 +288,7 @@ public final class SightView {
             ink.stroke(a, b, .25F * k, 1.2F, Ink.WHITE, 0);
             ink.stroke(a, c, (on ? 1 : .8F) * k, 2.4F, colour, 0);
         }
-        if (line && m != null && m.home() != null) line(mc, m, f, k, ink, partial, on);
+        if (line && m != null && m.home() != null && (on || m.busy() || m.kind() != Mark.Kind.GEAR)) line(mc, m, f, k, ink, partial, on);
         if (!on || t <= 0) return;
         Vec3 mid = f.middle(), side = mc.player.getEyePosition(partial).subtract(mid).multiply(1, 0, 1).normalize();
         float half = Math.min(1.5F, (f.hi().x - f.lo().x) / 2), up = Math.min(.9F, (f.hi().y - f.lo().y) * .28F);

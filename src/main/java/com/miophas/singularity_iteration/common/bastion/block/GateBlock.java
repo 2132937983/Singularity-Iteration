@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.bastion.block;
 
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import com.miophas.singularity_iteration.common.bastion.build.Way;
 import javax.annotation.Nullable;
@@ -26,6 +27,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -83,7 +86,11 @@ public final class GateBlock extends BastionModuleBlock implements EntityBlock {
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return getShape(state, level, pos, context); }
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (!state.getValue(OPEN) && context instanceof EntityCollisionContext c && c.getEntity() instanceof WingmanEntity w && !w.level().isClientSide
+            && through[stand(state, pos).turn()][part(state)] && gate(w.level(), pos) instanceof GateBlockEntity g && g.lets(w)) return Shapes.empty();      // it opens when that one comes
+        return getShape(state, level, pos, context);
+    }
 
     // ------------------------------------------------------------------ who works it
     @Nullable

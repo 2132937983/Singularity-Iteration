@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.Nullable;
 import java.util.function.LongToDoubleFunction;
 
@@ -63,12 +64,14 @@ public final class WingmanPathing {
         final Level level;
         final Entity who;
         final double halfWidth, height;
+        private final CollisionContext as;
         private final Long2ByteOpenHashMap fit = new Long2ByteOpenHashMap();
         private final Long2ByteOpenHashMap gap = new Long2ByteOpenHashMap();
 
         Cells(Level level, Entity who) {
             this.level = level;
             this.who = who;
+            this.as = CollisionContext.of(who);
             this.halfWidth = who.getBbWidth() / 2;
             this.height = who.getBbHeight();
             fit.defaultReturnValue(UNKNOWN);
@@ -94,7 +97,7 @@ public final class WingmanPathing {
             BlockState s = level.getBlockState(p);
             if (dangerous(s) || dangerous(level.getBlockState(p.above())) || dangerous(level.getBlockState(p.below()))) return NO;
             double floor = 0;
-            var shape = s.getCollisionShape(level, p);
+            var shape = s.getCollisionShape(level, p, as);      // 0.1.11.470: a gate that opens for it is a way
             if (!shape.isEmpty()) {
                 floor = shape.max(Direction.Axis.Y);
                 if (floor > LOW_BLOCK) return NO;

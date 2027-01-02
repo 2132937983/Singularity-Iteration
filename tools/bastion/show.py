@@ -31,8 +31,9 @@ class Live(Scene):
         shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
         n = int(round(secs * rate))
         keep = self.d['frames'], self.d['w'], self.d['h']
-        self.d.update(frames=[self.frame('%05d' % i, i / rate, cut=self.cut, **self.back) for i in range(n)], w=w, h=h, film=1)
-        self.draw(name + '_film', d)
+        for a in range(0, n, 110):                              # piece by piece: a long film does not fit the memory at once
+            self.d.update(frames=[self.frame('%05d' % i, i / rate, cut=self.cut, **self.back) for i in range(a, min(n, a + 110))], w=w, h=h, film=1)
+            self.draw(name + '_film', d)
         self.d['frames'], self.d['w'], self.d['h'] = keep
         del self.d['film']
         return d

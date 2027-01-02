@@ -214,7 +214,7 @@ public final class Hall {
     }
 
     /** A thing of components. pose: what each does on top of its place, {part: [move x y z, turn x y z in degrees]} about its pivot. */
-    void thing(State q0, float[] level, JsonObject o, List<Batch> out, List<Batch> clear, List<float[]> cuts) {
+    void thing(State q0, float[] level, float[][] rims, JsonObject o, List<Batch> out, List<Batch> clear, List<float[]> cuts) {
         ArmsModel m = model(o.get("m").getAsString());
         float[] p = nums(o.get("at"));
         if (gone(cuts, p[0], p[1] + (o.has("free") ? 0 : .5F), p[2])) return;
@@ -240,6 +240,8 @@ public final class Hall {
         float wash = (o.has("wash") ? o.get("wash").getAsFloat() : 1) * by;
         if (!o.has("glow")) glow = by;
         float[][] own = wash > 0 ? baked(m) : null;       // its own lamps, worked out when the model is baked
+        if (o.has("rim")) rims = new float[0][];      // it makes the light itself
+        else if (!o.has("shade")) rims = Arrays.stream(rims).filter(r -> r[5] > 0).toArray(float[][]::new);      // a negative one is a shadow: only for what lies under it
         float[] key = o.has("key") ? nums(o.get("key")) : null;      // display light: a base, then directions (they turn with the thing) and strengths
         if (key != null) for (int i = 1; i + 3 < key.length; i += 4) { n.set(key[i], key[i + 1], key[i + 2]).normalize().rotateY(Math.toRadians(o.has("light") ? o.get("light").getAsFloat() : o.has("yaw") ? o.get("yaw").getAsFloat() : 0)); key[i] = n.x; key[i + 1] = n.y; key[i + 2] = n.z; }
         if (key != null) for (int i = 0; i < key.length; i += i == 0 ? 4 : 4) key[i] *= by;
@@ -272,16 +274,29 @@ public final class Hall {
                         float a = key[0] * (.72F + .28F * n.y);
                         for (int i = 1; i + 3 < key.length; i += 4) a += Math.max(0, n.x * key[i] + n.y * key[i + 1] + n.z * key[i + 2]) * key[i + 3];
                         for (int i = 0; i < 3; i++) v[c * 8 + 5 + i] = lit ? Math.max(glow, a * .5F) : Math.min(1, a);
+                        if (!lit) rim(rims, w, n, v, c * 8 + 5);
                         continue;
                     }
                     float a = own == null ? 0 : own[no][c] * Math.min(1, wash);
                     for (int i = 0; i < 3; i++) v[c * 8 + 5 + i] = lit ? Math.max(glow, l[i] * e * .5F) : own == null ? l[i] * e : l[i] * e * (1 - Math.min(1, wash)) + a * (wash > 1 ? Math.min(1 / Math.max(a, .01F), wash) : 1);
+                    if (!lit) rim(rims, w, n, v, c * 8 + 5);
                 }
                 (glass ? g : b).put(v);
             }
         }
         out.add(b);
         if (g.n > 0) clear.add(g);
+    }
+
+    /** Rings of light that move, lying flat: {middle x y z, radius, how far, how strong, colour}. */
+    static void rim(float[][] rims, Vector3f at, Vector3f n, float[] v, int i) {
+        for (float[] r : rims) {
+            float x = at.x - r[0], z = at.z - r[2], q = Math.max(1e-4F, (float) Math.sqrt(x * x + z * z));
+            float dx = r[0] + x / q * r[3] - at.x, dy = r[1] - at.y, dz = r[2] + z / q * r[3] - at.z, len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (len >= r[4]) continue;
+            float near = 1 - len / r[4], a = r[5] * near * near * (len < .02F ? 1 : Math.max(0, .12F + .88F * (n.x * dx + n.y * dy + n.z * dz) / len));
+            for (int k = 0; k < 3; k++) v[i + k] = Math.max(v[i + k] * .12F, Math.min(1.15F, v[i + k] + a * r[6 + k]));
+        }
     }
 
     /** A block model of the mod: {picture: [12 places, 8 uv, normal, glow]}. */
@@ -505,13 +520,14 @@ public final class Hall {
         int top = cam.has("top") ? Integer.parseInt(cam.get("top").getAsString(), 16) : 0x7BA4E8, low = cam.has("low") ? Integer.parseInt(cam.get("low").getAsString(), 16) : 0xC4D8F4;
         s.back(top, low);
         float[] level = f.has("level") ? nums(f.get("level")) : null;
+        float[][] rims = f.has("rims") ? f.getAsJsonArray("rims").asList().stream().map(Hall::nums).toArray(float[][]::new) : new float[0][];
         long on = f.has("on") ? f.get("on").getAsLong() : -1;
         State q = states.computeIfAbsent(on, State::new);
         List<Batch> out = q.walls.computeIfAbsent(String.valueOf(f.get("cut")), k -> blocks(q, cuts)), clear = new ArrayList<>();
         for (Batch b : out) if (b.alpha >= 1) s.add(b); else clear.add(b);
         List<Batch> things = new ArrayList<>();
-        for (String k : new String[]{"things"}) for (JsonElement e : scene.getAsJsonArray(k)) thing(q, level, e.getAsJsonObject(), things, clear, cuts);
-        if (f.has("things")) for (JsonElement e : f.getAsJsonArray("things")) thing(q, level, e.getAsJsonObject(), things, clear, cuts);
+        for (String k : new String[]{"things"}) for (JsonElement e : scene.getAsJsonArray(k)) thing(q, level, rims, e.getAsJsonObject(), things, clear, cuts);
+        if (f.has("things")) for (JsonElement e : f.getAsJsonArray("things")) thing(q, level, rims, e.getAsJsonObject(), things, clear, cuts);
         if (scene.has("machines")) for (JsonElement e : scene.getAsJsonArray("machines")) machine(q, e.getAsJsonArray(), things, cuts);
         for (Batch b : things) s.add(b);
         for (Batch b : clear) s.add(b);

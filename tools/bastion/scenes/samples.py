@@ -1,4 +1,4 @@
-"""PROJECT BASTION, the new look: samples. python3 tools/bastion/scenes/works.py [names]"""
+"""PROJECT BASTION, the new look: samples. python3 tools/bastion/scenes/samples.py [names]"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from keel import *

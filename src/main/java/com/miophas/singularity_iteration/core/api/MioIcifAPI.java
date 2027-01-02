@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilitie
 import com.miophas.singularity_iteration.core.api.crop.ICropAPI;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyNetAPI;
 import com.miophas.singularity_iteration.core.api.energy.IFECompatAPI;
+import com.miophas.singularity_iteration.core.api.energy.facility.IEnergyFacilities;
 import com.miophas.singularity_iteration.core.api.fluid.IFluidAPI;
 import com.miophas.singularity_iteration.core.api.fluid.IFluidHandlerAPI;
 import com.miophas.singularity_iteration.core.api.generator.IGeneratorAPI;
@@ -122,6 +123,15 @@ public interface MioIcifAPI {
      * @return the FE compatibility API instance
      */
     IFECompatAPI getFECompatAPI();
+
+    /**
+     * <p><b>EN:</b> Returns the accounts of large buildings: one energy account behind many ports (since 0.1.11.473).
+     * <p><b>ZH:</b> 返回大型建筑的能源账户服务：多个端口共用一个账户（0.1.11.473 起）。
+     * <p><b>JA:</b> 大型建造物のエネルギー口座を返す。多数のポートが一つの口座を共有する（0.1.11.473 から）。
+     *
+     * @return the facility accounts
+     */
+    default IEnergyFacilities getEnergyFacilities() { throw new UnsupportedOperationException("This provider has no facility accounts"); }
 
     /**
      * <p><b>EN:</b> Returns the generator API. Deprecated: a generator is now one type of machine.

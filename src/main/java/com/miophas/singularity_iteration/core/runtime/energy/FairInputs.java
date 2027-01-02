@@ -98,14 +98,21 @@ final class FairInputs {
      * so the round does not let them charge each other.
      */
     static int bankGroup(Port port) {
+        var pool = pool(port);
+        if (pool != null) return System.identityHashCode(pool) & Integer.MAX_VALUE;   // 0.1.11.473: ports of one account
         if (port.foreign() != null || port.transformer() != null
                 || !(port.tile() instanceof AbstractEnergyStorageBlockEntity box)) return -1;
         var bank = box.getBank();
         return bank != null && bank.valid() && bank.size() > 1 ? System.identityHashCode(bank) & Integer.MAX_VALUE : -1;
     }
 
+    /** 0.1.11.473: the shared account behind a facility port, or null. */
+    private static EnergyPool pool(Port port) { return port.storage() == null ? null : port.storage().scexPool(); }
+
     /** 0.1.11.399: how full a storage block is, in percent (the boxes of a bank share their energy, so each shows the bank's). */
     static int fill(Port port) {
+        var pool = pool(port);
+        if (pool != null) return pool.fillPercent();   // 0.1.11.473: the port holds a loan only
         return port.capacity() <= 0 ? 0 : (int) (100.0 * Math.min(port.quote().amount(), port.capacity()) / port.capacity());
     }
 
@@ -115,17 +122,19 @@ final class FairInputs {
      * charges it as always. Kept per routing view, once per bank.
      */
     static int bus(WorldGrid grid, Port port) {
-        if (port.inputs() == 0 || port.outputs() == 0 && bankGroup(port) < 0) return -1;
+        var pool = pool(port);
+        if (pool == null && (port.inputs() == 0 || port.outputs() == 0 && bankGroup(port) < 0)) return -1;
         var view = grid.routingView;
         if (view == null) return -1;
         if (grid.busView != view) { grid.buses.clear(); grid.busView = view; }
         var bank = port.tile() instanceof AbstractEnergyStorageBlockEntity box && box.getBank() != null && box.getBank().valid() ? box.getBank() : null;
-        Object unit = bank != null ? bank : port.tile();
+        Object unit = pool != null ? pool : bank != null ? bank : port.tile();
         Integer known = grid.buses.get(unit);
         if (known != null) return known;
         var gives = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
         var takes = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
-        if (bank == null) collectRuns(view.graph(), port.position(), port.outputs(), port.inputs(), gives, takes);
+        if (pool != null) for (var member : pool.members()) collectRuns(view.graph(), member.position(), member.outputs(), member.inputs(), gives, takes);
+        else if (bank == null) collectRuns(view.graph(), port.position(), port.outputs(), port.inputs(), gives, takes);
         else for (var box : bank.members()) {
             int out = 0, in = 0;
             for (var side : SIDES) {
@@ -216,6 +225,8 @@ final class FairInputs {
      * stays behind the loads, as before.
      */
     static EnergyAmount relayDemand(Port sink) {
+        var pool = pool(sink);
+        if (pool != null) return pool.relayDemand();   // 0.1.11.473: a hub asks for a tick of what it passes on
         if (sink.outputs() == 0 || sink.packets() <= 0) return EnergyAmount.ZERO;
         return sink.quote().exactAmount().roomBelow(sink.policy().maximumTransfer());
     }
@@ -234,15 +245,32 @@ final class FairInputs {
         Boolean known = grid.relayFeeds.get(port.position().asLong());
         if (known != null) return known;
         boolean feeds = false;
-        for (var origin : NativeRoutePlan.origins(RouteEndpoint.of(port), 0, view.graph(), grid)) {
-            for (int receiver : view.contacts().at(origin.position()))
-                if (!view.sinks().get(receiver).position().equals(port.position())) { feeds = true; break; }
-            if (feeds) break;
-            if (origin.component() >= 0) for (var contact : view.contacts().inComponent(origin.component()))
-                if (!view.sinks().get(contact.receiver()).position().equals(port.position())) { feeds = true; break; }
-            if (feeds) break;
+        var pool = pool(port);
+        if (pool == null) feeds = feedsReceivers(grid, view, RouteEndpoint.of(port), at -> at.equals(port.position()));
+        else {
+            var own = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            for (var member : pool.members()) own.add(member.position().asLong());
+            for (var member : pool.members()) {
+                if (member.outputs() == 0) continue;
+                feeds = feedsReceivers(grid, view, new RouteEndpoint(member.position(), member.tile(), member.inputs(), member.outputs(),
+                    List.of(member.position()), port.policy()), at -> own.contains(at.asLong()));
+                if (feeds) break;
+            }
         }
         grid.relayFeeds.put(port.position().asLong(), Boolean.valueOf(feeds));
+        return feeds;
+    }
+
+    private static boolean feedsReceivers(WorldGrid grid, Routing.RoutingView view, RouteEndpoint port, java.util.function.Predicate<BlockPos> self) {
+        boolean feeds = false;
+        for (var origin : NativeRoutePlan.origins(port, 0, view.graph(), grid)) {
+            for (int receiver : view.contacts().at(origin.position()))
+                if (!self.test(view.sinks().get(receiver).position())) { feeds = true; break; }
+            if (feeds) break;
+            if (origin.component() >= 0) for (var contact : view.contacts().inComponent(origin.component()))
+                if (!self.test(view.sinks().get(contact.receiver()).position())) { feeds = true; break; }
+            if (feeds) break;
+        }
         return feeds;
     }
 

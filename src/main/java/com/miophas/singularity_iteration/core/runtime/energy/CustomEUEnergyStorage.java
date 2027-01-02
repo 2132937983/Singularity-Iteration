@@ -474,6 +474,22 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         scexReplaceEnergy(new EnergyAmount(energy,
             fraction >= 0 && fraction < EnergyAmount.UNITS ? fraction : 0));
     }
+    /** 0.1.11.473: the shared account that this store is a window of, or null. See {@link EnergyPool}. */
+    @Nullable private EnergyPool pool;
+    public final EnergyPool scexPool() { return pool; }
+    public final void scexPool(@Nullable EnergyPool pool) { scexRequireOwnedStorage(); this.pool = pool; }
+    /**
+     * 0.1.11.473: what the shared account lends to this port for now: {@code amount} EU in a store of {@code capacity}. The account
+     * is what gets saved, thus this does not mark the chunk.
+     */
+    public final void scexLend(long amount, long capacity, long maxReceive, long maxExtract) {
+        scexRequireNoPayment("Loan");
+        if (amount < 0 || capacity < amount || maxReceive < 0 || maxExtract < 0) throw new IllegalArgumentException("Invalid loan");
+        this.capacity = capacity; this.maxReceive = maxReceive; this.maxExtract = maxExtract;
+        if (amount == energy && scexFraction == 0) return;
+        if (scexCell != null) scexCell.replace(EnergyAmount.of(amount));
+        energy = amount; scexFraction = 0;
+    }
     private long scexWholeRoom() {
         return scexExactAmount().roomBelow(getCapacity()).whole();
     }

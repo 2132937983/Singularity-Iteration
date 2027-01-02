@@ -406,6 +406,13 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         }
     }
 
+    /** 0.1.11.473: the fill level of an account with several ports changed: a network at rest looks again. */
+    public static void stir(ServerLevel level) {
+        var engine = current(level.getServer());
+        var grid = engine == null ? null : engine.worlds.get(level);
+        if (grid != null) grid.portTable.settled = null;
+    }
+
     /**
      * Applies a face edit of a conductor at once, without a wait for the next
      * frame. Stale routes through the closed faces stop in the same tick.

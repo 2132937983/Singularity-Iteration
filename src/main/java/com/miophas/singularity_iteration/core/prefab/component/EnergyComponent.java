@@ -104,6 +104,24 @@ public final class EnergyComponent {
         ledger.loadUncertainOutput(tag.getInt("scex_fe_uncertain_output"));
     }
 
+    /** 0.1.11.473: for a port of a shared account: its store is a loan, so only an FE exchange that was left open is saved. */
+    @ApiStatus.Internal public CompoundTag saveOpenExchange() {
+        var tag = new CompoundTag();
+        tag.putInt("scex_fe_uncertain_output", ledger.uncertainOutput());
+        return tag;
+    }
+    /** Reads {@link #saveOpenExchange}. */
+    @ApiStatus.Internal public void loadOpenExchange(CompoundTag tag) { ledger.loadUncertainOutput(tag.getInt("scex_fe_uncertain_output")); }
+
+    /**
+     * 0.1.11.473: changes the limits while the block works, for a machine that grows or is upgraded. A capacity below the
+     * balance destroys nothing.
+     */
+    public void setLimits(long capacity, long maxReceive, long maxExtract) {
+        if (capacity < 0 || maxReceive < 0 || maxExtract < 0) throw new IllegalArgumentException("Negative energy limit");
+        storage.setCapacity(capacity); storage.setMaxReceive(maxReceive); storage.setMaxExtract(maxExtract);
+    }
+
     public IEUEnergyStorage euPort(@Nullable Direction side) {
         int index = side == null ? 6 : side.ordinal();
         if (euPorts[index] == null) euPorts[index] = new EuPort(side);

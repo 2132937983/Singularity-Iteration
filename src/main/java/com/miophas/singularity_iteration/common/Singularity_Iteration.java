@@ -87,6 +87,8 @@ import com.miophas.singularity_iteration.common.processing.UuPricing;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
 import com.miophas.singularity_iteration.core.runtime.crop.CropGrowthMath;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
+import com.miophas.singularity_iteration.core.runtime.energy.facility.EnergyFacilities;
+import com.miophas.singularity_iteration.core.runtime.multiblock.SiteWatch;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
 import com.miophas.singularity_iteration.core.runtime.processing.AutomationPacing;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineSleep;
@@ -254,6 +256,8 @@ public class Singularity_Iteration {
         // Removing this call is blocked until their side/packet/ABI adapters exist.
         GridEventHandler.init();
         IndependentSiEnergy.install();
+        EnergyFacilities.install();   // 0.1.11.473
+        SiteWatch.install();
         UuPricing.install();
         OwnedChunkTickets.install(modEventBus);
         ChunkLoaderPolicy.install();   // 0.1.10.11

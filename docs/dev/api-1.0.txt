@@ -616,6 +616,43 @@ public abstract class com.miophas.singularity_iteration.core.prefab.crop.Ic2Plan
   public int weightInfluences(com.miophas.singularity_iteration.core.api.crop.IPlanter, int, int, int);
   public net.minecraft.world.item.ItemStack getSeedItem(com.miophas.singularity_iteration.core.api.crop.IPlanter);
   public void tick(com.miophas.singularity_iteration.core.api.crop.IPlanter);
+public abstract class com.miophas.singularity_iteration.core.prefab.facility.FacilityControllerBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity
+  protected abstract com.miophas.singularity_iteration.core.api.energy.facility.FacilitySpec facilitySpec();
+  protected abstract com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan plan();
+  protected com.miophas.singularity_iteration.core.prefab.facility.FacilityControllerBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState);
+  protected net.minecraft.world.level.block.Rotation rotation();
+  protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
+  protected void work(net.minecraft.server.level.ServerLevel, com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility, com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite);
+  protected void zoneChanged(net.minecraft.server.level.ServerLevel, com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneReading);
+  public final com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility facility();
+  public final com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite site();
+  public final void serverTick();
+  public void onChunkUnloaded();
+  public void onLoad();
+  public void setRemoved();
+public abstract class com.miophas.singularity_iteration.core.prefab.facility.FacilityPortBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements com.miophas.singularity_iteration.core.prefab.component.EnergyComponentHost,com.miophas.singularity_iteration.core.api.energy.IEnergyPacketSource,com.miophas.singularity_iteration.core.api.energy.facility.IFacilityPort,com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority
+  protected com.miophas.singularity_iteration.core.api.energy.EnergyPortPolicy faces(com.miophas.singularity_iteration.core.api.energy.facility.PortMode);
+  protected com.miophas.singularity_iteration.core.prefab.facility.FacilityPortBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.api.energy.facility.PortMode, com.miophas.singularity_iteration.core.api.energy.storage.CableTier, com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy, long);
+  protected final void facesChanged();
+  protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
+  public com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy getEnergyPacketPolicy();
+  public com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility facility();
+  public com.miophas.singularity_iteration.core.api.energy.facility.PortMode portMode();
+  public com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority loadPriority();
+  public final com.miophas.singularity_iteration.core.prefab.component.EnergyComponent energyComponent();
+  public java.util.UUID facilityId();
+  public long inputLimit();
+  public long outputLimit();
+  public void clearRemoved();
+  public void onChunkUnloaded();
+  public void onLoad();
+  public void setFacilityId(java.util.UUID);
+  public void setInputLimit(long);
+  public void setLevel(net.minecraft.world.level.Level);
+  public void setLoadPriority(com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority);
+  public void setOutput(com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy);
+  public void setPortMode(com.miophas.singularity_iteration.core.api.energy.facility.PortMode);
+  public void setRemoved();
 public abstract class com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor extends net.minecraft.world.item.ArmorItem implements com.miophas.singularity_iteration.core.api.item.IElectricArmorItem
   protected boolean isFeatureEnabled(net.minecraft.world.item.ItemStack, java.lang.String);
   protected com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor(net.minecraft.core.Holder<net.minecraft.world.item.ArmorMaterial>, net.minecraft.world.item.ArmorItem$Type, net.minecraft.world.item.Item$Properties, long, long, long, long, int, java.lang.String);
@@ -1426,6 +1463,60 @@ public final class com.miophas.singularity_iteration.core.api.energy.WirelessEne
   public static long draw(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, long);
   public static void install(com.miophas.singularity_iteration.core.api.energy.WirelessEnergySources$Source);
 public final class com.miophas.singularity_iteration.core.api.energy.event.EnergyTileEvent
+public final class com.miophas.singularity_iteration.core.api.energy.facility.FacilityFlow extends java.lang.Record
+  public com.miophas.singularity_iteration.core.api.energy.facility.FacilityFlow(double, double, double, double);
+  public double consumed();
+  public double delivered();
+  public double generated();
+  public double net();
+  public double received();
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public static final com.miophas.singularity_iteration.core.api.energy.facility.FacilityFlow NONE;
+public final class com.miophas.singularity_iteration.core.api.energy.facility.FacilitySpec extends java.lang.Record
+  public boolean keepsDelivering();
+  public com.miophas.singularity_iteration.core.api.energy.facility.FacilitySpec(net.minecraft.resources.ResourceLocation, long, boolean);
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public long capacity();
+  public net.minecraft.resources.ResourceLocation type();
+  public static com.miophas.singularity_iteration.core.api.energy.facility.FacilitySpec of(net.minecraft.resources.ResourceLocation, long);
+public final class com.miophas.singularity_iteration.core.api.energy.facility.FacilityStatus extends java.lang.Enum<com.miophas.singularity_iteration.core.api.energy.facility.FacilityStatus>
+  public static com.miophas.singularity_iteration.core.api.energy.facility.FacilityStatus valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.energy.facility.FacilityStatus[] values();
+  public static final com.miophas.singularity_iteration.core.api.energy.facility.FacilityStatus CONTROLLER_AWAY;
+  public static final com.miophas.singularity_iteration.core.api.energy.facility.FacilityStatus RELEASED;
+  public static final com.miophas.singularity_iteration.core.api.energy.facility.FacilityStatus RUNNING;
+public final class com.miophas.singularity_iteration.core.api.energy.facility.LoadFollower
+  public com.miophas.singularity_iteration.core.api.energy.facility.LoadFollower(double, int);
+  public double output();
+  public long next(com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility, long, long, long);
+  public long next(double, double, double, boolean, long, long, long);
+  public void setOutput(double);
+public final class com.miophas.singularity_iteration.core.api.energy.facility.PortMode extends java.lang.Enum<com.miophas.singularity_iteration.core.api.energy.facility.PortMode>
+  public boolean gives();
+  public boolean takes();
+  public static com.miophas.singularity_iteration.core.api.energy.facility.PortMode valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.energy.facility.PortMode[] values();
+  public static final com.miophas.singularity_iteration.core.api.energy.facility.PortMode BOTH;
+  public static final com.miophas.singularity_iteration.core.api.energy.facility.PortMode CLOSED;
+  public static final com.miophas.singularity_iteration.core.api.energy.facility.PortMode IN;
+  public static final com.miophas.singularity_iteration.core.api.energy.facility.PortMode OUT;
+public final class com.miophas.singularity_iteration.core.api.energy.facility.PortReading extends java.lang.Record
+  public boolean limited();
+  public boolean loaded();
+  public com.miophas.singularity_iteration.core.api.energy.facility.PortMode mode();
+  public com.miophas.singularity_iteration.core.api.energy.facility.PortReading(net.minecraft.core.BlockPos, com.miophas.singularity_iteration.core.api.energy.facility.PortMode, boolean, long, long, double, double, boolean);
+  public double delivered();
+  public double received();
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public long inputLimit();
+  public long outputLimit();
+  public net.minecraft.core.BlockPos position();
 public final class com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass extends java.lang.Enum<com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass>
   public static com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass valueOf(java.lang.String);
   public static com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass[] values();
@@ -2275,6 +2366,83 @@ public final class com.miophas.singularity_iteration.core.api.multiblock.Structu
   public static com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint get(net.minecraft.resources.ResourceLocation);
   public static java.util.Collection<com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint> all();
   public static void register(com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint);
+public final class com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$Zone zone(java.lang.String);
+  public java.util.List<com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$Zone> zones();
+  public java.util.Map<net.minecraft.world.level.block.state.BlockState, java.lang.Integer> materials();
+  public net.minecraft.resources.ResourceLocation id();
+  public static com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$Builder builder(net.minecraft.resources.ResourceLocation);
+public final class com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$Builder
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan build();
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$Builder zone(java.lang.String, java.util.function.Consumer<com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$ZoneBuilder>);
+public final class com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$Zone
+  public boolean optional();
+  public int size();
+  public java.lang.String id();
+  public java.util.List<java.lang.String> needs();
+  public java.util.List<net.minecraft.core.BlockPos> ports();
+  public net.minecraft.core.BlockPos anchor();
+  public void forEach(com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$CellVisitor);
+public final class com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$ZoneBuilder
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$ZoneBuilder anchor(int, int, int);
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$ZoneBuilder blueprint(com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint, int, int, int);
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$ZoneBuilder box(int, int, int, int, int, int, com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule);
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$ZoneBuilder cell(int, int, int, com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule);
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$ZoneBuilder cells(java.lang.Iterable<net.minecraft.core.BlockPos>, com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule);
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$ZoneBuilder needs(java.lang.String...);
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$ZoneBuilder optional();
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$ZoneBuilder port(int, int, int, com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule);
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$ZoneBuilder shell(int, int, int, int, int, int, com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule);
+public final class com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite
+  public boolean blockChanged(net.minecraft.core.BlockPos);
+  public boolean busy();
+  public boolean contains(net.minecraft.core.BlockPos);
+  public boolean isActive(java.lang.String);
+  public boolean isWorking();
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan plan();
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite(com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan, net.minecraft.core.BlockPos, net.minecraft.world.level.block.Rotation);
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneReading zone(java.lang.String);
+  public java.util.Collection<net.minecraft.world.level.ChunkPos> chunks();
+  public java.util.List<com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite$Gap> gaps(java.lang.String, int);
+  public java.util.List<com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneReading> tick(net.minecraft.server.level.ServerLevel);
+  public java.util.List<com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneReading> zones();
+  public net.minecraft.core.BlockPos toPlan(net.minecraft.core.BlockPos);
+  public net.minecraft.core.BlockPos toWorld(net.minecraft.core.BlockPos);
+  public net.minecraft.nbt.CompoundTag save();
+  public net.minecraft.world.level.block.Rotation rotation();
+  public static final int CELLS_PER_TICK;
+  public void chunk(net.minecraft.world.level.ChunkPos, boolean);
+  public void load(net.minecraft.nbt.CompoundTag);
+  public void setPlan(com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan);
+public final class com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite$Gap extends java.lang.Record
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite$Gap(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState);
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public net.minecraft.core.BlockPos position();
+  public net.minecraft.world.level.block.state.BlockState wanted();
+public final class com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneReading extends java.lang.Record
+  public boolean active();
+  public boolean finished();
+  public boolean stands();
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneReading(java.lang.String, com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState, int, int, int, boolean, boolean);
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState state();
+  public double progress();
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public int cells();
+  public int good();
+  public int wrong();
+  public java.lang.String id();
+public final class com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState extends java.lang.Enum<com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState>
+  public static com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState[] values();
+  public static final com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState AWAY;
+  public static final com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState BUILDING;
+  public static final com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState CHECKING;
+  public static final com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState DAMAGED;
+  public static final com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState WHOLE;
 public final class com.miophas.singularity_iteration.core.api.reactor.IReactorAPI$FuelRodType extends java.lang.Enum<com.miophas.singularity_iteration.core.api.reactor.IReactorAPI$FuelRodType>
   public int getCells();
   public static com.miophas.singularity_iteration.core.api.reactor.IReactorAPI$FuelRodType valueOf(java.lang.String);
@@ -2633,14 +2801,17 @@ public final class com.miophas.singularity_iteration.core.prefab.component.Energ
   public long consume(long, boolean);
   public long generate(long, boolean);
   public long stored();
+  public net.minecraft.nbt.CompoundTag saveOpenExchange();
   public net.neoforged.neoforge.energy.IEnergyStorage fePort(net.minecraft.core.Direction);
   public void clearRemoved();
   public void load(net.minecraft.nbt.CompoundTag);
+  public void loadOpenExchange(net.minecraft.nbt.CompoundTag);
   public void onChunkUnloaded();
   public void onLoad();
   public void portsChanged();
   public void save(net.minecraft.nbt.CompoundTag);
   public void setLevel(net.minecraft.world.level.Level);
+  public void setLimits(long, long, long);
   public void setRemoved();
 public final class com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent
   public com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent(com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent$Host);
@@ -2866,6 +3037,7 @@ public interface com.miophas.singularity_iteration.core.api.MioIcifAPI
   public abstract com.miophas.singularity_iteration.core.api.world.IWindAPI getWindAPI();
   public abstract java.lang.String getModId();
   public abstract java.lang.String getVersion();
+  public default com.miophas.singularity_iteration.core.api.energy.facility.IEnergyFacilities getEnergyFacilities();
   public default java.lang.String getApiVersion();
   public static com.miophas.singularity_iteration.core.api.MioIcifAPI instance();
   public static final java.lang.String API_VERSION;
@@ -3180,6 +3352,41 @@ public interface com.miophas.singularity_iteration.core.api.energy.IWirelessPowe
 public interface com.miophas.singularity_iteration.core.api.energy.WirelessEnergySources$Source
   public abstract long draw(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, long);
 public interface com.miophas.singularity_iteration.core.api.energy.event.EnergyTileEvent$IEnergyTileMarker
+public interface com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility
+  public abstract boolean connect(net.minecraft.world.level.block.entity.BlockEntity);
+  public abstract boolean wantsMore();
+  public abstract com.miophas.singularity_iteration.core.api.energy.facility.FacilityFlow average();
+  public abstract com.miophas.singularity_iteration.core.api.energy.facility.FacilityFlow lastTick();
+  public abstract com.miophas.singularity_iteration.core.api.energy.facility.FacilityStatus status();
+  public abstract java.util.Collection<net.minecraft.core.BlockPos> ports();
+  public abstract java.util.List<com.miophas.singularity_iteration.core.api.energy.facility.PortReading> readPorts();
+  public abstract java.util.UUID id();
+  public abstract long capacity();
+  public abstract long consume(net.minecraft.core.BlockPos, long, boolean);
+  public abstract long dissolve();
+  public abstract long generate(net.minecraft.core.BlockPos, long, boolean);
+  public abstract long reserve();
+  public abstract long stored();
+  public abstract long transfer(com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility, long);
+  public abstract net.minecraft.core.BlockPos controller();
+  public abstract net.minecraft.resources.ResourceLocation type();
+  public abstract net.minecraft.server.level.ServerLevel level();
+  public abstract void disconnect(net.minecraft.core.BlockPos);
+  public abstract void release();
+  public abstract void setCapacity(long);
+  public abstract void setReserve(long);
+public interface com.miophas.singularity_iteration.core.api.energy.facility.IEnergyFacilities
+  public abstract boolean resume(net.minecraft.world.level.block.entity.BlockEntity);
+  public abstract com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility claim(net.minecraft.world.level.block.entity.BlockEntity, java.util.UUID, com.miophas.singularity_iteration.core.api.energy.facility.FacilitySpec);
+  public abstract com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility find(net.minecraft.server.level.ServerLevel, java.util.UUID);
+  public abstract java.util.Collection<com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility> all(net.minecraft.server.level.ServerLevel);
+  public abstract void suspend(net.minecraft.world.level.block.entity.BlockEntity, boolean);
+public interface com.miophas.singularity_iteration.core.api.energy.facility.IFacilityPort
+  public abstract com.miophas.singularity_iteration.core.api.energy.facility.PortMode portMode();
+  public abstract java.util.UUID facilityId();
+  public abstract long inputLimit();
+  public abstract long outputLimit();
+  public abstract void setFacilityId(java.util.UUID);
 public interface com.miophas.singularity_iteration.core.api.energy.grid.IEnergyAcceptor extends com.miophas.singularity_iteration.core.api.energy.grid.IEnergyTile
   public default boolean acceptsEnergyFrom(com.miophas.singularity_iteration.core.api.energy.grid.IEnergyEmitter, net.minecraft.core.Direction);
 public interface com.miophas.singularity_iteration.core.api.energy.grid.IEnergyConductor extends com.miophas.singularity_iteration.core.api.energy.grid.IEnergyEmitter,com.miophas.singularity_iteration.core.api.energy.grid.IEnergyAcceptor
@@ -4233,6 +4440,16 @@ public interface com.miophas.singularity_iteration.core.api.machine.builder.IMac
   public default int[] getSlotsOfType(com.miophas.singularity_iteration.core.api.machine.ISlotType);
   public default int[] getUpgradeSlots();
 public interface com.miophas.singularity_iteration.core.api.menu.WordContainerData extends net.minecraft.world.inventory.ContainerData
+public interface com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule
+  public abstract boolean test(net.minecraft.world.level.block.state.BlockState);
+  public default net.minecraft.world.level.block.state.BlockState example();
+  public static com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule block(net.minecraft.world.level.block.Block...);
+  public static com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule free();
+  public static com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule of(com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule, net.minecraft.world.level.block.state.BlockState);
+  public static com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule state(net.minecraft.world.level.block.state.BlockState);
+  public static com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule tag(net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block>);
+public interface com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan$CellVisitor
+  public abstract void cell(net.minecraft.core.BlockPos, com.miophas.singularity_iteration.core.api.multiblock.mega.CellRule);
 public interface com.miophas.singularity_iteration.core.api.network.INetworkClientTileEntityEventListener
   public abstract void onNetworkEvent(net.minecraft.world.entity.player.Player, int);
 public interface com.miophas.singularity_iteration.core.api.network.INetworkDataProvider

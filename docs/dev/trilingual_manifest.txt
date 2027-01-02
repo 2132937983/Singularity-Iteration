@@ -129,3 +129,21 @@ com/miophas/singularity_iteration/core/api/network/INetworkDataProvider.java
 com/miophas/singularity_iteration/core/api/network/INetworkItemEventListener.java
 com/miophas/singularity_iteration/core/api/network/INetworkTileEntityEventListener.java
 com/miophas/singularity_iteration/core/api/network/INetworkUpdateListener.java
+
+# 0.1.11.473: shared accounts and large buildings
+com/miophas/singularity_iteration/core/api/energy/facility/EnergyFacility.java  all
+com/miophas/singularity_iteration/core/api/energy/facility/FacilityFlow.java  all
+com/miophas/singularity_iteration/core/api/energy/facility/FacilitySpec.java  all
+com/miophas/singularity_iteration/core/api/energy/facility/FacilityStatus.java  all
+com/miophas/singularity_iteration/core/api/energy/facility/IEnergyFacilities.java  all
+com/miophas/singularity_iteration/core/api/energy/facility/IFacilityPort.java  all
+com/miophas/singularity_iteration/core/api/energy/facility/LoadFollower.java  all
+com/miophas/singularity_iteration/core/api/energy/facility/PortMode.java  all
+com/miophas/singularity_iteration/core/api/energy/facility/PortReading.java  all
+com/miophas/singularity_iteration/core/api/multiblock/mega/CellRule.java  all
+com/miophas/singularity_iteration/core/api/multiblock/mega/MegaPlan.java  all
+com/miophas/singularity_iteration/core/api/multiblock/mega/MegaSite.java  all
+com/miophas/singularity_iteration/core/api/multiblock/mega/ZoneReading.java  all
+com/miophas/singularity_iteration/core/api/multiblock/mega/ZoneState.java  all
+com/miophas/singularity_iteration/core/prefab/facility/FacilityControllerBlockEntity.java
+com/miophas/singularity_iteration/core/prefab/facility/FacilityPortBlockEntity.java

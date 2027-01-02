@@ -365,3 +365,48 @@ core.prefab.flight.JetpackFlightController.tick(
 - `JetpackFlightController` / `JetpackKeyHandler` 已由 `core.runtime.flight` 迁至 **`core.prefab.flight`**，附属可合法依赖。
 - 开关型特性未显式写入时默认**启用**（`ArmorFeatureState.DEFAULT_ENABLED`）；模式型特性没有开关语义，只支持 `cycleArmorFeature` / `ArmorFeatures.cycleMode`。
 - 完整示例、查询表与错误排查见 [附属模组开发文档 9.5 装备特性与喷气盔甲](addon_development_guide.md#95-装备特性与喷气盔甲)。
+
+## 大型设施：共享账户与分区建筑（0.1.11.473 起）
+
+适用于占地几十到几百格、有许多端口的建筑。完整可编译的例子是 [StationController](../src/addonExample/java/example/sicore/StationController.java)、[StationOutput](../src/addonExample/java/example/sicore/StationOutput.java)、[StationStoragePort](../src/addonExample/java/example/sicore/StationStoragePort.java) 和 [StationExample](../src/addonExample/java/example/sicore/StationExample.java)。
+
+### 账户
+
+一座设施只有一个账户（`core.api.energy.facility.EnergyFacility`）。账户随维度存档，不在任何方块里，所以控制器或端口卸载时它仍然存在，而且只存在一份。
+
+- **端口只拿借条。** 每 tick 账户把余额切成各端口的额度，额度之和不超过余额；网络取用之后按实际数量结账。因此多个端口、多张电网、FE 线缆同时取电也不会重复花掉同一份 EU，不需要附属自己加锁。
+- **余额不够时按需分配。** 用得少的端口拿满，其余平分；闲置端口保留一小份，接上负载后一秒内拿到应得的份额。
+- **发电要说明是谁在做功。** `generate(at, eu, simulate)` 的 `at` 是涡轮、转换器之类的方块。它所在区块没有加载运行时返回 0，所以没加载的分区不会发电。`consume` 同理。
+- **预留。** `setReserve` 的部分端口永远不会送出，设施自己可以用，适合停电后的启动。
+- **控制器被拆，能量留在账户里。** 同种控制器放回原处即可取回。复制出来的控制器会得到一个新的空账户。
+- **控制器没加载时**，默认端口继续搬运已有的能量，不会产生新的能量。`FacilitySpec.keepsDelivering = false` 可以关掉。
+
+| 要做的事 | 用什么 |
+|---|---|
+| 大功率电源 | 继承 `FacilityPortBlockEntity`，方块登记为 `EnergyNodeProfile.generator(每包 EU)`，构造时给出包大小和包数。实现 `IGridDispatch` 决定它先于还是后于其他发电机 |
+| 大容量储能 | 同上，登记为 `storage`，模式 `PortMode.BOTH`；容量用 `facility.setCapacity` |
+| 多个端口共用一份能量 | 图纸里用 `.port(...)` 标出，控制器自动接入；也可以自己调用 `facility.connect(端口)` |
+| 出力随负载变化 | `LoadFollower`，每 tick 给出下一步出力，不快于设定的爬坡速度 |
+| 在两座设施之间转移 | `facility.transfer(另一座, eu)` |
+| 显示 | `lastTick()` 是上一 tick 的实测值，`average()` 是最近 20 tick 的平均，`readPorts()` 是各端口读数 |
+
+一般机器不需要账户，继续用 `AbstractEnergyBlockEntity` 或 `EnergyComponent`。`EnergyComponent.setLimits` 可以在运行中改变容量和收送上限。
+
+### 分区建筑
+
+`core.api.multiblock.mega.MegaPlan` 由分区组成，形状任意，没有 32 格的限制，构件不需要方块实体。
+
+- 每个分区单独检查、损坏和修复。改动一个方块只检查一格；全新或重新加载的建筑每 tick 最多检查 512 格；另有缓慢的巡检，约一分钟一轮，找出没有触发事件的改动。
+- `needs` 表示依赖，`optional` 表示扩建部分。`isWorking()` 只看必需的分区。
+- 有区块没加载的分区是 `AWAY`：不算损坏，也不算运行。发电这类正在做的事看 `active`，容量这类持久的事看 `stands()`。
+- 升级时让 `plan()` 返回更大的图纸，已建成的同形分区不会丢失状态。
+- `gaps(分区, 数量)` 列出缺的方块和应放的方块，`materials()` 是材料清单，`blueprint(...)` 把现有蓝图画进分区。
+
+`FacilityControllerBlockEntity` 把两者接好：认领账户、监听方块和区块、接入端口、保存状态。子类只写图纸和 `work`。
+
+### 区块规则
+
+- 本体不会为设施强制加载任何区块，附属也不应绕过服务器的区块政策。需要常驻运行时，请玩家使用本体的区块加载器，或由服务器授权。
+- 分区跨越区块边界时，只要有一个区块没加载，该分区就停止工作，其余分区照常。
+- 存档：账户写在维度数据里，方块写在区块里，两者由原版同时保存。服务器崩溃时可能差一个自动保存周期，这与原版箱子之间搬运物品相同。
+- 所有调用都必须在服务器线程。

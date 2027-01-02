@@ -10,6 +10,8 @@ import com.miophas.singularity_iteration.core.runtime.capability.MioIcifCapabili
 import com.miophas.singularity_iteration.core.runtime.crop.CropAPIImpl;
 import com.miophas.singularity_iteration.core.api.crop.ICropAPI;
 import com.miophas.singularity_iteration.core.runtime.energy.EnergyNetAPIImpl;
+import com.miophas.singularity_iteration.core.runtime.energy.facility.EnergyFacilities;
+import com.miophas.singularity_iteration.core.api.energy.facility.IEnergyFacilities;
 import com.miophas.singularity_iteration.core.runtime.energy.FECompatAPIImpl;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyNetAPI;
 import com.miophas.singularity_iteration.core.api.energy.IFECompatAPI;
@@ -149,6 +151,7 @@ public final class CommonApiServices {
 
         @Override public IEnergyNetAPI getEnergyNetAPI() { return energyNetAPI.get(); }
         @Override public IFECompatAPI getFECompatAPI() { return feCompatAPI.get(); }
+        @Override public IEnergyFacilities getEnergyFacilities() { return EnergyFacilities.INSTANCE; }
         @Override public IGeneratorAPI getGeneratorAPI() { return generatorAPI.get(); }
         @Override public IItemAPI getItemAPI() { return itemAPI.get(); }
         @Override public IRecipeAPI getRecipeAPI() { return recipeAPI.get(); }

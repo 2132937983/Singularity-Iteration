@@ -1258,6 +1258,111 @@
           "gain": 6
         }
       }
+    },
+    "gate": {
+      "level": 3,
+      "carry": 5,
+      "reach": 64,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.12,
+      "down": 0.2,
+      "simple": "bastion.gate.run",
+      "layers": [
+        {
+          "sound": "bastion.gate.run",
+          "by": "thrust",
+          "idle": -16,
+          "pitch": [
+            0.86,
+            1.04
+          ]
+        }
+      ]
+    },
+    "roof": {
+      "level": 4,
+      "carry": 9,
+      "reach": 96,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.2,
+      "down": 0.3,
+      "simple": "bastion.gate.run",
+      "layers": [
+        {
+          "sound": "bastion.gate.run",
+          "by": "thrust",
+          "idle": -16,
+          "pitch": [
+            0.7,
+            0.86
+          ]
+        }
+      ]
+    },
+    "drum": {
+      "level": 1,
+      "carry": 3,
+      "reach": 48,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.1,
+      "down": 0.16,
+      "simple": "bastion.gate.run",
+      "layers": [
+        {
+          "sound": "bastion.gate.run",
+          "by": "thrust",
+          "idle": -16,
+          "pitch": [
+            1.06,
+            1.32
+          ]
+        }
+      ]
+    },
+    "lift": {
+      "level": 2,
+      "carry": 4,
+      "reach": 64,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.12,
+      "down": 0.25,
+      "simple": "bastion.lift.run",
+      "layers": [
+        {
+          "sound": "bastion.lift.run",
+          "by": "thrust",
+          "idle": -14,
+          "pitch": [
+            0.72,
+            1.14
+          ]
+        }
+      ]
+    },
+    "cells": {
+      "level": -5,
+      "carry": 1.2,
+      "reach": 32,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.08,
+      "down": 0.2,
+      "simple": "bastion.cells.carry",
+      "layers": [
+        {
+          "sound": "bastion.cells.carry",
+          "by": "thrust",
+          "idle": -9,
+          "pitch": [
+            0.9,
+            1.12
+          ]
+        }
+      ]
     }
   }
 }

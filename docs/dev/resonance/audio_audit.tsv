@@ -1,8 +1,56 @@
 file	role	events	seconds	kHz	kbit/s	KB before	LUFS	true peak	peak over loudness	half below Hz	up to Hz	seam dB	DC	most alike	alike	now	KB in the JAR
+armory/arm/release1	once	armory.arm.release	0.6	48.0	113	7.4	-22.7	-10.59	12.1	340	2958	0	-8e-05	armory/arm/release2	0.46	the same samples	5.6
+armory/arm/release2	once	armory.arm.release	0.6	48.0	113	7.4	-22.8	-10.2	12.6	327	2860	0	-0.00024	armory/arm/release3	0.34	the same samples	5.6
+armory/arm/release3	once	armory.arm.release	0.6	48.0	113	7.4	-22.9	-10.62	12.3	313	2885	0	3e-05	armory/arm/release2	0.34	the same samples	5.6
+armory/home1	once	armory.home	0.9	48.0	88	8.8	-23.0	-12.64	10.3	513	2919	0	-9e-05	armory/home2	0.22	the same samples	6.8
+armory/home2	once	armory.home	0.9	48.0	88	8.8	-23.0	-13.25	9.7	432	2838	0	-8e-05	armory/home3	0.2	the same samples	6.9
+armory/home3	once	armory.home	0.9	48.0	87	8.7	-23.0	-14.18	8.9	452	2889	0	9e-05	armory/home2	0.2	the same samples	6.8
+armory/lift/heavy1	once	armory.lift.heavy	0.8	48.0	94	8.3	-23.0	-13.11	9.9	314	2485	0	-0.00011	armory/lift/heavy2	0.22	the same samples	6.3
+armory/lift/heavy2	once	armory.lift.heavy	0.8	48.0	95	8.5	-22.8	-13.33	9.5	345	2420	0	-6e-05	armory/lift/heavy1	0.22	the same samples	6.5
+armory/lift/heavy3	once	armory.lift.heavy	0.8	48.0	95	8.5	-22.7	-13.33	9.3	294	2472	0	9e-05	armory/lift/heavy1	0.38	the same samples	6.6
+armory/lift/light1	once	armory.lift.light	0.8	48.0	100	9.0	-22.5	-13.1	9.4	576	2991	0	-1e-05	armory/lift/light3	0.36	the same samples	7.1
+armory/lift/light2	once	armory.lift.light	0.8	48.0	100	9.0	-22.8	-12.53	10.2	611	3012	0	1e-05	armory/lift/light3	0.34	the same samples	7.1
+armory/lift/light3	once	armory.lift.light	0.8	48.0	100	8.9	-22.6	-13.64	9.0	551	2942	0	0.0	armory/lift/light2	0.34	the same samples	7.0
 armory/showcase/place1	once	armory.showcase.place	0.4	48.0	132	5.6	-17.6	-6.1	11.5	195	3125	0	-0.00017	armory/showcase/place2	0.47	the same samples	3.7
 armory/showcase/place2	once	armory.showcase.place	0.4	48.0	135	5.7	-19.1	-6.24	12.9	215	3155	0	-0.00037	armory/showcase/place1	0.47	the same samples	3.8
 armory/showcase/take1	once	armory.showcase.take	0.4	48.0	138	5.9	-17.8	-6.21	11.6	338	3428	0	-0.0	armory/showcase/take2	0.35	the same samples	4.0
 armory/showcase/take2	once	armory.showcase.take	0.4	48.0	136	5.8	-17.9	-6.93	10.9	362	3350	0	0.0	armory/showcase/take1	0.35	the same samples	3.9
+bastion/cells/carry2	loop	bastion.cells.carry	28.0	48.0	73	248.7	-30.7	-17.69	13.0	622	2474	-14.7	-0.0	machine/power/corona	0.6	score	0
+bastion/cells/grip1	once	bastion.cells.grip	0.15	48.0	279	4.2	-23.0	-10.68	12.4	573	2993	0	5e-05	bastion/cells/grip3	0.65	the same samples	2.2
+bastion/cells/grip2	once	bastion.cells.grip	0.15	48.0	277	4.2	-23.0	-13.19	9.8	613	3160	0	-8e-05	bastion/cells/grip4	0.63	the same samples	2.1
+bastion/cells/grip3	once	bastion.cells.grip	0.15	48.0	272	4.1	-23.0	-11.77	11.2	740	3133	0	-8e-05	bastion/cells/grip1	0.65	the same samples	2.0
+bastion/cells/grip4	once	bastion.cells.grip	0.15	48.0	277	4.2	-23.0	-12.05	11.0	533	3220	0	1e-05	bastion/cells/grip2	0.63	the same samples	2.2
+bastion/door/open1	once	bastion.door.open	0.35	48.0	146	5.4	-23.0	-14.11	8.9	580	2523	0	1e-05	bastion/door/open4	0.34	the same samples	3.5
+bastion/door/open2	once	bastion.door.open	0.35	48.0	148	5.5	-23.0	-13.57	9.4	591	2437	0	0.0	bastion/door/open1	0.35	the same samples	3.6
+bastion/door/open3	once	bastion.door.open	0.35	48.0	147	5.4	-23.0	-13.08	10.0	600	2580	0	-8e-05	bastion/door/open4	0.3	the same samples	3.5
+bastion/door/open4	once	bastion.door.open	0.35	48.0	147	5.4	-23.0	-13.54	9.4	631	2574	0	-4e-05	bastion/door/open3	0.3	the same samples	3.5
+bastion/door/shut1	once	bastion.door.shut	0.35	48.0	146	5.4	-23.0	-11.23	11.7	434	2274	0	0.00032	bastion/door/shut2	0.39	the same samples	3.5
+bastion/door/shut2	once	bastion.door.shut	0.35	48.0	146	5.4	-23.0	-10.78	12.2	411	2280	0	-0.00013	bastion/door/shut1	0.39	the same samples	3.5
+bastion/door/shut3	once	bastion.door.shut	0.35	48.0	151	5.6	-23.1	-11.49	11.6	546	2346	0	-0.00031	bastion/door/shut4	0.46	the same samples	3.7
+bastion/door/shut4	once	bastion.door.shut	0.35	48.0	146	5.4	-23.1	-11.18	11.9	471	2271	0	-0.00011	bastion/door/shut1	0.42	the same samples	3.5
+bastion/drum/turn1	once	bastion.drum.turn	0.6	48.0	110	7.2	-22.9	-11.94	11.0	157	2487	0	-0.00026	bastion/drum/turn2	0.35	the same samples	5.3
+bastion/drum/turn2	once	bastion.drum.turn	0.6	48.0	110	7.2	-21.9	-10.28	11.7	142	2427	0	-0.00042	bastion/drum/turn3	0.32	the same samples	5.2
+bastion/drum/turn3	once	bastion.drum.turn	0.6	48.0	110	7.2	-22.7	-10.16	12.6	145	2387	0	0.00023	bastion/drum/turn2	0.32	the same samples	5.3
+bastion/gate/open1	once	bastion.gate.open	0.9	48.0	90	9.0	-23.0	-12.88	10.2	226	2497	0	-6e-05	bastion/gate/open2	0.34	the same samples	7.1
+bastion/gate/open2	once	bastion.gate.open	0.9	48.0	88	8.8	-23.0	-11.91	11.1	206	2481	0	-7e-05	bastion/gate/open1	0.34	the same samples	6.9
+bastion/gate/open3	once	bastion.gate.open	0.9	48.0	90	9.0	-22.9	-11.55	11.4	213	2550	0	0.00013	bastion/gate/open1	0.48	the same samples	7.1
+bastion/gate/run1	loop	bastion.gate.run	28.0	48.0	60	200.3	-32.3	-19.01	13.3	100	773	-16.1	-2e-05	machine/blast/hearth	0.3	score	0
+bastion/gate/shut1	once	bastion.gate.shut	0.9	48.0	80	7.9	-23.0	-12.88	10.1	72	2427	0	-0.00026	bastion/gate/shut3	0.36	the same samples	6.0
+bastion/gate/shut2	once	bastion.gate.shut	0.9	48.0	80	7.9	-23.0	-12.81	10.2	100	2368	0	0.00012	bastion/gate/shut3	0.34	the same samples	6.0
+bastion/gate/shut3	once	bastion.gate.shut	0.9	48.0	81	8.0	-23.0	-12.86	10.2	96	2366	0	2e-05	bastion/gate/shut2	0.34	the same samples	6.1
+bastion/lift/run2	loop	bastion.lift.run	28.0	48.0	58	190.9	-31.3	-19.89	11.4	125	1089	-0.1	-0.0	sfx_loop_pattern_storage	0.43	score	0
+bastion/lift/stop1	once	bastion.lift.stop	0.5	48.0	112	6.0	-23.0	-12.51	10.5	138	2560	0	2e-05	bastion/lift/stop3	0.4	the same samples	4.0
+bastion/lift/stop2	once	bastion.lift.stop	0.5	48.0	112	6.0	-23.0	-12.21	10.8	106	2430	0	3e-05	bastion/lift/stop3	0.3	the same samples	4.0
+bastion/lift/stop3	once	bastion.lift.stop	0.5	48.0	111	5.9	-23.0	-12.17	10.8	128	2338	0	1e-05	bastion/lift/stop2	0.3	the same samples	4.0
+bastion/roof/open1	once	bastion.roof.open	1.0	48.0	85	9.5	-23.1	-13.48	9.6	270	2416	0	0.0	bastion/roof/open2	0.28	the same samples	7.6
+bastion/roof/open2	once	bastion.roof.open	1.0	48.0	86	9.6	-23.0	-13.74	9.3	295	2396	0	1e-05	bastion/roof/open1	0.28	the same samples	7.7
+bastion/roof/open3	once	bastion.roof.open	1.0	48.0	85	9.5	-23.0	-12.11	10.9	283	2405	0	-2e-05	bastion/roof/open2	0.3	the same samples	7.6
+bastion/roof/shut1	once	bastion.roof.shut	1.0	48.0	77	8.6	-23.0	-13.58	9.4	91	2359	0	4e-05	bastion/roof/shut3	0.29	the same samples	6.6
+bastion/roof/shut2	once	bastion.roof.shut	1.0	48.0	78	8.7	-23.0	-13.91	9.1	124	2241	0	0.00029	bastion/roof/shut1	0.31	the same samples	6.8
+bastion/roof/shut3	once	bastion.roof.shut	1.0	48.0	77	8.6	-23.1	-14.17	8.9	122	2239	0	0.00016	bastion/roof/shut1	0.29	the same samples	6.6
+bastion/wall/open1	once	bastion.wall.open	0.3	48.0	175	5.6	-21.8	-11.7	10.2	467	3040	0	5e-05	bastion/wall/open3	0.51	the same samples	3.7
+bastion/wall/open2	once	bastion.wall.open	0.3	48.0	171	5.4	-22.7	-11.16	11.6	517	3050	0	0.00015	bastion/wall/open3	0.63	the same samples	3.4
+bastion/wall/open3	once	bastion.wall.open	0.3	48.0	169	5.3	-23.0	-11.37	11.6	377	2997	0	0.0001	bastion/wall/open1	0.51	the same samples	3.3
 combat/blast/large1	once	combat.blast.large	1.22	48.0	76	10.3	-14.8	-5.89	8.9	275	3270	0	0.00037	combat/blast/large2	0.18	the same samples	8.4
 combat/blast/large2	once	combat.blast.large	1.39	48.0	71	11.2	-14.4	-5.83	8.6	247	3208	0	-0.00015	combat/blast/large1	0.18	the same samples	9.1
 combat/blast/large3	once	combat.blast.large	1.46	48.0	69	11.4	-14.6	-6.11	8.5	169	3149	0	-7e-05	combat/blast/large2	0.22	the same samples	9.3
@@ -19,7 +67,7 @@ combat/melee/heavy2	once	combat.melee.heavy	0.96	48.0	80	8.4	-16.0	-6.19	9.8	105
 combat/melee/heavy3	once	combat.melee.heavy	0.89	48.0	84	8.2	-16.2	-6.43	9.8	107	2413	0	0.00021	combat/melee/heavy2	0.34	the same samples	6.3
 combat/melee/hit1	once	combat.melee.hit	0.29	48.0	151	4.5	-16.9	-5.61	11.3	176	3145	0	3e-05	combat/melee/hit4	0.46	the same samples	2.4
 combat/melee/hit2	once	combat.melee.hit	0.32	48.0	142	4.7	-16.2	-5.91	10.3	116	3347	0	0.00064	combat/melee/hit4	0.5	the same samples	2.6
-combat/melee/hit3	once	combat.melee.hit	0.27	48.0	163	4.5	-16.6	-6.1	10.5	189	3144	0	0.0001	combat/melee/hit1	0.65	the same samples	2.4
+combat/melee/hit3	once	combat.melee.hit	0.27	48.0	163	4.5	-16.6	-6.1	10.5	189	3144	0	0.0001	handheld/ready/tool1	0.63	the same samples	2.4
 combat/melee/hit4	once	combat.melee.hit	0.34	48.0	133	4.6	-17.1	-5.79	11.3	121	3338	0	-0.00034	combat/melee/hit1	0.46	the same samples	2.6
 combat/melee/swing1	once	combat.melee.swing	0.25	48.0	189	4.9	-20.4	-9.51	10.9	304	3400	0	-0.00026	combat/melee/swing2	0.52	the same samples	3.0
 combat/melee/swing2	once	combat.melee.swing	0.25	48.0	190	4.9	-20.4	-9.75	10.6	272	3392	0	-0.00024	combat/melee/swing4	0.5	the same samples	3.1
@@ -38,9 +86,15 @@ flight/water/enter3	once	flight.water.enter	1.66	48.0	72	13.6	-17.7	-9.78	8.0	43
 flight/water/leave1	once	flight.water.leave	1.57	48.0	82	14.9	-19.0	-11.0	8.0	589	2990	0	-5e-05	flight/water/leave3	0.37	the same samples	12.7
 flight/water/leave2	once	flight.water.leave	1.73	48.0	80	16.1	-19.0	-11.04	8.0	557	2958	0	0.00018	flight/water/leave3	0.3	the same samples	13.9
 flight/water/leave3	once	flight.water.leave	1.89	48.0	77	16.7	-19.1	-11.4	7.7	567	2956	0	-8e-05	flight/water/leave2	0.3	the same samples	14.6
+handheld/ready/tool1	once	handheld.ready.tool	0.25	48.0	186	4.8	-23.0	-12.89	10.1	248	2772	0	-8e-05	handheld/ready/tool3	0.4	the same samples	2.8
+handheld/ready/tool2	once	handheld.ready.tool	0.25	48.0	186	4.8	-22.9	-12.76	10.2	256	2988	0	-0.00011	handheld/ready/tool3	0.37	the same samples	2.9
+handheld/ready/tool3	once	handheld.ready.tool	0.25	48.0	186	4.8	-23.0	-12.7	10.4	200	2848	0	4e-05	handheld/ready/tool2	0.37	the same samples	2.9
+handheld/ready/weapon1	once	handheld.ready.weapon	0.25	48.0	187	4.9	-23.0	-12.15	10.8	268	2912	0	-0.00018	handheld/ready/weapon3	0.54	the same samples	2.9
+handheld/ready/weapon2	once	handheld.ready.weapon	0.25	48.0	187	4.8	-23.0	-11.83	11.2	248	3012	0	1e-05	handheld/ready/tool3	0.43	the same samples	3.0
+handheld/ready/weapon3	once	handheld.ready.weapon	0.25	48.0	187	4.8	-23.0	-11.77	11.3	224	2956	0	-6e-05	handheld/ready/tool2	0.39	the same samples	2.9
 machine/anchor/grid	loop	machine.anchor.grid	36.0	48.0	55	238.6	-26.1	-11.35	14.7	184	1179	-7.7	-0.0	machine/workshop/separate	0.34	score	0
 machine/blast/blower	loop	machine.blast.blower machine.loop.blast_furnace	36.0	48.0	59	255.7	-26.0	-9.02	17.0	205	1465	-4.4	1e-05	machine/power/wind	0.12	score	0
-machine/blast/hearth	loop	machine.blast.hearth	36.0	48.0	46	196.6	-26.0	-10.44	15.6	108	760	1.6	-8e-05	machine/power/water	0.38	score	0
+machine/blast/hearth	loop	machine.blast.hearth	36.0	48.0	46	196.6	-26.0	-10.44	15.6	108	760	1.6	-8e-05	bastion/gate/run1	0.3	score	0
 machine/boiler/drum	loop	machine.boiler.drum	30.0	48.0	65	236.2	-26.1	-11.89	14.2	257	2216	-12.7	-0.0	sfx_loop_coolant_injector	0.21	score	0
 machine/boiler/fire	loop	machine.boiler.fire machine.loop.steam_boiler	30.0	48.0	53	189.3	-26.0	-9.7	16.3	114	994	5.1	-5e-05	machine/induction/melt	0.3	score	0
 machine/boiler/water	loop	machine.boiler.water	30.0	48.0	58	209.9	-26.1	-10.97	15.1	176	1303	8.3	-1e-05	machine/extractor/squeeze	0.23	score	0
@@ -68,7 +122,7 @@ machine/macerator/grind_crystal	loop	machine.macerator.grind_crystal	36.0	48.0	6
 machine/macerator/grind_dense	loop	machine.macerator.grind_dense	29.3	48.0	80	285.2	-24.8	-8.59	16.3	266	2541	-22.0	-1e-05	sfx_loop_wind	0.52	short loop	25.4
 machine/macerator/grind_iron	loop	machine.macerator.grind_iron	29.3	48.0	81	289.0	-24.9	-10.58	14.3	322	2746	-10.3	-0.0	machine/boiler/drum	0.44	short loop	26.4
 machine/macerator/latch	once	machine.macerator.latch	0.69	48.0	111	8.5	-25.5	-16.53	8.9	129	4706	0	0.0002	machine/macerator/engage	0.85	the same samples	6.8
-machine/macerator/rotor	loop	machine.loop.macerator machine.macerator.rotor	41.3	48.0	45	221.4	-26.4	-13.43	13.0	152	1093	5.8	-0.0	machine/induction/inverter	0.59	short loop	18.5
+machine/macerator/rotor	loop	machine.loop.macerator machine.macerator.rotor	41.3	48.0	45	221.4	-26.4	-13.43	13.0	152	1093	5.8	-0.0	bastion/lift/run2	0.44	short loop	18.5
 machine/matter/chamber	loop	machine.matter.chamber	36.0	48.0	44	186.8	-28.0	-6.99	21.1	50	775	16.7	-1e-05	machine/quantum/vacuum	0.23	score	0
 machine/matter/lattice	loop	machine.matter.lattice	36.0	48.0	63	276.9	-26.1	-10.68	15.4	323	1983	4.8	0.0	machine/portal/link	0.23	score	0
 machine/matter/press	loop	machine.matter.press	36.0	48.0	51	217.1	-27.0	-8.76	18.3	181	1029	14.5	0.0	machine/washer/drum	0.3	score	0
@@ -277,7 +331,7 @@ s6/cable/strip_2	once	cable.strip	0.38	48.0	125	4.9	-20.5	-11.13	9.4	508	1893	0	
 s6/cable/strip_3	once	cable.strip	0.35	48.0	128	4.6	-19.7	-10.17	9.5	488	1899	0	9e-05	s6/cable/strip_1	0.4	the same samples	2.5
 s6/cell/empty	once	cell.empty	0.86	48.0	70	6.6	-23.9	-15.03	8.8	356	1680	0	0.0	s7/progress/steam_engine	0.58	the same samples	4.4
 s6/cell/fill	once	cell.fill	0.9	48.0	71	6.9	-23.8	-14.35	9.5	530	1720	0	-1e-05	s6/tool/treetap/collect_3	0.54	the same samples	4.9
-s6/cell/hot	once	cell.hot	1.0	48.0	73	8.1	-24.2	-15.49	8.7	402	2169	0	-1e-05	sfx_suit_field_off	0.84	the same samples	6.0
+s6/cell/hot	once	cell.hot	1.0	48.0	73	8.1	-24.2	-15.49	8.7	402	2169	0	-1e-05	armory/lift/heavy1	0.68	the same samples	6.0
 s6/earmuffs/off	once	earmuffs.off	0.52	48.0	89	4.7	-24.6	-15.16	9.5	172	1121	0	0.00024	s6/earmuffs/on	0.76	the same samples	2.5
 s6/earmuffs/on	once	earmuffs.on	0.6	48.0	80	5.0	-26.1	-15.05	11.0	173	1169	0	-3e-05	s7/progress/fusion_ignition	0.71	the same samples	2.7
 s6/machine/demolish_2	once	machine.demolish	0.84	48.0	73	6.6	-20.6	-9.96	10.7	180	1839	0	-9e-05	sfx_demolish	0.31	the same samples	4.5
@@ -426,12 +480,12 @@ s7/ui/toggle_2	once	ui.toggle	0.2	48.0	198	3.9	-23.5	-11.16	12.4	345	1922	0	0.00
 s7/ui/toggle_3	once	ui.toggle	0.21	48.0	191	4.0	-22.5	-11.05	11.5	389	1914	0	3e-05	sfx_ui_toggle	0.34	the same samples	2.0
 s7/ui/unlock	once	ui.unlock	0.51	48.0	97	5.2	-23.6	-14.29	9.4	400	1762	0	-6e-05	s7/data/begin	0.31	the same samples	3.3
 s95/catch1	once	wingman.catch	0.74	48.0	100	8.2	-18.0	-9.53	8.5	185	3428	0	0.00039	wingman/hit/shot1	0.7	the same samples	6.4
-s95/restart1	once	wingman.restart	1.53	48.0	72	12.5	-20.7	-13.48	7.2	145	2629	0	-9e-05	sfx_armory_hatch	1.07	the same samples	10.5
+s95/restart1	once	wingman.restart	1.53	48.0	72	12.5	-20.7	-13.48	7.2	145	2629	0	-9e-05	bastion/drum/turn2	0.99	the same samples	10.5
 sfx_armory_alarm	once	armory.alarm	0.68	48.0	81	5.8	-24.5	-17.15	7.3	451	1831	0	0.0	sfx_nano_overheat	0.68	the same samples	3.9
 sfx_armory_brake	once	armory.brake	0.54	48.0	95	5.5	-20.7	-11.52	9.2	195	1824	0	1e-05	s5/flight/brake	0.44	the same samples	3.5
 sfx_armory_complete	once	armory.complete	0.62	48.0	87	5.7	-20.3	-11.31	9.0	411	1917	0	-1e-05	sfx_suit_volley_order	0.51	the same samples	3.8
 sfx_armory_flyby	once	armory.flyby	0.81	48.0	72	6.3	-22.0	-12.74	9.3	327	1637	0	0.0001	s5/nano/dash_2	0.43	the same samples	4.1
-sfx_armory_hatch	once	armory.hatch	1.2	48.0	64	8.5	-22.6	-13.58	9.0	342	2211	0	-3e-05	s6/storage/open_3	0.86	the same samples	6.4
+sfx_armory_hatch	once	armory.hatch	1.2	48.0	64	8.5	-22.6	-13.58	9.0	342	2211	0	-3e-05	bastion/door/shut2	0.78	the same samples	6.4
 sfx_armory_hiss	once	armory.hiss	0.46	48.0	112	5.5	-21.1	-11.92	9.2	894	2602	0	-1e-05	sfx_armory_purge	0.2	the same samples	3.4
 sfx_armory_jet_loop	loop	armory.jet_loop	28.0	48.0	64	218.5	-27.2	-13.48	13.7	264	2065	7.2	-0.0	machine/steam/vent	0.15	score	0
 sfx_armory_latch	once	armory.latch	0.37	48.0	124	4.7	-16.3	-6.24	10.0	479	1890	0	-2e-05	s5/armory/latch_3	0.24	the same samples	2.7
@@ -483,7 +537,7 @@ sfx_loop_magnetizer	loop	machine.loop.magnetizer	28.8	48.0	62	215.0	-26.1	-10.79
 sfx_loop_matter_fab	loop	machine.loop.matter_fab	36.0	48.0	43	183.6	-27.0	-9.75	17.2	76	711	8.2	5e-05	sfx_loop_geomagnetic	0.25	score	0
 sfx_loop_molecular	loop	machine.loop.molecular	36.0	48.0	56	243.6	-26.0	-10.52	15.5	174	1328	9.4	0.0	sfx_loop_electric_motor	0.21	score	0
 sfx_loop_neutron	loop	machine.loop.neutron	36.0	48.0	58	251.4	-26.0	-10.46	15.6	174	1391	7.5	4e-05	machine/power/wind	0.2	score	0
-sfx_loop_pattern_storage	loop	machine.loop.pattern_storage	36.0	48.0	54	235.0	-26.0	-12.79	13.2	147	1175	-14.0	0.0	machine/anchor/grid	0.45	score	0
+sfx_loop_pattern_storage	loop	machine.loop.pattern_storage	36.0	48.0	54	235.0	-26.0	-12.79	13.2	147	1175	-14.0	0.0	bastion/lift/run2	0.43	score	0
 sfx_loop_photon_solar	loop	machine.loop.photon_solar	36.7	48.0	58	255.5	-27.1	-14.76	12.4	226	2912	0.8	0.0	sfx_jetpack_ionic_loop	0.67	short loop	22.5
 sfx_loop_quantum_station	loop	machine.loop.quantum_station	36.0	48.0	62	268.1	-26.1	-13.05	13.0	200	1829	10.6	-0.0	machine/power/pole	0.37	score	0
 sfx_loop_replicator	loop	machine.loop.replicator	36.0	48.0	60	260.6	-26.0	-11.11	14.9	215	1625	2.2	0.0	sfx_loop_teleporter	0.25	score	0
@@ -646,7 +700,7 @@ tac/help1	once	tac.help	0.44	48.0	156	7.5	-23.6	-14.25	9.4	788	3691	0	0.00016	ta
 tac/help2	once	tac.help	0.44	48.0	155	7.4	-23.5	-14.66	8.9	804	3848	0	0.00011	tac/help1	0.39	the same samples	5.7
 tac/ward_down1	once	tac.ward_down	0.51	48.0	137	7.6	-22.4	-13.81	8.6	303	3307	0	0.0003	tac/ward_down2	0.22	the same samples	6.0
 tac/ward_down2	once	tac.ward_down	0.51	48.0	136	7.6	-22.7	-13.77	8.9	299	3479	0	0.00029	tac/ward_down1	0.22	the same samples	5.9
-wingman/fault/arms1	once	wingman.fault.arms	0.73	48.0	99	8.0	-22.2	-14.72	7.5	293	3410	0	5e-05	combat/melee/swing3	0.89	the same samples	6.2
+wingman/fault/arms1	once	wingman.fault.arms	0.73	48.0	99	8.0	-22.2	-14.72	7.5	293	3410	0	5e-05	bastion/cells/grip2	0.87	the same samples	6.2
 wingman/fault/core1	once	wingman.fault.core	0.91	48.0	69	6.6	-19.2	-11.95	7.2	185	3571	0	0.00022	wingman/hit/shot2	0.76	the same samples	4.8
 wingman/fault/eyes1	once	wingman.fault.eyes	0.62	48.0	108	7.3	-24.3	-16.82	7.4	682	3076	0	0.00013	tac/down2	1.0	the same samples	5.6
 wingman/fault/link1	once	wingman.fault.link	0.56	48.0	106	6.4	-24.1	-14.89	9.2	852	2245	0	1e-05	sfx_armory_purge	0.63	the same samples	4.6
@@ -667,11 +721,11 @@ wingman/rescue/patch1	once	wingman.rescue.patch	1.39	48.0	81	12.9	-23.5	-16.09	7
 wingman/rescue/release1	once	wingman.rescue.release	0.77	48.0	97	8.2	-22.1	-13.78	8.3	383	3618	0	-6e-05	armory/showcase/take1	0.85	the same samples	6.5
 wingman/service/clamp1	once	wingman.service.clamp	0.89	48.0	88	8.6	-22.5	-13.44	9.1	171	3324	0	-0.0	flight/water/leave3	0.79	the same samples	6.9
 wingman/service/clear1	once	wingman.service.clear	1.13	48.0	84	10.6	-23.6	-14.4	9.2	222	3356	0	3e-05	wingman/fault/thrust2	0.79	the same samples	8.8
-wingman/service/extract1	once	wingman.service.extract	1.06	48.0	83	9.8	-24.2	-15.58	8.6	222	3096	0	0.0001	wingman/service/clear1	0.84	the same samples	8.1
+wingman/service/extract1	once	wingman.service.extract	1.06	48.0	83	9.8	-24.2	-15.58	8.6	222	3096	0	0.0001	armory/lift/light2	0.81	the same samples	8.1
 wingman/service/fit1	once	wingman.service.fit	0.74	48.0	95	7.7	-21.2	-13.23	8.0	227	3946	0	6e-05	wingman/fault/thrust1	1.05	the same samples	6.0
 wingman/service/panel1	once	wingman.service.panel	0.91	48.0	94	9.6	-22.6	-13.92	8.7	486	3926	0	-0.00011	wingman/rescue/release1	0.99	the same samples	7.8
-wingman/service/test1	once	wingman.service.test	1.43	48.0	75	12.1	-25.4	-17.16	8.2	313	2778	0	4e-05	suit/own/cooling2	1.01	the same samples	10.3
-wingman/service/weld1	once	wingman.service.weld	1.54	48.0	87	15.4	-25.4	-15.89	9.5	749	3106	0	-0.0	wingman/hit/heat1	1.02	the same samples	13.2
+wingman/service/test1	once	wingman.service.test	1.43	48.0	75	12.1	-25.4	-17.16	8.2	313	2778	0	4e-05	armory/lift/light3	0.85	the same samples	10.3
+wingman/service/weld1	once	wingman.service.weld	1.54	48.0	87	15.4	-25.4	-15.89	9.5	749	3106	0	-0.0	bastion/wall/open2	0.94	the same samples	13.2
 wingman/wear/bearing	loop	wingman.wear.bearing	26.0	48.0	48	144.1	-32.1	-20.24	11.9	302	1765	2.7	0.0	s6/tool/chainsaw/leaves	0.78	short loop	17.9
 wingman/wear/core	loop	wingman.wear.core	27.0	48.0	45	144.0	-32.1	-19.77	12.3	121	1711	4.4	1e-05	machine/reactor/coolant	0.57	short loop	17.7
 wingman/wear/rattle	loop	wingman.wear.rattle	24.0	48.0	63	179.4	-30.0	-15.11	14.8	476	3403	-16.4	-1e-05	machine/macerator/grind_copper	1.0	short loop	26.8

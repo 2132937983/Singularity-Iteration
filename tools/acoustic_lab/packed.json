@@ -1,5 +1,53 @@
 {
 "files": {
+"armory/arm/release1": [
+"once",
+"960aae302f5940ca9fe2fd2bee4aab5fbe051f15"
+],
+"armory/arm/release2": [
+"once",
+"4d2c71a06f95671363993399ce9ce76a20c529da"
+],
+"armory/arm/release3": [
+"once",
+"d1bd15766c622cb6ec8234db6c923677e0a4aa45"
+],
+"armory/home1": [
+"once",
+"476534f78d84c3a6d8e8cc319d0a9269d327c1e6"
+],
+"armory/home2": [
+"once",
+"dab6b9601759d130d43aae08496c78506eecf606"
+],
+"armory/home3": [
+"once",
+"ab20871cca164a71bbfb06b2cf6f032ae71054c6"
+],
+"armory/lift/heavy1": [
+"once",
+"80e166352c0c47efce5302f024108bf934354524"
+],
+"armory/lift/heavy2": [
+"once",
+"d3df80e95da6a237e518acd8d87fbf046abbda59"
+],
+"armory/lift/heavy3": [
+"once",
+"238d20110ae784439487dd99a96226d261ecf5b8"
+],
+"armory/lift/light1": [
+"once",
+"7464586aa7f63703c1aa9d6d34f23bf275d47901"
+],
+"armory/lift/light2": [
+"once",
+"c99060b40e24fa1fc497fbe9947ef21ddd62a956"
+],
+"armory/lift/light3": [
+"once",
+"d7e9b32c47551b24457ce331380eb5f71f62968a"
+],
 "armory/showcase/place1": [
 "once",
 "ee89fbc15511e6affd7c415f4a05ff604d57fe8c"
@@ -15,6 +63,138 @@
 "armory/showcase/take2": [
 "once",
 "b22add2c6c369824a8e9cb03e4c376aca11706ad"
+],
+"bastion/cells/grip1": [
+"once",
+"3a0fcddc829aa638a5b629a0eb5311daf3e48903"
+],
+"bastion/cells/grip2": [
+"once",
+"0f9a8a8b09fee79342504410a00752fa82663383"
+],
+"bastion/cells/grip3": [
+"once",
+"3e5d31a92b54d115cb2bb4a59674a7ef525beb19"
+],
+"bastion/cells/grip4": [
+"once",
+"d65eff3745b57cab44981c9c9d8eff205091742b"
+],
+"bastion/door/open1": [
+"once",
+"46a94bbaaa2891e12181eabfc7129646c5d23163"
+],
+"bastion/door/open2": [
+"once",
+"23683581011d0210fb72b9559705e6a861bf9737"
+],
+"bastion/door/open3": [
+"once",
+"bab91f643cb881b7f74024a2f18d9a19b467afed"
+],
+"bastion/door/open4": [
+"once",
+"822e40e9f2e8aa3df5c71879532e4448e839fe86"
+],
+"bastion/door/shut1": [
+"once",
+"995c2f67a77862785ed23191bb951e22fea11dd1"
+],
+"bastion/door/shut2": [
+"once",
+"242c314fbdae78f999d48e12450f8b10ba2e7076"
+],
+"bastion/door/shut3": [
+"once",
+"559d959f14e7907fa232ae5460241224b82977a8"
+],
+"bastion/door/shut4": [
+"once",
+"c9edfacc74514b4dadebdae674d38c0f5f826643"
+],
+"bastion/drum/turn1": [
+"once",
+"cd665041ce1c6890c6f14670a02ae7987c00c66a"
+],
+"bastion/drum/turn2": [
+"once",
+"2a6b1840d135f710270d194f5278c65b4635975c"
+],
+"bastion/drum/turn3": [
+"once",
+"e9668f34663761fa198dfba9027f98ab78831376"
+],
+"bastion/gate/open1": [
+"once",
+"92c53ef3d6434fac8e0c18ceeea095e4b02cde73"
+],
+"bastion/gate/open2": [
+"once",
+"66c23fa7a3691ae80d6a0a67d19be37e2206148a"
+],
+"bastion/gate/open3": [
+"once",
+"652edf11cab986470dba15a88891638dfe72175e"
+],
+"bastion/gate/shut1": [
+"once",
+"a23b7c2278a91aabf869b6aeeeab65eccaa2b469"
+],
+"bastion/gate/shut2": [
+"once",
+"ca0bbb042ff731e39056c56bc3b290f392e7765b"
+],
+"bastion/gate/shut3": [
+"once",
+"444232177fa0a9ec35baceb1730db4f4e97710fe"
+],
+"bastion/lift/stop1": [
+"once",
+"8522905ac5bd8bf275ceb8ec83b5742c991a5ca9"
+],
+"bastion/lift/stop2": [
+"once",
+"61e1f1a9fe85ff2b0f32df47594fcaf5c5520039"
+],
+"bastion/lift/stop3": [
+"once",
+"4e6102b22353c3a415093fff6b7ec19667d4683f"
+],
+"bastion/roof/open1": [
+"once",
+"a85d519f713ce7495f674aac7d20022fc1bf9640"
+],
+"bastion/roof/open2": [
+"once",
+"ef79f3f85030fb361d529ccef20ddda841e847dc"
+],
+"bastion/roof/open3": [
+"once",
+"822509a2b0b1965ef6f629fcbaa9f511ba7e3bcb"
+],
+"bastion/roof/shut1": [
+"once",
+"7389839f399d5c35dce20ffb03cc0eb05514046d"
+],
+"bastion/roof/shut2": [
+"once",
+"65e456b00429f2d448a14108a415b1d885c14ba2"
+],
+"bastion/roof/shut3": [
+"once",
+"58424f80997950545fab2797e0f1d22965a9b609"
+],
+"bastion/wall/open1": [
+"once",
+"98cc4197755b13fd1da6dc479b6263b1a66a6edc"
+],
+"bastion/wall/open2": [
+"once",
+"f3f71dd23b53483c07e14d383f76b9841f418f7d"
+],
+"bastion/wall/open3": [
+"once",
+"89a8ee0c58d16cef5ca32e6a75e2a575cd0534e3"
 ],
 "combat/blast/large1": [
 "once",
@@ -151,6 +331,30 @@
 "flight/water/leave3": [
 "once",
 "16396fd6d731dcf61418ffc5dc1f81202cca795b"
+],
+"handheld/ready/tool1": [
+"once",
+"d85ab6919f8c073dd3a31769ff9cfcf3f559af87"
+],
+"handheld/ready/tool2": [
+"once",
+"230b2cc0f5fd3973facbbaab1f322aa6d075fafc"
+],
+"handheld/ready/tool3": [
+"once",
+"7dcaf30a00ba8eb702b1c65238dcc6d08ac6b01f"
+],
+"handheld/ready/weapon1": [
+"once",
+"8099e33e86dd15babf4f413f26db45c725ae768c"
+],
+"handheld/ready/weapon2": [
+"once",
+"f5dfa67dff617cfd942b5653515dad002ffa751e"
+],
+"handheld/ready/weapon3": [
+"once",
+"8f89db9154b812c0f5e2768e9bcf15ea5fd52258"
 ],
 "machine/macerator/engage": [
 "once",

@@ -12,6 +12,7 @@ import com.miophas.singularity_iteration.common.client.acoustics.model.Craft;
 import com.miophas.singularity_iteration.common.client.advent.Fitting;
 import com.miophas.singularity_iteration.common.client.advent.Fittings;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
+import com.miophas.singularity_iteration.common.bastion.house.Gear;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import java.util.HashMap;
@@ -113,7 +114,7 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
             if (piece.way() != null) {      // 0.1.11.445: off the suit in its bay: a lock opens, nothing vents
                 once(piece, UNLOCK, () -> play(piece, mio_icif_sounds.ARMORY_UNLOCK.get(), 0.7F, 0.95F + RANDOM.nextFloat() * 0.1F));
             } else if (piece.piece() == ArmoryPiece.CHEST) {      // 0.1.11.467: the arms of the Armory let go: one sound for the suit
-                once(piece, UNLOCK, () -> play(piece, mio_icif_sounds.ARMORY_UNLOCK.get(), 0.5F, 0.85F));
+                once(piece, UNLOCK, () -> play(piece, mio_icif_sounds.ARMORY_ARM_RELEASE.get(), 0.7F, 1));
             } else if (route == Route.CARRIER && RANDOM.nextInt(3) == 0) {      // pressurising in the hatch
                 Vec3 at = piece.flightPosition(0);
                 spawn(piece, ParticleTypes.ELECTRIC_SPARK, at.add(jitter(0.2)), jitter(0.08));
@@ -132,8 +133,11 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
                 return;
             }
             once(piece, LAUNCH, () -> {
-                play(piece, voice.launch);
-                if (!route.jet) return;      // nothing is lit that does not burn
+                if (!route.jet) {      // nothing is lit that does not burn
+                    play(piece, voice.launch);
+                    return;
+                }
+                play(piece, PieceVoice.lift(piece.piece()).get(), voice.launch.volume(), voice.launch.pitch() * (0.97F + RANDOM.nextFloat() * 0.06F));
                 Vec3 at = piece.flightPosition(0);
                 for (int i = 0; i < 6; i++) spawn(piece, ArmoryRegistry.CORE.get(), at.add(jitter(0.1)), jitter(0.05));
             });
@@ -198,7 +202,7 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
                 play(piece, SoundEvents.PLAYER_ATTACK_SWEEP, 0.65F, 1.45F);
                 play(piece, SoundEvents.AMETHYST_CLUSTER_HIT, 0.75F, 1.65F);
             } else {
-                play(piece, mio_icif_sounds.ARMORY_LATCH.get(), 0.9F, 1.05F);
+                play(piece, Gear.ready(piece.item()), 0.9F, 1);
             }
             if (blade || piece.plan().route() == Route.CARRIER) burst(piece, ParticleTypes.ELECTRIC_SPARK, 4, 0.14);
         });
@@ -243,7 +247,8 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
                     play(piece, PieceVoice.of(piece.plan().route()).launch);
                     return;
                 }
-                play(piece, mio_icif_sounds.ARMORY_PURGE.get(), 1.0F, 1.05F * PieceVoice.weight(piece.piece()));
+                play(piece, mio_icif_sounds.ARMORY_PURGE.get(), 0.6F, 1.05F * PieceVoice.weight(piece.piece()));
+                play(piece, mio_icif_sounds.ARMORY_HOME.get(), 0.9F, PieceVoice.weight(piece.piece()));
                 burst(piece, ArmoryRegistry.CORE.get(), 5, 0.08);
                 burst(piece, ArmoryRegistry.THRUST.get(), 8, 0.12);
             }

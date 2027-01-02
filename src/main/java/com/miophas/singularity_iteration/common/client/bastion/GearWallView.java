@@ -101,7 +101,9 @@ public final class GearWallView {
             if (had != null && had.over(had.time(tick, partial))) shows[p] = null;
             busy |= shows[p] != null;
         }
+        float was = open;
         open = Mth.clamp(open + (near || busy ? dt : -dt) / OPENS, 0, 1);
+        if (dt < 5) BaseSound.shutters(level, s, was, open);      // what one did not see one did not hear either
     }
 
     /** It was drawn in this picture or just before. */

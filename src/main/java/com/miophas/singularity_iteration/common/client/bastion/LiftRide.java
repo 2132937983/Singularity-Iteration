@@ -23,6 +23,9 @@ final class LiftRide {
 
     private static final Set<LiftEntity> ALL = ClientState.perLevel(new LinkedHashSet<>());
 
+    /** 0.1.11.486: those that are under way. */
+    static Set<LiftEntity> all() { return ALL; }
+
     @SubscribeEvent
     static void comes(EntityJoinLevelEvent event) { if (event.getLevel().isClientSide && event.getEntity() instanceof LiftEntity e) ALL.add(e); }
 

@@ -58,6 +58,9 @@ enum PieceVoice {
     @Nullable
     Note beat(int weight) { return weight >= 3 ? heavy : weight == 2 ? middle : light; }
 
+    /** 0.1.11.486: what lifts off on an engine of its own: a helmet and what is for the hand lightly, the chest and the legs with their weight. */
+    static Supplier<SoundEvent> lift(ArmoryPiece piece) { return piece == ArmoryPiece.CHEST || piece == ArmoryPiece.LEGS ? mio_icif_sounds.ARMORY_LIFT_HEAVY : mio_icif_sounds.ARMORY_LIFT_LIGHT; }
+
     /** The heavier the piece, the lower it sounds on its way. */
     static float weight(ArmoryPiece piece) {
         return switch (piece) {

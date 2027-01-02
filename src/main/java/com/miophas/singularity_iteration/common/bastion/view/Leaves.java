@@ -45,6 +45,18 @@ public record Leaves(int plates, float wide, int ticks, float pin, boolean roof)
     /** 0.1.11.484: ticks until it stands still; 0: it does. What waits for its turn has all of it before it. */
     public float left(boolean opens, float from, float since) { return opens && from >= 1 || !opens && from <= 0 ? 0 : Math.max(0, (opens ? 1 - from : from) * ticks - since); }
 
+    /** Ticks by which each strip of a roof follows the one nearer to the middle. */
+    public static final int AFTER = 3;
+
+    /** 0.1.11.486: ticks by which the last of so many strips follows the one that speaks for them, number {@code strips / 2}. */
+    public static int after(int strips) {
+        double middle = (strips - 1) / 2.;
+        return (int) (Math.round(middle * AFTER) - Math.round(Math.abs(strips / 2 - middle) * AFTER));
+    }
+
+    /** 0.1.11.486: how fast the leading plates go, 0..1 of their best. */
+    public float pace(boolean opens, float from, float since) { return since < 0 || left(opens, from, since) <= 0 ? 0 : Curve.pace(Curve.span(at(opens, from, since), pin > 0 ? FREE * .8F : 0, 1)); }
+
     /** Ticks until it is as open as that, counted like since. */
     public int when(boolean opens, float from, float at) { return Math.max(0, Math.round((opens ? at - from : from - at) * ticks)); }
 }

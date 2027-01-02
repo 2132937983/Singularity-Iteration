@@ -42,7 +42,7 @@ final class WingmanPassage {
         face(hall.standYaw(bay));
         self.show(WingmanEntity.DATA_LANDED, true);
         Vec3 at = hall.standPoint(bay);
-        WingmanSoundQueue.play(world, at.add(0, 1, 0), mio_icif_sounds.ARMORY_UNLOCK.get(), SoundSource.BLOCKS, 0.9F, 0.75F, wait);
+        WingmanSoundQueue.play(world, at.add(0, 1, 0), mio_icif_sounds.ARMORY_ARM_RELEASE.get(), SoundSource.BLOCKS, 1, 0.9F, wait);
         WingmanSoundQueue.play(world, at.add(0, 1, 0), mio_icif_sounds.ARMORY_LAUNCH.get(), SoundSource.BLOCKS, 1.0F, 0.9F + 0.04F * bay,
             wait + (int) (HangarPassage.unlock(quick) * 1.6));
     }

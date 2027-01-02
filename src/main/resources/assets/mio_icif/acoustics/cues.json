@@ -36,7 +36,8 @@
         "tool.*",
         "cell.*",
         "service.*",
-        "earmuffs.*"
+        "earmuffs.*",
+        "handheld.ready.*"
       ]
     },
     "hand_heavy": {
@@ -212,7 +213,8 @@
       "sounds": [
         "armory.alarm",
         "armory.hatch",
-        "armor.charge"
+        "armor.charge",
+        "armory.arm.release"
       ]
     },
     "piece_flies": {
@@ -226,7 +228,9 @@
       "sounds": [
         "armory.launch",
         "armory.flyby",
-        "armory.brake"
+        "armory.brake",
+        "armory.lift.*",
+        "armory.home"
       ]
     },
     "step_armour": {
@@ -697,6 +701,59 @@
       "priority": 2,
       "sounds": [
         "wingman.service.*"
+      ]
+    },
+    "gate": {
+      "group": "work",
+      "level": 7,
+      "carry": 6,
+      "own": 0,
+      "alike": 2,
+      "gap": 0.12,
+      "priority": 4,
+      "sounds": [
+        "bastion.gate.open",
+        "bastion.gate.shut",
+        "bastion.roof.open",
+        "bastion.roof.shut"
+      ]
+    },
+    "gate_small": {
+      "group": "work",
+      "level": 1,
+      "carry": 1.6,
+      "own": 0,
+      "alike": 3,
+      "gap": 0.06,
+      "priority": 2,
+      "sounds": [
+        "bastion.door.*"
+      ]
+    },
+    "deck": {
+      "group": "work",
+      "level": 5,
+      "carry": 3,
+      "own": 0,
+      "alike": 2,
+      "gap": 0.1,
+      "priority": 4,
+      "sounds": [
+        "bastion.lift.stop",
+        "bastion.drum.turn"
+      ]
+    },
+    "units": {
+      "group": "work",
+      "level": 0,
+      "carry": 1,
+      "own": 0,
+      "alike": 2,
+      "gap": 0.06,
+      "priority": 1,
+      "sounds": [
+        "bastion.wall.open",
+        "bastion.cells.grip"
       ]
     }
   },

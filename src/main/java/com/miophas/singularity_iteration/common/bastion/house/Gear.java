@@ -6,6 +6,9 @@ import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
 import com.miophas.singularity_iteration.common.bastion.plan.Asset;
 import com.miophas.singularity_iteration.common.bastion.plan.Loadout;
 import com.miophas.singularity_iteration.common.bastion.plan.Nature;
+import com.miophas.singularity_iteration.common.item.tools.AbstractEnergyGun;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.core.api.item.IAirCannonItem;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -19,10 +22,12 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.jetbrains.annotations.Nullable;
@@ -50,6 +55,15 @@ public final class Gear {
         for (String k : tag.getAllKeys()) data.put(k, tag.get(k) instanceof NumericTag);
         return Nature.of(components, data, traits, Singularity_Iteration.MOD_ID.equals(BuiltInRegistries.ITEM.getKey(s.getItem()).getNamespace()));
     }
+
+    /** 0.1.11.486: what it is for: somebody is to be hit with it. */
+    public static boolean weapon(ItemStack s) {
+        return s.is(ItemTags.SWORDS) || s.is(ItemTags.BOW_ENCHANTABLE) || s.is(ItemTags.CROSSBOW_ENCHANTABLE) || s.is(ItemTags.TRIDENT_ENCHANTABLE) || s.is(ItemTags.MACE_ENCHANTABLE)
+            || s.getItem() instanceof ProjectileWeaponItem || s.getItem() instanceof AbstractEnergyGun || s.getItem() instanceof IAirCannonItem;
+    }
+
+    /** What one hears when it is in the hand. */
+    public static SoundEvent ready(ItemStack s) { return (weapon(s) ? mio_icif_sounds.HANDHELD_READY_WEAPON : mio_icif_sounds.HANDHELD_READY_TOOL).get(); }
 
     public static String type(ItemStack s) { return BuiltInRegistries.ITEM.getKey(s.getItem()).toString(); }
 

@@ -9,6 +9,7 @@ import com.miophas.singularity_iteration.common.client.acoustics.model.CraftKind
 import com.miophas.singularity_iteration.common.client.acoustics.model.Stage;
 import com.miophas.singularity_iteration.common.client.armory.ArmoryClientEffects;
 import com.miophas.singularity_iteration.common.client.armory.WingmanDrive;
+import com.miophas.singularity_iteration.common.client.bastion.BaseSound;
 import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.SuitCooling;
@@ -51,6 +52,9 @@ public final class Fleet {
          * @param source the slider it follows, {@code option} the one of this mod on top
          */
         @Nullable Craft craft(Entity body, int part, String kind, double up, SoundSource source, float option);
+
+        /** 0.1.11.486: something that moves and is no entity: a gate, a drum. {@code name} tells it from all others. */
+        @Nullable Craft part(long name, double x, double y, double z, String kind, SoundSource source, float option);
     }
 
     /** Blocks from the ear within which somebody has to report. */
@@ -67,13 +71,31 @@ public final class Fleet {
         ResonanceFieldClient.report(mc, roll);
         ToolMotor.report(mc, roll);
         SuitCooling.report(mc, roll);
+        BaseSound.report(mc, roll);
     }
 
+    /** A kind by its name, when its slider lets anything through. */
+    @Nullable
+    private static CraftKind kind(Minecraft mc, String kind, SoundSource source, float option) {
+        return mc.options.getSoundSourceVolume(source) * option <= 0 ? null : Acoustics.kinds().craft("mio_icif:" + kind);
+    }
+
+    /** No entity has a number below 0. */
+    private static long key(long name) { return name * 0x9e3779b97f4a7c15L | Long.MIN_VALUE; }
+
     static void report(Minecraft mc, Stage stage) {
-        report(mc, (body, part, kind, up, source, option) -> {
-            CraftKind what = Acoustics.kinds().craft("mio_icif:" + kind);
-            float volume = mc.options.getSoundSourceVolume(source) * option;
-            return what == null || volume <= 0 ? null : fill(stage.craft(key(body, part), what, body.getX(), body.getY() + up, body.getZ()), mc, body, volume);
+        report(mc, new Roll() {
+            @Override
+            public Craft craft(Entity body, int part, String kind, double up, SoundSource source, float option) {
+                CraftKind what = kind(mc, kind, source, option);
+                return what == null ? null : fill(stage.craft(key(body, part), what, body.getX(), body.getY() + up, body.getZ()), mc, body, mc.options.getSoundSourceVolume(source) * option);
+            }
+
+            @Override
+            public Craft part(long name, double x, double y, double z, String kind, SoundSource source, float option) {
+                CraftKind what = kind(mc, kind, source, option);
+                return what == null ? null : fill(stage.craft(key(name), what, x, y, z), mc.options.getSoundSourceVolume(source) * option);
+            }
         });
     }
 
@@ -92,18 +114,24 @@ public final class Fleet {
     }
 
     private static Craft fill(Craft craft, Minecraft mc, Entity body, float volume) {
+        fill(craft, volume);
         craft.own = body == mc.player;
-        craft.volume = volume;
         var look = body.getLookAngle();
         craft.hx = look.x;
         craft.hy = look.y;
         craft.hz = look.z;
-        craft.speed = -1;
-        craft.boost = craft.field = craft.charge = craft.wear = craft.bearing = craft.core = craft.shell = 0;
-        craft.running = true;
-        craft.starved = false;
         craft.wet = mc.level.getFluidState(BlockPos.containing(body.getX(), body.getY() + body.getBbHeight() * 0.5, body.getZ())).is(FluidTags.WATER);
         craft.variant = suit(body);
+        return craft;
+    }
+
+    private static Craft fill(Craft craft, float volume) {
+        craft.own = craft.wet = craft.starved = false;
+        craft.volume = volume;
+        craft.speed = -1;
+        craft.variant = 0;
+        craft.boost = craft.field = craft.charge = craft.wear = craft.bearing = craft.core = craft.shell = 0;
+        craft.running = true;
         return craft;
     }
 
@@ -121,50 +149,72 @@ public final class Fleet {
             return;
         }
         LOOPS.long2ObjectEntrySet().removeIf(e -> !LoopSounds.playing(e.getValue()));
-        report(mc, (body, part, kind, up, source, option) -> {
-            CraftKind what = Acoustics.kinds().craft("mio_icif:" + kind);
-            if (what == null || body.distanceToSqr(mc.player) > 48 * 48) return null;
-            Loop loop = LOOPS.get(key(body, part));
-            if (loop == null || loop.craft.kind != what) {
-                if (option <= 0 || !LoopSounds.audible(source)) return null;
-                if (loop != null) loop.craft.running = false;
-                LOOPS.put(key(body, part), loop = new Loop(new Craft(key(body, part), what), body, up, source));
-                mc.getSoundManager().play(loop);
+        report(mc, new Roll() {
+            @Override
+            public Craft craft(Entity body, int part, String kind, double up, SoundSource source, float option) {
+                Loop loop = body.distanceToSqr(mc.player) > 48 * 48 ? null : loop(mc, key(body, part), kind, body, up, source, option);
+                return loop == null ? null : fill(loop.craft, mc, body, option);
             }
-            loop.said = 0;
-            return fill(loop.craft, mc, body, option);
+
+            @Override
+            public Craft part(long name, double x, double y, double z, String kind, SoundSource source, float option) {
+                Loop loop = mc.player.distanceToSqr(x, y, z) > 48 * 48 ? null : loop(mc, key(name), kind, null, 0, source, option);
+                if (loop == null) return null;
+                loop.craft.x = x;
+                loop.craft.y = y;
+                loop.craft.z = z;
+                return fill(loop.craft, option);
+            }
         });
+    }
+
+    @Nullable
+    private static Loop loop(Minecraft mc, long key, String kind, @Nullable Entity body, double up, SoundSource source, float option) {
+        CraftKind what = Acoustics.kinds().craft("mio_icif:" + kind);
+        if (what == null) return null;
+        Loop loop = LOOPS.get(key);
+        if (loop == null || loop.craft.kind != what) {
+            if (option <= 0 || !LoopSounds.audible(source)) return null;
+            if (loop != null) loop.craft.running = false;
+            LOOPS.put(key, loop = new Loop(new Craft(key, what), body, up, source));
+            mc.getSoundManager().play(loop);
+        }
+        loop.said = 0;
+        return loop;
     }
 
     /** One body as one loop of the game. */
     private static final class Loop extends AbstractTickableSoundInstance {
         private final Craft craft;
-        private final Entity body;
+        /** Null: it is where the craft is. */
+        @Nullable private final Entity body;
         private final double up;
         private int said;
 
-        Loop(Craft craft, Entity body, double up, SoundSource source) {
-            super(SoundEvent.createVariableRangeEvent(ResourceLocation.parse(craft.kind.simple())), source, RandomSource.create(body.getId()));
+        Loop(Craft craft, @Nullable Entity body, double up, SoundSource source) {
+            super(SoundEvent.createVariableRangeEvent(ResourceLocation.parse(craft.kind.simple())), source, RandomSource.create(craft.key));
             this.craft = craft;
             this.body = body;
             this.up = up;
             looping = true;
             delay = 0;
             volume = 0.01F;
-            relative = body == Minecraft.getInstance().player;
+            relative = body != null && body == Minecraft.getInstance().player;
             if (!relative) follow();
         }
 
-        private void follow() { x = body.getX(); y = body.getY() + up; z = body.getZ(); }
+        private void follow() { x = craft.x; y = craft.y; z = craft.z; }
 
         @Override public boolean canStartSilent() { return true; }
 
         @Override
         public void tick() {
-            if (body.isRemoved() || ++said > 3) craft.running = false;
-            craft.x = body.getX();
-            craft.y = body.getY() + up;
-            craft.z = body.getZ();
+            if (body != null && body.isRemoved() || ++said > 3) craft.running = false;
+            if (body != null) {
+                craft.x = body.getX();
+                craft.y = body.getY() + up;
+                craft.z = body.getZ();
+            }
             if (!relative) follow();
             float[] heard = craft.simple(0.05);
             volume = heard[0];

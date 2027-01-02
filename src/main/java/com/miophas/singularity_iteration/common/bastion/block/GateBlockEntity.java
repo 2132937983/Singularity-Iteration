@@ -9,7 +9,6 @@ import com.miophas.singularity_iteration.common.bastion.house.House;
 import com.miophas.singularity_iteration.common.bastion.house.OwnedPart;
 import com.miophas.singularity_iteration.common.bastion.plan.Net;
 import com.miophas.singularity_iteration.common.bastion.view.Leaves;
-import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import java.util.ArrayList;
@@ -19,8 +18,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -40,7 +37,7 @@ public final class GateBlockEntity extends StatefulBlockEntity implements OwnedP
     /** Ticks: between two looks; that a way stays open after the last one went; before it tries again to shut; that one click is one click. */
     private static final int LOOK = 3, STAYS = 14, AGAIN = 20, CLICK = 6, ROOF_STAYS = 40;
     /** How many strips of roof go together, at most, to each side; ticks from one to the next. */
-    private static final int STRIPS = 32, AFTER = 3;
+    private static final int STRIPS = 32;
     /** Blocks within which somebody may be about to come. */
     private static final double FAR = 48;
 
@@ -207,7 +204,7 @@ public final class GateBlockEntity extends StatefulBlockEntity implements OwnedP
             if (g.told == to) continue;
             g.told = to;
             g.waits = Long.MIN_VALUE / 2;
-            if (g.opens != to) g.go(to, (int) Math.round(Math.abs(i - middle) * AFTER), i == all.size() / 2);
+            if (g.opens != to) g.go(to, (int) Math.round(Math.abs(i - middle) * Leaves.AFTER));
         }
     }
 
@@ -233,16 +230,16 @@ public final class GateBlockEntity extends StatefulBlockEntity implements OwnedP
         float at = at(l, now, 0);
         if (want != opens && (want || now >= waits)) {
             if (!want && open && blocked(s)) waits = now + AGAIN;
-            else go(want, 0, true);
+            else go(want, 0);
         } else if (!opens && open && blocked(s)) {      // somebody is in between
             waits = now + AGAIN;
-            go(true, 0, true);
+            go(true, 0);
         }
         if (opens && !open && at >= Leaves.PASS) let(s, true);
         else if (!opens && open && at <= 0) let(s, false);
     }
 
-    private void go(boolean to, int later, boolean heard) {
+    private void go(boolean to, int later) {
         Stand s = stand();
         Leaves l = s == null ? null : Leaves.of(s.kind().name());
         if (l == null || level == null) return;
@@ -250,12 +247,19 @@ public final class GateBlockEntity extends StatefulBlockEntity implements OwnedP
         from = at(l, now, 0);
         opens = to;
         since = now + later;
-        sync();
-        if (!heard) return;
-        boolean large = !s.kind().name().equals("door");
-        SoundEvent what = (to ? mio_icif_sounds.BUILD_HATCH_OPEN : mio_icif_sounds.BUILD_HATCH_CLOSE).get();
-        level.playSound(null, s.mx(), s.y() + s.kind().h() / 2., s.mz(), what, SoundSource.BLOCKS, large ? 1.4F : .8F, large ? .7F : 1.1F);
+        sync();      // one hears it where one sees it: client.bastion.BaseSound
     }
+
+    // ------------------------------------------------------------------ 0.1.11.486: what a client hears of it
+    public long since() { return since; }
+    public float from() { return from; }
+
+    /** One strip of a roof speaks for all of them: how many they are; 0: another one does. */
+    public int speaks() {
+        List<GateBlockEntity> all = together();
+        return all.indexOf(this) == all.size() / 2 ? all.size() : 0;
+    }
+
 
     /** True when the cells of the way are free. The first part need not be one of them. */
     private boolean passable(Stand s) {
@@ -336,5 +340,6 @@ public final class GateBlockEntity extends StatefulBlockEntity implements OwnedP
         opens = s.opt("Opens", opens, false, StateIO.SYNC);
         from = s.opt("From", from, 0F, StateIO.SYNC);
         since = s.opt("Since", since, 0L, StateIO.SYNC);
+        if (s.loading()) Ear.news(this);
     }
 }

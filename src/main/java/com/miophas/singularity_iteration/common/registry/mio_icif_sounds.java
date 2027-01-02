@@ -346,6 +346,26 @@ import java.util.function.Supplier;
     public static final DeferredHolder<SoundEvent, SoundEvent> PATTERN_ERASE = sound("pattern.erase");
     public static final DeferredHolder<SoundEvent, SoundEvent> PATTERN_FULL = sound("pattern.full");
     public static final DeferredHolder<SoundEvent, SoundEvent> PATTERN_VERIFY = sound("pattern.verify");
+    /** 0.1.11.486 (LATTICE): what moves in a base; and what the Armory lets go, takes back and puts into a hand. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_GATE_OPEN = sound("bastion.gate.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_GATE_SHUT = sound("bastion.gate.shut");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_ROOF_OPEN = sound("bastion.roof.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_ROOF_SHUT = sound("bastion.roof.shut");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_DOOR_OPEN = sound("bastion.door.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_DOOR_SHUT = sound("bastion.door.shut");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_LIFT_STOP = sound("bastion.lift.stop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_DRUM_TURN = sound("bastion.drum.turn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_WALL_OPEN = sound("bastion.wall.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_CELLS_GRIP = sound("bastion.cells.grip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_ARM_RELEASE = sound("armory.arm.release");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_LIFT_LIGHT = sound("armory.lift.light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_LIFT_HEAVY = sound("armory.lift.heavy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_HOME = sound("armory.home");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HANDHELD_READY_TOOL = sound("handheld.ready.tool");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HANDHELD_READY_WEAPON = sound("handheld.ready.weapon");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_GATE_RUN = sound("bastion.gate.run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_LIFT_RUN = sound("bastion.lift.run");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BASTION_CELLS_CARRY = sound("bastion.cells.carry");
     /** Transfers. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DATA_BEGIN = sound("data.begin");
     public static final DeferredHolder<SoundEvent, SoundEvent> DATA_TRANSFER = sound("data.transfer");

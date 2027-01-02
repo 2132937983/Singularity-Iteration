@@ -5,7 +5,6 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
 import com.miophas.singularity_iteration.common.bastion.view.Leaves;
 import com.miophas.singularity_iteration.common.bastion.view.Lift;
-import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.api.lattice.Certainty;
 import com.miophas.singularity_iteration.core.api.lattice.ILatticeSubject;
 import com.miophas.singularity_iteration.core.api.lattice.LatticeCategory;
@@ -22,8 +21,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
@@ -172,7 +169,6 @@ public final class LiftBlockEntity extends StatefulBlockEntity implements ILatti
         coming = true;
         sync();
         level.addFreshEntity(new LiftEntity(level, new Vec3(s.mx(), a, s.mz()), s.turn() % 2 != 0, lift, at.worldPosition, worldPosition, stops));
-        sound(at, mio_icif_sounds.ARMORY_LATCH.get(), .8F, .7F);
     }
 
     // ------------------------------------------------------------------ what the lattice reads of it (0.1.11.484)
@@ -224,7 +220,6 @@ public final class LiftBlockEntity extends StatefulBlockEntity implements ILatti
         fill(LiftBlock.Fill.DECK);
         sync();
         up();
-        sound(this, mio_icif_sounds.ARMORY_LATCH.get(), .9F, .85F);
     }
 
     /** Whoever got under the deck in spite of everything stands on it now. */
@@ -233,11 +228,6 @@ public final class LiftBlockEntity extends StatefulBlockEntity implements ILatti
         if (s == null || level == null) return;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, way(s, s.y() - 1, floor() - .05, 0), e -> !e.isSpectator() && !e.isPassenger()))
             if (!(e instanceof Player) ? e.getY() < floor() - .05 : e.getY() < floor() - 1.4) e.teleportTo(e.getX(), floor() + .01, e.getZ());      // what is known of a player is a moment old
-    }
-
-    private static void sound(LiftBlockEntity at, SoundEvent what, float loud, float pitch) {
-        Stand s = at.stand();
-        if (s != null && at.level != null) at.level.playSound(null, s.mx(), at.floor(), s.mz(), what, SoundSource.BLOCKS, loud, pitch);
     }
 
     // ------------------------------------------------------------------ what it does

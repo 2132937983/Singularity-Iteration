@@ -165,7 +165,6 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
         boolean full = !items.get(place).isEmpty();
         if (full) {
             jobs[place] = new Job(true, !held.isEmpty(), player.getId(), level.getGameTime(), SuitCall.pressed(player) ? Handover.HASTE : Handover.TAKE);
-            sound(place, mio_icif_sounds.ARMORY_LATCH.get(), .5F, 1.15F);
             sync();
         } else if (!held.isEmpty()) put(player, place, held, false);
         else if (waits[place] == 0) say(player, "empty");
@@ -211,6 +210,7 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
     /** The one step in which it changes hands. */
     private void give(ServerPlayer who, int place, Job j) {
         ItemStack thing = items.get(place), held = who.getMainHandItem();
+        boolean gone = true;
         jobs[place] = null;
         if (held.isEmpty()) {
             leave(place, false);
@@ -224,8 +224,11 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
         } else if (who.getInventory().getFreeSlot() >= 0) {      // he has taken up something else meanwhile
             leave(place, false);
             who.getInventory().add(thing);
-        } else say(who, "full");
-        sound(place, mio_icif_sounds.SHOWCASE_TAKE.get(), .6F, 1);
+        } else {
+            say(who, "full");
+            gone = false;
+        }
+        if (gone && level != null) level.playSound(null, who.getX(), who.getY() + 1.1, who.getZ(), Gear.ready(thing), SoundSource.PLAYERS, .8F, 1);
         sync();
     }
 
@@ -424,5 +427,6 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
                 jobs[i] = how == 0 ? null : new Job((how & 1) != 0, how >= 3, (int) v[i * NUMBERS + 1], v[i * NUMBERS + 2], Math.max(1, (int) v[i * NUMBERS + 3]));
             }
         }, StateIO.SYNC_ONLY);
+        if (s.loading()) Ear.news(this);
     }
 }

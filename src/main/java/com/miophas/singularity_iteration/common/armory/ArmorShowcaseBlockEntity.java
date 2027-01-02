@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.bastion.plan.Berthing;
 import com.miophas.singularity_iteration.common.bastion.plan.Net;
 import com.miophas.singularity_iteration.common.bastion.view.Dock;
 import com.miophas.singularity_iteration.common.bastion.view.Drum;
+import com.miophas.singularity_iteration.common.bastion.block.Ear;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
@@ -497,6 +498,10 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
     public float drumAt(long now, float partial) { return Drum.at(drumFrom, linkedSuit, now - drumSince + partial); }
     /** 0.1.11.484: ticks until {@link #linkedSuit} is at the front. */
     public float drumLeft(long now, float partial) { return Drum.left(drumFrom, linkedSuit, now - drumSince + partial); }
+    /** 0.1.11.486: when it was told to turn, from where, and to which place. */
+    public long drumSince() { return drumSince; }
+    public float drumFrom() { return drumFrom; }
+
     public boolean drumTurns(long now) { return Drum.turns(drumFrom, linkedSuit, now - drumSince); }
 
     /** The suit that somebody with his eye at {@code eye} means who points at {@code hit}. */
@@ -534,7 +539,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
         armory.registerPod(set, worldPosition);
         launchPod = true;
         refreshLink();
-        changed(mio_icif_sounds.ARMOR_SERVO.get());
+        changed(null);      // one hears it turn: client.bastion.BaseSound
     }
 
     /** The nearest Armory of {@code player} that it can reach. False: there is none. */
@@ -786,6 +791,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
         linkedSuit = Math.floorMod(s.io("Suit", linkedSuit, StateIO.SYNC), mio_icif_armory.SETS);
         drumFrom = s.opt("DrumFrom", drumFrom, 0F, StateIO.SYNC);
         drumSince = s.opt("DrumSince", drumSince, 0L, StateIO.SYNC);
+        if (s.loading() && isDrum()) Ear.news(this);
         label = s.io("Label", label, StateIO.SYNC);
         customName = s.io("ProjectorName", customName, StateIO.SYNC);
         dockIndex = Math.clamp(s.io("DockIndex", dockIndex, StateIO.SYNC), 0, MAX_CHAIN);

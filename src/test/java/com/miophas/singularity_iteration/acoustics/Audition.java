@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.acoustics;
 
+import com.miophas.singularity_iteration.common.bastion.view.Drum;
+import com.miophas.singularity_iteration.common.bastion.view.Handover;
+import com.miophas.singularity_iteration.common.bastion.view.Leaves;
+import com.miophas.singularity_iteration.common.bastion.view.Lift;
 import com.miophas.singularity_iteration.common.client.acoustics.dsp.Speakers;
 import com.miophas.singularity_iteration.common.client.acoustics.field.Substance;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Machine;
@@ -498,6 +502,61 @@ public final class Audition {
         return a.lasting(58);
     }
 
+    /**
+     * 0.1.11.486: a walk through a base in which everything moves that can: the gate, a deck that comes up, the drum by one place and by half a turn, a gear wall that hands a tool
+     * over and takes it back, the roof and a Wingman that leaves through it. The motions are those of the game, tick by tick.
+     */
+    static Audition base() throws IOException {
+        Audition a = new Audition(new Building().box(-60, -1, -60, 60, 0, 60, Substance.EARTH).room(0, 0, 0, 30, 12, 20, Substance.METAL).box(1, 0, 1, 29, 0, 19, Substance.MASONRY).box(0, 1, 7, 0, 4, 13, Substance.AIR)
+            .box(12, 12, 6, 20, 12, 14, Substance.AIR));
+        Studio s = a.studio;
+        a.walk(0, -7, EAR, 10, 0).walk(2, -5, EAR, 10, 0).walk(5, 2.5, EAR, 10, 0).walk(8, 8, EAR, 10, 20).walk(15, 9, EAR, 11, 60).walk(17, 12, EAR, 15, 90).walk(24, 12, EAR, 15, 90).walk(27, 12, EAR, 11, 0).walk(46, 12, EAR, 11, 0);
+        gate(a, 1.5, "gate", true, 0, 2.5, 10);
+        gate(a, 7, "gate", false, 0, 2.5, 10);
+        Lift lift = Lift.of(-8, 1);
+        a.at(9.5, () -> s.play("armory.arm.release", 15, -8, 10, false));
+        a.during(9.5, 9.5 + lift.arrives() / 20., t -> s.craft(501, "lift", 15, lift.at(t * 20), 10).thrust = lift.pace(t * 20));
+        a.at(9.5 + lift.arrives() / 20., () -> s.play("bastion.lift.stop", 15, 1, 10, false));
+        for (int to : new int[] {1, 3}) {
+            double begins = to == 1 ? 12.5 : 14;
+            a.during(begins, begins + Drum.ticks(to) / 20., t -> s.craft(502, "drum", 9, 2, 16).thrust = Drum.pace(0, to, (float) (t * 20)));
+            a.at(begins + Drum.last(to) / 20, () -> s.play("bastion.drum.turn", 9, 2, 16, false));
+        }
+        for (int i = 0; i < 3; i++) {
+            int place = i;
+            a.at(16.5 + i * .11, () -> s.play("bastion.wall.open", 12, .7 + .6 * place, 19, false));
+        }
+        for (boolean take : new boolean[] {true, false}) {
+            double begins = take ? 18 : 21;
+            int ticks = take ? Handover.TAKE : Handover.PUT;
+            a.during(begins, begins + (ticks + Handover.HOME) / 20., t -> {
+                float away = Handover.away(take, ticks, (float) t * 20), busy = Handover.busy(take, ticks, (float) t * 20);
+                if (busy > 0) s.craft(503, "cells", 12, 1.3, 19 - 3.4 * away).thrust = busy;
+            });
+            a.at(begins + Handover.grips(take, ticks) / 20., () -> s.play("bastion.cells.grip", 12, 1.3, take ? 18.6 : 15.6, false));
+            a.at(begins + (take ? ticks : Handover.seated(ticks)) / 20., () -> s.play(take ? "handheld.ready.tool" : "armory.showcase.place", 12, 1.3, take ? 15.4 : 18.6, false));
+        }
+        gate(a, 27, "roof", true, 16, 12, 10);
+        a.at(28.5, () -> s.play("armory.arm.release", 16, 1.5, 10, false));
+        double[][] way = {{28.5, 16, 1.8, 10}, {29.6, 16, 2, 10}, {31, 16, 11, 10}, {33, 20, 40, 20}, {38, 60, 50, 40}, {44, 20, 30, 10}};
+        a.during(28.5, 38, t -> {
+            double[] at = path(28.5 + t, way);
+            var w = s.craft(504, "wingman_quantum", at[0], at[1], at[2]);
+            w.variant = 2;
+            w.thrust = t < .8 ? .2f : .9f;
+            w.boost = t > 2 && t < 4 ? 1 : 0;
+        });
+        gate(a, 34, "roof", false, 16, 12, 10);
+        return a.lasting(40);
+    }
+
+    private static void gate(Audition a, double begins, String kind, boolean opens, double x, double y, double z) {
+        Leaves l = Leaves.of(kind.equals("roof") ? "sky" : kind);
+        float from = opens ? 0 : 1;
+        a.during(begins, begins + l.ticks() / 20., t -> a.studio.craft(kind.hashCode(), kind, x, y, z).thrust = l.pace(opens, from, (float) t * 20));
+        a.at(opens ? begins : begins + l.ticks() / 20., () -> a.studio.play("bastion." + kind + (opens ? ".open" : ".shut"), x, y, z, false));
+    }
+
     /** 0.1.11.452: Ink, Arc and Eclipse after each other, the same flight: first worn, then seen from the ground. */
     static Audition suits() throws IOException {
         Audition a = new Audition(new Building().box(-150, -1, -60, 150, 0, 60, Substance.EARTH));
@@ -770,6 +829,7 @@ public final class Audition {
         scenes.put("reactor", Audition::reactor);
         scenes.put("failure", Audition::failure);
         scenes.put("hangar", Audition::hangar);
+        scenes.put("base", Audition::base);
         scenes.put("suits", Audition::suits);
         scenes.put("squad", Audition::squad);
         scenes.put("fight", Audition::fight);

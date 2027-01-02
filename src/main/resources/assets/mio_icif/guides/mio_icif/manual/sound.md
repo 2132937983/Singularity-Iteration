@@ -78,6 +78,30 @@ You hear each step of a repair at the bay of the suit. A suit that only charges 
 3. The repair arm welds from time to time. It stops when the Armory has no power.
 4. The new part locks in, the servos move, and the clamps open. The suit is ready.
 
+## A base that moves
+
+A gate, a deck and a magazine are heard only while they move. A base without work is quiet.
+
+| You hear | It means |
+|---|---|
+| A lock lets go and steel plates slide | A gate opens |
+| The plates stop, then a deep lock | The gate is shut |
+| A deeper and longer slide above you | The roof moves |
+| A hum along the rails, then a lock | The deck has arrived. You can step on it |
+| A heavy turn that stops with a nudge | The magazine brings the next suit to the front |
+| A very soft rustle from the wall to your hand | The units bring a tool or a weapon |
+
+## The lattice view
+
+The lattice view speaks only when something happens.
+
+- When it opens, a few soft ticks tell you in which directions the machines are.
+- A very soft tick tells you that you look at something you can use.
+- Each action that you send gets an answer.
+- When a machine stands still, you hear it from that side.
+
+In a fight only the answers, the opening and the closing stay.
+
 ## The squad radio
 
 A short tone and one line of text tell you what the squad does. The server sends a line only when it is true.

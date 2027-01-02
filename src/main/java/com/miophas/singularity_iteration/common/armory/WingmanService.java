@@ -401,7 +401,7 @@ public final class WingmanService {
         if (hall != null) w.passage.leave(hall, set, fights(player), way);
         else if (bay != null) {
             w.passage.leave(stationPos, bay, fights(player), soundDelay);
-            WingmanSoundQueue.play(home, at.add(0, 1, 0), mio_icif_sounds.ARMORY_UNLOCK.get(), SoundSource.BLOCKS, .9F, .8F, soundDelay);
+            WingmanSoundQueue.play(home, at.add(0, 1, 0), mio_icif_sounds.ARMORY_ARM_RELEASE.get(), SoundSource.BLOCKS, 1, .92F, soundDelay);
             WingmanSoundQueue.play(home, at.add(0, 1, 0), mio_icif_sounds.ARMORY_LAUNCH.get(), SoundSource.BLOCKS, 1, pitch, soundDelay + (int) BerthWay.unlock(fights(player)));
         }
         else if (launch) {

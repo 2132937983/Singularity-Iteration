@@ -28,7 +28,7 @@ import com.miophas.singularity_iteration.common.lattice.LatticeReading;
 import com.miophas.singularity_iteration.common.lattice.view.Detail;
 import com.miophas.singularity_iteration.common.lattice.view.Entry;
 import com.miophas.singularity_iteration.common.lattice.view.Groups;
-import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.lattice.view.Hush;
 import com.miophas.singularity_iteration.core.api.lattice.LatticeCategory;
 import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.runtime.energy.GridSurvey;
@@ -46,7 +46,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -99,6 +98,7 @@ public final class LatticeSight {
     private static final Entry ENTRY = new Entry();
     private static final Detail.Watch WATCH = new Detail.Watch();
     private static final SightMachines MACHINES = new SightMachines();
+    private static final LatticeVoice VOICE = new LatticeVoice();
     private static final SightTags WORDS = new SightTags();
     private static final MotionLayer MOTIONS = new MotionLayer();
 
@@ -107,6 +107,9 @@ public final class LatticeSight {
     /** With a shader pack: 1, the depth of the picture is there; -1, it is not; 0, not known yet. */
     private static int pack;
     private static long fought = Long.MIN_VALUE / 2, lookedSince, clicked, meter, pending, frame;
+    /** ms that the eye has to rest on a thing before it is heard; and whether it was. */
+    private static final long RESTS_MS = 180;
+    private static boolean heard;
     private static int chosen;
     @Nullable private static SightTarget looked;
     private static List<Tag> tags = List.of();
@@ -167,7 +170,7 @@ public final class LatticeSight {
         frame = 0;
         MACHINES.search(mc, LatticeAccess.range(mc.player));
         MACHINES.look(mc, true);
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.ARMORY_PULSE.get(), 1.4F, .25F));
+        VOICE.opens(mc, ENTRY.pace(), MACHINES.all(), ENTRY.pace() == Entry.Pace.FIGHT);
     }
 
     /** With a helmet the world is read as far as one sees; without one the receiver in the hand, or the one in the command wheel, gets as far as it can read a block. */
@@ -177,6 +180,7 @@ public final class LatticeSight {
         if (!isOpen()) return;
         ENTRY.shut(Util.getMillis());
         looked = null;
+        VOICE.say(Minecraft.getInstance(), Hush.Say.SHUT, null, false);
     }
 
     private static void say(Component text) { Minecraft.getInstance().gui.setOverlayMessage(text, false); }
@@ -207,9 +211,15 @@ public final class LatticeSight {
             lost = silent;
             ticks -= ticks % ASK;      // the names go out, or come back
             if (!silent) ENTRY.again(now);
+            VOICE.say(mc, silent ? Hush.Say.LOST : Hush.Say.BACK, null, false);
         }
         if (ticks % ASK == 0 && LatticeWorld.works()) names(mc);
         target(mc, now);
+        VOICE.tick(mc, ENTRY, MACHINES, calm(), quiet, ticks % SEARCH == 0);
+        if (looked != null && !heard && now - lookedSince >= RESTS_MS) {
+            heard = true;
+            if (looked.at() != null && ENTRY.amount(now) >= 1) VOICE.say(mc, Hush.Say.FOCUS, looked.at(), quiet);
+        }
         boolean deep = looked != null && (now - lookedSince > DEEP_MS || mc.player.isShiftKeyDown());
         if (ticks % ASK == 0) ask(new SightPackets.Look(SightPackets.latest() == null, false, grid, deep, looked == null ? null : ask(looked)));
         else if (asked == 0 && looked != null && ask(looked) != null) ask(new SightPackets.Look(false, true, grid, deep, ask(looked)));
@@ -272,6 +282,7 @@ public final class LatticeSight {
         if (is != null && is.is(was)) { looked = is; return; }
         looked = is;
         lookedSince = now;
+        heard = false;
         chosen = 0;
         pending = 0;
         if (is != null) soonFor();
@@ -338,15 +349,15 @@ public final class LatticeSight {
         clicked = now;
         if (now - last < 350) return;      // the game sends a key that is held down again and again: one click is one click
         if (m != null) PacketDistributor.sendToServer(new SightPackets.Act(m.kind(), m.kind() == Mark.Kind.SUIT && m.home() != null ? m.home() : m.at(), m.index(), second));
-        else if (sneak && r.acts().size() > 1) { chosen = (chosen + 1) % r.acts().size(); pending = 0; return; }
+        else if (sneak && r.acts().size() > 1) { chosen = (chosen + 1) % r.acts().size(); pending = 0; VOICE.say(mc, Hush.Say.NEXT, null, quiet); return; }
         else {
             LatticeReading.Act act = r.acts().get(chosen % r.acts().size());
-            if (act.confirm() && now - pending > AGAIN_MS) { pending = now; return; }
+            if (act.confirm() && now - pending > AGAIN_MS) { pending = now; VOICE.say(mc, Hush.Say.AGAIN, null, quiet); return; }
             pending = 0;
             PacketDistributor.sendToServer(new SightPackets.Do(r.at(), act.id()));
         }
         if (asked < 0) asked = SOON;
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.ARMORY_LATCH.get(), 1.2F, .35F));
+        VOICE.say(mc, Hush.Say.SENT, null, quiet);
     }
 
     /** The instrument into the air: the layer of the cables. */

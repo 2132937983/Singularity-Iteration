@@ -19,6 +19,12 @@ public final class Curve {
 
     public static float glide(float t, float from, float to) { return glide(span(t, from, to)); }
 
+    /** 0.1.11.486: how fast {@link #glide} goes at x, 1 in the middle, 0 at both ends. */
+    public static float pace(float x) {
+        x = clamp(x);
+        return 16 * x * x * (1 - x) * (1 - x);
+    }
+
     /** 0 to 1 that starts hard and takes its time to stop: thrust first, then a long brake. */
     public static float brake(float x) {
         x = clamp(x);

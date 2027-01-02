@@ -55,6 +55,25 @@ public final class Handover {
     /** Ticks until a thing that goes back lies on its carrier. */
     public static int seated(int ticks) { return Math.round(ticks * SEATED); }
 
+    // ------------------------------------------------------------------ 0.1.11.486: what one hears of the units
+    /** Ticks until they close on its corners. */
+    public static int grips(boolean take, int ticks) { return Math.round(ticks * (take ? CLOSED : GRIPPED)); }
+
+    /** Where they are at tick t, 0 in the wall, 1 at the hand; -1: they rest. */
+    public static float away(boolean take, int ticks, float t) {
+        float k = t / ticks;
+        if (take) return k < CLOSED ? -1 : k <= 1 ? Curve.glide(k, CLOSED, 1) : t < ticks + HOME ? 1 - Curve.glide(t, ticks, ticks + HOME) : -1;
+        return k < 0 || k >= SEATED ? -1 : k < GRIPPED ? Curve.glide(k, 0, GRIPPED) : 1 - Curve.glide(k, GRIPPED, SEATED);
+    }
+
+    /** How busy they are, 0..1: under a load more than without one. */
+    public static float busy(boolean take, int ticks, float t) {
+        if (away(take, ticks, t) < 0) return 0;
+        float k = t / ticks;
+        if (take) return k <= 1 ? .35F + .65F * Curve.pace(Curve.span(k, CLOSED, 1)) : .2F + .4F * Curve.pace((t - ticks) / HOME);
+        return k < GRIPPED ? .2F + .4F * Curve.pace(k / GRIPPED) : .35F + .65F * Curve.pace(Curve.span(k, GRIPPED, SEATED));
+    }
+
     /** All of it is over, and every unit is at home. */
     public boolean over(float t) { return t >= ticks + (take && trade ? 0 : HOME); }
 

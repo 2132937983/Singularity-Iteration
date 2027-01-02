@@ -45,6 +45,15 @@ public final class Drum {
         return way != 0 && age >= 0 && age < ticks(way);
     }
 
+    /** 0.1.11.486: how fast it turns, 0..1 of what it does on half a turn. */
+    public static float pace(float from, int to, float age) {
+        float way = way(from, to), t = ticks(way), most = ticks(Kit.PLACES / 2F);
+        return turns(from, to, age) ? Curve.pace(age / t) * Math.abs(way) / t * most / (Kit.PLACES / 2F) : 0;
+    }
+
+    /** Ticks after which its last place begins: from there on it sounds like one place, however far it came. */
+    public static float last(float way) { return ticks(way) - FIRST; }
+
     /**
      * Who is to be at the front while nobody is here, where the service is {@code boost} times as fast ({@link Bays}).
      *

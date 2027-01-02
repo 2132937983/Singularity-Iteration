@@ -25,6 +25,9 @@ public record Lift(double from, double to, int ticks) {
     /** It has come. */
     public int arrives() { return REST + ticks; }
 
+    /** 0.1.11.486: how fast it goes, 0..1: a long way goes faster than a short one. */
+    public float pace(double t) { return moves(t) ? Curve.pace((float) ((t - REST) / ticks)) * (float) (.55 + .45 * Math.min(1, Math.abs(to - from) / 20)) : 0; }
+
     /** 0.1.11.484: ticks until the deck is there. */
     public double left(double t) { return Math.max(0, arrives() - t); }
 

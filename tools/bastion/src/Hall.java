@@ -2,6 +2,10 @@ import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.google.gson.*;
 import com.miophas.singularity_iteration.common.armament.*;
 import com.miophas.singularity_iteration.common.bastion.build.*;
+import com.miophas.singularity_iteration.common.bastion.cube.Cell;
+import com.miophas.singularity_iteration.common.bastion.cube.Face;
+import com.miophas.singularity_iteration.common.bastion.cube.Field;
+import com.miophas.singularity_iteration.common.bastion.cube.Skin;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
@@ -25,7 +29,7 @@ public final class Hall {
     static final Path DIR = Path.of(System.getProperty("arms", "build/kinesis/assets"));
     static final Map<String, ArmsModel> MODELS = new java.util.concurrent.ConcurrentHashMap<>();
     static final Map<String, Tex> TEX = new java.util.concurrent.ConcurrentHashMap<>();
-    static final String[] DIRS = {"src/main/resources/assets/mio_icif/bastion", "src/main/resources/assets/mio_icif/armament", "build/lattice/assets", "build/bastion/assets", DIR.toString()};
+    static final String[] DIRS = {"src/main/resources/assets/mio_icif/bastion", "src/main/resources/assets/mio_icif/armament", "src/main/resources/assets/mio_icif/textures/block/bastion", "build/lattice/assets", "build/bastion/assets", DIR.toString()};
     static ZipFile JAR;
 
     record Tex(int w, int h, int[] p) {
@@ -71,6 +75,11 @@ public final class Hall {
     final List<Object[]> modules = new ArrayList<>();      // {Kit.Kind, Kit.Layout, x, y, z}: what the mod builds with
     final List<String> palette = new ArrayList<>(List.of("air"));
     float day = 1;
+    int[] cubes;                      // the fourth base: a Cell for each place, 0: none
+    /** All of it as the fourth base sees it. */
+    final Field field = (x, y, z) -> { int i = at(x, y, z); return i < 0 ? Cell.AIR : cubes[i] != 0 ? cubes[i] : solid[i] ? Cell.WALL : cell[i] != 0 || sides[i] != 0 ? Cell.SOFT : Cell.AIR; };
+    static final String CUBE = "cube";
+    static final float LAMP = 2.6F;
 
     int at(int x, int y, int z) { x -= ox; y -= oy; z -= oz; return x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? -1 : (y * nz + z) * nx + x; }
 
@@ -99,6 +108,7 @@ public final class Hall {
                     if (i >= 0) { block[i] = (byte) Math.max(block[i], y.kind().light()); q.add(c); }
                 }
             }
+            for (int y = oy; y < oy + ny; y++) for (int z = oz; z < oz + nz; z++) for (int x = ox; x < ox + nx; x++) if (Cell.what(cubes[at(x, y, z)]) == Cell.LAMP) { block[at(x, y, z)] = (byte) (Cell.gap(cubes[at(x, y, z)]) == Cell.PLAIN ? 12 : 5); q.add(new int[]{x, y, z}); }
             for (JsonElement e : scene.getAsJsonArray("lights")) {
                 float[] c = nums(e);
                 int x = (int) Math.floor(c[0]), y = (int) Math.floor(c[1]), z = (int) Math.floor(c[2]), i = at(x, y, z);
@@ -187,6 +197,7 @@ public final class Hall {
         for (int y = oy; y < oy + ny; y++) for (int z = oz; z < oz + nz; z++) for (int x = ox; x < ox + nx; x++) {
             int c = cell[at(x, y, z)] & 255;
             if (c == 0 || gone(cuts, x + .5F, y + .5F, z + .5F)) continue;
+            if (cubes[at(x, y, z)] != 0) continue;
             String[] t = palette.get(c).split("\\|");      // side[|top[|bottom]]; *: lets light through
             for (int s = 0; s < 6; s++) {
                 int[] n = LOOKS[s];
@@ -221,6 +232,7 @@ public final class Hall {
             }
         }
         modules(w, out, cuts);
+        cubes(w, out, cuts);
         return new ArrayList<>(out.values());
     }
 
@@ -261,6 +273,16 @@ public final class Hall {
                     float dx = Math.max(0, Math.abs(s.x() - mx) - half), dy = Math.max(0, Math.abs(s.y() - my) - half), dz = Math.max(0, Math.abs(s.z() - mz) - half);
                     if (dx * dx + dy * dy + dz * dz < Gleam.REACH * Gleam.REACH) from.add(s);
                 }
+            }
+            int r = (int) Math.ceil(half) + Gleam.REACH;
+            for (int y = (int) my - r; y <= my + r; y++) for (int z = (int) mz - r; z <= mz + r; z++) for (int x = (int) mx - r; x <= mx + r; x++) {
+                int i = at(x, y, z);
+                if (i < 0 || Cell.what(cubes[i]) != Cell.LAMP) continue;
+                int f = Cell.face(cubes[i]), sx = Cell.step(f, 0), sy = Cell.step(f, 1), sz = Cell.step(f, 2);
+                if (Cell.hides(field.at(x + sx, y + sy, z + sz))) continue;
+                Gleam.Source s = new Gleam.Source(x + .5F + sx * .5F, y + .5F + sy * .5F, z + .5F + sz * .5F, sx, sy, sz, LAMP * (Cell.gap(cubes[i]) == Cell.PLAIN ? 1 : .12F), .93F, .97F, 1F).at(burns);
+                float dx = Math.max(0, Math.abs(s.x() - mx) - half), dy = Math.max(0, Math.abs(s.y() - my) - half), dz = Math.max(0, Math.abs(s.z() - mz) - half);
+                if (dx * dx + dy * dy + dz * dz < Gleam.REACH * Gleam.REACH) from.add(s);
             }
             for (JsonElement e : scene.getAsJsonArray("things")) if (e.getAsJsonObject().has("lamp")) from.addAll(lamps(e.getAsJsonObject()));
             return from;
@@ -314,6 +336,64 @@ public final class Hall {
     /** In the middle of a block, as the game asks for units. */
     Gleam.Probe spot(State w, int x, int y, int z) {
         return probes.computeIfAbsent(w.on + "/cell/" + x + "/" + y + "/" + z, k -> new Gleam(place(w), sources(x + .5F, y + .5F, z + .5F, 1)).probe(x + .5F, y + .5F, z + .5F, 0, 1));
+    }
+
+    /** The blocks of the fourth base, as their mesh is made in the game. */
+    void cubes(State w, Map<String, Batch> out, List<float[]> cuts) {
+        Field seen = cuts.isEmpty() ? field : (x, y, z) -> gone(cuts, x + .5F, y + .5F, z + .5F) ? Cell.AIR : field.at(x, y, z);
+        int[] n = new int[1], at = new int[3];
+        float[] l = new float[3];
+        Skin skin = new Skin(seen, f -> {
+            n[0]++;
+            int[] d = {f.side() == 5 ? 1 : f.side() == 4 ? -1 : 0, f.side() == 1 ? 1 : f.side() == 0 ? -1 : 0, f.side() == 3 ? 1 : f.side() == 2 ? -1 : 0};
+            Batch b = out.computeIfAbsent(CUBE + (f.what() == Face.CLEAR ? "|glass" : ""), k -> new Batch(tex(CUBE), f.what() == Face.CLEAR ? .28F : 1));
+            float[] q = new float[32];
+            for (int k = 0; k < 4; k++) {
+                corner(w, f, k, q);
+                if (f.what() == Face.LIT) { q[k * 8 + 5] = q[k * 8 + 6] = q[k * 8 + 7] = 1; continue; }
+                gleam(w, at[0], at[1], at[2], q[k * 8], q[k * 8 + 1], q[k * 8 + 2], d[0], d[1], d[2], Math.min(1, f.open()[k]), l);
+                for (int i = 0; i < 3; i++) q[k * 8 + 5 + i] = Math.max(l[i], f.open()[k] - 1);
+            }
+            b.put(q);
+        });
+        for (int y = oy; y < oy + ny; y++) for (int z = oz; z < oz + nz; z++) for (int x = ox; x < ox + nx; x++) {
+            if (cubes[at(x, y, z)] == 0 || gone(cuts, x + .5F, y + .5F, z + .5F)) continue;
+            at[0] = x; at[1] = y; at[2] = z;
+            skin.draw(x, y, z);
+        }
+        if (n[0] > 0) System.out.println(n[0] + " faces of cubes");
+    }
+
+    private static void corner(State w, Face f, int k, float[] q) {
+        for (int i = 0; i < 3; i++) q[k * 8 + i] = f.p()[k * 3 + i];
+        q[k * 8 + 3] = f.uv()[k * 2]; q[k * 8 + 4] = f.uv()[k * 2 + 1];
+    }
+
+    /** What moves: lit by the cell it is in, as a renderer does it. */
+    void live(State w, List<Face> faces, List<Batch> out, List<Batch> clear) {
+        if (faces == null || faces.isEmpty()) return;
+        Batch b = new Batch(tex(CUBE), 1), g = new Batch(tex(CUBE), .28F);
+        float[] l = new float[3];
+        for (Face f : faces) {
+            float[] q = new float[32], p = f.p();
+            float ax = p[3] - p[0], ay = p[4] - p[1], az = p[5] - p[2], bx = p[9] - p[0], by = p[10] - p[1], bz = p[11] - p[2];
+            float x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, s = (float) Math.sqrt(x * x + y * y + z * z);
+            if (s < 1e-9F) continue;
+            x /= s; y /= s; z /= s;
+            float mx = f.mid(0) + x * .3F, my = f.mid(1) + y * .3F, mz = f.mid(2) + z * .3F;
+            int i = at((int) Math.floor(mx), (int) Math.floor(my), (int) Math.floor(mz));
+            boolean in = i >= 0 && w.shut[i];
+            Gleam.Probe probe = in ? null : spot(w, (int) Math.floor(mx), (int) Math.floor(my), (int) Math.floor(mz));
+            for (int k = 0; k < 4; k++) {
+                corner(w, f, k, q);
+                if (f.what() == Face.LIT) { q[k * 8 + 5] = q[k * 8 + 6] = q[k * 8 + 7] = 1; continue; }
+                if (in) l[0] = l[1] = l[2] = .16F * side(x, y, z); else seen(probe, q[k * 8 + 1], x, y, z, l);
+                for (int j = 0; j < 3; j++) q[k * 8 + 5 + j] = Math.max(l[j] * (.55F + .45F * Math.min(1, f.open()[k])), f.open()[k] - 1);
+            }
+            (f.what() == Face.CLEAR ? g : b).put(q);
+        }
+        out.add(b);
+        if (g.n > 0) clear.add(g);
     }
 
     void modules(State w, Map<String, Batch> out, List<float[]> cuts) {
@@ -393,7 +473,7 @@ public final class Hall {
         if (key != null) for (int i = 1; i + 3 < key.length; i += 4) { n.set(key[i], key[i + 1], key[i + 2]).normalize().rotateY(Math.toRadians(o.has("light") ? o.get("light").getAsFloat() : o.has("yaw") ? o.get("yaw").getAsFloat() : 0)); key[i] = n.x; key[i + 1] = n.y; key[i + 2] = n.z; }
         if (key != null) for (int i = 0; i < key.length; i += i == 0 ? 4 : 4) key[i] *= by;
         int no = -1;
-        Gleam.Probe probe = gleam && !modules.isEmpty() && key == null && !o.has("bare") ? probe(q0, p[0], p[1], p[2]) : null;
+        Gleam.Probe probe = gleam && (!modules.isEmpty() || cubes.length > 0) && key == null && !o.has("bare") ? probe(q0, p[0], p[1], p[2]) : null;
         for (ArmsModel.Part q : m.parts) {
             Matrix4f t = ArmsModel.local(q, ch, new Matrix4f());
             if (pose.has(q.name)) {
@@ -658,7 +738,7 @@ public final class Hall {
         float[] lo = nums(s.get("lo")), hi = nums(s.get("hi"));
         ox = (int) lo[0]; oy = (int) lo[1]; oz = (int) lo[2]; nx = (int) hi[0] - ox; ny = (int) hi[1] - oy; nz = (int) hi[2] - oz;
         int n = nx * ny * nz;
-        cell = new byte[n]; solid = new boolean[n];
+        cell = new byte[n]; solid = new boolean[n]; cubes = new int[n];
         for (JsonElement e : s.getAsJsonArray("blocks")) {
             JsonArray a = e.getAsJsonArray();
             String k = a.get(6).getAsString();
@@ -671,6 +751,16 @@ public final class Hall {
             }
         }
         sides = new byte[n];
+        if (s.has("cubes")) for (JsonElement e : s.getAsJsonArray("cubes")) {      // [from x y z, to x y z, a Cell]
+            float[] a = nums(e);
+            for (int y = (int) a[1]; y < a[4]; y++) for (int z = (int) a[2]; z < a[5]; z++) for (int x = (int) a[0]; x < a[3]; x++) {
+                int i = at(x, y, z), c = (int) a[6];
+                if (i < 0) continue;
+                cubes[i] = c; solid[i] = Cell.hides(c);
+                if (!palette.contains(CUBE)) palette.add(CUBE);
+                cell[i] = (byte) (c == 0 ? 0 : palette.indexOf(CUBE));
+            }
+        }
         if (s.has("modules")) for (JsonElement e : s.getAsJsonArray("modules")) {      // [name, x, y, z, turn]: x z the lowest corner of its box
             JsonArray a = e.getAsJsonArray();
             Kit.Kind k = Kit.of(a.get(0).getAsString());
@@ -690,7 +780,10 @@ public final class Hall {
         day = s.has("day") ? s.get("day").getAsFloat() : 1;
     }
 
-    BufferedImage shoot(JsonObject f, int w, int h, int ss, boolean wide) {
+    BufferedImage shoot(JsonObject f, int w, int h, int ss, boolean wide) { return shoot(f, w, h, ss, wide, null, null); }
+
+    /** live: what moves in this picture. */
+    BufferedImage shoot(JsonObject f, int w, int h, int ss, boolean wide, List<Face> live, com.miophas.singularity_iteration.common.bastion.view.Ink units) {
         JsonObject cam = f.getAsJsonObject("cam");
         List<float[]> cuts = new ArrayList<>();
         if (f.has("cut")) for (JsonElement e : f.getAsJsonArray("cut")) cuts.add(nums(e));
@@ -719,6 +812,8 @@ public final class Hall {
         if (f.has("leaves")) for (JsonElement e : f.getAsJsonArray("leaves")) thing(q, level, rims, GearShow.leaves(e.getAsJsonObject()), things, clear, cuts);
         if (f.has("ink")) for (JsonElement e : f.getAsJsonArray("ink"))
             InkShow.draw(InkShow.read(e.getAsJsonArray()), nums(cam.get("eye")), nums(cam.get("at")), cam.has("fov") ? cam.get("fov").getAsFloat() : 70, h, this, q, things, clear);
+        live(q, live, things, clear);
+        if (units != null && !units.empty()) InkShow.draw(units, nums(cam.get("eye")), nums(cam.get("at")), cam.has("fov") ? cam.get("fov").getAsFloat() : 70, h, this, q, things, clear);
         for (Batch b : things) s.add(b);
         for (Batch b : clear) s.add(b);
         s.add(sheets(scene, f));

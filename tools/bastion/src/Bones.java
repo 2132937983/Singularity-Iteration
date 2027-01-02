@@ -1,0 +1,3 @@
+import com.miophas.singularity_iteration.common.armament.ArmsModel;
+/** The bones of a model and how large what hangs on them is. */
+final class Bones { public static void main(String[] a) { for (String n : a) { ArmsModel m = Hall.model(n); java.util.Map<String, float[]> b = new java.util.TreeMap<>(); for (ArmsModel.Part p : m.parts) for (float[] f : p.faces) { float[] q = b.computeIfAbsent(p.bone, k -> new float[]{99, 99, 99, -99, -99, -99}); for (int i = 0; i < 20; i += 5) for (int c = 0; c < 3; c++) { q[c] = Math.min(q[c], f[i + c]); q[c + 3] = Math.max(q[c + 3], f[i + c]); } } b.forEach((k, v) -> System.out.println(n + " " + k + " " + java.util.Arrays.toString(v))); } } }

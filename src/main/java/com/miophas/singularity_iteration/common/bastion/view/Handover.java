@@ -22,9 +22,17 @@ public final class Handover {
     private static final float GRIPPED = .40F, SEATED = .84F;
     private static final float LIFT = .05F, ROUND = .5F;
 
+    /** 0.1.11.488: where a thing lies in what it comes from: in the space of the wall, without its size; out 0..1: how far it has come out. */
+    public interface Rest {
+        Matrix4f lies(float out);
+        float size();
+        /** Where a group of units is at home. */
+        float[] homes(Matrix4f wall, int group);
+    }
+
     private final boolean take, trade;
     private final float ticks;
-    private final int place;
+    private final Rest rest;
     private final Vector3f lo, hi, mid = new Vector3f();
     private final float small;
 
@@ -39,15 +47,25 @@ public final class Handover {
     private final Matrix4f wall = new Matrix4f(), hand = new Matrix4f();
 
     /** trade: one thing goes and another comes, and the units that brought the one take the other at once. lo, hi: the box of the thing in its own space, blocks. */
-    public Handover(boolean take, boolean trade, float ticks, int place, Vector3f lo, Vector3f hi) {
+    public Handover(boolean take, boolean trade, float ticks, int place, Vector3f lo, Vector3f hi) { this(take, trade, ticks, wall(place, new Vector3f(lo), new Vector3f(hi)), lo, hi); }
+
+    private static Rest wall(int place, Vector3f lo, Vector3f hi) {
+        return new Rest() {
+            @Override public Matrix4f lies(float out) { return GearWall.lies(place, lo, hi, out); }
+            @Override public float size() { return GearWall.size(lo, hi); }
+            @Override public float[] homes(Matrix4f wall, int group) { return GearWall.homes(wall, group); }
+        };
+    }
+
+    public Handover(boolean take, boolean trade, float ticks, Rest rest, Vector3f lo, Vector3f hi) {
         this.take = take;
         this.trade = trade;
         this.ticks = ticks;
-        this.place = place;
+        this.rest = rest;
         this.lo = new Vector3f(lo);
         this.hi = new Vector3f(hi);
         lo.add(hi, mid).mul(.5F);
-        small = GearWall.size(lo, hi);
+        small = rest.size();
     }
 
     public float ticks() { return ticks; }
@@ -106,7 +124,7 @@ public final class Handover {
     private void thing(float k, Matrix4f to) {
         boolean lies = take ? k < CLOSED : k >= SEATED;
         float away = lies ? take ? Curve.glide(k, .04F, HELD) : 1 - Curve.glide(k, SEATED, 1) : 1, w = way(k);
-        Matrix4f a = new Matrix4f(wall).mul(GearWall.lies(place, lo, hi, away));
+        Matrix4f a = new Matrix4f(wall).mul(rest.lies(away));
         if (take) a.translateLocal(0, LIFT * Curve.glide(k, HELD - .06F, CLOSED) - .03F * bump(k, HELD, CLOSED + .04F), 0);
         if (w <= 0) { to.set(a).scale(small); return; }
         Matrix4f b = new Matrix4f(hand);
@@ -146,7 +164,7 @@ public final class Handover {
         Quaternionf home = wall.getNormalizedRotation(new Quaternionf());
         float took = take ? HELD : GRIPPED, work = 1 - Curve.glide(after / HOME);
         for (int c = 0; c < 8; c++) {
-            float[] rest = GearWall.homes(wall, c);
+            float[] rest = this.rest.homes(wall, c);
             float free = take ? near(c) ? NEAR : 1 : SEATED + (near(c) ? .04F : .1F);
             float t = k * ticks + after, back = (t - free * ticks) / (take ? HOME - 2 : HOME - 2 + .1F * ticks);
             if (take && trade) back = 0;
@@ -173,12 +191,12 @@ public final class Handover {
         if (take) {
             float done = Curve.glide(k, .8F, .97F);
             ink.corners(thing, grown(lo, -1), grown(hi, 1), Curve.span(k, 0, .06F) * (1 - done), k / .16F, .2F, 2, Ink.WHITE);      // this one is meant
-            Matrix4f a = new Matrix4f(wall).mul(GearWall.lies(place, lo, hi, 1)), b = new Matrix4f(hand);
+            Matrix4f a = new Matrix4f(wall).mul(rest.lies(1)), b = new Matrix4f(hand);
             ink.way(path(a, b), way(k), Curve.glide(k, .05F, .34F), .6F * (1 - done), 1.3F, Ink.WHITE, 0);
             ink.corners(hand, grown(lo, -1), grown(hi, 1), .75F * Curve.glide(k, .12F, .3F) * (1 - done), k / .3F, .16F, 1.5F, Ink.WHITE);      // and there it will be
         } else {
             float done = Curve.glide(k, .7F, SEATED);
-            Matrix4f a = new Matrix4f(wall).mul(GearWall.lies(place, lo, hi, 1)).scale(small);
+            Matrix4f a = new Matrix4f(wall).mul(rest.lies(1)).scale(small);
             ink.corners(a, grown(lo, -1), grown(hi, 1), .75F * Curve.glide(k, 0, .15F) * (1 - done), k / .2F, .2F, 1.6F, Ink.WHITE);
         }
     }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.bastion.build;
 
+import com.miophas.singularity_iteration.common.advent.Curve;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -232,6 +233,17 @@ public final class Gleam {
     private void write(float r, float g, float b, float day, int block, int sky, float[] out) {
         float[] want = {tone(r), tone(g), tone(b)};
         float most = Math.max(want[0], Math.max(want[1], want[2])), s = Math.max(got[2], sky) / 15, full = s <= 0 ? 0 : Math.min(1, day / (s / (4 - 3 * s)));      // the sun comes and goes without a new mesh: a corner under the sky stays bright
+        if (!grey) {      // 0.1.11.488: the higher the level, the less brown there is in the light map: as high as it goes, and the colour does the rest
+            float sun = s <= 0 ? 0 : s / (4 - 3 * s), o = Math.max(full * Curve.glide(day, most * .6F, most * 1.1F + .01F), most);      // where the lamps are as bright as the day, they are what counts
+            int at = block;
+            while (at < 15 && grey(MAP[at]) * o < most) at++;
+            o = Math.max(o, most / grey(MAP[at]));
+            if (o * grey(MAP[at]) > most && at == block && full <= 0) o = most / grey(MAP[at]);
+            for (int i = 0; i < 3; i++) out[i] = most <= 0 ? 0 : Math.min(1, o * want[i] / most * (grey(MAP[at]) + sun) / (MAP[at][i] + sun));
+            out[3] = at;
+            out[4] = Math.max(got[2], sky);
+            return;
+        }
         int level = block;
         while (level < 15 && (want[0] > MAP[level][0] || want[1] > MAP[level][1] || want[2] > MAP[level][2])) level++;
         for (int i = 0; i < 3; i++) out[i] = want[i] / MAP[level][i];
@@ -239,11 +251,13 @@ public final class Gleam {
             float top = Math.max(out[0], Math.max(out[1], out[2])), k = Math.min(1, full * 1.6F), a = Math.max(full, top);
             for (int i = 0; i < 3; i++) out[i] += (a * (.8F + .2F * (most > 0 ? want[i] / most : 1)) - out[i]) * k;
         }
-        if (grey) out[0] = out[1] = out[2] = out[0] * .3F + out[1] * .59F + out[2] * .11F;
+        out[0] = out[1] = out[2] = grey(out);
         for (int i = 0; i < 3; i++) out[i] = Math.min(1, out[i]);
         out[3] = level;
         out[4] = Math.max(got[2], sky);
     }
+
+    private static float grey(float[] c) { return c[0] * .3F + c[1] * .59F + c[2] * .11F; }
 
     /** From light to what the screen shows. */
     private static float tone(float e) { return (float) Math.pow(Math.min(1, e * 1.3F / (1 + e * .3F)), 1 / 2.2); }

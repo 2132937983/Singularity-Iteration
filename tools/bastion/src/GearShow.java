@@ -112,7 +112,7 @@ final class GearShow {
     private static JsonArray row(float... v) { JsonArray a = new JsonArray(); for (float f : v) a.add(f); return a; }
     private static JsonArray mat(Matrix4f m) { return row(m.get(new float[16])); }
 
-    private static JsonObject thing(String what, Matrix4f at) {
+    static JsonObject thing(String what, Matrix4f at) {
         String[] n = what.split(":");
         JsonObject o = new JsonObject();
         Matrix4f m = new Matrix4f(at).scale(1 / 16F).mul(Actor.held(Hall.model(n[0]), n[1]));
@@ -124,7 +124,7 @@ final class GearShow {
     }
 
     /** As the game measures it ({@code client.armament.Arms}), in blocks. */
-    private static void box(String what, Vector3f lo, Vector3f hi) {
+    static void box(String what, Vector3f lo, Vector3f hi) {
         String[] n = what.split(":");
         ArmsModel m = Hall.model(n[0]);
         Matrix4f held = Actor.held(m, n[1]), at = new Matrix4f();

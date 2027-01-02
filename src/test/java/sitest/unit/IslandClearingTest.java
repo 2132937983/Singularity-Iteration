@@ -258,6 +258,44 @@ class IslandClearingTest {
         }
     }
 
+    /** 0.1.11.476: a flywheel gives only what nobody else can, is filled before the batteries and never fills them: in both engines. */
+    @Test
+    void storesForHighPowerComeLastAndAreFilledFirst() {
+        var graph = new ConductorGraph(new long[3], new int[][] {{0, 1}, {1, 2}});
+        long packet = 2048;
+        int[][] cases = {   // generator, load, fill of the battery and of the wheel; what they give or get (+), in packets
+            {4, 2, 80, 50, -3, +5},     // a surplus is shared, and a battery that is half full or more fills the wheel
+            {1, 2, 80, 50, -4, +3},     // the battery carries what is missing first
+            {1, 9, 80, 50, -4, -4},     // a peak: the battery gives all it can, the wheel the rest
+            {2, 2, 80, 50, -4, +4},     // no surplus: the battery alone fills it
+            {2, 2, 20, 50, +0, +0},     // an emptier one keeps what it has
+            {4, 2, 20, 99, +2, +0},     // the wheel is full: the battery is next
+            {2, 2, 20, 100, +0, +0},    // and the wheel never charges it
+        };
+        for (int[] c : cases) {
+            var sources = List.of(new FairShareDistributor.Source(new EnergyAmount(c[0] * packet, 0), packet, 0),
+                new FairShareDistributor.Source(new EnergyAmount(4 * packet, 0), packet, 1, 1, true, -1, 0, c[2]),
+                new FairShareDistributor.Source(new EnergyAmount(16 * packet, 0), packet, 1, DispatchRule.PEAK_RANK, true, -1, 0, DispatchRule.PEAK_GIVES));
+            var receivers = List.of(new FairShareDistributor.Receiver(new EnergyAmount(4 * packet, 0), new EnergyAmount(4 * packet, 0), 1, EnergyAmount.ZERO, 1, true, -1, 0, c[2]),
+                new FairShareDistributor.Receiver(new EnergyAmount(c[3] >= 99 ? 0 : 16 * packet, 0), new EnergyAmount(16 * packet, 0), 1, EnergyAmount.ZERO, 1, true, -1, 0, DispatchRule.peakTakes(c[3])),
+                new FairShareDistributor.Receiver(new EnergyAmount(c[1] * packet, 0), new EnergyAmount(c[1] * packet, 0), 0));
+            int[] sourceAt = {0, 1, 2}, receiverAt = {1, 2, 0}, own = {-1, 0, 1};
+            var island = new Island(graph, FlowTree.of(graph.tree(0), new int[] {0, 1, 2, 1, 2, 0}), sourceAt, receiverAt, own, sources, receivers);
+            var plan = island.plan();
+            for (int t = 0; t < 6; t++) {
+                var whole = IslandClearing.settle(plan, sources, receivers, LineLoss.LOSSLESS, t);
+                var window = island.window(LineLoss.LOSSLESS, t);
+                String what = Arrays.toString(c) + " at " + t;
+                assertEquals(c[1] * packet, eu(whole.credit(2)), 1e-3, "load, " + what);
+                assertEquals(c[1] * packet, eu(window.credit(2)), 1e-3, "load in the window, " + what);
+                for (int k = 0; k < 2; k++) {
+                    assertEquals(c[4 + k] * packet, eu(whole.credit(k)) - eu(whole.debit(1 + k)), 1e-3, (k == 0 ? "battery, " : "wheel, ") + what);
+                    assertEquals(c[4 + k] * packet, eu(window.credit(k)) - eu(window.debit(1 + k)), 1e-3, (k == 0 ? "battery in the window, " : "wheel in the window, ") + what);
+                }
+            }
+        }
+    }
+
     @Test
     void theBooksAreExactForEveryRuleAndSize() {
         for (int seed = 0; seed < 3000; seed++) {

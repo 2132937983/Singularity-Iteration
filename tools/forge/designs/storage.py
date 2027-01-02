@@ -193,6 +193,115 @@ for id in BOX:
     box(id, ('batbox' if id == 'bat_box' else id) + '_charger', True)
 
 
+# ------------------------------------------------------------------------------------------------ stores for short, high power (0.1.11.476): what they hold is seen to move
+def cavity(d, m):
+    """One room in the middle of the block with three windows: the thing in there is the same one from each side."""
+    a, b, y0, y1 = 2.5, 13.5, 3.5, 12.5
+    for side in SIDES[1:]:
+        d.inset(side, a - 1, y0 - 1, b + 1, y1 + 1)
+        collar(d.draw(side), 5, 7, 22, 18, lambda x, y: True, m, 4, 2)
+        d.faces[side].paste(Sheet(22, 18, ('graphite', 3)), 5, 7)        # the jambs take their colour from its edge
+        d.recess(side, a, y0, b, y1, a, True)
+    for f, t, face in (((a, y0, a), (b, y1, a), 'south'), ((a, y0, a), (b, y0, b), 'up'), ((a, y1, a), (b, y1, b), 'down')):
+        d.fix(Box(f, t, {face: Sheet(22, 18 if face == 'south' else 22, ('graphite', 1))}), side=None)
+    for x in (a, b - 1.6):      # four posts hold lid and floor apart; without them one looks out through the corner
+        for z in (a, b - 1.6): d.fix(bar((x, y0, z), (x + 1.6, y1, z + 1.6), 'steel', 4, sides=SIDES), side=None)
+
+
+def round_bars(r, y0, y1, paint):
+    """An upright eight-sided body; paint(sheet, number of its side)."""
+    w, h = max(1, int(round(2 * r * math.tan(math.pi / 8) * D))), max(1, int(round((y1 - y0) * D)))
+    strips = []
+    for i in range(8):
+        s = Sheet(w, h)
+        paint(s, i)
+        strips.append(s)
+    return drum(y0, y1, (8, 8), r, strips, 'y')
+
+
+def even(m, *ks):
+    """One material, each of its sides in its own light."""
+    return lambda s, i: s.rect(0, 0, s.w, s.h, (m, ks[i % len(ks)]))
+
+
+def wound(s, i):
+    """Carbon fibre, wound round the rim in a slant; one white line on the whole rim shows how fast it turns."""
+    for y in range(s.h):
+        for x in range(s.w):
+            s.put(x, y, ('graphite', 3 + ((x + i * s.w + y) // 2 % 3 == 0) + (x == 0)))
+    if i == 0: s.rect(s.w // 2 - 1, 0, s.w // 2 + 2, s.h, ('alloy', 7))
+
+
+def smooth(s, i):
+    """The same at speed: the slant runs together to rings."""
+    for y in range(s.h): s.rect(0, y, s.w, y + 1, ('graphite', 4 if y % 3 == 0 else 3))
+
+
+def store(id, c, m, body):
+    """The shell, the outlet and six lights from below to the top, as in the other boxes; body: what stands in the cavity."""
+    shell, volts = JOINTS[id], BOX2[id]
+    d = machine(id, 'advanced', ('facing6',), '', 'wiring/block_', up=3, down=6)
+    d.joint = id
+    for side in FACES: d.draw(side).a[:] = shell(side in ('up', 'down'), 15).a
+    cavity(d, m)
+    level = body(d)
+    for i, b in enumerate(level):
+        d.part(f'level_{i}', b, light={'by': 'level', 'glow': 1, 'from': i / len(level), 'to': (i + 1) / len(level), 'ramp': RAMP}, show='level', side='none')
+    return d, outlet(d, 'north', CABLE[volts])
+
+
+BOX2 = {'flywheel': 'ev', 'smes': 'luv'}
+JOINTS.update(flywheel=belted('red'), smes=belted('super'))
+WHEEL, COILS = (4.1, 11.9), [3.95 + i * 1.4 for i in range(6)]
+
+
+def flywheel(d):
+    """A rim of carbon fibre on a steel hub, in a vacuum between two magnetic bearings. It turns as fast as it is full."""
+    y0, y1 = WHEEL
+    d.free = True
+    for a, b in ((3.5, 3.9), (12.1, 12.5)):
+        d.fix(*round_bars(3.6, a, b, even('copper', 5, 4, 6, 4)), side=None)
+    d.turn('wheel', round_bars(5.3, y0, y1, wound), (8, 8, 8), 'y', .9, blur=round_bars(5.3, y0, y1, smooth), side='none')
+    step = (y1 - y0) / 6
+    return [round_bars(5.36, y0 + step * i + .4, y0 + step * i + .9, even('red', 5, 6, 7, 6)) for i in range(6)]
+
+
+def smes(d):
+    """Six flat coils of superconductor on a cold column: the current runs in them without a loss, and its field is the store."""
+    d.fix(*round_bars(2.2, 3.5, 12.5, even('copper', 3, 4, 5, 4)), side=None)
+    for y in COILS:
+        d.fix(Box((2.9, y + .48, 2.9), (13.1, y + .5, 13.1), {'up': disc(20, lambda r, a, u, v: None if r > 1 or r < .42 else ('steel', 6 if u + v < 20 else 5))}),
+              *round_bars(5.1, y - .5, y + .5, lambda s, i: s.rect(0, 0, s.w, s.h, ('steel', (5, 4, 6, 4)[i % 4])).rect(0, 0, s.w, 1, ('steel', (7, 6, 8, 6)[i % 4]))), side=None)
+    return [round_bars(5.16, y - .5, y, even('super', 5, 6, 7, 6)) for y in COILS]
+
+
+def flat_look(id, full):
+    """The cavity as the box's own window shows it: seen from the side, empty or full."""
+    f = JOINTS[id](False, 15)
+    collar(f, 5, 7, 22, 18, lambda x, y: True, 'alloy', 4, 2)
+    f.paste(dark(22, 18), 5, 7)
+    lit = lambda s: s if full else shade(s, DIM)
+    if id == 'flywheel':
+        w = Sheet(20, 15)
+        for y in range(15):
+            for x in range(20):
+                k = 1 if x in (0, 19) else 2 if x < 5 or x > 14 else 3
+                w.put(x, y, ('graphite', k + (1 if (x + y) // 2 % 3 == 0 else 0)))
+        f.rect(9, 7, 23, 8, ('copper', 5)).rect(9, 24, 23, 25, ('copper', 4)).paste(w, 6, 8)
+        for i in range(6): f.paste(lit(Sheet(20, 1, ('red', 6))), 6, 8 + i * 3)
+    else:
+        f.rect(12, 7, 20, 25, ('copper', 3))
+        for i in range(6):
+            y = 8 + i * 3
+            f.rect(6, y, 26, y + 2, ('steel', 4)).rect(6, y, 26, y + 1, ('steel', 7)).paste(lit(Sheet(20, 1, ('super', 6))), 6, y + 1)
+    return f
+
+
+for id, c, body in (('flywheel', 'red', flywheel), ('smes', 'super', smes)):
+    d, knob = store(id, c, 'alloy', body)
+    SKINS['gui/storage/' + id] = Sheet(96, 32).paste(flat_look(id, False), 0, 0).paste(flat_look(id, True), 32, 0).paste(d.faces['north'].copy().paste(knob, 12, 12), 64, 0)
+
+
 # ------------------------------------------------------------------------------------------------ transformers: five terminals for the high side, one on each of the others
 def windings(d, side):
     """Two coils on an iron core, below the lid."""

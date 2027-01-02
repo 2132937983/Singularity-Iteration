@@ -334,6 +334,9 @@ public class mio_icif_blocks {
     public static final DeferredBlock<ChargePadBlock> LESU_CHARGER = registerBlock("wiring/block_lesu_charger", () -> new ChargePadBlock(StorageTier.LESU, () -> mio_icif_block_entities.LESU_CHARGER.get(), machine(3.0f, 3.0f)));
     public static final DeferredBlock<StorageBoxBlock> EESU = registerBlock("wiring/block_eesu", () -> new StorageBoxBlock(StorageTier.EESU, () -> mio_icif_block_entities.EESU.get(), machine(5.0f, 8.0f)));
     public static final DeferredBlock<ChargePadBlock> EESU_CHARGER = registerBlock("wiring/block_eesu_charger", () -> new ChargePadBlock(StorageTier.EESU, () -> mio_icif_block_entities.EESU_CHARGER.get(), machine(5.0f, 8.0f)));
+    /** 0.1.11.476: stores for short, high power (docs/design/grid.md). */
+    public static final DeferredBlock<StorageBoxBlock> FLYWHEEL = registerBlock("wiring/block_flywheel", () -> new StorageBoxBlock(StorageTier.FLYWHEEL, () -> mio_icif_block_entities.FLYWHEEL.get(), machine(5.0f, 8.0f)));
+    public static final DeferredBlock<StorageBoxBlock> SMES = registerBlock("wiring/block_smes", () -> new StorageBoxBlock(StorageTier.SMES, () -> mio_icif_block_entities.SMES.get(), machine(5.0f, 8.0f)));
     public static final DeferredBlock<mio_icif_gesu_core> GESU_CORE = registerBlock("wiring/block_gesu_core", () -> new mio_icif_gesu_core(machine(10.0f, 20.0f)));
 
     // 注册 GESU 输入模块(IV)方块

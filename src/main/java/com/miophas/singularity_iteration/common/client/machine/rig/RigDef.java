@@ -18,8 +18,13 @@ import java.util.Locale;
  * @param warm   seconds to working heat
  * @param cool   seconds back to cold
  * @param period strokes of the clock after which every part stands as at rest again; 0 when nothing turns
+ * @param free   0.1.11.476: it turns by itself, so what the machine has to do does not change its pace (a flywheel)
  */
-public record RigDef(double up, double down, double warm, double cool, double period, List<Part> parts, List<Air> air) {
+public record RigDef(double up, double down, double warm, double cool, double period, List<Part> parts, List<Air> air, boolean free) {
+    public RigDef(double up, double down, double warm, double cool, double period, List<Part> parts, List<Air> air) {
+        this(up, down, warm, cool, period, parts, air, false);
+    }
+
 
     /** What drives a value. */
     public enum By { RUN, SPEED, LOAD, HEAT, FLOW, LEVEL, FAULT }
@@ -84,7 +89,8 @@ public record RigDef(double up, double down, double warm, double cool, double pe
             air.add(new Air(a.get("kind").getAsString(), floats(a, "from"), a.has("to") ? floats(a, "to") : floats(a, "from"), floats(a, "way"),
                 num(a, "rate", 1), by(a, By.LOAD), num(a, "beat", 0), num(a, "at", 0)));
         }
-        return new RigDef(num(spin, "up", 1.2), num(spin, "down", 2.4), num(spin, "warm", 6), num(spin, "cool", 14), num(o, "period", 0), List.copyOf(parts), List.copyOf(air));
+        return new RigDef(num(spin, "up", 1.2), num(spin, "down", 2.4), num(spin, "warm", 6), num(spin, "cool", 14), num(o, "period", 0), List.copyOf(parts), List.copyOf(air),
+            spin.has("free") && spin.get("free").getAsBoolean());
     }
 
     private static Part part(JsonObject o) {

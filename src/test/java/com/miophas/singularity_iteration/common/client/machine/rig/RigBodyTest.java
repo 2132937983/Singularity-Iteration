@@ -49,6 +49,24 @@ class RigBodyTest {
         for (double t = from; t < from + seconds; t += FRAME) body.advance(t);
     }
 
+    /** 0.1.11.476: a flywheel turns with what is in it, not with what passes through it; every other machine slows down without work. */
+    @Test void aFlywheelTurnsWithItsChargeAlone() {
+        RigDef wheel = RIGS.get("wiring/block_flywheel.json");
+        assertTrue(wheel != null && wheel.free());
+        assertEquals(List.of("wiring/block_flywheel.json"), RIGS.entrySet().stream().filter(e -> e.getValue().free()).map(Map.Entry::getKey).toList());
+        double[] turned = new double[3];
+        double[][] says = {{0, 1}, {1, 1}, {0, .5}};     // load, speed
+        for (int i = 0; i < says.length; i++) {
+            var body = new RigBody(wheel, 7);
+            body.tell(true, RigBody.Fault.NONE, says[i][0], says[i][1], -1, -1, says[i][1] * says[i][1]);
+            double from = body.clock();      // a machine that ran before the player came starts anywhere
+            run(body, 0, 60);
+            turned[i] = body.clock() - from;
+        }
+        assertEquals(turned[1], turned[0], 1e-6, "the load changes its pace");
+        assertEquals(.5, turned[2] / turned[0], .02, "a quarter of the charge is half the speed");
+    }
+
     private static List<float[]> places(RigBody body) {
         List<float[]> out = new ArrayList<>();
         for (RigDef.Part part : body.rig().parts()) {

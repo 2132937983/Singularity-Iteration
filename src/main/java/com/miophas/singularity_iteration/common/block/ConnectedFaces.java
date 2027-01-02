@@ -66,7 +66,7 @@ public final class ConnectedFaces {
         return tier >= 0 && tier == batteryTier(other.getBlock());
     }
 
-    /** The battery tier of a box or its charge pad (0 BatBox to 5 EESU), or -1. */
+    /** The battery tier of a box or its charge pad (0 BatBox to 7 superconducting coil), or -1. */
     public static int batteryTier(Block block) {
         return block instanceof StorageBoxBlock box ? box.tier().ordinal() : -1;
     }

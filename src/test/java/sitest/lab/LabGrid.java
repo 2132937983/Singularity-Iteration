@@ -24,6 +24,8 @@ final class LabGrid {
         double in, out;
         /** 0 critical, 1 normal, 2 deferrable. */
         int tier = FairShareDistributor.NORMAL_TIER;
+        /** 0.1.11.476: a store for short, high power. */
+        boolean peak;
         Node(String name, long capacity, long rate, long packet) { this.name = name; this.capacity = capacity; this.rate = rate; this.packet = packet; }
         double room() { return Math.max(0, capacity - stored); }
     }
@@ -76,7 +78,8 @@ final class LabGrid {
         int firstStore = sources.size();
         for (var s : stores) if (s.stored >= 1) {
             from.add(s);
-            sources.add(new FairShareDistributor.Source(amount(Math.min(s.stored, s.rate)), 1000, 1, rule.rank(true, false, fill(s)), true, -1, 0, fill(s),
+            sources.add(new FairShareDistributor.Source(amount(Math.min(s.stored, s.rate)), 1000, 1, s.peak ? DispatchRule.PEAK_RANK : rule.rank(true, false, fill(s)), true,
+                -1, 0, s.peak ? DispatchRule.PEAK_GIVES : fill(s),
                 DispatchRule.NO_LIMIT, rule.lastTier(true, fill(s))));
         }
         var to = new ArrayList<Node>();
@@ -87,7 +90,8 @@ final class LabGrid {
         }
         for (var s : stores) if (s.room() >= 1) {
             to.add(s);
-            receivers.add(new FairShareDistributor.Receiver(amount(s.room()), amount(s.rate), 1, EnergyAmount.ZERO, FairShareDistributor.NORMAL_TIER, true, -1, 0, fill(s)));
+            receivers.add(new FairShareDistributor.Receiver(amount(s.room()), amount(s.rate), 1, EnergyAmount.ZERO, FairShareDistributor.NORMAL_TIER, true, -1, 0,
+                s.peak ? DispatchRule.peakTakes(fill(s)) : fill(s)));
         }
         if (from.isEmpty() || to.isEmpty()) return;
         int[] ids = new int[from.size()], contacts = new int[to.size()];

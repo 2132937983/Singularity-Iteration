@@ -89,6 +89,73 @@ class IndustrialLabTest {
         }
     }
 
+    /** A load of 1,000 EU/t with a peak of 30,000 for ten seconds on a generator of 2,048 and an MFSU, with and without a flywheel. */
+    private static LabGrid peak(DispatchMode mode, double battery, double wheel) {
+        var g = new LabGrid(mode, 50, 0);
+        g.makers.add(new LabGrid.Maker("turbine", 20_000, 2048, 2048, false, t -> 2048));
+        var box = new LabGrid.Node("mfsu", StorageTier.MFSU.capacity, StorageTier.MFSU.rate(), StorageTier.MFSU.rate());
+        box.stored = box.capacity * battery;
+        g.stores.add(box);
+        if (wheel >= 0) {
+            var fly = new LabGrid.Node("flywheel", StorageTier.FLYWHEEL.capacity, StorageTier.FLYWHEEL.rate() * StorageTier.FLYWHEEL.packets, StorageTier.FLYWHEEL.rate());
+            fly.stored = fly.capacity * wheel;
+            fly.peak = true;
+            g.stores.add(fly);
+        }
+        var load = new LabGrid.Node("load", 60_000, 30_000, 32_768);
+        load.stored = load.capacity;     // to fill an empty buffer is a peak of its own
+        g.loads.add(load);
+        return g;
+    }
+
+    /** Returns the ticks in which the load went short. */
+    private static int drive(LabGrid g, int from, int ticks, int takes) {
+        int shortOf = 0;
+        var load = g.loads.get(0);
+        for (int t = from; t < from + ticks; t++) {
+            g.settle(t);
+            if (load.stored < takes) { shortOf++; continue; }
+            load.stored -= takes;
+        }
+        return shortOf;
+    }
+
+    @Test void aFlywheelCarriesTheShortPeakAndIsFullAgainForTheNext() {
+        for (var mode : DispatchMode.values()) {
+            var without = peak(mode, .9, -1);
+            drive(without, 0, 1600, 1000);
+            assertTrue(drive(without, 1600, 200, 30_000) > 150, mode + ": one MFSU is enough for the peak?");
+            var g = peak(mode, .9, .5);
+            var fly = g.stores.get(1);
+            assertEquals(0, drive(g, 0, 1600, 1000));
+            assertTrue(fly.stored >= .97 * fly.capacity, mode + ": the surplus and the MFSU fill the wheel, it has " + fly.stored);
+            assertEquals(0, fly.out, 1e-6, mode + ": it gives nothing while the others can");
+            assertEquals(0, drive(g, 1600, 200, 30_000), mode + ": short in the peak");
+            assertTrue(fly.out > 4_500_000 && fly.out < 5_800_000, mode + ": the wheel gives what the others cannot, " + fly.out);
+            assertEquals(0, drive(g, 1800, 5, 1000));
+            double gave = fly.out;
+            assertEquals(0, drive(g, 1805, 2400, 1000), mode + ": short while it fills again");
+            assertTrue(fly.stored >= .97 * fly.capacity, mode + ": full again after two minutes, it has " + fly.stored);
+            assertEquals(gave, fly.out, 1e-6, mode + ": it does not charge the MFSU");
+        }
+    }
+
+    /** An MFSU that is less than half full is not emptied into the wheel, and nothing goes round between them. */
+    @Test void anEmptyBatteryIsNotEmptiedIntoTheWheel() {
+        for (var mode : DispatchMode.values()) {
+            var g = peak(mode, .3, .1);
+            g.makers.clear();
+            g.loads.clear();
+            for (int t = 0; t < 6000; t++) g.settle(t);
+            var box = g.stores.get(0); var fly = g.stores.get(1);
+            assertEquals(0, fly.out, 1e-6, mode.toString());
+            assertTrue(LabGrid.fill(box) >= 24, mode + ": the MFSU went down to " + LabGrid.fill(box) + " %, the wheel has " + LabGrid.fill(fly));
+            double moved = box.out;
+            for (int t = 6000; t < 8000; t++) g.settle(t);
+            assertEquals(moved, box.out, 1e-6, mode + ": it comes to rest");
+        }
+    }
+
     @Test void theOrderOfEachMode() {
         var smart = new DispatchRule(DispatchMode.SMART, 40);
         assertArrayEquals(new int[] {0, 1, 2, 3}, new int[] {smart.rank(false, false, 0), smart.rank(true, false, 45), smart.rank(false, true, 0), smart.rank(true, false, 44)});

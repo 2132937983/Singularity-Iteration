@@ -177,8 +177,8 @@ def body(dev):
         parent = {i: max(js, key=lambda j: rects[j][4]) if js else None for i, js in around.items()}
         for r in strips([rects[i][:4] for i in parent if parent[i] is None]):
             sheet(d, r, 0, True)
-        for i, (x0, y0, x1, y1, depth, glow) in enumerate(rects):
-            for r in strips([rects[j][:4] for j in parent if parent[j] == i], (x0, y0, x1, y1)):
+        for i, (x0, y0, x1, y1, depth, through) in enumerate(rects):
+            for r in strips([rects[j][:4] for j in parent if parent[j] == i], (x0, y0, x1, y1)) if not through else ():
                 sheet(d, r, depth)
             top = 0 if parent[i] is None else rects[parent[i]][4]
             if depth <= top:
@@ -223,6 +223,7 @@ def make_rig(dev, sheet, anims):
     if not (dev.parts or dev.air):
         return None
     rig = {'spin': dict(zip(('up', 'down', 'warm', 'cool'), dev.spin or (1.2, 2.4, 6, 14)))}
+    if dev.free: rig['spin']['free'] = True
     if period(dev):
         rig['period'] = period(dev)
     rig['parts'] = []

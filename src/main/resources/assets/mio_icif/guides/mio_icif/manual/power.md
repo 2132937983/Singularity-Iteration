@@ -63,6 +63,8 @@ The smart order does two more things (since 0.1.11.475):
 - **Emergency reserve**: while the network has a critical machine, the last 10 % of the storage is for critical machines only. The other machines wait until there is more.
 - **Reactors follow the load**: a fission or fusion reactor burns its fuel even when nobody takes the energy. In the smart order it saves the fuel instead. When the storage is full, a fission reactor burns fewer feeds or rests for some cycles. A fusion reactor lowers its feed to 12 steps at the least, so the plasma never goes out. Both go back up when energy is needed. They never go above the feed that you set, and redstone and SCRAM work as always.
 
+The [flywheel](machines/wiring_block_flywheel.md) and the [superconducting coil store](machines/wiring_block_smes.md) have a place of their own in every order (since 0.1.11.476): the network uses them last and fills them first. They cover short peaks that the other sources cannot carry.
+
 In every other order a reactor runs at the feed that you set. Its screen tells how much of its energy is lost.
 
 Each network can have its own order: use the order button on the Overview page of the Energy Terminal panel. The server config `dispatchMode` applies to all networks without an order of their own.

@@ -226,8 +226,8 @@ public final class FairShareDistributor {
     /** The line loss model. */
     public enum LineLoss { LOSSLESS, PROPORTIONAL }
 
-    /** 0.1.10.22: the highest source rank. */
-    public static final int MAX_RANK = 3;
+    /** 0.1.10.22: the highest source rank. 0.1.11.476: 4, for the stores for high power ({@link DispatchRule#PEAK_RANK}). */
+    public static final int MAX_RANK = 4;
     /** 0.1.10.22: receiver tiers: 0 critical, 1 normal (the default), 2 deferrable. */
     public static final int TIERS = 3, NORMAL_TIER = 1;
     /**

@@ -77,7 +77,7 @@ public final class ModelTableGameTests {
         h.succeed();
     }
 
-    /** Each tier has a box and a pad that hold its numbers; no two tiers share a bank. */
+    /** Each tier has a box and a pad that hold its numbers (a store for high power has no pad); no two tiers share a bank. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void eachStorageTierHasABoxAndAPad(GameTestHelper h) {
         Map<StorageTier, List<Boolean>> found = new EnumMap<>(StorageTier.class);
@@ -89,11 +89,12 @@ public final class ModelTableGameTests {
             found.computeIfAbsent(tier, k -> new ArrayList<>()).add(block instanceof ChargePadBlock);
             codes.add(be.bankTierCode());
             h.assertTrue(be.tier() == tier && be.bankTierCode() == tier.ordinal() && be.bankCapacity() == tier.capacity
-                && be.getPacketSize() == tier.rate() && be.getType().isValid(block.defaultBlockState()),
+                && be.getPacketSize() == tier.rate() && be.getPacketCount() == tier.packets && be.peakStore() == tier.peak && be.getType().isValid(block.defaultBlockState()),
                 block + ": holds " + be.bankCapacity() + " EU, packets of " + be.getPacketSize() + ", bank " + be.bankTierCode());
         }
         for (StorageTier tier : StorageTier.values())
-            h.assertTrue(found.getOrDefault(tier, List.of()).size() == 2 && new HashSet<>(found.get(tier)).size() == 2, tier + ": box and pad " + found.get(tier));
+            h.assertTrue(tier.peak ? List.of(false).equals(found.get(tier)) : found.getOrDefault(tier, List.of()).size() == 2 && new HashSet<>(found.get(tier)).size() == 2,
+                tier + ": box and pad " + found.get(tier));
         h.assertTrue(codes.size() == StorageTier.values().length, "bank codes " + codes);
         h.succeed();
     }

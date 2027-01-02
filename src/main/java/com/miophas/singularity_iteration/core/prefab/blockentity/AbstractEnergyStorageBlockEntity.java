@@ -446,7 +446,7 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     protected void specs(SpecSheet out) {
         super.specs(out);
         out.main("spec.mio_icif.storage", getEffectiveCapacity(), SpecSheet.Unit.EU);
-        out.main("spec.mio_icif.output", getDischargeRate(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.output", level == null ? getPacketSize() * Math.max(1, ownPackets()) : getDischargeRate(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
         out.redstone("choice");
     }
 
@@ -675,21 +675,46 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
             && !other.isRemoved() && StorageBank.joins(this, other);
     }
 
+    /**
+     * <p><b>EN:</b> 0.1.11.476: how many packets this block alone can send (and take) in one tick. The default is 1, as in IC2.
+     * A store for high power returns more. In a bank the packets of all members count together.
+     * <p><b>ZH:</b> 0.1.11.476：这一个方块每 tick 能送出（和收进）几个包。默认 1 个，与 IC2 相同。大功率储能返回更大的数。
+     * 并联时，全组的包数加在一起。
+     * <p><b>JA:</b> 0.1.11.476：このブロック単体が 1 tick に送る（受け取る）パケットの数。既定は IC2 と同じ 1。
+     * 大出力の蓄電はもっと大きい数を返す。バンクでは全員の分を合計する。
+     */
+    protected int ownPackets() { return 1; }
+
+    /**
+     * <p><b>EN:</b> 0.1.11.476: true for a store that is made for short, high power (a flywheel, a superconducting coil). The
+     * network then uses it after every other source, and fills it up before other stores. The default is false.
+     * <p><b>ZH:</b> 0.1.11.476：专门应付短时大功率的储能（飞轮、超导线圈）返回 true。电网会最后才用它，并优先把它充满。默认 false。
+     * <p><b>JA:</b> 0.1.11.476：短時間の大出力のための蓄電（フライホイール、超伝導コイル）なら true。電力網はこれを最後に使い、
+     * ほかの蓄電より先に満たす。既定は false。
+     */
+    public boolean peakStore() { return false; }
+
+    /** The packets a tick of this block now: its own, and in a bank its part of everybody's (0.1.11.476). */
+    private int packetsNow(boolean out) {
+        int own = Math.max(1, ownPackets());
+        if (!pooled()) return own;
+        return (int) Math.min(EnergyPacketPolicy.MAX_PACKETS_PER_ROUND, (long) own * bank.packetsFor(this, out, EnergyPacketPolicy.MAX_PACKETS_PER_ROUND));
+    }
+
+    /** 0.1.11.476: the most packets that the whole bank (alone: this block) sends in one tick, for the screen. */
+    public long bankPackets() { return (long) Math.max(1, ownPackets()) * getBankSize(); }
+
     /** In a bank on the independent network a box sends and takes one packet a tick for every box. */
     private void updateBankRates() {
         // 0.1.11.275: the bank's packets are shared by the boxes that use them (see StorageBank#packetsFor)
-        int limit = EnergyPacketPolicy.MAX_PACKETS_PER_ROUND;
-        long extract = baseExtract * (pooled() ? bank.packetsFor(this, true, limit) : 1);
-        long receive = baseReceive * (pooled() ? bank.packetsFor(this, false, limit) : 1);
+        long extract = baseExtract * packetsNow(true);
+        long receive = baseReceive * packetsNow(false);
         if (energyStorage.getMaxExtract() != extract) energyStorage.setMaxExtract(extract);
         if (energyStorage.getMaxReceive() != receive) energyStorage.setMaxReceive(receive);
     }
 
     @Override
-    public int getPacketCount() {
-        return pooled()
-            ? bank.packetsFor(this, true, EnergyPacketPolicy.MAX_PACKETS_PER_ROUND) : super.getPacketCount();
-    }
+    public int getPacketCount() { return packetsNow(true); }
 
     /** The bank's stored EU and capacity (its own alone), for the redstone modes and the screen. */
     public long bankAmount() { return pooled() ? bank.stored() : energyStorage.getAmount(); }
@@ -829,6 +854,6 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
         // Boxes of one bank fill as one, and show it.
         long held = together != null ? together.stored() : apiGetStoredEnergy(), room = together != null ? together.capacity() : apiGetMaxEnergy();
         out.running(eu > 0).level(room > 0 ? held / (double) room : 0);
-        if (getPacketSize() > 0) out.load(eu / (2.0 * getPacketSize()));
+        if (getPacketSize() > 0) out.load(eu / (2.0 * getPacketSize() * Math.max(1, ownPackets())));
     }
 }

@@ -32,10 +32,10 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
     private static final int REDSTONE_BUTTON_X = 152, REDSTONE_BUTTON_Y = 4;
     private static final int CH_X = 9, CH_Y = 17, CH_W = 158, CH_H = 54, BOX = 48;
     private static final int READ_Y = 76, MAP_X = 7, MAP_Y = 104, MAP_W = 62, MAP_H = 32, INFO_X = 71, INFO_W = 98;
-    private static final String[] TIERS = {"bat_box", "cesu", "mfe", "mfsu", "lesu", "eesu"};
+    private static final String[] TIERS = {"bat_box", "cesu", "mfe", "mfsu", "lesu", "eesu", "flywheel", "smes"};
     /** 0.1.11.456: one picture for each tier (tools/forge/designs/storage.py): a side of the empty box, of the full one, its outlet. */
     private static final int ART = 32;
-    private static final int[] COLOURS = {0xFFC98D4A, 0xFFE86A1A, 0xFFF2C12E, 0xFF3FD8E8, 0xFF9AA3AD, 0xFFA54CFF};
+    private static final int[] COLOURS = {0xFFC98D4A, 0xFFE86A1A, 0xFFF2C12E, 0xFF3FD8E8, 0xFF9AA3AD, 0xFFA54CFF, 0xFFE8524A, 0xFFA470FF};
 
     private boolean isRedstoneButtonPressed = false;
 
@@ -186,14 +186,17 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         VanillaFrame.inset(g, x, y, INFO_W, MAP_H, VanillaFrame.WELL);
         int left = x + 4, right = x + INFO_W - 4, w = INFO_W - 8, n = menu.bankSize.get();
         if (n > 1) {
-            Component p = Component.translatable(K + "packets", Math.min(n, EnergyPacketPolicy.MAX_PACKETS_PER_ROUND));
+            Component p = Component.translatable(K + "packets", compact(Math.min(menu.bankPackets.get(), EnergyPacketPolicy.MAX_PACKETS_PER_ROUND)));
             int pw = Math.min(font.width(p), w / 2);
             drawFitted(g, font, Component.translatable(K + "bank", n), left, y + 4, w - pw - 4, SiGuiTheme.INK, false);
             drawFitted(g, font, p, right - pw, y + 4, pw, SiGuiTheme.DIM, false);
             drawFitted(g, font, Component.translatable(K + "packet", compact(menu.packetSize.get()), compact(menu.maxEnergy.get())), left, y + 13, w, SiGuiTheme.DIM, false);
         } else {
             drawFitted(g, font, Component.translatable(K + "alone"), left, y + 4, w, SiGuiTheme.INK, false);
-            drawFitted(g, font, Component.translatable(K + (menu.tier.get() < 0 ? "alone.none" : "alone.hint")), left, y + 13, w, SiGuiTheme.DIM, false);
+            // 0.1.11.476: a store for high power says what it can do; the others say how they grow
+            Component hint = menu.bankPackets.get() > 1 ? Component.translatable(K + "power", compact(menu.bankPackets.get() * menu.packetSize.get()))
+                : Component.translatable(K + (menu.tier.get() < 0 ? "alone.none" : "alone.hint"));
+            drawFitted(g, font, hint, left, y + 13, w, SiGuiTheme.DIM, false);
         }
         String pct = Quantity.percent(share());
         int bw = w - 22;
@@ -248,7 +251,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         } else if (in(mouseX, mouseY, MAP_X, MAP_Y, MAP_W, MAP_H)) {
             tip.addAll(font.split(Component.translatable(K + "map.hint"), 220));
         } else if (bank && in(mouseX, mouseY, INFO_X, MAP_Y, INFO_W, 20)) {
-            tip.addAll(font.split(Component.translatable(K + "bank.hint"), 220));
+            tip.addAll(font.split(Component.translatable(K + "bank.hint", Quantity.exact(menu.bankPackets.get())), 220));
         }
         if (!tip.isEmpty()) g.renderTooltip(font, tip, mouseX, mouseY);
     }

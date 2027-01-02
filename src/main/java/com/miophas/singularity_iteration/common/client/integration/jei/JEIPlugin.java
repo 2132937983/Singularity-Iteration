@@ -162,6 +162,8 @@ public class JEIPlugin implements IModPlugin {
         ChargedInputs.register(registration, mio_icif_blocks.MFSU.get().asItem(), nbtInterpreter);
         ChargedInputs.register(registration, mio_icif_blocks.LESU.get().asItem(), nbtInterpreter);
         ChargedInputs.register(registration, mio_icif_blocks.EESU.get().asItem(), nbtInterpreter);
+        ChargedInputs.register(registration, mio_icif_blocks.FLYWHEEL.get().asItem(), nbtInterpreter);
+        ChargedInputs.register(registration, mio_icif_blocks.SMES.get().asItem(), nbtInterpreter);
         ChargedInputs.register(registration, mio_icif_blocks.GESU_CORE.get().asItem(), nbtInterpreter);
         // 充电座方块：同样通过 BLOCK_ENTITY_DATA 里的电量区分“空电/满电”
         ChargedInputs.register(registration, mio_icif_blocks.BATBOX_CHARGER.get().asItem(), nbtInterpreter);

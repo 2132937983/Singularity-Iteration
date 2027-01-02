@@ -410,6 +410,7 @@ class Device:
         self.faces = {'north': h['front'](), 'south': side, 'west': side, 'east': side, 'up': h['top'](), 'down': h['bottom']()}
         self.on, self.recesses, self.parts, self.air, self.extra = {}, {}, [], [], []
         self.spin, self.joint = None, None
+        self.free = False       # it turns by itself: its pace does not follow the load (a flywheel)
         self.bare = False       # no casing of its own: it is made of its fixed boxes
         self.modes, self.of = None, None        # (property, {value: id of the device that shows it}); of: the block whose mode this is
         Device.all[id] = self
@@ -427,9 +428,9 @@ class Device:
             self.faces[k] = f = self.faces[k].copy()
         return f
 
-    def recess(self, d, x0, y0, x1, y1, depth):
-        """An opening; its floor is what the picture of the side shows there."""
-        self.recesses.setdefault(d, []).append((x0, y0, x1, y1, depth, False))
+    def recess(self, d, x0, y0, x1, y1, depth, through=False):
+        """An opening; its floor is what the picture of the side shows there. through: it has no floor, one looks into a room of the block."""
+        self.recesses.setdefault(d, []).append((x0, y0, x1, y1, depth, through))
         return self
 
     def inset(self, d, x0, y0, x1, y1):

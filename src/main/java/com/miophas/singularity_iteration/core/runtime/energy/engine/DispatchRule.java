@@ -52,6 +52,20 @@ public record DispatchRule(DispatchMode mode, int reserve, boolean guarded) {
     /** A source charges storage that is less full than this many percent. */
     public int chargeLimit(boolean fuel) { return mode == DispatchMode.SMART && fuel ? reserve : NO_LIMIT; }
 
+    /**
+     * 0.1.11.476: the rank of a store for short, high power (a flywheel, a superconducting coil) in every mode: after everything
+     * else. So it stays full for the load that no other source can carry.
+     */
+    public static final int PEAK_RANK = FairShareDistributor.MAX_RANK;
+    private static final int PEAK_FULL = 98, PEAK_LEVEL = 45;
+
+    /**
+     * 0.1.11.476: how full such a store counts as when it takes energy. Batteries on its line that are half full or more fill it up;
+     * emptier ones only share with it. It never charges another store on its own line ({@link #PEAK_GIVES}).
+     */
+    public static int peakTakes(int fill) { return fill >= PEAK_FULL ? 100 : Math.min(fill, PEAK_LEVEL); }
+    public static final int PEAK_GIVES = 0;
+
     /** The order can change while no port does: such a network does not rest ({@code Settlement}). */
     public boolean restless() { return mode == DispatchMode.ECONOMIC || mode == DispatchMode.SMART; }
 }

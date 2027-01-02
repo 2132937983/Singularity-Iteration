@@ -1784,7 +1784,9 @@
       "wiring/block_mfe",
       "wiring/block_mfsu",
       "wiring/block_lesu",
-      "wiring/block_eesu"
+      "wiring/block_eesu",
+      "wiring/block_flywheel",
+      "wiring/block_smes"
     ],
     "large_storage": [
       "wiring/block_gesu_input_iv",

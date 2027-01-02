@@ -10,6 +10,7 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyS
 import com.miophas.singularity_iteration.core.prefab.component.EnergyComponentHost;
 import com.miophas.singularity_iteration.core.runtime.energy.Routing.RouteEndpoint;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ConductorRegistry;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.FairShareDistributor;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
@@ -87,8 +88,10 @@ final class FairInputs {
             boolean fuel = !storage && source.transformer() == null && source.tile() instanceof IGridDispatch dispatch
                 && dispatch.dispatchClass() == DispatchClass.DISPATCHABLE;
             int fill = storage ? fill(source) : 0;
-            fairSources.add(new FairShareDistributor.Source(budgets.get(i), source.packet(), storage ? 1 : 0, rule.rank(storage, fuel, fill),
-                rule.charges(fuel), bankGroup(source), storage ? bus(grid, source) : -1, fill, rule.chargeLimit(fuel), rule.lastTier(storage, fill)));
+            boolean peak = storage && peak(source);
+            fairSources.add(new FairShareDistributor.Source(budgets.get(i), source.packet(), storage ? 1 : 0, peak ? DispatchRule.PEAK_RANK : rule.rank(storage, fuel, fill),
+                rule.charges(fuel), bankGroup(source), storage ? bus(grid, source) : -1, peak ? DispatchRule.PEAK_GIVES : fill, rule.chargeLimit(fuel),
+                rule.lastTier(storage, fill)));
         }
         return List.copyOf(fairSources);
     }
@@ -105,6 +108,9 @@ final class FairInputs {
         var bank = box.getBank();
         return bank != null && bank.valid() && bank.size() > 1 ? System.identityHashCode(bank) & Integer.MAX_VALUE : -1;
     }
+
+    /** 0.1.11.476: a store for short, high power: the last to give, the first to be filled up ({@link DispatchRule#peakTakes}). */
+    static boolean peak(Port port) { return port.tile() instanceof AbstractEnergyStorageBlockEntity box && box.peakStore(); }
 
     /** 0.1.11.473: the shared account behind a facility port, or null. */
     private static EnergyPool pool(Port port) { return port.storage() == null ? null : port.storage().scexPool(); }
@@ -196,11 +202,17 @@ final class FairInputs {
             boolean storage = sink.transformer() == null && isStorage(sink);
             var relay = storage ? relayDemand(sink) : EnergyAmount.ZERO;
             if (!relay.isZero() && !feedsReceivers(grid, sink)) relay = EnergyAmount.ZERO;
+            int bus = storage ? bus(grid, sink) : -1, fill = storage ? fill(sink) : 0;
+            if (storage && peak(sink)) {
+                fill = DispatchRule.peakTakes(fill);
+                // on the line of the loads it would ask for many packets before them, only to give them back a tick later
+                if (bus >= 0) relay = EnergyAmount.ZERO;
+            }
             // 0.1.10.22 (G4): the load priority of the endpoint (transformers stay normal)
             int tier = sink.transformer() == null && sink.tile() instanceof ILoadPriority prioritized
                 ? prioritized.loadPriority().ordinal() : FairShareDistributor.NORMAL_TIER;
             fairReceivers.add(new FairShareDistributor.Receiver(room.get(r), ratedInput(grid, sink),
-                storage ? 1 : 0, relay, tier, true, bankGroup(sink), storage ? bus(grid, sink) : -1, storage ? fill(sink) : 0));
+                storage ? 1 : 0, relay, tier, true, bankGroup(sink), bus, fill));
         }
         return List.copyOf(fairReceivers);
     }

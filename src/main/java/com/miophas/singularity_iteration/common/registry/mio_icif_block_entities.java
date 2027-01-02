@@ -210,6 +210,8 @@ public class mio_icif_block_entities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> LESU_CHARGER = type("lesu_charger", StorageBoxBlock::create, mio_icif_blocks.LESU_CHARGER);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> EESU = type("eesu", StorageBoxBlock::create, mio_icif_blocks.EESU);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> EESU_CHARGER = type("eesu_charger", StorageBoxBlock::create, mio_icif_blocks.EESU_CHARGER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> FLYWHEEL = type("flywheel", StorageBoxBlock::create, mio_icif_blocks.FLYWHEEL);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> SMES = type("smes", StorageBoxBlock::create, mio_icif_blocks.SMES);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_gesu_core_entity>> GESU_CORE = type("gesu_core", mio_icif_gesu_core_entity::new, mio_icif_blocks.GESU_CORE);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GesuInputPort>> GESU_INPUT_IV = type("gesu_input_iv", GesuInputPort::new, mio_icif_blocks.GESU_INPUT_IV);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GesuOutputPort>> GESU_OUTPUT_IV = type("gesu_output_iv", GesuOutputPort::iv, mio_icif_blocks.GESU_OUTPUT_IV);

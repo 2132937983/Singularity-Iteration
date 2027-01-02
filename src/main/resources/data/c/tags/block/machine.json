@@ -210,6 +210,14 @@
       "required": false
     },
     {
+      "id": "mio_icif:wiring/block_flywheel",
+      "required": false
+    },
+    {
+      "id": "mio_icif:wiring/block_smes",
+      "required": false
+    },
+    {
       "id": "mio_icif:wiring/block_gesu_core",
       "required": false
     },

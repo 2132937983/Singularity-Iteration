@@ -151,7 +151,7 @@ public final class RigBody {
     /** How fast a machine at this load goes. Overclocked it goes faster, but ever less so: a blur says nothing. */
     public static double pace(double load) { return load <= 1 ? 0.35 + 0.65 * Math.max(0, load) : 1 + 0.5 * Math.log(load) / Math.log(2); }
 
-    private double pace() { return pace(load); }
+    private double pace() { return rig.free() ? 1 : pace(load); }
 
     private double wantedHeat() {
         if (heatGoal >= 0) return heatGoal;

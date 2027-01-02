@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.machine.storage;
 
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity;
@@ -32,6 +33,19 @@ public class StorageBoxBlockEntity extends AbstractEnergyStorageBlockEntity {
 
     @Override
     public int bankTierCode() { return tier.ordinal(); }
+
+    @Override
+    protected int ownPackets() { return tier.packets; }
+
+    @Override
+    public boolean peakStore() { return tier.peak; }
+
+    /** 0.1.11.476: a flywheel turns as long as there is energy in it. E = ½Iω², so its speed is the root of its charge. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (tier == StorageTier.FLYWHEEL) out.running(out.level() > 0.005).speed(Math.sqrt(Math.max(0, out.level())));
+    }
 
     @Override
     protected boolean usesClassicRedstoneThresholds() {

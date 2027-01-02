@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "PRP",
+    "EAE"
+  ],
+  "key": {
+    "P": {
+      "tag": "c:plates/carbon"
+    },
+    "C": {
+      "item": "mio_icif:resource/item_coil"
+    },
+    "R": {
+      "item": "mio_icif:generator/block_steam_turbine_rotor_adviron"
+    },
+    "E": {
+      "tag": "c:circuits/advanced"
+    },
+    "A": {
+      "item": "mio_icif:producer/block_machine_hull_advanced"
+    }
+  },
+  "result": {
+    "id": "mio_icif:wiring/block_flywheel",
+    "count": 1
+  }
+}

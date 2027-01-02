@@ -844,6 +844,7 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractE
   protected com.miophas.singularity_iteration.core.api.item.IItemAPI getItemAPI();
   protected com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler createItemHandler();
   protected com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler itemHandler;
+  protected int ownPackets();
   protected java.lang.Object bankKind();
   protected long apiChargeBattery(net.minecraft.world.item.ItemStack, long, boolean);
   protected long apiChargeElectricArmor(net.minecraft.world.item.ItemStack, long, boolean);
@@ -872,6 +873,7 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractE
   public boolean canProvidePowerFromSide(net.minecraft.core.Direction);
   public boolean hasRedstoneInput();
   public boolean outputOn();
+  public boolean peakStore();
   public boolean shouldEmitEnergy();
   public boolean shouldEmitRedstone();
   public byte getRedstoneMode();
@@ -892,6 +894,7 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractE
   public java.lang.String getRunningState();
   public long bankAmount();
   public long bankCapacity();
+  public long bankPackets();
   public long extractPowerForConsumer(long, boolean);
   public long getBankIn();
   public long getBankOut();

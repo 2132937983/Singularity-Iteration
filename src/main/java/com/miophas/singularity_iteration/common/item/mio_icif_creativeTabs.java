@@ -20,6 +20,7 @@ import com.miophas.singularity_iteration.common.item.tools.mio_icif_items_tools;
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrades;
 import com.miophas.singularity_iteration.common.logistics.LogisticsRegistry;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
+import com.miophas.singularity_iteration.common.machine.storage.StorageTier;
 import com.miophas.singularity_iteration.common.registry.mio_icif_items;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
@@ -531,6 +532,8 @@ public class mio_icif_creativeTabs {
         storageBlock(o, mio_icif_blocks.LESU_CHARGER.get(), 1_000_000L, "mio_icif:lesu_charger");
         storageBlock(o, mio_icif_blocks.EESU.get(), 400_000_000L, "mio_icif:eesu");
         storageBlock(o, mio_icif_blocks.EESU_CHARGER.get(), 400_000_000L, "mio_icif:eesu_charger");
+        storageBlock(o, mio_icif_blocks.FLYWHEEL.get(), StorageTier.FLYWHEEL.capacity, "mio_icif:flywheel");
+        storageBlock(o, mio_icif_blocks.SMES.get(), StorageTier.SMES.capacity, "mio_icif:smes");
         // GESU
         storageBlock(o, mio_icif_blocks.GESU_CORE.get(), 2_147_483_647L, "mio_icif:gesu_core");
         add(o, mio_icif_blocks.GESU_INPUT_IV, mio_icif_blocks.GESU_OUTPUT_IV, mio_icif_blocks.GESU_OUTPUT_LUV);

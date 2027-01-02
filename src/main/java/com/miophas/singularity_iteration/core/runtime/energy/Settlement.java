@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.core.runtime.energy.Routing.RouteEndpoi
 import com.miophas.singularity_iteration.core.runtime.energy.Routing.RoutingView;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ConductorRegistry;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyTally;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.PacketAllowance;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ReceiverContacts;
@@ -52,12 +53,14 @@ final class Settlement {
      * {@code commits}: successful commits (native and FE). {@code rejected}:
      * commits that a validity check refused, and FE transfers that threw.
      * {@code debited}, {@code credited}, {@code dissipated}: whole EU parts of
-     * the exact totals below.
+     * the exact totals below, or {@link Long#MAX_VALUE} when a total is larger.
      */
     long commits, rejected, debited, credited, dissipated;
 
     /** Exact EU totals. Invariant: totalDebit == totalCredit + totalLoss after each commit. */
-    EnergyAmount totalDebit = EnergyAmount.ZERO, totalCredit = EnergyAmount.ZERO, totalLoss = EnergyAmount.ZERO;
+    // 0.1.11.481: two blocks at the largest voltage move more in a few ticks than a long holds. The energy has moved when it is counted,
+    // so these are 128 bits wide: an error here came too late to stop anything
+    final EnergyTally totalDebit = new EnergyTally(), totalCredit = new EnergyTally(), totalLoss = new EnergyTally();
 
     /** Effect counters: deliveries, conductor visits, melted conductors, exploded sinks, blocks removed by blasts. */
     long deliveryCount, deliveryWireVisits, fusedWires, destroyedReceivers, blastBlocks;
@@ -423,8 +426,8 @@ final class Settlement {
     /** Counts one commit and its energy, in whole EU. */
     void committed(EnergyAmount debit, EnergyAmount credit, EnergyAmount loss, int deliveries, long wireVisits) {
         commits++;
-        totalDebit = totalDebit.add(debit); totalCredit = totalCredit.add(credit); totalLoss = totalLoss.add(loss);
-        debited = totalDebit.whole(); credited = totalCredit.whole(); dissipated = totalLoss.whole();
+        totalDebit.add(debit); totalCredit.add(credit); totalLoss.add(loss);
+        debited = totalDebit.toAmountCapped().whole(); credited = totalCredit.toAmountCapped().whole(); dissipated = totalLoss.toAmountCapped().whole();
         deliveryCount += deliveries; deliveryWireVisits += wireVisits;
     }
 

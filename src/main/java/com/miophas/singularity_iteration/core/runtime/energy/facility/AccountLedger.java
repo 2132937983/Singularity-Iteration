@@ -15,6 +15,10 @@ import java.util.List;
  * tick (max-min fair): one that needs little gets it all, the others split the rest, and an idle port keeps a small part, so that
  * it can start.
  *
+ * <p>0.1.11.481: what a tick moved is added to the account at the moment it is booked, so a port that leaves before the tick is over
+ * (broken, or its chunk unloaded) is still counted, once. These records stop at {@link EnergyAmount#MAX}; the balance never needs
+ * that. A quote ({@code simulate}) is exactly what the same call then does.
+ *
  * <p>It knows no world and no blocks. Not thread safe: server thread only.
  */
 public final class AccountLedger {
@@ -33,6 +37,9 @@ public final class AccountLedger {
         private boolean open, drained, filled;
         private EnergyAmount gave = EnergyAmount.ZERO, took = EnergyAmount.ZERO, gaveLast = EnergyAmount.ZERO, tookLast = EnergyAmount.ZERO;
         private boolean wantsMore = true, offersMore = true;
+        /** The account that {@link #gave} and {@link #took} are about, and its tick. */
+        private AccountLedger home;
+        private long turn;
 
         public Port(Store store) { this.store = store; }
 
@@ -59,7 +66,7 @@ public final class AccountLedger {
     private long capacity, reserve, lent, promised;
     private boolean opened, halted;
     private EnergyAmount generated = EnergyAmount.ZERO, consumed = EnergyAmount.ZERO, generatedLast = EnergyAmount.ZERO, consumedLast = EnergyAmount.ZERO,
-        gaveLast = EnergyAmount.ZERO, tookLast = EnergyAmount.ZERO;
+        gave = EnergyAmount.ZERO, took = EnergyAmount.ZERO, gaveLast = EnergyAmount.ZERO, tookLast = EnergyAmount.ZERO;
     private long turns;
 
     public AccountLedger(EnergyAmount balance, long capacity) {
@@ -93,10 +100,19 @@ public final class AccountLedger {
     public void halt(boolean yes) { halted = yes; }
     public boolean halted() { return halted; }
 
+    /**
+     * Connects a port. In the tick in which it left it goes on with its counts, because its limits are for the whole tick; otherwise
+     * it begins anew: what it did before is in the record of that tick.
+     */
     public void add(Port port) {
         if (ports.contains(port)) throw new IllegalArgumentException("Port added twice");
         if (port.open) throw new IllegalArgumentException("Port of another account");
         ports.add(port);
+        if (port.home == this && port.turn == turns) return;
+        port.home = this; port.turn = turns;
+        port.gave = port.took = port.gaveLast = port.tookLast = EnergyAmount.ZERO;
+        port.drained = port.filled = false;
+        port.wantsMore = port.offersMore = true;
     }
 
     /** Books what the port still has to settle and lets it go; its store is left empty. */
@@ -129,19 +145,21 @@ public final class AccountLedger {
 
     private void settle(Port port) {
         if (!port.open) return;
-        port.open = false;
         var held = port.store.held();
         var loan = EnergyAmount.of(port.loan);
         int change = held.compareTo(loan);
         if (change > 0) {
             var in = held.subtract(loan);
-            balance = balance.add(in);
-            port.took = port.took.add(in);
+            balance = balance.add(in);   // the only step that could fail is the first one
+            port.took = port.took.addCapped(in);
+            took = took.addCapped(in);
         } else if (change < 0) {
             var out = loan.subtract(held);
             balance = balance.subtract(out);
-            port.gave = port.gave.add(out);
+            port.gave = port.gave.addCapped(out);
+            gave = gave.addCapped(out);
         }
+        port.open = false;
         // once in a tick is enough: FE cables pull before the networks settle and get a second loan that they do not see
         port.drained |= port.loan > 0 && held.whole() == 0;
         port.filled |= port.room > 0 && held.compareTo(EnergyAmount.of(port.loan + port.room)) >= 0;
@@ -152,19 +170,18 @@ public final class AccountLedger {
     /** A tick is over: what it moved becomes the record of the last tick. Call it between {@link #close} and {@link #open}. */
     public void nextTick() {
         if (opened) throw new IllegalStateException("Close the account first");
-        gaveLast = tookLast = EnergyAmount.ZERO;
+        turns++;
         for (var port : ports) {
+            port.turn = turns;
             port.gaveLast = port.gave; port.tookLast = port.took;
             // a port that had nothing to lend may have been asked: it counts as one that wants more
             port.wantsMore = port.drained || port.gave.isZero() && balance.whole() == 0;
             port.offersMore = port.filled || port.took.isZero() && balance.whole() >= capacity;
-            gaveLast = gaveLast.add(port.gave); tookLast = tookLast.add(port.took);
             port.gave = port.took = EnergyAmount.ZERO;
             port.drained = port.filled = false;
         }
-        generatedLast = generated; consumedLast = consumed;
-        generated = consumed = EnergyAmount.ZERO;
-        turns++;
+        generatedLast = generated; consumedLast = consumed; gaveLast = gave; tookLast = took;
+        generated = consumed = gave = took = EnergyAmount.ZERO;
     }
 
     /** Cuts the balance into loans and the room into allowances. */
@@ -250,15 +267,20 @@ public final class AccountLedger {
         boolean recall = opened && fits > balance.roomBelow(capacity).whole() - promised;
         if (recall) { close(); fits = Math.min(eu, balance.roomBelow(capacity).whole()); }
         balance = balance.add(EnergyAmount.of(fits));
-        generated = generated.add(EnergyAmount.of(fits));
+        generated = generated.addCapped(EnergyAmount.of(fits));
         if (recall) open();
         return fits;
     }
 
-    /** Gives back what {@link #consume} took a moment ago and could not be used. */
-    void refund(long eu) {
-        balance = balance.add(EnergyAmount.of(eu));
-        consumed = consumed.subtract(EnergyAmount.of(eu));
+    /** Moves up to {@code eu} EU into {@code target}: as much as both accounts can, and both book the same. */
+    long transfer(AccountLedger target, long eu) {
+        if (target == this) return 0;
+        long moved = target.generate(consume(eu, true), true);
+        if (moved <= 0) return 0;
+        // both quotes are kept, so nothing has to be given back
+        consume(moved, false);
+        target.generate(moved, false);
+        return moved;
     }
 
     /** EU spent inside the facility, the reserve included: returns what was paid. It may take back loans that the ports did not use yet. */
@@ -269,7 +291,7 @@ public final class AccountLedger {
         boolean recall = opened && paid > balance.whole() - lent;
         if (recall) { close(); paid = Math.min(eu, balance.whole()); }
         balance = balance.subtract(EnergyAmount.of(paid));
-        consumed = consumed.add(EnergyAmount.of(paid));
+        consumed = consumed.addCapped(EnergyAmount.of(paid));
         if (recall) open();
         return paid;
     }

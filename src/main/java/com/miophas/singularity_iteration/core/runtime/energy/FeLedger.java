@@ -75,7 +75,7 @@ public final class FeLedger {
     public void countNativeInput(EnergyAmount amount) {
         long now = now();
         if (nativeTick != now && !pastFrame(now, nativeTick)) { nativeTick = now; nativeReceived = EnergyAmount.ZERO; }
-        nativeReceived = nativeReceived.add(amount);
+        nativeReceived = nativeReceived.addCapped(amount);
     }
     /** 0.1.10.44 (I-3): the EU that FE, whole-EU and Joule inputs brought in the current tick (4 FE = 1 EU). */
     public EnergyAmount inputThisTick() {

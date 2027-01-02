@@ -38,7 +38,7 @@ public final class JouleSavings {
 
     private void ratio(long next) {
         if (next == unit) return;
-        dropped = Math.addExact(dropped, saved);
+        dropped = dropped > Long.MAX_VALUE - saved ? Long.MAX_VALUE : dropped + saved;
         saved = 0; unit = next;
     }
 

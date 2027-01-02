@@ -30,6 +30,8 @@ public final class EnergyTally {
     public boolean isZero() { return (high | low | fraction) == 0; }
     /** Whether the sum is exactly {@code amount}. */
     public boolean is(EnergyAmount amount) { return high == 0 && low == amount.whole() && fraction == amount.fraction(); }
+    /** 0.1.11.481: the sum as an amount, or {@link EnergyAmount#MAX} when it is larger: to show a total that only grows. */
+    public EnergyAmount toAmountCapped() { return high > 0 || high == 0 && low < 0 ? EnergyAmount.MAX : toAmount(); }
     /** The sum as an amount; throws when it is negative or beyond the range of one balance. */
     public EnergyAmount toAmount() {
         if (high != 0 || low < 0) throw new ArithmeticException("Energy sum outside the range of one balance");

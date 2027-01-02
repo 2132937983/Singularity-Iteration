@@ -41,7 +41,7 @@ final class PortTally {
             in = out = 0;
             voltage = packet;
         }
-        received = received.add(credit);
+        received = received.addCapped(credit);
         in += input;
         out += output;
         voltage = Math.max(voltage, packet);

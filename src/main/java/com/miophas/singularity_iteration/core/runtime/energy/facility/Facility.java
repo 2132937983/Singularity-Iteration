@@ -175,12 +175,9 @@ final class Facility implements EnergyFacility, EnergyPool {
         requireHere();
         if (target == this || !(target instanceof Facility other) || released || dissolved || other.released || other.dissolved
                 || other.level().getServer() != level().getServer()) return 0;
-        long moved = other.account.generate(account.consume(eu, true), true);
-        if (moved <= 0) return 0;
-        long paid = account.consume(moved, false), put = other.account.generate(paid, false);
-        if (put < paid) account.refund(paid - put);
-        book.setDirty(); other.book.setDirty();
-        return put;
+        long moved = account.transfer(other.account, eu);
+        if (moved > 0) { book.setDirty(); other.book.setDirty(); }
+        return moved;
     }
 
     @Override public FacilityFlow lastTick() { return last; }

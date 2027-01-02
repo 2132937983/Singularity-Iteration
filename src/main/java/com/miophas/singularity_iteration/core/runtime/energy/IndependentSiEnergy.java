@@ -661,7 +661,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         return new Metrics(ticks, settlement.commits, settlement.rejected, settlement.debited, settlement.credited, settlement.dissipated,
             worlds.size(), worlds.values().stream().mapToInt(grid -> grid.machines.size()).sum(), closed, topology.failure(), selectionSeed,
             settlement.deliveryCount, settlement.deliveryWireVisits, settlement.fusedWires, settlement.destroyedReceivers, settlement.blastBlocks,
-            settlement.totalDebit.fraction(), settlement.totalCredit.fraction(), settlement.totalLoss.fraction());
+            settlement.totalDebit.toAmountCapped().fraction(), settlement.totalCredit.toAmountCapped().fraction(), settlement.totalLoss.toAmountCapped().fraction());
     }
     /**
      * Topology callback for a block state change. The method creates the grid of the level on the first controlled block.

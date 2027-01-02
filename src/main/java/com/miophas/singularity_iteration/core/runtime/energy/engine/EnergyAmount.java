@@ -14,6 +14,8 @@ public record EnergyAmount(long whole, long fraction) implements Comparable<Ener
     public static final int FRACTION_BITS = 52;
     public static final long UNITS = 1L << FRACTION_BITS;
     public static final EnergyAmount ZERO = new EnergyAmount(0, 0);
+    /** The largest amount: a sum that stops here means "this much or more". */
+    public static final EnergyAmount MAX = new EnergyAmount(Long.MAX_VALUE, UNITS - 1);
     private static final BigInteger MASK = BigInteger.valueOf(UNITS - 1);
 
     public EnergyAmount {
@@ -50,6 +52,14 @@ public record EnergyAmount(long whole, long fraction) implements Comparable<Ener
         long nextFraction = fraction + other.fraction;
         if (nextFraction >= UNITS) { nextWhole = Math.incrementExact(nextWhole); nextFraction -= UNITS; }
         return new EnergyAmount(nextWhole, nextFraction);
+    }
+    /**
+     * 0.1.11.481: for records of what went by, never for a balance: a sum beyond the range stays at {@link #MAX}. What is counted
+     * has happened already, so counting it must not fail.
+     */
+    public EnergyAmount addCapped(EnergyAmount other) {
+        long room = Long.MAX_VALUE - whole;
+        return other.whole > room || other.whole == room && fraction + other.fraction >= UNITS ? MAX : add(other);
     }
     public EnergyAmount subtract(EnergyAmount other) {
         if (other.isZero()) return this;

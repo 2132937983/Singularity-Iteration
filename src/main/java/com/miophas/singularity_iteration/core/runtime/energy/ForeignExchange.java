@@ -421,11 +421,11 @@ final class ForeignExchange {
         }
         if (taken == 0) return;
         endpoint.extractedFe += taken;
-        foreignTakenFe += taken;
+        foreignTakenFe = foreignTakenFe > Long.MAX_VALUE - taken ? Long.MAX_VALUE : foreignTakenFe + taken;
         PerfCounters.add(PerfCounters.Kind.FE_IMPORTED, taken);
         var got = FeLedger.eu(taken);
         // a callback removed the port (a chunk unload): the FE has no cell to go to
-        if (endpoint.retired) { foreignDropped = foreignDropped.add(got); return; }
+        if (endpoint.retired) { foreignDropped = foreignDropped.addCapped(got); return; }
         var cell = endpoint.cell.quote();
         var escrow = new NetworkCell(got);
         if (!NetworkCell.commit(List.of(new NetworkCell.Write(escrow.quote(), EnergyAmount.ZERO),
@@ -450,7 +450,7 @@ final class ForeignExchange {
         }
         if (handed == 0) return;
         endpoint.deliveredFe += handed;
-        foreignHandedFe += handed;
+        foreignHandedFe = foreignHandedFe > Long.MAX_VALUE - handed ? Long.MAX_VALUE : foreignHandedFe + handed;
         PerfCounters.add(PerfCounters.Kind.FE_EXPORTED, handed);
         var paid = FeLedger.eu(handed);
         // a callback removed the port (a chunk unload): its cell was counted as dropped; this part reached the block
@@ -474,7 +474,7 @@ final class ForeignExchange {
     void retireForeign(ForeignEndpoint endpoint) {
         if (endpoint.retired) return;
         var held = endpoint.held();
-        if (!held.isZero()) foreignDropped = foreignDropped.add(held);
+        if (!held.isZero()) foreignDropped = foreignDropped.addCapped(held);
         endpoint.retired = true;
         endpoint.cell.retire();
     }

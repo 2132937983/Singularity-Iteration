@@ -260,4 +260,156 @@ class AccountLedgerTest {
             assertEquals(830, account.exactBalance().whole());
         }
     }
+
+    // ------------------------------------------------------------------ 0.1.11.481: what a tick moved is counted once, whatever happens to the ports and however much it is
+
+    /** Reported on 2027-01-02: a port gives 100 EU and is broken before the tick is over. The account lost 100 EU and nobody was said to have got them. */
+    @Test
+    void aPortThatLeavesIsStillCountedInItsTick() {
+        var site = Site.of(1_000, 1_000, 2, 1_000, 1_000);
+        site.begin();
+        site.stores.get(0).take(EnergyAmount.of(100));
+        site.stores.get(1).take(EnergyAmount.of(30));
+        var port = site.ports.get(0);
+        site.account.remove(port);
+        site.begin();
+        assertEquals(130, site.account.gaveLastTick().whole());
+        assertEquals(870, site.account.exactBalance().whole());
+        site.begin();
+        assertEquals(0, site.account.gaveLastTick().whole(), "once");
+
+        site.account.add(port);      // the chunk is loaded again
+        site.begin();
+        assertEquals(0, site.account.gaveLastTick().whole(), "what it gave then is not given now");
+        assertEquals(0, port.gave().whole());
+        site.stores.get(0).put(EnergyAmount.of(7));
+        site.begin();
+        assertEquals(7, site.account.tookLastTick().whole());
+        assertEquals(7, port.took().whole());
+    }
+
+    @Test
+    void aPortThatComesBackInTheSameTickHasOneLimitAndOneCount() {
+        var site = Site.of(1_000, 1_000, 1, 100, 0);
+        site.begin();
+        var store = site.stores.get(0); var port = site.ports.get(0);
+        assertEquals(60, store.take(EnergyAmount.of(60)).whole());
+        for (int again = 0; again < 5; again++) { site.account.remove(port); site.account.add(port); site.middle(); store.take(EnergyAmount.of(20)); }
+        site.begin();
+        assertEquals(100, port.gave().whole(), "its limit is for the tick, not for each time it is connected");
+        assertEquals(100, site.account.gaveLastTick().whole());
+        assertEquals(900, site.account.exactBalance().whole());
+    }
+
+    @Test
+    void aPortThatGoesToAnotherAccountIsCountedInBoth() {
+        var a = Site.of(1_000, 1_000, 1, 100, 0);
+        var b = new AccountLedger(EnergyAmount.of(500), 500);
+        a.begin();
+        var store = a.stores.get(0); var port = a.ports.get(0);
+        store.take(EnergyAmount.of(40));
+        a.account.remove(port);
+        b.add(port); b.open();
+        store.take(EnergyAmount.of(9));
+        a.begin(); b.close(); b.nextTick();
+        assertEquals(40, a.account.gaveLastTick().whole());
+        assertEquals(9, b.gaveLastTick().whole());
+        assertEquals(9, port.gave().whole());
+    }
+
+    /** Ports come, go and come back at any moment; at the end of every tick the account says exactly what went through its stores. */
+    @Test
+    void everyTickIsReportedToTheLastUnit() {
+        for (int seed = 0; seed < 300; seed++) {
+            var random = new Random(seed);
+            long scale = seed % 3 == 0 ? Long.MAX_VALUE / 2 : 1L << (4 + random.nextInt(40));
+            var site = Site.of(random.nextLong(scale), scale, 1 + random.nextInt(8), 1 + random.nextLong(scale), random.nextLong(scale));
+            boolean[] in = new boolean[64];
+            Arrays.fill(in, true);
+            for (int tick = 0; tick < 80; tick++) {
+                site.begin();
+                BigInteger out = BigInteger.ZERO, back = BigInteger.ZERO;
+                for (int k = 0; k < 24; k++) {
+                    int p = random.nextInt(site.ports.size());
+                    var eu = new EnergyAmount(random.nextLong(scale), random.nextLong(EnergyAmount.UNITS));
+                    switch (random.nextInt(8)) {
+                        // a port is an input or an output: of one that did both, the account books the difference
+                        case 0, 1, 2, 3, 4 -> { if (p % 2 == 0) out = out.add(site.stores.get(p).take(eu).units()); else back = back.add(site.stores.get(p).put(eu).units()); }
+                        case 5 -> { if (in[p]) site.account.remove(site.ports.get(p)); else site.account.add(site.ports.get(p)); in[p] = !in[p]; }
+                        case 6 -> site.middle();
+                        default -> { site.account.generate(eu.whole(), false); site.account.consume(eu.whole() / 2, false); }
+                    }
+                }
+                site.account.close(); site.account.nextTick();
+                var most = BigInteger.valueOf(Long.MAX_VALUE).shiftLeft(EnergyAmount.FRACTION_BITS);
+                if (out.compareTo(most) < 0) assertEquals(out, site.account.gaveLastTick().units(), "seed " + seed + " tick " + tick);
+                else assertEquals(Long.MAX_VALUE, site.account.gaveLastTick().whole());
+                if (back.compareTo(most) < 0) assertEquals(back, site.account.tookLastTick().units(), "seed " + seed + " tick " + tick);
+                else assertEquals(Long.MAX_VALUE, site.account.tookLastTick().whole());
+                site.account.open();
+            }
+        }
+    }
+
+    /** Reported on 2027-01-02: the last call changed the balance and then failed, because the sum of the tick did not fit into a long. */
+    @Test
+    void whatWasMadeInATickMayBeMoreThanAnAccountHolds() {
+        var account = new AccountLedger(EnergyAmount.ZERO, Long.MAX_VALUE);
+        assertEquals(Long.MAX_VALUE, account.generate(Long.MAX_VALUE, false));
+        assertEquals(1, account.consume(1, false));
+        assertEquals(1, account.generate(1, true));
+        assertEquals(1, account.generate(1, false));
+        assertEquals(Long.MAX_VALUE, account.balance().whole());
+        account.nextTick();
+        assertEquals(Long.MAX_VALUE, account.generatedLastTick().whole(), "as much as can be said");
+        assertEquals(1, account.consumedLastTick().whole());
+        account.generate(5, false);
+        account.nextTick();
+        assertEquals(0, account.generatedLastTick().whole(), "the next tick begins at nothing");
+    }
+
+    /** As large as it gets: what is quoted is what happens, nothing fails half way, and the balance is right to the last unit. */
+    @Test
+    void atTheEndOfTheRangeAQuoteIsKept() {
+        for (int seed = 0; seed < 200; seed++) {
+            var random = new Random(seed);
+            long most = Long.MAX_VALUE - random.nextInt(3);
+            var site = Site.of(random.nextLong(most), most, 1 + random.nextInt(4), Long.MAX_VALUE - random.nextInt(2), Long.MAX_VALUE - random.nextInt(2));
+            BigInteger expected = site.account.balance().units();
+            for (int k = 0; k < 400; k++) {
+                long eu = random.nextInt(3) == 0 ? 1 + random.nextInt(3) : Long.MAX_VALUE - random.nextInt(5);
+                var part = new EnergyAmount(eu - 1, random.nextLong(EnergyAmount.UNITS));
+                int p = random.nextInt(site.ports.size());
+                switch (random.nextInt(7)) {
+                    case 0, 1 -> { long quote = site.account.generate(eu, true); assertEquals(quote, site.account.generate(eu, false)); expected = expected.add(EnergyAmount.of(quote).units()); }
+                    case 2, 3 -> { long quote = site.account.consume(eu, true); assertEquals(quote, site.account.consume(eu, false)); expected = expected.subtract(EnergyAmount.of(quote).units()); }
+                    case 4 -> expected = expected.subtract(site.stores.get(p).take(part).units());
+                    case 5 -> expected = expected.add(site.stores.get(p).put(part).units());
+                    default -> { if (random.nextInt(4) == 0) site.begin(); else site.middle(); }
+                }
+                assertEquals(expected, site.account.exactBalance().units(), "seed " + seed + " step " + k);
+            }
+        }
+    }
+
+    @Test
+    void aTransferMovesWhatItQuotesAndNoMore() {
+        for (int seed = 0; seed < 400; seed++) {
+            var random = new Random(seed);
+            long scale = seed % 2 == 0 ? Long.MAX_VALUE - random.nextInt(2) : 1 + random.nextInt(5_000);
+            var a = Site.of(random.nextLong(scale), scale, 1 + random.nextInt(4), 1 + random.nextLong(scale), random.nextLong(scale));
+            var b = Site.of(random.nextLong(scale), scale, 1 + random.nextInt(4), 1 + random.nextLong(scale), random.nextLong(scale));
+            for (int k = 0; k < 60; k++) {
+                if (random.nextInt(3) == 0) { a.begin(); b.begin(); }
+                a.stores.get(0).take(new EnergyAmount(random.nextLong(scale), random.nextLong(EnergyAmount.UNITS)));
+                b.stores.get(0).put(new EnergyAmount(random.nextLong(scale), random.nextLong(EnergyAmount.UNITS)));
+                var before = a.account.exactBalance().units(); var there = b.account.exactBalance().units();
+                long moved = a.account.transfer(b.account, random.nextLong(scale));
+                assertTrue(moved >= 0);
+                assertEquals(before.subtract(EnergyAmount.of(moved).units()), a.account.exactBalance().units(), "seed " + seed);
+                assertEquals(there.add(EnergyAmount.of(moved).units()), b.account.exactBalance().units(), "seed " + seed);
+                assertEquals(0, a.account.transfer(a.account, 5), "not to itself");
+            }
+        }
+    }
 }

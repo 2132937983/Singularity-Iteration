@@ -118,6 +118,7 @@ final class Settlement {
     void settle(ServerLevel level, WorldGrid grid, long frame) {
         if (grid.sampleTick != frame) {
             if (!grid.probes.isEmpty()) closeProbes(grid, frame);
+            GridSamples.flows(grid, frame);
             grid.sampleTick = frame; grid.samples.clear(); grid.pendingWires.clear(); grid.islandFlows.clear(); grid.tallyFrame++;
         }
         grid.shocks.clear();

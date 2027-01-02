@@ -76,6 +76,8 @@ public final class PacketRateLimit {
 
     /** 0.1.11.470: the lattice view asks twice a second while it is open; and the clicks in it. */
     public static final Bucket LATTICE = new Bucket("lattice", 8, 5);
+    /** 0.1.11.478: the grid view asks twice a second while it is open. */
+    public static final Bucket GRID_VIEW = new Bucket("grid_view", 6, 8);
 
     private static final class State {
         double tokens;

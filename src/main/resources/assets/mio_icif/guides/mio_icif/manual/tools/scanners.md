@@ -30,7 +30,7 @@ item_ids:
 
 The <ItemLink id="mio_icif:item_tool_meter" /> needs no energy and has three probes (G switches):
 
-- **Energy.** Right-click a grid device to open its data screen; sneak + right-click switches the reading (input, output, throughput and others).
+- **Energy.** Right-click a grid device to open its data screen; sneak + right-click switches the reading (input, output, throughput and others). Right-click the air to open the [grid view](../power.md).
 - **Wind.** Right-click a wind kinetic generator for its effective wind; right-click elsewhere for the wind at your height. The wind direction and weather factor come with it.
 - **Geomagnetic.** Right-click a block for the geomagnetic strength there and the current Kp index.
 

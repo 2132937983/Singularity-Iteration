@@ -41,15 +41,16 @@ final class SightShow {
 
     private static Vector3f v(JsonElement e) { float[] f = Hall.nums(e); return new Vector3f(f[0], f[1], f[2]); }
 
-    static Ink ink(JsonObject o) {
+    static Ink ink(JsonObject o, float[] eye) {
         Ink ink = new Ink(0, 0, 0);
+        if (o.has("grid")) GridShow.draw(ink, o.getAsJsonObject("grid"), eye);
         for (JsonElement e : o.getAsJsonArray("marks")) {
             JsonObject m = e.getAsJsonObject();
             boolean on = m.has("on"), stop = m.has("stop");
-            int colour = stop ? Ink.STOP : Ink.WHITE;
+            int colour = stop ? Ink.STOP : m.has("narrow") ? GridInk.NARROW : Ink.WHITE;
             Vector3f foot = v(m.get("at")), lo = v(m.get("lo")), hi = v(m.get("hi"));
             Matrix4f at = new Matrix4f().translate(foot).rotateY((float) java.lang.Math.toRadians(m.has("turn") ? m.get("turn").getAsFloat() : 0));
-            if (on || !m.has("crowd")) ink.corners(at, lo, hi, on ? 1 : .55F, 1, on ? .3F : .16F, on ? 2.2F : 1.3F, colour);
+            if (on || !m.has("crowd")) ink.corners(at, lo, hi, on ? 1 : m.has("idle") ? .28F : stop && o.has("grid") || m.has("narrow") ? .9F : .55F, 1, on ? .3F : .16F, on ? 2.2F : 1.3F, colour);
             if (m.has("charge")) {
                 Vector3f a = at.transformPosition(new Vector3f(lo.x, lo.y - .07F, hi.z)), b = at.transformPosition(new Vector3f(hi.x, lo.y - .07F, hi.z));
                 ink.stroke(a, b, .25F, 1.2F, Ink.WHITE, 0);

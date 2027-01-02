@@ -166,8 +166,7 @@ public class mio_icif_eu_meter extends Item implements IEUMeterItem, IToolModePr
         switch (getProbe(stack)) {
             case WIND -> MeterReadings.windHere(player);
             case GEOMAGNETIC -> MeterReadings.geomagnetic(player, level, player.blockPosition());
-            case ENERGY -> player.displayClientMessage(Component.translatable("item.mio_icif.item_tool_meter.help")
-                .withStyle(ChatFormatting.GRAY), true);   // 0.1.11.200 (U-20)
+            case ENERGY -> { }   // 0.1.11.478: the client opens or closes the grid view (GridSightView)
         }
 
         return InteractionResultHolder.success(stack);
@@ -211,6 +210,8 @@ public class mio_icif_eu_meter extends Item implements IEUMeterItem, IToolModePr
         tooltipComponents.add(Component.translatable("item.mio_icif.item_tool_meter.tooltip_mode", mode.getDisplayName())
             .withStyle(ChatFormatting.YELLOW));
         tooltipComponents.add(Component.translatable("item.mio_icif.item_tool_meter.tooltip_usage")
+            .withStyle(ChatFormatting.GRAY));
+        tooltipComponents.add(Component.translatable("item.mio_icif.item_tool_meter.tooltip_view")
             .withStyle(ChatFormatting.GRAY));
         tooltipComponents.add(Component.translatable("item.mio_icif.item_tool_meter.tooltip_shift")
             .withStyle(ChatFormatting.DARK_GRAY));

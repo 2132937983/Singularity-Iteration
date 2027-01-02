@@ -88,6 +88,13 @@ public final class Ink {
         }
     }
 
+    /** How near a line from a to b comes to a point. */
+    public static float reach(Vector3f from, Vector3f a, Vector3f b) {
+        float vx = b.x - a.x, vy = b.y - a.y, vz = b.z - a.z, length = vx * vx + vy * vy + vz * vz;
+        float t = length < 1e-9F ? 0 : Math.max(0, Math.min(1, ((from.x - a.x) * vx + (from.y - a.y) * vy + (from.z - a.z) * vz) / length));
+        return from.distance(a.x + t * vx, a.y + t * vy, a.z + t * vz);
+    }
+
     /** A point that is meant: three short strokes through it. */
     public void cross(Vector3f at, float reach, float alpha, float width, int colour) {
         for (int i = 0; i < 3; i++) {

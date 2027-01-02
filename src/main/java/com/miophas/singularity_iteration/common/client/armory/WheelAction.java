@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.client.armory;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
 import com.miophas.singularity_iteration.common.armory.WingmanMode;
+import com.miophas.singularity_iteration.common.client.bastion.GridSightView;
 import com.miophas.singularity_iteration.common.client.bastion.SightView;
 import com.miophas.singularity_iteration.common.client.item.NanoBowHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsState;
@@ -57,6 +58,8 @@ public enum WheelAction implements WheelSlot {
     DATALINK("gear.datalink", "gui.mio_icif.command.sub.datalink_on", "......#.....##....###...####..#####.###############"),
     /** 0.1.11.470 (BASTION): the lattice view of what is his. */
     SIGHT("gear.sight", "gui.mio_icif.command.sub.sight", "##...###.....#...#.....###.....#...#.....###...##"),
+    /** 0.1.11.478: the grid view: the cables with what goes through them. */
+    GRID("gear.grid", "gui.mio_icif.command.sub.grid", "...#......#...#######...#...#######...#......#..."),
     FINISHER("order.finisher", "gui.mio_icif.command.sub.finisher", "...#......#...#######.#####...###...##.##.##...##"),
     // 0.1.11.354 (bow modes): the Nano Bow's six modes, in NanoBowMode order
     BOW_NORMAL("bow.normal", "mio_icif.nano_bow.mode.normal", NanoBowHud.ICONS[0]),
@@ -73,7 +76,7 @@ public enum WheelAction implements WheelSlot {
     public enum Page {
         SQUAD(HERE, CLOSE, FINISHER, DEPLOY_ONE, RETURN),
         SUIT(SUIT_UP, EJECT, PILOT, QUANTUM_RECALL, PIECE_CALL, CLEAN_SLATE),
-        GEAR(MAP, HOLO, SIGHT, JETPACK, DATALINK, HUD, HUD_LAYOUT, PANEL),
+        GEAR(MAP, HOLO, SIGHT, GRID, JETPACK, DATALINK, HUD, HUD_LAYOUT, PANEL),
         /** 0.1.11.466: the six suits of the paired Armory. */
         ARMS(ArmsWheel::slots),
         /** 0.1.11.354: the Nano Bow's modes, first of the turned pages while the bow is held. */
@@ -169,6 +172,7 @@ public enum WheelAction implements WheelSlot {
             case CLOSE -> allClose() ? "gui.mio_icif.command.sub.free" : key;
             case DATALINK -> SquadClient.datalink() ? "gui.mio_icif.command.sub.datalink_off" : key;
             case SIGHT -> SightView.isOpen() ? "gui.mio_icif.command.sub.sight_off" : key;
+            case GRID -> GridSightView.isOpen() ? "gui.mio_icif.command.sub.grid_off" : key;
             case RETURN -> SquadClient.selection().isEmpty() ? key : "gui.mio_icif.command.sub.recall_one";
             default -> key;
         };
@@ -183,6 +187,7 @@ public enum WheelAction implements WheelSlot {
             return Component.translatable("gui.mio_icif.command.desc.finisher", f.charge());
         }
         if (this == CLOSE && allClose()) return Component.translatable("gui.mio_icif.command.desc.order_free");
+        if (this == GRID && !GridSightView.able()) return Component.translatable("lattice.mio_icif.grid.cannot");
         return Component.translatable("gui.mio_icif.command.desc." + id.replace('.', '_'));
     }
 
@@ -191,6 +196,7 @@ public enum WheelAction implements WheelSlot {
         return switch (this) {
             case CLOSE -> allClose();
             case SIGHT -> SightView.isOpen();
+            case GRID -> GridSightView.isOpen();
             default -> bowMode() != null && holdingBow()
                 && NanoBowMode.of(NanoBowPackets.heldBow(Minecraft.getInstance().player)) == bowMode();
         };
@@ -221,6 +227,7 @@ public enum WheelAction implements WheelSlot {
             case QUANTUM_RECALL -> SquadClient.recallCooldown() <= 0 && !SquadClient.units().isEmpty();
             case MAP -> FcsState.active(SuitModuleType.HOLOMAP);
             case HOLO -> HoloTable.available();
+            case GRID -> GridSightView.able();
             case BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE -> holdingBow();
             default -> true;
         };
@@ -249,6 +256,7 @@ public enum WheelAction implements WheelSlot {
             case MAP -> mc.setScreen(new TacticalMapScreen());
             case HOLO -> HoloTable.open();
             case SIGHT -> SightView.toggle();
+            case GRID -> GridSightView.toggle();
             case JETPACK -> mio_icif_Network.sendJetpackModeSwitch();
             case HUD -> {
                 if (mc.player != null) FcsClient.toggleHud(mc.player);

@@ -73,6 +73,27 @@ Each network can have its own order: use the order button on the Overview page o
 
 A transformer joins two lines and works in one direction. A [substation](machines/wiring_block_substation.md) joins as many lines as it has cabinets (since 0.1.11.477). It finds the right voltage for each line, and energy goes where it is needed. Use it where several generators, stores and factories shall help each other. For one machine or one fixed step of voltage a transformer stays the cheap and simple choice.
 
+## Grid view: see where the energy goes
+
+The world looks as it always does. When something needs a check, open the grid view and the cables round you show what really flows through them (since 0.1.11.478).
+
+There are two ways to open it:
+
+- Hold the [multimeter](tools/scanners.md) with its energy probe and right-click the air. Do it again to close the view.
+- Hold the command wheel key (X) and choose "Grid view" on the Gear page. You need the multimeter on you, or a nano or quantum helmet on your head.
+
+What you see:
+
+- **The colour is the voltage.** Green is LV; blue and violet are higher. A grey line carries nothing.
+- **The width is the flow.** A wider line carries more.
+- **The bright marks and the arrows are the direction.** They run from what gives energy to what takes it.
+- **An amber block gives all it can.** More is wanted behind it: this is the bottleneck.
+- **Red needs you.** A machine has stopped, or the voltage is too high and would melt a cable or blow up a machine.
+
+Look at a cable or a device and its readings appear beside it. Its line stays in front and the others step back.
+
+The view closes when you are hurt, strike or put the meter away. It reaches 24 blocks by default. A server can set `energy_grid.view_range` from 0 to 48; 0 turns the view off. While nobody looks, the server does not work these flows out.
+
 ## Why a machine has no power
 
 When a machine has no power or too little, a strip appears above its screen and its status lamp changes colour. Hover over the strip, the lamp or the energy display to see the reason, what the machine received and needed in the last second, and what to do. The EU meter shows this line whenever you right-click a machine with it, and Jade shows it too. The energy terminal's device list uses the same reasons, and its alarm for a critical load that is short names the reason.

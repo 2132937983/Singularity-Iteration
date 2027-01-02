@@ -13,7 +13,6 @@ import com.miophas.singularity_iteration.common.bastion.view.Gaze;
 import com.miophas.singularity_iteration.common.bastion.view.Ink;
 import com.miophas.singularity_iteration.common.bastion.view.Path;
 import com.miophas.singularity_iteration.common.client.diagnosis.ProblemText;
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -59,7 +58,7 @@ import org.joml.Vector3f;
 public final class SightView {
     private SightView() { }
 
-    private static final float OPEN_MS = 750, SHUT_MS = 320, CLOSE_MS = 220;
+    private static final float CLOSE_MS = 220;
     private static final int ASK = 10, SEARCH = 20, FAULTS = 16;
     /** How many of his things are drawn a second time, in their colours, over the drawing of the world. */
     private static final int COLOURED = 12;
@@ -73,8 +72,9 @@ public final class SightView {
         boolean is(@Nullable Seen s) { return s != null && (mark != null ? mark.is(s.mark) : s.fault != null && s.fault.at.equals(fault.at)); }
     }
 
-    private static boolean open, told;
-    private static long since = Long.MIN_VALUE / 2, lookedSince, clicked;
+    private static final SightStage STAGE = SightStage.LATTICE;
+    private static boolean told;
+    private static long lookedSince, clicked;
     private static int ticks;
     private static List<Fault> faults = List.of();
     @Nullable private static Seen looked;
@@ -82,49 +82,33 @@ public final class SightView {
     static { ClientState.onLevelEnd(SightView::end); }
 
     private static void end() {
-        open = told = false;
-        since = Long.MIN_VALUE / 2;
+        STAGE.end();
+        told = false;
         faults = List.of();
         looked = null;
         SightPackets.forget();
     }
 
-    public static boolean isOpen() { return open; }
-
-    /** True while the world is drawn back, also on the way there and out of it: what is to stand out is drawn after that. */
-    public static boolean dims() { return amount() > 0 && !IrisCompat.shaderPackInUse(); }
+    public static boolean isOpen() { return STAGE.isOpen(); }
 
     public static void toggle() {
-        if (open) { close(); return; }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.player.isSpectator()) return;
-        float amount = amount();
-        open = true;
+        if (isOpen()) { close(); return; }
+        if (!STAGE.open()) return;
         told = false;
         ticks = 0;
-        since = Util.getMillis() - (long) (amount * OPEN_MS);
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.ARMORY_PULSE.get(), 1.4F, .25F));
     }
 
     public static void close() {
-        if (!open) return;
-        float amount = amount();
-        open = false;
-        since = Util.getMillis() - (long) ((1 - amount) * SHUT_MS);
+        if (!isOpen()) return;
+        STAGE.shut();
         looked = null;
-    }
-
-    /** 0..1: how far it is open. */
-    private static float amount() {
-        float k = (Util.getMillis() - since) / (open ? OPEN_MS : SHUT_MS);
-        return open ? Math.min(1, k) : Math.max(0, 1 - k);
     }
 
     // ------------------------------------------------------------------ every tick
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (!open || mc.player == null || mc.level == null || mc.isPaused()) return;
+        if (!isOpen() || mc.player == null || mc.level == null || mc.isPaused()) return;
         if (!mc.player.isAlive() || mc.player.isSpectator() || mc.player.hurtTime > 0) { close(); return; }
         if (ticks % ASK == 0) try {
             PacketDistributor.sendToServer(new SightPackets.Look(ticks == 0 || SightPackets.latest() == null));
@@ -164,7 +148,7 @@ public final class SightView {
     // ------------------------------------------------------------------ a click
     @SubscribeEvent(priority = EventPriority.LOW)
     static void click(InputEvent.InteractionKeyMappingTriggered event) {
-        if (!open) return;
+        if (!isOpen()) return;
         Minecraft mc = Minecraft.getInstance();
         if (event.isAttack()) {
             if (mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) close();      // one who strikes wants to see what he strikes
@@ -184,16 +168,9 @@ public final class SightView {
     }
 
     // ------------------------------------------------------------------ what is seen
-    /** The world steps back. Before all that is drawn for {@link WorldFxEvent}. */
-    public static void world(Camera camera, Matrix4f projection, float partial) {
-        float k = amount();
-        boolean calm = FcsClientConfig.flashScale() < 1 || !open;      // who wants no flashes gets no front that runs through the picture either
-        SightWorld.run(camera, projection, partial, calm ? Curve.glide(k) : 1, calm ? 1e6F : Gaze.front(k));
-    }
-
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void draw(WorldFxEvent event) {
-        float k = Curve.span(amount(), .25F, 1);
+        float k = Curve.span(STAGE.amount(), .25F, 1);
         Minecraft mc = Minecraft.getInstance();
         if (k <= 0 || mc.level == null || mc.player == null || mc.options.hideGui) return;
         List<Mark> marks = SightPackets.latest();
@@ -206,7 +183,7 @@ public final class SightView {
             if (f != null) all.add(new Seen(m, null, f));
         }
         for (Fault f : faults) all.add(new Seen(null, f, SightFrame.block(f.at)));
-        if (dims()) coloured(mc, all, event.getPoseStack(), eye, partial);
+        if (SightStage.dims()) coloured(mc, all, event.getPoseStack(), eye, partial);
         look(mc, all, camera.getLookVector(), eye);
         Ink ink = new Ink(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z));
         List<LatticePainter.Tag> tags = new ArrayList<>();
@@ -252,7 +229,7 @@ public final class SightView {
     }
 
     private static void look(Minecraft mc, List<Seen> all, Vector3f way, Vec3 eye) {
-        if (!open || answers(mc)) { looked = null; return; }
+        if (!isOpen() || answers(mc)) { looked = null; return; }
         List<Gaze.Spot> spots = new ArrayList<>();
         int was = -1;
         for (int i = 0; i < all.size(); i++) {

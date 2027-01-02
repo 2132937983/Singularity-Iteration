@@ -36,6 +36,18 @@ public final class Gaze {
         return best;
     }
 
+    /**
+     * 0.1.11.478: degrees between where one looks and the nearest place of a line from a to b, counted from the eye; 180 for one behind him. where[0]: that place, 0 at a, 1 at b.
+     */
+    public static float line(Vector3f look, Vector3f a, Vector3f b, float[] where) {
+        float vx = b.x - a.x, vy = b.y - a.y, vz = b.z - a.z;
+        float along = look.x * vx + look.y * vy + look.z * vz, far = look.dot(a), length = vx * vx + vy * vy + vz * vz, skew = length - along * along;
+        float t = skew < 1e-6F ? 0 : Math.max(0, Math.min(1, (far * along - (a.x * vx + a.y * vy + a.z * vz)) / skew));
+        where[0] = t;
+        float x = a.x + t * vx, y = a.y + t * vy, z = a.z + t * vz, size = (float) Math.sqrt(x * x + y * y + z * z), ahead = x * look.x + y * look.y + z * look.z;
+        return size < 1e-4F ? 0 : ahead <= 0 ? 180 : (float) Math.toDegrees(Math.acos(Math.min(1, ahead / size)));
+    }
+
     /** How far the world has stepped back, in blocks from the eye: it goes out like a front, slowly at first, so that one sees where it begins. k: 0..1 of the time it has. */
     public static float front(float k) { return k <= 0 ? 0 : k >= 1 ? 1e6F : Math.min(1e6F, 24 * k * k / (1 - k)); }
 }

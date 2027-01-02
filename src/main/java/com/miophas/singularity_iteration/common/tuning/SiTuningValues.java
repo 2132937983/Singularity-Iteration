@@ -52,4 +52,8 @@ public final class SiTuningValues {
     public static final SiTuning.IntValue ARMORY_ARMORY_RANGE = intValue("armory", "showcase_armory_range", 16, 1, 64);
     /** 0.1.11.470: blocks within which the lattice view shows a player what is his; 0: the server answers nobody. */
     public static final SiTuning.IntValue SIGHT_RANGE = intValue("armory", "lattice_view_range", 48, 0, 64);
+
+    // ---------------------------------------------------------------- Energy grid
+    /** 0.1.11.478: blocks within which the grid view shows the cables and what goes through them; 0: the server answers nobody. */
+    public static final SiTuning.IntValue GRID_VIEW_RANGE = intValue("energy_grid", "view_range", 24, 0, 48);
 }

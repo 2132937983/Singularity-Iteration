@@ -40,8 +40,27 @@ final class GridSamples {
         return known;
     }
 
+    /**
+     * 0.1.11.478: the tick of {@code grid.sampleTick} is over: what it carried goes to the view of whoever looks at the cables.
+     * {@code now}: the frame that begins.
+     */
+    static void flows(WorldGrid grid, long now) {
+        if (!grid.flows.active()) return;
+        for (var pending : grid.pendingWires) flow(grid, pending);
+        for (var run : grid.islandFlows) grid.flows.take(run.cables(), run.flow());
+        grid.flows.advance(now);
+    }
+
+    private static void flow(WorldGrid grid, PendingWire delivery) {
+        try {
+            grid.flows.way(delivery.wire() == null ? delivery.path()::visit : to -> { for (var at : delivery.wire()) to.accept(PortFacts.point(at)); }, delivery.amount());
+        } catch (IllegalStateException stale) { }   // an edit ended its run
+    }
+
     private static void addWires(WorldGrid grid) {
+        boolean watched = grid.flows.active();
         for (var pending : grid.pendingWires) {
+            if (watched) flow(grid, pending);   // they are gone after this
             if (pending.wire() != null) {
                 for (var at : pending.wire()) add(grid, at, pending);
                 continue;

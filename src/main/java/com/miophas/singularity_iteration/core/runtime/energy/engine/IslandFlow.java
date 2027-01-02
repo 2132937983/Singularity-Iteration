@@ -16,6 +16,8 @@ public final class IslandFlow {
     /** Per node of the tree: through the conductor of the node, and along the line from it toward the root. */
     private double[] throughNode, alongLine, packetsNode, packetsLine, highestNode, highestLine;
     private int[] countNode, countLine;
+    /** Per node: see {@link #net}. */
+    private double[] upward;
 
     public IslandFlow(IslandClearing.Plan plan, IslandClearing.Result result, double[] packet) {
         this.plan = plan; this.result = result; this.packet = packet;
@@ -27,6 +29,28 @@ public final class IslandFlow {
         if (node < 0) return 0;
         sums();
         return Math.max(0, plan.tree.isNode(conductor) ? throughNode[node] : alongLine[node]);
+    }
+
+    /**
+     * 0.1.11.478: what went from {@code conductor} to the next cable toward the root of the tree, less what came from there.
+     * On its way down a delivery leaves the part of the tree below a cable or enters it, so this is what that part gave less
+     * what it took.
+     */
+    double net(int conductor) {
+        int node = plan.tree.lineOf(conductor);
+        if (node < 0) return 0;
+        if (upward == null) {
+            double[] up = new double[plan.tree.nodes()];
+            for (int d = 0; d < result.deliveries(); d++) {
+                if (result.meeting(d) < 0) continue;   // two blocks that touch
+                up[plan.sourceNode[result.source(d)]] += result.arrived(d);
+                up[plan.receiverNode[result.receiver(d)]] -= result.arrived(d);
+            }
+            int[] parent = plan.tree.parent;
+            for (int i = 0; i < up.length; i++) if (parent[i] >= 0) up[parent[i]] += up[i];   // the leaves come first
+            upward = up;
+        }
+        return upward[node];
     }
 
     /** The highest packet that went through {@code conductor}. */

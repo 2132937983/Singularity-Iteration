@@ -727,7 +727,7 @@ public final class Hall {
                 s.tris.clear();
             }
             java.util.Arrays.fill(s.z, Float.MAX_VALUE);
-            InkShow.draw(SightShow.ink(sight), eye, nums(cam.get("at")), fov, h, this, q, ink, ink);
+            InkShow.draw(SightShow.ink(sight, eye), eye, nums(cam.get("at")), fov, h, this, q, ink, ink);
             for (Batch b : ink) s.add(b);
             s.draw();
         }

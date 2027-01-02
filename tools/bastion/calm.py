@@ -244,7 +244,12 @@ def table():
     return m.ring(13.7, 14.3, 19.9, 20, None, flat('ion', 7), mat='ion')
 
 
-ALL = {f.__name__: f for f in (halo, seat, eye, sky, wall, floor, ceiling, niche, parapet, corner, paving, base, dome, table, tray)}
+def grain():
+    """流粒: one cube of the stream, a pixel large; the scene says how large each is, how it is turned and lit. Of bright metal, so that the scene can keep it dark and let it flash."""
+    return Calm('q_grain', '流粒').part('b').bar(-.5, -.5, -.5, .5, .5, .5, flat(W, 6))
+
+
+ALL = {f.__name__: f for f in (halo, seat, eye, sky, wall, floor, ceiling, niche, parapet, corner, paving, base, dome, table, tray, grain)}
 
 if __name__ == '__main__':
     import time

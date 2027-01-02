@@ -3,7 +3,7 @@ PROJECT BASTION: one bay in the calm look. Two rings hold a suit; the same ring 
 
 python3 tools/bastion/scenes/bay.py [try | film | stills]
 """
-import os, sys
+import functools, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from samples import *
 import field
@@ -89,19 +89,23 @@ def ring(put, y, lit, power, up=.40):
     for k in range(16): put('q_halo', at, 0, free=1, only='l%d' % k, glow=.10 + .90 * (lit[k] if hasattr(lit, '__len__') else lit))
 
 
-def bottle(y0, y1, eye, v, beat=None):
+@functools.lru_cache(None)
+def lines(y0, y1, steps): return field.lines([18.5], [(26, y0, 1), (26, y1, 1)], y0, y1, steps)
+
+
+def bottle(y0, y1, eye, v, beat=None, count=24, steps=22, r=.014):
     """The lines of the field from one ring to the other. v: how strong they are seen; beat: a place between 0 and 1 where they are brighter."""
     if v <= .004 or y1 - y0 < 3: return []
-    ys, r = field.lines([18.5], [(26, y0, 1), (26, y1, 1)], y0, y1, 22)
+    ys, rs = lines(round(y0, 2), round(y1, 2), steps)
     out = []
-    for n in range(24):
-        a = 360 / 24 * (n + .5)
-        p = [[C[0] + q[0] / 16 * sin(a), C[1] + y / 16, C[2] + q[0] / 16 * cos(a)] for y, q in zip(ys, r)]
+    for n in range(count):
+        a = 360 / count * (n + .5)
+        p = [[C[0] + q[0] / 16 * sin(a), C[1] + y / 16, C[2] + q[0] / 16 * cos(a)] for y, q in zip(ys, rs)]
         # only what faces us sideways is seen: lines pile up at the rim of the bottle, as on a soap bubble
         out_ = unit([sin(a), 0, cos(a)]); e = unit(sub(eye, [C[0], eye[1], C[2]])); side = 1 - abs(sum(x * y for x, y in zip(out_, e)))
         for i in range(len(p) - 1):
             f = lambda j: v * (.25 + .75 * side) * (math.sin(math.pi * (j + .3) / (len(p) - .4)) ** .5) * (1 if beat is None else .25 + 1.6 * math.exp(-((j / (len(p) - 1) - beat) / .13) ** 2))
-            out += streak(p[i], p[i + 1], .014, eye, ICE, f(i), f(i + 1))
+            out += streak(p[i], p[i + 1], r, eye, ICE, f(i), f(i + 1))
     return out
 
 

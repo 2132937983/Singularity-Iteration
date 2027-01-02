@@ -72,7 +72,7 @@ def paint(tile, mats, ao, row, seed):
     n, mat, look = tile.n, f.mat, f.look
     if callable(look):                                           # a picture of its own (foundry.py)
         pic = look(W, H).a[..., :3][::-1].astype(float)
-        if mat not in GLOW: pic *= np.where(ao < .34, .70, np.where(ao < .55, .85, 1))[..., None]
+        if mat not in GLOW and not getattr(look, 'clean', False): pic *= np.where(ao < .34, .70, np.where(ao < .55, .85, 1))[..., None]
         return pic.astype(np.uint8)
     i, j = tile.grid()
     col, line = (i - .5).astype(int), H - 1 - (j - .5).astype(int)

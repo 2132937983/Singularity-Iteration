@@ -272,6 +272,8 @@ public class Singularity_Iteration {
             .setLineLossModel(Singularity_Iteration_Config.ENERGY_NET_LINE_LOSS.get());
         IndependentEnergyMode
             .setDispatchMode(Singularity_Iteration_Config.ENERGY_NET_DISPATCH_MODE.get());   // 0.1.10.22
+        IndependentEnergyMode
+            .setLargeNetworkClearing(Singularity_Iteration_Config.ENERGY_NET_CLEARING.get());   // 0.1.11.472
         AutomationPacing
             .setEnabled(Singularity_Iteration_Config.AUTOMATION_PACING.get());   // 0.1.10.7
         MachineSleep

@@ -65,6 +65,11 @@ public final class PerfCommand {
             source.sendSuccess(() -> Component.translatable("command.mio_icif.perf.caps", caps.cutLastMinute(),
                 caps.timeCapped(), caps.batchLimited(), caps.budgetYields()), false);
         }
+        // 0.1.11.472: the large networks that are settled as a whole
+        var whole = engine.clearingMetrics();
+        if (whole.settled() + whole.unread() + whole.loud() + whole.guarded() + whole.changed() > 0)
+            source.sendSuccess(() -> Component.translatable("command.mio_icif.perf.whole", whole.settled(), whole.unread(), whole.loud(),
+                whole.guarded(), whole.changed()), false);
         var metrics = engine.metrics();
         long[] counters = engine.optimizationCounters();
         source.sendSuccess(() -> Component.translatable("command.mio_icif.perf.paths", metrics.deliveryCount(),

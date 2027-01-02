@@ -153,6 +153,17 @@ final class FairInputs {
         }
     }
 
+    /**
+     * The room of a receiver. 0.1.11.1: the limit of a grid-tie interface caps its SI input per tick (the fair round gives
+     * other storage its room in the last stage, beyond the rated input).
+     */
+    static EnergyAmount room(WorldGrid grid, Port sink) {
+        var space = sink.quote().exactAmount().roomBelow(sink.capacity());
+        if (!(sink.tile() instanceof GridExchangePort)) return space;
+        var rated = ratedInput(grid, sink);
+        return rated == null ? EnergyAmount.ZERO : space.min(rated);
+    }
+
     /** The receivers of a fair round: room, rated input, class (1 for storage) and relay demand. */
     static List<FairShareDistributor.Receiver> fairReceivers(WorldGrid grid, List<Port> sinks, List<EnergyAmount> room) {
         var fairReceivers = new ArrayList<FairShareDistributor.Receiver>(sinks.size());

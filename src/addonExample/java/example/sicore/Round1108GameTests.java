@@ -2,9 +2,12 @@ package example.sicore;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -47,6 +50,10 @@ public final class Round1108GameTests {
     }
 
     // ------------------------------------------------------------------ E7: route plan cache
+
+    /** 0.1.11.472: 50 sources on one run are settled as a whole now; this batch asks about the windows. */
+    @BeforeBatch(batch = "round1108_plans") public static void windowsOnly(ServerLevel level) { System.setProperty("scex.independent.clearing", "off"); }
+    @AfterBatch(batch = "round1108_plans") public static void wholeNetworksAgain(ServerLevel level) { System.clearProperty("scex.independent.clearing"); }
 
     /**
      * 50 sources on a 5 x 5 cable layer (above and below it) form two native windows (at most 32

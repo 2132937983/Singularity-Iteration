@@ -221,7 +221,7 @@ public final class FairShareDistributor {
     /** Fraction bits of the planning grid. */
     public static final int COARSE_BITS = 24;
     /** 0.1.11.471: the sum of all budgets of a round, in grid steps, stays at or below 2 to this power. */
-    private static final int SUM_BITS = 61;
+    static final int SUM_BITS = 61;
 
     /** The line loss model. */
     public enum LineLoss { LOSSLESS, PROPORTIONAL }

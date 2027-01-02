@@ -188,16 +188,23 @@ final class PathProfiles {
 
     /** The facts of the island of {@code path}, read on first use. */
     IslandFacts islandFacts(ServerLevel level, WorldGrid grid, ConductorRegistry.Snapshot snapshot, ConductorRegistry.Path path) {
+        return islandFacts(level, grid, snapshot, path.component(), path.componentSize(), path::visitComponent);
+    }
+    /** The facts of a whole run ({@link GridClearing}). */
+    IslandFacts islandFacts(ServerLevel level, WorldGrid grid, ConductorRegistry.Snapshot snapshot, ConductorRegistry.Run run) {
+        return islandFacts(level, grid, snapshot, run.key(), run.size(), run::visit);
+    }
+    private IslandFacts islandFacts(ServerLevel level, WorldGrid grid, ConductorRegistry.Snapshot snapshot, Object island, int size,
+            java.util.function.Consumer<java.util.function.ObjIntConsumer<ConductorRegistry.Position>> conductors) {
         syncProfiles(grid, snapshot);
-        var island = path.component();
         var known = grid.islandFacts.get(island);
         long tick = engine.server.getTickCount();
         if (known != null && (known.retryAfter() == 0 || tick < known.retryAfter())) return known;
-        var facts = grid.conductorFacts.computeIfAbsent(island, component -> new ConductorFact[path.componentSize()]);
+        var facts = grid.conductorFacts.computeIfAbsent(island, component -> new ConductorFact[size]);
         var at = new BlockPos.MutableBlockPos();
         double[] limits = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY};
         boolean[] plain = {true}, complete = {true};
-        path.visitComponent((position, index) -> {
+        conductors.accept((position, index) -> {
             if (!complete[0]) return;
             var fact = conductorFact(level, grid, facts, index, position, at);
             if (fact == null) { complete[0] = false; plain[0] = false; return; }

@@ -21,8 +21,23 @@ final class GridSamples {
     static @Nullable NodeStats read(WorldGrid grid, BlockPos at) {
         if (!grid.pendingWires.isEmpty() && !grid.machines.containsKey(at)) addWires(grid);
         var cables = grid.samples.get(at);
+        if (!grid.islandFlows.isEmpty() && !grid.machines.containsKey(at)) cables = withRuns(grid, at, cables);
         var tally = grid.tallies.get(at.asLong());
         return tally == null ? cables : tally.stats(grid, cables);
+    }
+
+    /** 0.1.11.472: the large runs keep their flow as a whole ({@link GridClearing}); only the cable that is read is worked out. */
+    private static @Nullable NodeStats withRuns(WorldGrid grid, BlockPos at, @Nullable NodeStats known) {
+        var point = PortFacts.point(at);
+        for (var run : grid.islandFlows) {
+            int cable = run.cables().index(point);
+            double amount = cable < 0 ? 0 : run.flow().energy(cable);
+            if (amount <= 0) continue;
+            double voltage = run.flow().highest(cable);
+            known = known == null ? new NodeStats(amount, amount, voltage)
+                : new NodeStats(known.energyIn() + amount, known.energyOut() + amount, Math.max(known.voltage(), voltage));
+        }
+        return known;
     }
 
     private static void addWires(WorldGrid grid) {

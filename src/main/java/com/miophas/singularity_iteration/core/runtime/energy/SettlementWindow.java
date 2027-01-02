@@ -142,13 +142,7 @@ final class SettlementWindow {
         var rooms = new ArrayList<EnergyAmount>(windowSinks.size());
         boolean taking = false;
         for (var sink : windowSinks) {
-            var space = sink.quote().exactAmount().roomBelow(sink.capacity());
-            // 0.1.11.1: the limit of a grid-tie interface caps its SI input per tick (the fair round gives other storage
-            // its room in the last stage, beyond the rated input)
-            if (sink.tile() instanceof GridExchangePort) {
-                var rated = ratedInput(grid, sink);
-                space = rated == null ? EnergyAmount.ZERO : space.min(rated);
-            }
+            var space = FairInputs.room(grid, sink);
             rooms.add(space); taking |= !space.isZero();
         }
         if (!grid.probes.isEmpty()) noteProbes(grid, windowSinks, rooms);

@@ -503,6 +503,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     /** The server of this engine. It is {@code null} after {@link #stopped}. */
     MinecraftServer server;
     final Settlement settlement = new Settlement(this);
+    final GridClearing clearing = new GridClearing(this);
     final PortReader portReader = new PortReader(this);
     final PathProfiles profiles = new PathProfiles(this);
     final ForeignExchange foreignSide = new ForeignExchange(this);
@@ -573,6 +574,18 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * of them. Zeros without a grid.
      */
     public record CapMetrics(long timeCapped, long batchLimited, long budgetYields, long cutTicks, int cutLastMinute) { }
+
+    /**
+     * 0.1.11.472: large cable networks settled as a whole since the server started, and how often one went to the windows
+     * instead: a cable not read yet, a packet above a limit, a protective cable, a block that changed or a refused commit.
+     */
+    public record ClearingMetrics(long settled, long unread, long loud, long guarded, long changed) { }
+
+    public ClearingMetrics clearingMetrics() {
+        long[] held = clearing.held;
+        return new ClearingMetrics(clearing.settled, held[GridClearing.Hold.UNREAD.ordinal()], held[GridClearing.Hold.LOUD.ordinal()],
+            held[GridClearing.Hold.GUARDED.ordinal()], held[GridClearing.Hold.CHANGED.ordinal()] + held[GridClearing.Hold.REFUSED.ordinal()]);
+    }
 
     public CapMetrics capMetrics(ServerLevel level) {
         if (level.getServer() != server || !server.isSameThread()) throw new IllegalStateException("Wrong settle diagnostics thread");

@@ -236,6 +236,7 @@ final class Routing {
         ArrayList<IslandStamp> idleStamps;
         it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Boolean> relayFeeds; Object relayFeedsView;
         PortTable portTable;
+        ClearingTable clearing;
 
         static RoutingCaches setAside(WorldGrid grid) {
             var saved = new RoutingCaches();
@@ -246,6 +247,7 @@ final class Routing {
             saved.idleSources = grid.idleSources; saved.idleStamps = grid.idleStamps;
             saved.relayFeeds = grid.relayFeeds; saved.relayFeedsView = grid.relayFeedsView;
             saved.portTable = grid.portTable; grid.portTable = new PortTable();
+            saved.clearing = grid.clearing; grid.clearing = null;
             grid.routingView = null; grid.nativePlan = null;
             grid.planCache = new LinkedHashMap<>(); grid.planCacheCounts = new HashMap<>(); grid.planCacheSources = null;
             grid.planCacheGeneration = -1; grid.planCacheCells = 0; grid.planCacheVertices = 0;
@@ -264,6 +266,7 @@ final class Routing {
             grid.idleSources = idleSources; grid.idleStamps = idleStamps;
             grid.relayFeeds = relayFeeds; grid.relayFeedsView = relayFeedsView;
             grid.portTable = portTable;
+            grid.clearing = clearing;
         }
     }
 

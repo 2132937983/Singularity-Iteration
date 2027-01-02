@@ -70,6 +70,8 @@ final class NativeRoutePlan {
      * {@code packetLimit}: packets per source in this window ({@code >= 1}).
      */
     final int firstSource, nextSource, firstReceiver, nextReceiver, packetLimit;
+    /** The places of the window's sources in {@code allSources}, ascending. */
+    final int[] sourceIndexes;
     /** The routing generation that this plan was built for. */
     final long portsGeneration;
     /**
@@ -124,8 +126,12 @@ final class NativeRoutePlan {
         firstSource = first;
         portsGeneration = grid.portsGeneration;
         int end = first; long vertices = 0, effectVertices = 0, largestComponent = 1;
-        while (end < allSources.size() && end - first < MAX_PLAN_SOURCES) {
-            var next = origins(allSources.get(end), end - first, graph, grid);
+        // 0.1.11.472: the sources of the runs that are settled as a whole are in no window
+        var taken = GridClearing.taken(grid);
+        var members = new it.unimi.dsi.fastutil.ints.IntArrayList(MAX_PLAN_SOURCES);
+        while (end < allSources.size() && members.size() < MAX_PLAN_SOURCES) {
+            if (taken.get(end)) { end++; continue; }
+            var next = origins(allSources.get(end), members.size(), graph, grid);
             long weight = 0, effectWeight = 0;
             var entries = new HashSet<Map.Entry<Integer, Long>>();
             for (var origin : next) if (origin.component() >= 0) {
@@ -137,12 +143,16 @@ final class NativeRoutePlan {
             }
             // Always admit one source, including a multi-block reactor.
             // Its finite contact set can then be searched over several ticks.
-            if (end > first && (vertices + weight > MAX_PLAN_ROUTE_VERTICES
+            if (!members.isEmpty() && (vertices + weight > MAX_PLAN_ROUTE_VERTICES
                     || (effectVertices + effectWeight) * 2 > MAX_NATIVE_PATH_VISITS_PER_TICK)) break;
-            vertices += weight; effectVertices += effectWeight; origins.addAll(next); end++;
+            vertices += weight; effectVertices += effectWeight; origins.addAll(next); members.add(end++);
         }
         routeVertices = vertices;
-        sources = List.copyOf(allSources.subList(first, end));
+        members.trim();
+        sourceIndexes = members.toIntArray();
+        var chosen = new ArrayList<RouteEndpoint>(sourceIndexes.length);
+        for (int index : sourceIndexes) chosen.add(allSources.get(index));
+        sources = List.copyOf(chosen);
         int declaredPackets = sources.stream().mapToInt(p -> p.packets().packetCount()).max().orElse(1);
         // Math.max(1, ...) avoids a division by 0 for a window with no wired origin.
         packetLimit = (int) Math.min(declaredPackets, MAX_NATIVE_PATH_VISITS_PER_TICK / Math.max(1, effectVertices * 2));

@@ -450,6 +450,15 @@ public static final ModConfigSpec.IntValue TERRA_RANGE = TERRA_BUILDER
                     "smart = 0.1.11.455: must-run sources, storage above 50 %, fuel, the rest of the storage; fuel charges storage to 50 % only and leaves the rest to the sun and the wind. An energy terminal can choose the order and the reserve of its own network.")
             .define("dispatchMode", "merit", value -> "merit".equals(value) || "economic".equals(value) || "rotation".equals(value) || "smart".equals(value));
 
+    // 0.1.11.472: networks above 32 sources or 128 receivers are settled as a whole.
+    public static final ModConfigSpec.ConfigValue<String> ENERGY_NET_CLEARING = ENERGY_NET_BUILDER
+            .comment("大电网整张清算 / Settling a large network as a whole (0.1.11.472)",
+                    "auto = 一条线路上超过 32 个电源或 128 个用电方块时，整张一起结算：更快，每台机器同时分到同样的份额。小电网不受影响。默认值。",
+                    "auto = a cable network with more than 32 sources or 128 receivers is settled in one step: faster, and every machine gets its share at the same time. Smaller networks do not change. Default.",
+                    "off = 一律分成小窗口轮流结算（0.1.11.471 之前的做法），只在排查问题时使用。",
+                    "off = always in small windows that take turns (as before 0.1.11.472); only for troubleshooting.")
+            .define("largeNetworkClearing", "auto", value -> "auto".equals(value) || "off".equals(value));
+
     // 0.1.10.38: EU a wireless power node moves per tick (it was a fixed 32768)
     public static final ModConfigSpec.LongValue WIRELESS_NODE_TRANSFER = ENERGY_NET_BUILDER
             .comment("无线输电节点每 tick 的传输量（EU）/ EU a wireless power node moves per tick (0.1.10.38)",

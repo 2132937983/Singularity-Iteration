@@ -144,6 +144,10 @@ public final class ConductorRegistry implements AutoCloseable {
         boolean live = true;
         /** 0.1.11.0 (P-3): false from the first edit that touches the component (its rebuild is pending). */
         boolean current = true;
+        /** 0.1.11.472: {@link ConductorGraph#tree}, made on first use and kept as long as the component. */
+        private ConductorGraph.Tree tree;
+
+        ConductorGraph.Tree tree() { return tree != null ? tree : (tree = graph.tree(0)); }
 
         Component(ConductorRegistry registry, Position[] positions, HashMap<Position, Integer> local, int[] faces, ConductorGraph graph) {
             this.registry = registry; this.positions = positions; this.local = local; this.faces = faces; this.graph = graph;
@@ -618,6 +622,12 @@ public final class ConductorRegistry implements AutoCloseable {
          * holds no conductor. Check it later with {@link ConductorRegistry#isCurrentIsland}.
          */
         public Object island(Position at) { active(); return registry.componentAt.get(Objects.requireNonNull(at, "at")); }
+        /** 0.1.11.472: the whole run of cables at {@code at}, or {@code null} without a conductor there. */
+        public Run run(Position at) {
+            active();
+            var component = registry.componentAt.get(Objects.requireNonNull(at, "at"));
+            return component == null ? null : new Run(component);
+        }
         /** 0.1.11.0 (P-9): the conductors of the island of {@code at}, in ascending order (a read-only view). */
         public List<Position> islandPositions(Position at) { return Collections.unmodifiableList(Arrays.asList(component(at).positions)); }
         public int componentSize(Position at) { return component(at).positions.length; }
@@ -726,6 +736,27 @@ public final class ConductorRegistry implements AutoCloseable {
         public int componentSize() { component.active(); return component.positions.length; }
         /** 0.1.11.283: visits every conductor of the component of this path with its index, in index order. */
         public void visitComponent(ObjIntConsumer<Position> visitor) {
+            Objects.requireNonNull(visitor, "visitor"); component.active();
+            for (int i = 0; i < component.positions.length; i++) visitor.accept(component.positions[i], i);
+        }
+    }
+
+    /**
+     * 0.1.11.472: one connected run of cables as a whole. Its conductors have the numbers 0 to {@code size() - 1}. It holds
+     * as long as no edit touches the run; every method that reads the cables throws after that.
+     */
+    public static final class Run {
+        private final Component component;
+        private Run(Component component) { this.component = component; }
+        /** The identity of the run: the same object as {@link Path#component} and {@link Snapshot#island}. */
+        public Object key() { return component; }
+        public int size() { return component.positions.length; }
+        public boolean isCurrent() { return component.live && component.current; }
+        /** The number of the conductor at {@code at}, or -1 when it is not of this run. */
+        public int index(Position at) { Integer index = component.local.get(at); return index == null ? -1 : index; }
+        public Position position(int index) { return component.positions[index]; }
+        public ConductorGraph.Tree tree() { component.active(); return component.tree(); }
+        public void visit(ObjIntConsumer<Position> visitor) {
             Objects.requireNonNull(visitor, "visitor"); component.active();
             for (int i = 0; i < component.positions.length; i++) visitor.accept(component.positions[i], i);
         }

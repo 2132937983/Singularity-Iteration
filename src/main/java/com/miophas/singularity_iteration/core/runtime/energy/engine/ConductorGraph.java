@@ -290,6 +290,93 @@ public final class ConductorGraph {
             sourceContact, sourceChain, sourceIndex);
     }
 
+    /**
+     * 0.1.11.472: one tree over the component of {@code member}: every conductor with its next one toward the root, the loss
+     * from the root to it (both inclusive), and an order with every conductor after its parent. In a component without a
+     * loop it holds the only route between any two conductors. With loops it is the shortest-path tree of the middle of the
+     * component, so a route in it can be longer than the best one.
+     */
+    public Tree tree(int member) {
+        check(member, losses.length);
+        int ordinal = componentOrdinal[components[member]], keyBase = componentKeyStart[ordinal];
+        int root = keyVertices[keyBase];
+        boolean loops = false;
+        long ends = 0;
+        for (int v = 0; v < losses.length; v++) if (components[v] == components[member]) ends += degree(v);
+        if (ends / 2 >= componentSizes[ordinal]) { loops = true; root = middle(root); }
+        var routes = routesFrom(root);
+        int[] parent = new int[losses.length];
+        Arrays.fill(parent, Tree.OUTSIDE);
+        parent[root] = Tree.ROOT;
+        for (int chain = 0; chain < chainA.length; chain++) {
+            int a = chainA[chain], b = chainB[chain], start = chainStart[chain], length = interiorLength(chain);
+            if (components[a] != components[member]) continue;
+            int viaA = routes.parents[keyLocal[a]], viaB = routes.parents[keyLocal[b]];
+            if (b != root && viaB == 2 * chain) {          // B is reached from A
+                parent[b] = length == 0 ? a : chainInterior[start + length - 1];
+                for (int i = 0; i < length; i++) parent[chainInterior[start + i]] = i == 0 ? a : chainInterior[start + i - 1];
+            } else if (a != root && viaA == 2 * chain + 1) {  // A is reached from B
+                parent[a] = length == 0 ? b : chainInterior[start];
+                for (int i = 0; i < length; i++) parent[chainInterior[start + i]] = i == length - 1 ? b : chainInterior[start + i + 1];
+            } else for (int i = 0; i < length; i++) {       // a link that closes a loop: each side of it hangs on its nearer end
+                boolean left = saturatedAdd(routes.costs[keyLocal[a]], interiorRange(chain, 0, i + 1))
+                    <= saturatedAdd(routes.costs[keyLocal[b]], interiorRange(chain, i, length));
+                parent[chainInterior[start + i]] = left ? (i == 0 ? a : chainInterior[start + i - 1]) : (i == length - 1 ? b : chainInterior[start + i + 1]);
+            }
+        }
+        // parents first
+        int[] first = new int[losses.length + 1];
+        for (int v = 0; v < losses.length; v++) if (parent[v] >= 0) first[parent[v] + 1]++;
+        for (int i = 1; i <= losses.length; i++) first[i] += first[i - 1];
+        int[] children = new int[first[losses.length]], at = first.clone();
+        for (int v = 0; v < losses.length; v++) if (parent[v] >= 0) children[at[parent[v]]++] = v;
+        int[] order = new int[componentSizes[ordinal]];
+        long[] prefix = new long[losses.length];
+        int head = 0, tail = 0;
+        order[tail++] = root; prefix[root] = losses[root];
+        while (head < tail) {
+            int v = order[head++];
+            for (int i = first[v]; i < first[v + 1]; i++) { int c = children[i]; prefix[c] = saturatedAdd(prefix[v], losses[c]); order[tail++] = c; }
+        }
+        if (tail != order.length) throw new IllegalStateException("The tree does not cover its component");
+        return new Tree(parent, prefix, order, losses, loops);
+    }
+
+    /** The key conductor nearest to the middle of the longest of the shortest routes (found from an end of it). */
+    private int middle(int any) {
+        int end = farthest(routesFrom(any)), other;
+        var routes = routesFrom(end);
+        other = farthest(routes);
+        long half = routes.costs[keyLocal[other]] / 2;
+        int at = other;
+        while (at != end && routes.costs[keyLocal[at]] > half) {
+            int arc = routes.parents[keyLocal[at]];
+            at = (arc & 1) == 0 ? chainA[arc >>> 1] : chainB[arc >>> 1];
+        }
+        return at;
+    }
+
+    private int farthest(Routes routes) {
+        int best = 0;
+        for (int i = 1; i < routes.costs.length; i++) if (routes.costs[i] > routes.costs[best]) best = i;
+        return keyVertices[routes.keyBase + best];
+    }
+
+    /** See {@link ConductorGraph#tree}. The arrays are indexed by conductor and must not be changed. */
+    public static final class Tree {
+        static final int ROOT = -1, OUTSIDE = -2;
+        final int[] parent, order;
+        final long[] prefix, losses;
+        /** Whether the component has a loop. */
+        public final boolean loops;
+        private Tree(int[] parent, long[] prefix, int[] order, long[] losses, boolean loops) {
+            this.parent = parent; this.prefix = prefix; this.order = order; this.losses = losses; this.loops = loops;
+        }
+        /** The loss from the root to {@code vertex}, both inclusive. */
+        public long prefix(int vertex) { return prefix[vertex]; }
+        public int size() { return order.length; }
+    }
+
     private static void seed(VertexHeap heap, long[] costs, int[] parents, int[] counts, byte[] roots, boolean[] known,
                              int local, long cost, int parent, int count) {
         if (known[local] && costs[local] <= cost) return;

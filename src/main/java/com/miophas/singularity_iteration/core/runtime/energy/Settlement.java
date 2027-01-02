@@ -118,7 +118,7 @@ final class Settlement {
     void settle(ServerLevel level, WorldGrid grid, long frame) {
         if (grid.sampleTick != frame) {
             if (!grid.probes.isEmpty()) closeProbes(grid, frame);
-            grid.sampleTick = frame; grid.samples.clear(); grid.pendingWires.clear(); grid.tallyFrame++;
+            grid.sampleTick = frame; grid.samples.clear(); grid.pendingWires.clear(); grid.islandFlows.clear(); grid.tallyFrame++;
         }
         grid.shocks.clear();
         long started = System.nanoTime();
@@ -200,6 +200,9 @@ final class Settlement {
         RestState started = null;
         long outcomesBefore = 0;
         long cachedAtCommits = -1, cachedAtEdits = -1;
+        // 0.1.11.472: the routing view whose large runs were settled as a whole, and how often that began in this pass
+        RoutingView cleared = null;
+        int clearings = 0;
         // Freeze each source offer once. Receiver windows and source groups
         // rotate independently. Neither can renew a source's output allowance.
         long passStarted = System.nanoTime();
@@ -268,10 +271,25 @@ final class Settlement {
                 settleIdle(grid, snapshot, allSources, allSinks);
                 return;
             }
+            // 0.1.11.472: the large runs first, each as a whole; the windows then take what is left. Once a pass, and again
+            // when the endpoints turned out to be others (the allowances are spent, so nothing is given twice).
+            if (cleared != grid.routingView && clearings < 3) {
+                cleared = grid.routingView; clearings++;
+                boolean trusted = !grid.doubt && !reread;
+                boolean same = engine.clearing.settle(level, grid, table, allowances, visited, prepareDemand);
+                if (!engine.accessible(level, grid)) return;
+                if (trusted && grid.doubt) { reread = true; quoted = false; cleared = null; continue; }
+                if (grid.balanceWrites != cachedAtCommits || !same) {
+                    // the ports that a window can reach were read again already; -1: read all of them
+                    cachedAtCommits = same && grid.endpointEdits == cachedAtEdits ? grid.balanceWrites : -1;
+                    grid.lastCommitted.clear();
+                    continue;
+                }
+            }
             var plan = grid.nativePlan;
             // Shape guard: drop a plan whose window does not fit inside the live lists.
             if (plan != null) {
-                int planSrcEnd = plan.firstSource + plan.sources.size();
+                int planSrcEnd = plan.sourceIndexes[plan.sourceIndexes.length - 1] + 1;
                 int planSnkEnd = plan.firstReceiver + plan.sinks.size();
                 if (plan.allSources.size() != allSources.size()
                         || plan.allSinks.size() != allSinks.size()
@@ -289,7 +307,7 @@ final class Settlement {
                 int skipped = 0;
                 // Find the first source that is not visited. Return when all are visited.
                 while (visited.contains(allSources.get(start).position())) {
-                    if (++skipped == allSources.size()) { if (outcomes() == outcomesBefore) table.settled = started; return; }
+                    if (++skipped == allSources.size()) { if (outcomes() == outcomesBefore && !reread) table.settled = started; return; }
                     start = (start + 1) % allSources.size();
                 }
                 // 0.1.10.8: a window of a multi-window cycle comes from the plan cache when its
@@ -326,15 +344,15 @@ final class Settlement {
             // The plan window is quoted from its own generation. Clamp to the
             // live list so a generation mismatch degrades to a skipped window
             // instead of an IndexOutOfBounds that halts the whole grid.
-            int offeredEnd = Math.min(plan.firstSource + plan.sources.size(), allSources.size());
-            for (int i = plan.firstSource; i < offeredEnd; i++) {
+            for (int i : plan.sourceIndexes) {
+                if (i >= allSources.size()) break;
                 var source = allSources.get(i);
                 offering |= !windowOffer(source, allowances, plan.packetLimit).isZero();
             }
             if (!offering) {
                 plan.visit(visited);
                 grid.nativeCursor = plan.nextSource; releasePlan(grid, plan);
-                if (visited.size() == allSources.size()) { if (outcomes() == outcomesBefore) table.settled = started; return; }
+                if (visited.size() == allSources.size()) { if (outcomes() == outcomesBefore && !reread) table.settled = started; return; }
                 continue;
             }
             // Budget empty: keep grid.nativePlan as it is, so the next tick resumes at originIndex.
@@ -378,7 +396,7 @@ final class Settlement {
             // releases the plan into the bounded plan cache (0.1.10.8).
             if (plan.nextSource != plan.firstSource || plan.nextReceiver != plan.firstReceiver)
                 releasePlan(grid, plan);
-            if (visited.size() == allSources.size()) { if (outcomes() == outcomesBefore) table.settled = started; return; }
+            if (visited.size() == allSources.size()) { if (outcomes() == outcomesBefore && !reread) table.settled = started; return; }
             if (!engine.accessible(level, grid)) return;
         }
         grid.batchLimited++;
@@ -434,6 +452,8 @@ final class Settlement {
         }
         long plansBefore = grid.plansBuilt;
         var visited = new HashSet<BlockPos>();
+        var taken = GridClearing.taken(grid);
+        for (int s = taken.nextSetBit(0); s >= 0 && s < allSources.size(); s = taken.nextSetBit(s + 1)) visited.add(allSources.get(s).position());
         for (int batch = 0; batch < 128; batch++) {
             int start = Math.floorMod(grid.nativeCursor, allSources.size());
             int skipped = 0; boolean all = false;

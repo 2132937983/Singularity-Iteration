@@ -66,6 +66,7 @@ public final class IndependentEnergyMode {
     private static volatile Boolean voltageOverloadOverride = null;
     private static volatile String lineLossOverride = null;
     private static volatile String dispatchOverride = null;
+    private static volatile String clearingOverride = null;
 
     /** The switches derived from the config and the overrides, for one config revision. */
     private record Switches(int revision, Boolean overloadOverride, String lineLossOverride,
@@ -147,4 +148,20 @@ public final class IndependentEnergyMode {
     public static DispatchRule dispatchRule() { return new DispatchRule(dispatchMode(), DispatchRule.DEFAULT_RESERVE); }
 
     public static void setDispatchMode(String mode) { dispatchOverride = mode; }
+
+    /**
+     * <p><b>EN:</b> 0.1.11.472: whether a network too large for one settlement window is settled as a whole
+     * ({@link IslandClearing}). Smaller networks never are; they keep the windows either way.
+     * <p><b>ZH:</b> 0.1.11.472：一个结算窗口装不下的大电网，是否整张一起清算（{@link IslandClearing}）。小电网始终走窗口，不受影响。
+     * <p><b>JA:</b> 0.1.11.472：一つの精算ウィンドウに収まらない大きな電力網を、まとめて精算するかどうか（{@link IslandClearing}）。小さな電力網は常にウィンドウのまま。
+     */
+    public static boolean wholeNetworks() {
+        String value = System.getProperty("scex.independent.clearing");
+        if (value == null) value = clearingOverride;
+        if (value == null) value = CoreConfig.getString("energynet", "largeNetworkClearing", "auto");
+        return !"off".equals(value.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /** {@code auto}, {@code off}, or {@code null} to remove the override. */
+    public static void setLargeNetworkClearing(String mode) { clearingOverride = mode; }
 }

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>堡垒计划：四座基地</title>
+<meta name="claude:search" content="一个可以走动的三维页面：四座方块风格的地下、空中和洁净工厂武装基地，第一人称走进去，门会开，弹仓会转，屋顶会打开。也能重放全部动画：着装、武器取用、微型单元、旗舰出击场景，可暂停、慢放、自由转镜头。黑白灰工业风。">
+<style>
+:root{color-scheme:dark;--ink:#f4f7fa;--line:#ffffff40;--bg:#0b0d10d9}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0d10;color:var(--ink);font:15px/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+canvas,#pad{position:fixed;inset:0;width:100%;height:100%;display:block}#ink{pointer-events:none}#pad{touch-action:none;cursor:crosshair;outline:0}
+header{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 16px;pointer-events:none;background:linear-gradient(#0b0d10cc,#0b0d1000)}header>*{pointer-events:auto}
+h1{font-size:17px;font-weight:600;margin:0 8px 0 0;letter-spacing:.02em}
+nav{display:flex}nav button+button{border-left:0}
+button,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);min-height:44px;padding:0 14px;border-radius:0;cursor:pointer}button:hover,select:hover{background:#2a3037}button[aria-pressed=true]{background:var(--ink);color:#0b0d10;border-color:var(--ink)}
+select{max-width:100%;font-size:16px}:focus-visible{outline:2px solid #fff;outline-offset:2px}
+footer{position:fixed;left:0;right:0;bottom:0;padding:28px 16px 14px;pointer-events:none;background:linear-gradient(#0b0d1000,#0b0d10d9)}footer>*{pointer-events:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#walkbar,#filmbar{max-width:1240px}
+p{margin:0 0 10px;text-shadow:0 1px 3px #000}#about{font-size:16px}.how{font-size:13px;color:#c9d0d6;margin:10px 0 0}
+#say{display:block;font-size:18px;font-weight:600}#sub{color:#d5dbe0}
+#bar{flex:1 1 200px;accent-color:#fff;height:44px;margin:0}#time{font-size:13px;min-width:92px;font-variant-numeric:tabular-nums}
+#wait{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#0b0d10;gap:14px}#wait i{display:block;width:168px;height:2px;margin:auto;background:linear-gradient(90deg,#fff 40%,#ffffff30 0) 0/200%;animation:s 1.4s steps(12) infinite}@keyframes s{to{background-position:-200%}}
+#stick{position:fixed;width:96px;height:96px;margin:-48px;border:1px solid #ffffff80;pointer-events:none;display:grid;place-content:center}#knob{width:34px;height:34px;background:#ffffffc0}
+@media(max-width:700px){header{padding:8px}h1{width:100%;font-size:15px}footer{padding:24px 8px 8px}button,select{padding:0 10px}.how{display:none}#about{font-size:14px}}
+@media(prefers-reduced-motion:reduce){#wait i{animation:none}}
+</style></head><body>
+<canvas id="gl"></canvas><canvas id="ink"></canvas><div id="pad" aria-label="三维画面：拖动转头"></div>
+<header><h1>堡垒计划</h1><nav aria-label="走进基地"><button data-place="chamber">枪膛</button><button data-place="deep">岩心</button><button data-place="skybow">天弓</button><button data-place="wafer">晶圆</button></nav><select id="films" aria-label="重放动画"></select></header>
+<div id="stick" hidden><div id="knob"></div></div>
+<footer>
+<div id="walkbar"><p id="about"></p><div class="row"><span class="row" id="acts"></span><button id="lat" aria-pressed="false">晶格视界</button><button id="third" aria-pressed="false">第三人称</button></div><p class="how">W A S D 走，空格跳，Shift 跑，拖动画面转头，点一下锁定鼠标（Esc 松开），E 操作眼前的设备，G 晶格视界，V 切换人称</p></div>
+<div id="filmbar" hidden><p><span id="say"></span><span id="sub"></span></p><div class="row"><button id="play">暂停</button><input id="bar" type="range" min="0" max="1000" value="0" aria-label="时间"><span id="time"></span><select id="speed" aria-label="速度"><option value="1">原速</option><option value="0.5">半速</option><option value="0.25">四分之一速</option></select><select id="views" aria-label="机位"><option value="">导演机位</option><option value="front">正面</option><option value="side">侧面</option><option value="game">游戏视角</option><option value="eye">第一人称</option></select><button id="free" aria-pressed="false">自由镜头</button></div><p class="how">自由镜头：拖动转头，W A S D 飞，Q E 上下，Shift 加速。空格暂停</p></div>
+</footer>
+<div id="wait"><span id="waitword">正在读取模型</span><i></i></div>
+<script type="module" src="walk.js"></script>
+</body></html>

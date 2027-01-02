@@ -32,7 +32,7 @@ export class Engine {
     return p;
   }
   async load(dir = '') { this.check('programs');
-    const g = this.g, j = await (await fetch(dir + 'pack.json')).json(), bin = new Uint8Array(await (await fetch(dir + 'pack.bin')).arrayBuffer()), im = new Image(); im.src = dir + 'atlas.png'; await im.decode();
+    const g = this.g, j = await (await fetch(dir + 'pack.json')).json(), bin = j.data ? Uint8Array.from(atob(j.data), c => c.charCodeAt(0)) : new Uint8Array(await (await fetch(dir + 'pack.bin')).arrayBuffer()), im = new Image(); im.src = dir + 'atlas.png'; await im.decode();
     const c = document.createElement('canvas'); c.width = j.w; c.height = j.h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const px = x.getImageData(0, 0, j.w, j.h).data;
     const lin = v => (v / 255) ** 2.2, pixel = uv => { let s = 0; for (const [a, b] of [[.25, .25], [.5, .5], [.75, .75], [.25, .75], [.75, .25]]) { const u = V.mix([...uv[0], 0], [...uv[1], 0], a), w = V.mix([...uv[3], 0], [...uv[2], 0], a), q = V.mix(u, w, b), i = ((Math.min(j.h - 1, q[1] * j.h | 0)) * j.w + Math.min(j.w - 1, q[0] * j.w | 0)) * 4; s += .3 * lin(px[i]) + .6 * lin(px[i + 1]) + .1 * lin(px[i + 2]); } return s / 5; };
     this.tex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.tex); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, c); g.generateMipmap(g.TEXTURE_2D);
@@ -184,14 +184,14 @@ export class Frame {
 
 export function draw(e, s, f, cam, w, h, ss = 1, qual = 1) {
   const g = e.g, W = w * ss, H = h * ss; e.stat.draws = e.stat.tris = 0; s.mixLight(); if (e.canvas.width != W || e.canvas.height != H) { e.canvas.width = W; e.canvas.height = H; }
-  e.target(W, H); g.bindFramebuffer(g.FRAMEBUFFER, e.fb); g.viewport(0, 0, W, H); g.enable(g.DEPTH_TEST); g.depthMask(true); g.depthFunc(g.LEQUAL); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.disable(g.BLEND); g.enable(g.CULL_FACE);
+  e.target(W, H); g.bindFramebuffer(g.FRAMEBUFFER, e.fb); g.viewport(0, 0, W, H); g.enable(g.DEPTH_TEST); g.depthMask(true); g.depthFunc(g.LEQUAL); cam.cut ? g.clearColor(...(cam.paper || [.86, .88, .89]), 1) : g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.disable(g.BLEND); cam.cut ? g.disable(g.CULL_FACE) : g.enable(g.CULL_FACE);
   const up = cam.roll ? V.unit(V.add([0, 1, 0], V.unit(V.cross(V.sub(cam.at, cam.eye), [0, 1, 0])), Math.sin(cam.roll * Math.PI / 180))) : cam.up || [0, 1, 0];
   const cm = M.mul(cam.size ? M.flat(cam.size, w / h, .1, 400) : M.lens(cam.fov || 70, w / h, .05, 420), M.look(cam.eye, cam.at, up)); e.cam = cm; e.view = [w, h];
   const four = (l, n) => { const a = new Float32Array(n * 4); l.flat().forEach((v, i) => a[i] = v); return a; };
   const scans = [0, 1, 2, 3].map(i => f.scans[i] || { at: [0, 0, 0], kind: 0, front: 0, tail: 1, power: 0 });
   const level = new Float32Array(16); s.level.forEach((l, i) => level[i] = l);
   const c = { uCam: cm, uEye: cam.eye, uTex: e.bind(0, g.TEXTURE_2D, e.tex), uR: e.bind(1, g.TEXTURE_3D, s.rgb[0]), uG: e.bind(2, g.TEXTURE_3D, s.rgb[1]), uB: e.bind(3, g.TEXTURE_3D, s.rgb[2]), uRad: e.bind(4, g.TEXTURE_3D, s.rad), uLo: s.lo, uDim: s.dim, uVox: s.vox, uSkyTop: V.mul(s.sky.top, s.sky.show ?? 1), uSkyLow: V.mul(s.sky.low, s.sky.show ?? 1), uSunDir: V.unit(s.sun.dir), uSunCol: s.sun.col, uHeaven: s.names.includes('sky') ? s.level[s.g('sky')] * s.sky.power : 0, uOpenAir: [s.sky.power, s.sun.power], uExp: s.exp * (f.exp || 1), uQual: qual, uFog: f.mist || s.fog, uMood: f.mood,
-    uOcc: four(f.shade, 24), uOccN: f.shade.length, uLamp: four(f.lamps, 24), uLampN: f.lamps.length * 2, uScanA: four(scans.map(q => [...q.at, q.kind]), 4), uScanB: four(scans.map(q => [q.front, q.tail, q.power, 0]), 4), uView: f.view, uLevel: level, uTint: [1, 1, 1], uKeep: 0 };
+    uOcc: four(f.shade, 24), uOccN: f.shade.length, uLamp: four(f.lamps, 24), uLampN: f.lamps.length * 2, uScanA: four(scans.map(q => [...q.at, q.kind]), 4), uScanB: four(scans.map(q => [q.front, q.tail, q.power, 0]), 4), uView: f.view, uCut: cam.cut || [0, 0, 0, 999], uPoche: cam.poche || [.10, .11, .12], uLevel: level, uTint: [1, 1, 1], uKeep: 0 };
   const go = (v, n) => { g.bindVertexArray(v); g.drawArrays(g.TRIANGLES, 0, n); e.stat.draws++; e.stat.tris += n / 3; };
   e.use('wall', c); go(s.mesh.v, s.mesh.n);
   e.check('wall');
@@ -200,7 +200,7 @@ export function draw(e, s, f, cam, w, h, ss = 1, qual = 1) {
   e.check('things');
   if (f.units.length) { const b = e.ub ??= (() => { const v = g.createVertexArray(), q = g.createBuffer(); g.bindVertexArray(v); g.bindBuffer(g.ARRAY_BUFFER, q); [[0, 3, 0], [1, 4, 12], [2, 3, 28]].forEach(([i, n, o]) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 40, o); g.vertexAttribDivisor(i, 1); }); return { v, q }; })();
     e.use('unit', c); g.bindVertexArray(b.v); g.bindBuffer(g.ARRAY_BUFFER, b.q); g.bufferData(g.ARRAY_BUFFER, new Float32Array(f.units), g.DYNAMIC_DRAW); g.drawArraysInstanced(g.TRIANGLES, 0, 36, f.units.length / 10); e.stat.draws++; e.stat.tris += f.units.length / 10 * 12; }
-  if (s.sky.power > 0 || s.sky.show) { g.disable(g.CULL_FACE); e.use('sky', { ...c, uInv: inverse(cm) }); g.bindVertexArray(e.none); g.drawArrays(g.TRIANGLES, 0, 3); g.enable(g.CULL_FACE); }
+  if (!cam.cut && (s.sky.power > 0 || s.sky.show)) { g.disable(g.CULL_FACE); e.use('sky', { ...c, uInv: inverse(cm) }); g.bindVertexArray(e.none); g.drawArrays(g.TRIANGLES, 0, 3); g.enable(g.CULL_FACE); }
   e.check('sky');
   // glass, light that is added, lines
   g.enable(g.BLEND); g.depthMask(false); g.disable(g.CULL_FACE); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);

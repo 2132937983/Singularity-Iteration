@@ -22,7 +22,7 @@ vec2 scan(vec3 p) {
 float seen(vec3 p) { if (uView.w <= 0.) return 0.; vec3 q = abs((floor(p * 8.) + .5) / 8. - uView.xyz); return clamp((uView.w - max(q.x, max(q.y, q.z))) * 1.2, 0., 1.); }
 `;
 const SHADE = LIGHT + SCAN + `
-uniform vec3 uEye; uniform vec4 uOcc[24]; uniform int uOccN; uniform vec4 uLamp[24]; uniform int uLampN; uniform float uExp, uQual; uniform vec4 uFog; uniform vec3 uMood; uniform float uKeep; // uKeep: this thing stays as it is when the world steps back
+uniform vec3 uEye; uniform vec4 uOcc[24]; uniform int uOccN; uniform vec4 uLamp[24]; uniform int uLampN; uniform float uExp, uQual; uniform vec4 uFog, uCut; uniform vec3 uPoche; uniform vec3 uMood; uniform float uKeep; // uKeep: this thing stays as it is when the world steps back
 vec3 cone(vec3 p, vec3 d, float ap, int steps) {
   vec3 c = vec3(0), q = vec3(.5); float a = 0., t = uVox * (1.1 + .5 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))))); bool out_ = false;
   for (int i = 0; i < steps; i++) { float w = max(uVox, ap * t); q = (p + d * t - uLo) / uDim; if (any(lessThan(q, vec3(0))) || any(greaterThan(q, vec3(1)))) { out_ = true; break; }
@@ -79,7 +79,7 @@ flat in vec4 vFx; in vec3 vO; uniform vec3 uTint;
 #endif
 ` + SHADE + `
 float hash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-void main() { float edge = 0., give = uLevel[vK.z];
+void main() { if (dot(vP, uCut.xyz) > uCut.w) discard; if (uCut.w < 900. && !gl_FrontFacing) { o = vec4(uPoche, 1); return; } float edge = 0., give = uLevel[vK.z];
 #ifdef MOVES
   if (vFx.y > 0. && vFx.y < 2.) { vec3 c = floor(vO * 8. + .001 * vN); float h = hash(c + 7.); if (h < vFx.y) discard; edge = step(h, vFx.y + .10) * step(.001, vFx.y); }
   if (vFx.y >= 2.) { bool up = vFx.y > 50.; float cut = vFx.y - (up ? 62. : 12.), y = floor(vP.y * 8. + .001) / 8. + hash(floor(vO * 8. + .001 * vN) + 3.) * .34, d = up ? y - cut : cut - y; if (d < 0.) discard; edge = step(d, .11); } // gone 2..50: there up to the height gone - 12; 52..: there from the height gone - 62
@@ -97,7 +97,7 @@ void main() { float edge = 0., give = uLevel[vK.z];
 #endif
   o = vec4(c, 1); }`],
   glass: [null, HEAD + `in vec3 vP, vN; in vec2 vT; in float vA; flat in ivec3 vK; out vec4 o; uniform sampler2D uTex; uniform float uLevel[16];
-` + SHADE + `void main() { vec3 N = normalize(vN), V = normalize(uEye - vP); float f = pow(1. - abs(dot(N, V)), 4.); vec3 R = reflect(-V, N); vec3 c = tone(cone(vP + N * uVox, R, .12, 24)); c = mix(vec3(.04, .06, .075), c, .35 + .6 * f); o = vec4(c, .22 + .6 * f); }`],
+` + SHADE + `void main() { if (dot(vP, uCut.xyz) > uCut.w) discard; vec3 N = normalize(vN), V = normalize(uEye - vP); float f = pow(1. - abs(dot(N, V)), 4.); vec3 R = reflect(-V, N); vec3 c = tone(cone(vP + N * uVox, R, .12, 24)); c = mix(vec3(.04, .06, .075), c, .35 + .6 * f); o = vec4(c, .22 + .6 * f); }`],
   unit: [HEAD + `layout(location=0) in vec3 iP; layout(location=1) in vec4 iQ; layout(location=2) in vec3 iS; // S: size, white, glow
 uniform mat4 uCam; out vec3 vP, vN; out vec2 vU; flat out vec3 vS; flat out int vF;
 vec3 turn(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
@@ -105,7 +105,7 @@ void main() { int f = gl_VertexID / 6, c = gl_VertexID % 6; vec2 u = vec2((0x32 
   vec3 v; v[a] = s; v[(a + 1) % 3] = (s > 0. ? u.x : 1. - u.x) * 2. - 1.; v[(a + 2) % 3] = u.y * 2. - 1.; vec3 n = vec3(0); n[a] = s;
   vP = iP + turn(iQ, v * iS.x * .5); vN = turn(iQ, n); vU = u; vS = iS; vF = f; gl_Position = uCam * vec4(vP, 1); }`,
   HEAD + `in vec3 vP, vN; in vec2 vU; flat in vec3 vS; flat in int vF; out vec4 o;
-` + SHADE + `void main() { vec2 e = min(vU, 1. - vU); float b = min(e.x, e.y), rim = step(b, .16); vec3 a = vF == 5 ? vec3(.62, .66, .70) : mix(vec3(.030, .034, .040), vec3(.10, .115, .13), rim); a = mix(a, vec3(.8), vS.y);
+` + SHADE + `void main() { if (dot(vP, uCut.xyz) > uCut.w) discard; vec2 e = min(vU, 1. - vU); float b = min(e.x, e.y), rim = step(b, .16); vec3 a = vF == 5 ? vec3(.62, .66, .70) : mix(vec3(.030, .034, .040), vec3(.10, .115, .13), rim); a = mix(a, vec3(.8), vS.y);
   float core = vF == 5 ? step(.34, b) * vS.z : 0.; vec3 N = normalize(vN); vec3 c = shade(a, vP, N, 1., 4, 0.); c = finish(c, a, vP, N, 0.); o = vec4(mix(c, vec3(.86, .95, 1.), core), 1); }`],
   // ---- lines: each a strip that keeps its width on the screen
   line: [HEAD + `layout(location=0) in vec3 aA; layout(location=1) in vec3 aB; layout(location=2) in vec4 aC; // C: weight or alpha, width, part or grey, dash

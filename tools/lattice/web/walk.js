@@ -84,7 +84,7 @@ function filmFrame(dt) {
   else gaze = q.cam; const b = $('bar'); if (document.activeElement != b || play) b.value = T / long * 1000; $('time').textContent = `${T.toFixed(1)} / ${long} 秒`; return q;
 }
 function loop(ms, own) {
-  if (!own) requestAnimationFrame(loop); const dt = Math.min(.05, (ms - last) / 1000 || .016), real = ms - last; last = ms; if (busy || !e || document.hidden && !own) return;
+  if (!own) requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.05, (ms - last) / 1000 || .016)), real = ms - last; last = ms; if (busy || !e || document.hidden && !own) return;
   // as sharp as this machine can do it
   if (own) { } else if (real > 30) { slow++; quick = 0; } else if (real < 19) { quick++; slow = Math.max(0, slow - 1); } if (slow > 20 && scale > .4) { scale *= .85; slow = 0; } if (quick > 240 && scale < 1) { scale = Math.min(1, scale / .9); quick = 0; }
   const W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 2), w = Math.max(2, Math.round(W * d * scale)), h = Math.max(2, Math.round(H * d * scale)), s = now(); s.full.forEach((l, i) => s.level[i] = l);
@@ -117,5 +117,5 @@ window.tick = (n = 1, ms = 16) => { const a = performance.now(); for (let i = 0;
 window.peek = () => ({ mode, place, film, T, p: man?.p, land: man?.land, scale, pick: pick?.id, W: gl.width, err: e?.g.getError() }); window.put = (p, yaw, pitch = 0) => { man.p = p; man.yaw = yaw; man.pitch = pitch; man.vy = 0; };
 gl.addEventListener('webglcontextlost', ev => { ev.preventDefault(); busy = true; $('waitword').textContent = '显卡刚刚重置，正在重新载入'; $('wait').hidden = false; setTimeout(() => location.reload(), 1200); });
 window.onerror = m => { $('waitword').textContent = '出错了：' + m; $('wait').hidden = false; };
-(async () => { try { e = await new Engine(gl).load(); } catch (q) { $('waitword').textContent = '这个浏览器跑不了（需要 WebGL 2）：' + q.message; return; } const h = location.hash.slice(1); requestAnimationFrame(loop); if (LONG[h]) await screen(h); else await enter(PLACES[h] ? h : 'chamber'); })();
+(async () => { try { e = await new Engine(gl).load(); } catch (q) { $('waitword').textContent = '这个浏览器跑不了（需要 WebGL 2）：' + q.message; return; } const h = location.hash.slice(1); requestAnimationFrame(loop); if (LONG[h]) await screen(h); else await enter(PLACES[h] ? h : 'chamber'); loop(performance.now(), true); })(); // one picture at once, also while the page is in the background
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (LONG[h]) screen(h); else if (PLACES[h]) enter(h); });

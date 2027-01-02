@@ -4,7 +4,9 @@ package com.miophas.singularity_iteration.common.bastion.cube;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** 0.1.11.488 (BASTION IV): every building works as soon as its last block is in place. */
@@ -27,6 +29,45 @@ class WorksTest {
             }
             assertFalse(all.isEmpty(), id + " has no door");
         }
+    }
+
+    /** 0.1.11.492: a blueprint may be turned and mirrored. The same doors open, of the same size, and their plates take as long. */
+    @Test
+    void aBuildingThatIsTurnedOrMirroredOpensTheSame() {
+        for (String id : Works.ALL) {
+            Works.Plan p = Works.of(id);
+            List<String> want = opens(p, Works.find(p, Cell.DRIVE));
+            for (int turn = 1; turn < 8; turn++) {
+                int[] size = {p.wide(), p.deep()};
+                Map<String, Integer> at = new HashMap<>();
+                List<int[]> drives = new ArrayList<>();
+                for (int y = 0; y < p.high(); y++) for (int z = 0; z < p.deep(); z++) for (int x = 0; x < p.wide(); x++) {
+                    int c = p.at(x, y, z), f = Cell.face(c), a = x, b = z, wide = size[0], deep = size[1];
+                    if (turn > 3) { a = wide - 1 - a; if (f >= Cell.WEST) f = f == Cell.WEST ? Cell.EAST : Cell.WEST; }
+                    for (int i = 0; i < turn % 4; i++) {
+                        int t = a; a = deep - 1 - b; b = t;
+                        t = wide; wide = deep; deep = t;
+                        f = f == Cell.NORTH ? Cell.EAST : f == Cell.EAST ? Cell.SOUTH : f == Cell.SOUTH ? Cell.WEST : f == Cell.WEST ? Cell.NORTH : f;
+                    }
+                    at.put(a + " " + y + " " + b, c & ~(7 << 4) | f << 4);
+                    if (Cell.what(c) == Cell.DRIVE) drives.add(new int[]{a, y, b});
+                }
+                assertEquals(want, opens((x, y, z) -> at.getOrDefault(x + " " + y + " " + z, Cell.AIR), drives), id + " turned " + turn);
+            }
+        }
+    }
+
+    /** What each drive opens, in an order that does not depend on where it is. */
+    private static List<String> opens(Field f, List<int[]> drives) {
+        List<String> out = new ArrayList<>();
+        for (int[] d : drives) {
+            Opening o = Finder.of(f, d[0], d[1], d[2]).opening();
+            assertNotNull(o);
+            boolean flat = o.normal() == 1;      // a hatch may open along either way
+            out.add(d[1] + (flat ? " hatch " + Math.min(o.wide(), o.high()) + " " + Math.max(o.wide(), o.high()) : " door " + o.wide() + " " + o.high()) + " in " + o.plates() + " to " + (o.ends() == 3 ? "both" : "one"));
+        }
+        java.util.Collections.sort(out);
+        return out;
     }
 
     @Test

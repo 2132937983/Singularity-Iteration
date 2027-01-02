@@ -335,22 +335,17 @@ class HangarMotionTest {
     }
 
     @Test
-    void aKeyStandsHigherTheReadierItsSuitIs() {
-        float empty = ArmoryTableRules.key(ArmoryTableRules.EMPTY, 0F), out = ArmoryTableRules.key(ArmoryTableRules.OUT, 0F);
-        float last = empty;
-        for (int i = 0; i <= 10; i++) {
-            float home = ArmoryTableRules.key(ArmoryTableRules.HOME, i / 10F);
+    void aBarStandsHigherTheReadierItsSuitIs() {
+        float out = ArmoryTableRules.bar(ArmoryTableRules.OUT, 1F), last = out;
+        assertEquals(-1F, ArmoryTableRules.bar(ArmoryTableRules.EMPTY, 1F), "no suit, no bar");
+        for (int i = 1; i <= 5; i++) {
+            float home = ArmoryTableRules.bar(ArmoryTableRules.HOME, i / 5F);
             assertTrue(home > last, "one step of readiness can be seen");
             last = home;
         }
-        assertTrue(out > last + 1F, "a suit that is out is unlike any suit at home");
-        float now = empty;
-        for (int i = 0; i < 200; i++) {
-            float next = ArmoryTableRules.slide(now, out, 0.5F);
-            assertTrue(next >= now && next <= out, "it slides without swinging over");
-            now = next;
-        }
-        assertEquals(out, now, 0.02F);
+        assertEquals(1F, last);
+        assertTrue(ArmoryTableRules.bar(ArmoryTableRules.HOME, 0F) > out, "a suit that is out is unlike any suit at home");
+        assertEquals(out, ArmoryTableRules.bar(ArmoryTableRules.REPAIR, 1F), "nothing is ready there");
     }
 
     /** All light of a bay stays inside the bay: between the mirror and the brow, between the posts, from the floor to the lintel. */

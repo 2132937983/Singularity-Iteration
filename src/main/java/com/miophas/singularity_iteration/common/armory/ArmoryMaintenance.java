@@ -158,7 +158,7 @@ public final class ArmoryMaintenance {
 
     private List<Hung> hung() {
         List<Hung> out = new ArrayList<>();
-        for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < GearWall.PLACES; i++) {
+        for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < w.places(); i++) {
             ItemStack s = w.item(i);
             if (s.isEmpty()) continue;
             long mend = needsRepair(s) && !ArmoryMana.isManaGear(s) ? Math.min(repairStep, s.getDamageValue()) * REPAIR_EU_PER_POINT : 0;
@@ -325,7 +325,7 @@ public final class ArmoryMaintenance {
             }
             suitEta[set] = suitSlowest == 0 ? 0 : Turns.until(suitSlowest, eu, budget, have, euIncome);      // 0.1.11.485: those before it have their turn first
         }
-        for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < GearWall.PLACES; i++) if (!w.item(i).isEmpty()) slowest = Math.max(slowest, lacks(w.item(i), 1, budget));      // 0.1.11.470
+        for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < w.places(); i++) if (!w.item(i).isEmpty()) slowest = Math.max(slowest, lacks(w.item(i), 1, budget));      // 0.1.11.470
         int mana = manaLacks;
         pendingPieces = pending;
         euNeeded = eu;

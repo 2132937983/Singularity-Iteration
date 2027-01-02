@@ -69,7 +69,7 @@ public final class CradleBlock extends BastionModuleBlock implements EntityBlock
     @Nullable
     public static ArmorShowcaseBlockEntity store(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        return state.getBlock() instanceof CradleBlock c ? c.store(level, state, pos) : null;
+        return state.getBlock() instanceof CradleBlock c ? c.store(level, state, pos) : state.getBlock() instanceof BayBlock && level.getBlockEntity(pos) instanceof ArmorShowcaseBlockEntity s ? s : null;
     }
 
     @Nullable

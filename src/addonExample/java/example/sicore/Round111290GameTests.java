@@ -41,18 +41,8 @@ public final class Round111290GameTests {
         h.assertTrue((int) call(r, "status", true, false, false) == home, "stored");
         h.assertTrue((int) call(r, "status", true, false, true) == working, "serviced");
         h.assertTrue((int) call(r, "status", false, true, true) == out, "out as a Wingman wins");
-        // arms: ease in within 13 ticks, fold back the same way
-        float w = 0F;
-        for (int i = 0; i < 13; i++) w = (float) call(r, "approach", w, 1F, 1F);
-        h.assertTrue(w == 1F, "arms out " + w);
-        w = (float) call(r, "approach", w, 0F, 4F);
-        h.assertTrue(w > 0.6F && w < 0.7F, "arms folding " + w);
         h.assertTrue((boolean) call(r, "installing", 0L) && !(boolean) call(r, "installing", (long) c(r, "INSTALL_WORK")), "install work window");
-        float[] rest = new float[3], work = new float[3];
-        call(r, "armPose", 0F, 0F, 1, rest);
-        call(r, "armPose", 1F, 0F, 1, work);
-        h.assertTrue(rest[0] == 0F && work[0] > 0.3F, "the arm turns inward " + work[0]);
-        h.assertTrue(work[1] < 0F && rest[1] >= 0F, "the arm leans over the table " + work[1]);   // 0.1.11.301: folded upright
+        h.assertTrue((float) call(r, "bar", empty, 1F) < 0F && (float) call(r, "bar", home, 1F) == 1F && (float) call(r, "bar", out, 1F) < 0.2F, "the bars in the window");   // 0.1.11.488
         h.succeed();
     }
 }

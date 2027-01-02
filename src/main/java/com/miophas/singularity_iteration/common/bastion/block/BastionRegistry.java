@@ -2,12 +2,15 @@
 package com.miophas.singularity_iteration.common.bastion.block;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.armory.BayBlock;
 import com.miophas.singularity_iteration.common.armory.CradleBlock;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
+import com.miophas.singularity_iteration.common.bastion.cube.Cell;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -56,10 +59,27 @@ public final class BastionRegistry {
     public static final DeferredHolder<EntityType<?>, EntityType<LiftEntity>> LIFT = ENTITIES.register("bastion_lift",
         () -> EntityType.Builder.<LiftEntity>of(LiftEntity::new, MobCategory.MISC).sized(4.4F, .5F).fireImmune().noSave().noSummon().clientTrackingRange(8).updateInterval(20).build("bastion_lift"));
 
-    /** A plain sheet of a base: a block like any other, lit as the modules are. */
-    private static final class SheetBlock extends Block { SheetBlock(Properties p) { super(p); } }
+    /**
+     * 0.1.11.488 (BASTION IV): what a base is built of: whole blocks, each of them by its place. Shell, frame and the two decks are the plain blocks of before and keep their names. The
+     * modules above stay as they are for bases that have them.
+     */
+    public static final String SHELL = "hull_light", FRAME = "hull_dark", DECK = "deck_light", DRIVE = "drive", BAY = "bay", RACK = "rack", LIGHT = "light", PANE = "pane", UNITS = "units";
+    public static final Map<String, DeferredBlock<CubeBlock>> CUBES = new LinkedHashMap<>();
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DriveBlockEntity>> DRIVE_ENTITY =
+        BLOCK_ENTITIES.register("drive", () -> BlockEntityType.Builder.of(DriveBlockEntity::new, CUBES.get(DRIVE).get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GearWallBlockEntity>> RACK_ENTITY =
+        BLOCK_ENTITIES.register("rack", () -> BlockEntityType.Builder.of(GearWallBlockEntity::new, CUBES.get(RACK).get()).build(null));
+    /** How bright a light is for the game. */
+    private static final int LIT = 12;
 
-    public static boolean sheet(Block b) { return b instanceof SheetBlock; }
+    private static void cube(String name, Supplier<CubeBlock> make) {
+        DeferredBlock<CubeBlock> block = BLOCKS.register("bastion/" + name, make);
+        CUBES.put(name, block);
+        ALL.add(ITEMS.register("bastion/" + name, () -> new BlockItem(block.get(), new Item.Properties())));
+    }
+
+    /** 0.1.11.488: what is offered: the ten blocks that everything is made of. What was there before them stays what it is where it stands, and keeps its recipes. */
+    public static List<DeferredItem<? extends Item>> offered() { return ALL.stream().filter(i -> CUBES.containsKey(i.getId().getPath().substring("bastion/".length())) && !i.getId().getPath().endsWith("deck_dark")).toList(); }
 
     private static Block.Properties metal() { return Block.Properties.of().mapColor(MapColor.METAL).strength(3, 20).sound(SoundType.METAL).requiresCorrectToolForDrops(); }
 
@@ -74,10 +94,16 @@ public final class BastionRegistry {
     }
 
     static {
-        for (String name : new String[]{"hull_light", "hull_dark", "deck_light", "deck_dark"}) {
-            DeferredBlock<Block> block = BLOCKS.register("bastion/" + name, () -> new SheetBlock(metal()));
-            ALL.add(ITEMS.register("bastion/" + name, () -> new BlockItem(block.get(), new Item.Properties())));
-        }
+        cube(SHELL, () -> new LeafBlock(Cell.SHELL, metal()));
+        cube(FRAME, () -> new CubeBlock(Cell.FRAME, metal()));
+        cube(DECK, () -> new LeafBlock(Cell.DECK, metal()));
+        cube(PANE, () -> new CubeBlock(Cell.GLASS, metal().sound(SoundType.GLASS).noOcclusion()));
+        cube(LIGHT, () -> new CubeBlock.Faced(Cell.LAMP, metal().lightLevel(s -> LIT)));
+        cube(DRIVE, () -> new DriveBlock(metal().pushReaction(PushReaction.BLOCK)));
+        cube(BAY, () -> new BayBlock(metal().pushReaction(PushReaction.BLOCK)));
+        cube(RACK, () -> new RackBlock(metal().pushReaction(PushReaction.BLOCK)));
+        cube(UNITS, () -> new CubeBlock(Cell.UNIT, metal()));
+        cube("deck_dark", () -> new CubeBlock(Cell.FRAME, metal()));
         for (Kit.Kind kind : Kit.all()) MODULES.put(kind.name(), BLOCKS.register("bastion/" + kind.name(), () -> block(kind)));
         for (String name : MODULES.keySet()) {
             boolean rifled = name.startsWith(RIFLED);

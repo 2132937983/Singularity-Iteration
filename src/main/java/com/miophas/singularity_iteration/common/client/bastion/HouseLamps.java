@@ -6,8 +6,9 @@ import com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlockEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.bastion.block.BastionModuleBlock;
-import com.miophas.singularity_iteration.common.bastion.block.BastionRegistry;
+import com.miophas.singularity_iteration.common.bastion.block.CubeBlock;
 import com.miophas.singularity_iteration.common.bastion.build.Gleam;
+import com.miophas.singularity_iteration.common.bastion.cube.Cell;
 import com.miophas.singularity_iteration.common.bastion.view.Lamps;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -119,5 +120,25 @@ public final class HouseLamps {
         }
     }
 
-    private static boolean takesLight(BlockState s) { return s.getBlock() instanceof BastionModuleBlock || BastionRegistry.sheet(s.getBlock()); }
+    private static boolean takesLight(BlockState s) { return s.getBlock() instanceof BastionModuleBlock || s.getBlock() instanceof CubeBlock; }
+
+    /** How far along a wall, and up it, another block of it takes part in how it looks ({@link com.miophas.singularity_iteration.common.bastion.cube.Skin}). */
+    private static final int ALONG = 9, UP = 33;
+
+    /** 0.1.11.488: a block of a base came, went or became part of something: the sections of the walls it may belong to are built again. Those right beside it the game does itself. */
+    public static void changed(ClientLevel level, BlockPos pos, BlockState before, BlockState now) {
+        if (!(before.getBlock() instanceof CubeBlock) && !(now.getBlock() instanceof CubeBlock) || kind(before) == kind(now)) return;
+        int mx = pos.getX() >> 4, my = pos.getY() >> 4, mz = pos.getZ() >> 4;
+        for (int sx = pos.getX() - ALONG >> 4; sx <= pos.getX() + ALONG >> 4; sx++) for (int sz = pos.getZ() - ALONG >> 4; sz <= pos.getZ() + ALONG >> 4; sz++) {
+            LevelChunk chunk = level.getChunkSource().getChunk(sx, sz, false);
+            if (chunk == null) continue;
+            for (int sy = pos.getY() - UP >> 4; sy <= pos.getY() + UP >> 4; sy++) {
+                int index = chunk.getSectionIndexFromSectionY(sy);
+                if (index >= 0 && index < chunk.getSectionsCount() && !(sx == mx && sy == my && sz == mz) && chunk.getSection(index).maybeHas(s -> s.getBlock() instanceof CubeBlock)) WAITING.add(SectionPos.asLong(sx, sy, sz));
+            }
+        }
+    }
+
+    /** What others see of it: that its plates move does not change the wall around. */
+    private static int kind(BlockState s) { return s.getBlock() instanceof CubeBlock b ? b.cell(s) & 127 | (Cell.gap(b.cell(s)) == Cell.PLAIN ? 0 : 128) : -1; }
 }

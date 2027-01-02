@@ -109,7 +109,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
     @Nullable
     public Bay bay() {
         BlockState state = getBlockState();
-        return state.getBlock() instanceof CradleBlock c ? c.bay(state, worldPosition) : null;
+        return state.getBlock() instanceof CradleBlock c ? c.bay(state, worldPosition) : state.getBlock() instanceof BayBlock ? BayBlock.bay(state, worldPosition) : null;
     }
 
     /** 0.1.11.292: this pod is the launch point of the linked Armory suit (registered with the Armory). */
@@ -351,7 +351,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
     public Dock dock(long now, float partial) { return Dock.at(dockFrom, task, now - taskSince + partial); }
 
     /** True for a dock: it hangs on a wall, and a Wingman rests in it. */
-    public boolean isDock() { return getBlockState().getBlock() instanceof CradleBlock c && c.dock(); }
+    public boolean isDock() { return getBlockState().getBlock() instanceof CradleBlock c && c.dock() || BayBlock.wall(getBlockState()); }
 
     @Override
     public void onLoad() {
@@ -695,7 +695,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity implements Pie
         }
         long phase = Math.floorMod(pos.asLong(), 20);
         // 0.1.11.470: a bay is looked at while its suit goes on, so it must not show what has left a moment ago
-        int every = state.getBlock() instanceof CradleBlock ? 5 : 20;
+        int every = state.getBlock() instanceof CradleBlock || state.getBlock() instanceof BayBlock ? 5 : 20;
         if (showcase.link != null && level.getGameTime() % every == phase % every) {
             showcase.refreshLink();
             if (every == 5 && level instanceof ServerLevel world && showcase.isDrum()) showcase.expects(world);

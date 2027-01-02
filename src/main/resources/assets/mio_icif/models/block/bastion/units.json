@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "mio_icif:cube",
+  "cube": "units",
+  "textures": {
+    "all": "mio_icif:block/bastion/cube",
+    "particle": "mio_icif:block/bastion/hull_dark"
+  }
+}

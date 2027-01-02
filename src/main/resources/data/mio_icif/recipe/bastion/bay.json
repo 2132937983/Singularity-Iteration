@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "H": {
+      "tag": "mio_icif:bastion_sheets"
+    },
+    "P": {
+      "tag": "c:plates/iron"
+    },
+    "S": {
+      "item": "mio_icif:producer/block_armor_showcase"
+    }
+  },
+  "pattern": [
+    "HHH",
+    "PSP",
+    "HHH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mio_icif:bastion/bay"
+  }
+}

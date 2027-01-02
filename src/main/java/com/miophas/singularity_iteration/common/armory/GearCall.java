@@ -54,7 +54,7 @@ public final class GearCall {
     // ------------------------------------------------------------------ to the hand
     /** What hangs at {@code place} comes to the hand. Empty: nothing has to be said. */
     public static Component bring(ServerPlayer player, GearWallBlockEntity wall, int place) {
-        if (place < 0 || place >= GearWall.PLACES || wall.item(place).isEmpty()) return say("empty");
+        if (place < 0 || place >= wall.places() || wall.item(place).isEmpty()) return say("empty");
         if (wall.reaches(player)) {
             wall.click(player, place);
             return Component.empty();
@@ -94,7 +94,7 @@ public final class GearCall {
 
     /** What {@code place} waits for goes back there from the hand or the pack. */
     public static Component home(ServerPlayer player, GearWallBlockEntity wall, int place) {
-        int slot = place < 0 || place >= GearWall.PLACES ? -1 : pocket(player, wall.waits(place));
+        int slot = place < 0 || place >= wall.places() ? -1 : pocket(player, wall.waits(place));
         if (slot < 0) return say("elsewhere");
         ItemStack thing = player.getInventory().getItem(slot);
         if (wall.reaches(player)) {
@@ -142,7 +142,7 @@ public final class GearCall {
 
     private static List<Came> came(ServerPlayer player, mio_icif_armory armory) {
         List<Came> out = new ArrayList<>();
-        for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < GearWall.PLACES; i++) {
+        for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < w.places(); i++) {
             int slot = w.withSuit(i) && w.belongsTo(player) ? pocket(player, w.waits(i)) : -1;
             if (slot >= 0) out.add(new Came(w, slot, w.waits(i)));
         }
@@ -199,7 +199,7 @@ public final class GearCall {
             this.player = player;
             this.armory = armory;
             asleep = House.sleeping(armory);
-            for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < GearWall.PLACES; i++) {
+            for (GearWallBlockEntity w : House.walls(armory)) for (int i = 0; i < w.places(); i++) {
                 Asset a = w.belongsTo(player) ? w.asset(i) : null;
                 if (a != null) spots.add(new Spot(a, w, i, w.item(i).isEmpty() ? Loadout.Use.WORN : w.job(i) != null ? Loadout.Use.MOVING : Loadout.Use.FREE));
             }
@@ -302,7 +302,7 @@ public final class GearCall {
     public static Component carry(ServerPlayer player, GearWallBlockEntity wall, int place) {
         if (!wall.belongsTo(player)) return say("not_owner");
         mio_icif_armory armory = House.armory(wall);
-        Asset a = place < 0 || place >= GearWall.PLACES ? null : wall.asset(place);
+        Asset a = place < 0 || place >= wall.places() ? null : wall.asset(place);
         if (armory == null || !armory.isOwner(player)) return say("alone");
         if (a == null) return say("empty");
         int set = suit(player, armory);

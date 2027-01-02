@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "H": {
+      "tag": "mio_icif:bastion_sheets"
+    },
+    "G": {
+      "tag": "c:glass_blocks"
+    }
+  },
+  "pattern": [
+    "GHG",
+    "HGH",
+    "GHG"
+  ],
+  "result": {
+    "count": 8,
+    "id": "mio_icif:bastion/pane"
+  }
+}

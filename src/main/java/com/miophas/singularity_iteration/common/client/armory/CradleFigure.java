@@ -6,11 +6,13 @@ import com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlockEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.Bay;
+import com.miophas.singularity_iteration.common.armory.BayBlock;
 import com.miophas.singularity_iteration.common.armory.CradleBlock;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import com.miophas.singularity_iteration.common.bastion.view.Dock;
 import com.miophas.singularity_iteration.common.bastion.view.Drum;
+import com.miophas.singularity_iteration.common.client.bastion.BerthView;
 import com.miophas.singularity_iteration.common.client.bastion.LiveModule;
 import com.miophas.singularity_iteration.common.client.bastion.RoomLight;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
@@ -51,7 +53,17 @@ final class CradleFigure {
     void draw(ArmorShowcaseBlockEntity store, Bay bay, float partial, PoseStack pose, MultiBufferSource buffers) {
         if (!(store.getLevel() instanceof ClientLevel level)) return;
         boolean suits = ArmoryRenderer.suitsShown(store.getBlockPos());
-        if (store.isDock()) dock(store, level, bay, partial, pose, buffers);
+        boolean cube = store.getBlockState().getBlock() instanceof BayBlock;
+        if (store.isDock() && !cube) dock(store, level, bay, partial, pose, buffers);
+        if (cube) {      // 0.1.11.488: what holds it are units
+            boolean there = false, comes = false;
+            for (ArmoryPiece p : ArmoryPiece.COLUMNS) {
+                boolean way = coming(level, bay, p);
+                comes |= way;
+                there |= !way && !store.display().get(p.column()).isEmpty();
+            }
+            BerthView.step(store, level, bay, there, comes);
+        }
         if (!store.isDrum()) {
             if (suits) hang(store, level, 0, p -> coming(level, bay, p) ? ItemStack.EMPTY : store.display().get(p.column()), bay.feet(), bay.yaw(), partial, pose, buffers);
             return;

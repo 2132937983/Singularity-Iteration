@@ -11,6 +11,7 @@ import com.miophas.singularity_iteration.common.armory.PieceStore;
 import com.miophas.singularity_iteration.common.armory.SuitCall;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
+import com.miophas.singularity_iteration.common.bastion.cube.Rack;
 import com.miophas.singularity_iteration.common.bastion.house.Gear;
 import com.miophas.singularity_iteration.common.bastion.house.House;
 import com.miophas.singularity_iteration.common.bastion.house.OwnedPart;
@@ -65,6 +66,13 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
         long end() { return since + ticks; }
     }
 
+    /** 0.1.11.488: where it is, for who stands before it: the middle of its foot, how high it is, where it looks (degrees), how far its blocks are stretched along a diagonal. */
+    public record Front(double mx, double y, double mz, float high, float yaw, float stretch) {
+        public double x(double out) { return mx + Math.sin(Math.toRadians(yaw)) * out; }
+        public double z(double out) { return mz + Math.cos(Math.toRadians(yaw)) * out; }
+        private double away(Player p) { return p.distanceToSqr(mx, y + Math.min(1, high / 2), mz); }
+    }
+
     private final NonNullList<ItemStack> items = NonNullList.withSize(GearWall.PLACES, ItemStack.EMPTY);
     private final Job[] jobs = new Job[GearWall.PLACES];
     /** What an empty place waits for: its number, 0: nothing; and its kind. with: a bit for each place whose thing left with a suit, and comes back with it. */
@@ -79,7 +87,11 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
     @Nullable private UUID owner, pressedBy;
     private long pressed = Long.MIN_VALUE / 2;
 
-    public GearWallBlockEntity(BlockPos pos, BlockState state) { super(BastionRegistry.GEAR_WALL_ENTITY.get(), pos, state); }
+    public GearWallBlockEntity(BlockPos pos, BlockState state) { super(state.getBlock() instanceof RackBlock ? BastionRegistry.RACK_ENTITY.get() : BastionRegistry.GEAR_WALL_ENTITY.get(), pos, state); }
+
+    /** 0.1.11.488: it is one block of a row ({@link RackBlock}) and holds one thing. */
+    public boolean rack() { return getBlockState().getBlock() instanceof RackBlock; }
+    public int places() { return rack() ? 1 : GearWall.PLACES; }
 
     public ItemStack item(int place) { return items.get(place); }
     @Nullable public Job job(int place) { return jobs[place]; }
@@ -87,6 +99,36 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
     /** Where the wall stands; null: its block is gone. */
     @Nullable
     public Stand stand() { return getBlockState().getBlock() instanceof GearWallBlock b ? b.stand(getBlockState(), worldPosition) : null; }
+
+    /** Where it is; null: its block is gone. */
+    @Nullable
+    public Front front() {
+        if (rack()) return new Front(worldPosition.getX() + .5, worldPosition.getY(), worldPosition.getZ() + .5, 1, -getBlockState().getValue(RackBlock.FACING).toYRot(), 1);
+        Stand s = stand();
+        return s == null ? null : new Front(s.mx(), s.y(), s.mz(), 4, s.kind().yaw(s.turn()), s.layout().stretch());
+    }
+
+    /** The height of a place over its foot; how far before its middle a thing ends that comes out. */
+    public float middle(int place) { return rack() ? .5F : GearWall.middle(place); }
+    private double out() { return rack() ? .5 + Rack.OUT : GearWall.OUT; }
+
+    /** 0.1.11.488: blocks of a row that a thing takes. */
+    public static int takesUp(ItemStack thing) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(thing.getItem());
+        Issue i = Singularity_Iteration.MOD_ID.equals(id.getNamespace()) ? Issue.of(id.getPath()) : null;
+        return i != null && LONG.contains(i.hold()) ? 2 : 1;
+    }
+
+    private static final Set<String> LONG = Set.of("drill", "saw", "saber", "rifle", "cannon", "shoulder", "bow", "shield", "rod", "axe", "shovel");
+
+    /** There is room for it in the row, beside what the others hold or wait for. */
+    private boolean room(ItemStack thing) {
+        if (!rack() || level == null) return true;
+        List<GearWallBlockEntity> row = RackBlock.row(level, worldPosition);
+        int n = takesUp(thing);
+        for (GearWallBlockEntity w : row) if (w != this) { ItemStack s = w.items.get(0).isEmpty() ? w.ghost(0) : w.items.get(0); if (!s.isEmpty()) n += takesUp(s); }
+        return n <= Math.max(2, row.size());
+    }
 
     /** What one works or fights with. Armour hangs in a bay, and a block is to be built. */
     public static boolean takes(ItemStack held) {
@@ -166,7 +208,7 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
         if (full) {
             jobs[place] = new Job(true, !held.isEmpty(), player.getId(), level.getGameTime(), SuitCall.pressed(player) ? Handover.HASTE : Handover.TAKE);
             sync();
-        } else if (!held.isEmpty()) put(player, place, held, false);
+        } else if (!held.isEmpty()) { if (room(held)) put(player, place, held, false); else say(player, "narrow"); }
         else if (waits[place] == 0) say(player, "empty");
         else player.displayClientMessage(GearCall.home(player, this, place), true);
     }
@@ -202,9 +244,8 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
     /** Who is to have it, when he is still there to take it. */
     @Nullable
     private ServerPlayer receiver(Job j) {
-        Stand s = stand();
-        return s != null && level != null && level.getEntity(j.who) instanceof ServerPlayer p && p.isAlive() && !p.isSpectator() && level.getGameTime() >= j.since
-            && p.distanceToSqr(s.mx(), s.y() + 1, s.mz()) < FAR * FAR ? p : null;
+        Front s = front();
+        return s != null && level != null && level.getEntity(j.who) instanceof ServerPlayer p && p.isAlive() && !p.isSpectator() && level.getGameTime() >= j.since && s.away(p) < FAR * FAR ? p : null;
     }
 
     /** The one step in which it changes hands. */
@@ -314,7 +355,7 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
     public ItemStack storePiece(ArmoryPiece piece, ItemStack stack) {
         if (!takes(stack)) return stack;
         int to = home(HomeTag.of(stack));
-        for (int i = 0; i < waits.length && to < 0; i++) if (items.get(i).isEmpty() && waits[i] == 0 && jobs[i] == null) to = i;
+        for (int i = 0; i < places() && to < 0 && (room(stack) || home(HomeTag.of(stack)) >= 0); i++) if (items.get(i).isEmpty() && waits[i] == 0 && jobs[i] == null) to = i;
         if (to < 0) return stack;
         hang(to, stack.copyWithCount(1));
         stir(to, mio_icif_sounds.SHOWCASE_PLACE.get());
@@ -325,15 +366,13 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
     public Vec3 mouth(ItemStack stack) {
         long n = HomeTag.of(stack);
         for (int i = 0; i < waits.length; i++) if (n != 0 && (waits(i) == n || HomeTag.of(items.get(i)) == n)) return mouth(i);
-        return mouth(1);
+        return mouth(rack() ? 0 : 1);
     }
 
     /** Before a place, where its carrier ends. */
     public Vec3 mouth(int place) {
-        Stand s = stand();
-        if (s == null) return Vec3.atCenterOf(worldPosition);
-        double a = Math.toRadians(s.kind().yaw(s.turn()));
-        return new Vec3(s.mx() + Math.sin(a) * GearWall.OUT, s.y() + GearWall.middle(place), s.mz() + Math.cos(a) * GearWall.OUT);
+        Front s = front();
+        return s == null ? Vec3.atCenterOf(worldPosition) : new Vec3(s.x(out()), s.y() + middle(place), s.z(out()));
     }
 
     /** Ticks that the shutters stay up for what leaves or comes by itself; and that they may be told to be up before. */
@@ -355,8 +394,8 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
 
     /** Near enough that the units hand it over. */
     public boolean reaches(Player p) {
-        Stand s = stand();
-        return s != null && p.level() == level && p.distanceToSqr(s.mx(), s.y() + 1, s.mz()) < FAR * FAR;
+        Front s = front();
+        return s != null && p.level() == level && s.away(p) < FAR * FAR;
     }
 
     /** The Armory has charged and mended what hangs here. The clients hear of it when one could see it. */
@@ -374,8 +413,8 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
     }
 
     private void sound(int place, SoundEvent what, float loud, float pitch) {
-        Stand s = stand();
-        if (s != null && level != null) level.playSound(null, s.mx(), s.y() + GearWall.middle(place), s.mz(), what, SoundSource.BLOCKS, loud, pitch);
+        Front s = front();
+        if (s != null && level != null) level.playSound(null, s.mx(), s.y() + middle(place), s.mz(), what, SoundSource.BLOCKS, loud, pitch);
     }
 
     private void sync() {
@@ -387,9 +426,8 @@ public final class GearWallBlockEntity extends StatefulBlockEntity implements Pi
     /** The wall is taken down: what hangs in it falls out at its front. */
     void drop() {
         if (level == null) return;
-        Stand s = stand();
-        double a = s == null ? 0 : Math.toRadians(s.kind().yaw(s.turn()));
-        Vec3 at = s == null ? Vec3.atCenterOf(worldPosition) : new Vec3(s.mx() + Math.sin(a), s.y() + .6, s.mz() + Math.cos(a));
+        Front s = front();
+        Vec3 at = s == null ? Vec3.atCenterOf(worldPosition) : new Vec3(s.x(1), s.y() + .6, s.z(1));
         for (ItemStack stack : items) Containers.dropItemStack(level, at.x, at.y, at.z, stack.copy());
         items.replaceAll(i -> ItemStack.EMPTY);
         Arrays.fill(jobs, null);

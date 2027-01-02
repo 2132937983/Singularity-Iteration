@@ -2,13 +2,19 @@
 package com.miophas.singularity_iteration.common.client.bastion;
 
 import com.miophas.singularity_iteration.common.bastion.block.BastionModuleBlock;
+import com.miophas.singularity_iteration.common.bastion.block.CubeBlock;
+import com.miophas.singularity_iteration.common.bastion.block.Cubes;
 import com.miophas.singularity_iteration.common.bastion.build.Gleam;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import com.miophas.singularity_iteration.common.bastion.build.Slices;
+import com.miophas.singularity_iteration.common.bastion.cube.Cell;
+import com.miophas.singularity_iteration.common.bastion.cube.Face;
+import com.miophas.singularity_iteration.common.bastion.cube.Skin;
 import com.miophas.singularity_iteration.common.bastion.view.Lamps;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +49,42 @@ final class SectionLight {
     private int ox, oy, oz;
     private boolean real;
 
+    // 0.1.11.488: the blocks of a base round this section, each looked up once: a wall looks eight blocks along itself and thirty-two up
+    private static final int SIDE = 34, TALL = 82, LOW = -9, DOWN = -33;
+    private final int[] cells = new int[SIDE * SIDE * TALL];
+    private final List<Face> faces = new ArrayList<>();
+    private final Skin skin = new Skin(this::cell, faces::add);
+    private ClientLevel world;
+    private int fx, fy, fz;
+
     private SectionLight() { }
+
+    /** What one sees of the block at this place; gone with the next question. Places are counted from {@link #skinX} and so on. */
+    List<Face> faces(BlockPos p) {
+        faces.clear();
+        skin.draw(skinX(p), skinY(p), skinZ(p));
+        return faces;
+    }
+
+    int skinX(BlockPos p) { return p.getX() - ox + fx; }
+    int skinY(BlockPos p) { return p.getY() - oy + fy; }
+    int skinZ(BlockPos p) { return p.getZ() - oz + fz; }
+
+    private int cell(int x, int y, int z) {
+        x -= fx; y -= fy; z -= fz;
+        int a = x - LOW, b = y - DOWN, c = z - LOW;
+        if (a < 0 || b < 0 || c < 0 || a >= SIDE || b >= TALL || c >= SIDE) return look(x, y, z);
+        int i = (b * SIDE + c) * SIDE + a;
+        return (cells[i] != 0 ? cells[i] : (cells[i] = look(x, y, z) + 1)) - 1;
+    }
+
+    private int look(int x, int y, int z) {
+        BlockPos p = new BlockPos(ox + x, oy + y, oz + z);
+        boolean far = real && (x < 0 || y < 0 || z < 0 || x > 15 || y > 15 || z > 15);
+        int c = Cubes.cell(level, p, far ? world.getBlockState(p) : level.getBlockState(p));
+        if ((Cell.what(c) == Cell.RACK || Cell.what(c) == Cell.CORE) && real && Ajar.open(p)) return c | Cell.MOVES << 7;
+        return Cell.what(c) == Cell.LAMP && real && HouseLamps.level(p.getX(), p.getY(), p.getZ()) < Lamps.ON ? Cell.rests(c) : c;
+    }
 
     static SectionLight of(BlockAndTintGetter level, BlockPos pos, BlockState state) {
         SectionLight h = HERE.computeIfAbsent(Thread.currentThread(), t -> new SectionLight());
@@ -70,7 +111,9 @@ final class SectionLight {
         oy = pos.getY() & ~15;
         oz = pos.getZ() & ~15;
         int x0 = ox, y0 = oy, z0 = oz;
-        ClientLevel world = Minecraft.getInstance().level;
+        fx = Math.floorMod(ox, 48); fy = Math.floorMod(oy, 48); fz = Math.floorMod(oz, 48);      // the sheets begin again after so many blocks
+        Arrays.fill(cells, 0);
+        ClientLevel world = this.world = Minecraft.getInstance().level;
         boolean real = this.real = world != null && world.isLoaded(pos) && world.getBlockState(pos) == state;      // a preview, a ponder scene, a flying contraption: what it shows is all there is
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         gleam = new Gleam(new Gleam.Place() {
@@ -114,16 +157,25 @@ final class SectionLight {
         return out;
     }
 
-    private static boolean shines(BlockState s) { return s.getLightEmission() > 0 && s.getBlock() instanceof BastionModuleBlock; }
+    private static boolean shines(BlockState s) { return s.getLightEmission() > 0 && (s.getBlock() instanceof BastionModuleBlock || s.getBlock() instanceof CubeBlock); }
+
+    /** 0.1.11.488: how bright a light of a base is; its glass is as large as its block. */
+    private static final float POWER = 3;
 
     private static void add(List<Gleam.Source> out, BlockState state, int x, int y, int z, float level) {
+        if (state.getBlock() instanceof CubeBlock c) {
+            int f = Cell.face(c.cell(state)), nx = Cell.step(f, 0), ny = Cell.step(f, 1), nz = Cell.step(f, 2);
+            put(out, new Gleam.Source(x + .5F + nx * .5F, y + .5F + ny * .5F, z + .5F + nz * .5F, nx, ny, nz, POWER, .93F, .97F, 1).at(level));
+            return;
+        }
         BastionModuleBlock b = (BastionModuleBlock) state.getBlock();
         Slices slices = ModuleModel.slices(b.kind(), b.layout(state));
         if (slices == null) return;
-        for (Slices.Lamp l : slices.lamps[b.part(state)]) {
-            Gleam.Source s = Gleam.Source.of(l, b.kind(), x, y, z).at(level);
-            float dx = Math.max(0, Math.abs(s.x() - 8) - 8), dy = Math.max(0, Math.abs(s.y() - 8) - 8), dz = Math.max(0, Math.abs(s.z() - 8) - 8);
-            if (dx * dx + dy * dy + dz * dz < s.reach() * s.reach()) out.add(s);
-        }
+        for (Slices.Lamp l : slices.lamps[b.part(state)]) put(out, Gleam.Source.of(l, b.kind(), x, y, z).at(level));
+    }
+
+    private static void put(List<Gleam.Source> out, Gleam.Source s) {
+        float dx = Math.max(0, Math.abs(s.x() - 8) - 8), dy = Math.max(0, Math.abs(s.y() - 8) - 8), dz = Math.max(0, Math.abs(s.z() - 8) - 8);
+        if (dx * dx + dy * dy + dz * dz < s.reach() * s.reach()) out.add(s);
     }
 }

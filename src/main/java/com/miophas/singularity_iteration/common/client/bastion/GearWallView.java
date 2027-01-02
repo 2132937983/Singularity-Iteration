@@ -3,7 +3,9 @@ package com.miophas.singularity_iteration.common.client.bastion;
 
 import com.miophas.singularity_iteration.common.advent.Curve;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
+import com.miophas.singularity_iteration.common.bastion.block.RackBlock;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
+import com.miophas.singularity_iteration.common.bastion.cube.Rack;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
 import com.miophas.singularity_iteration.common.bastion.view.Handover;
 import com.miophas.singularity_iteration.common.client.armament.Arms;
@@ -11,6 +13,7 @@ import com.miophas.singularity_iteration.common.client.armament.Grip;
 import com.miophas.singularity_iteration.common.client.handheld.Held;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -37,7 +40,7 @@ public final class GearWallView {
     /** Somebody this near to the front opens the shutters; blocks. */
     private static final double NEAR = 5.5;
     /** Ticks until all three are up; how long a picture waits for the hand, at most. */
-    private static final float OPENS = 15, WAITS = 6;
+    private static final float OPENS = 15, WAITS = 6, STAYS = 12;
 
     /** Something on its way, and what this client knows of it. */
     static final class Show {
@@ -49,10 +52,11 @@ public final class GearWallView {
         /** Since when it goes back; NaN: it does not. */
         private float turned = Float.NaN;
 
-        private Show(int place, GearWallBlockEntity.Job job, ItemStack what) {
+        private Show(GearWallBlockEntity wall, GearWallView view, int place, GearWallBlockEntity.Job job, ItemStack what) {
             this.job = job;
             this.what = Hung.of(what);
-            go = new Handover(job.take(), job.trade(), job.ticks(), place, this.what.lo(), this.what.hi());
+            go = wall.rack() ? new Handover(job.take(), job.trade(), job.ticks(), view.rest(this.what), this.what.lo(), this.what.hi())
+                : new Handover(job.take(), job.trade(), job.ticks(), place, this.what.lo(), this.what.hi());
         }
 
         /** Ticks since it began; of what goes back, falling. */
@@ -73,8 +77,52 @@ public final class GearWallView {
 
     static GearWallView of(GearWallBlockEntity wall) { return ALL.computeIfAbsent(wall, w -> new GearWallView()); }
 
+    // ------------------------------------------------------------------ 0.1.11.488: one rack of a row
+    /** The racks that share their length with this one, from the left; where in it this one is. */
+    List<GearWallBlockEntity> row = List.of();
+    int index;
+    /** Where its thing lies along the row, and how large it is there: both go to where they belong when something else comes or goes. */
+    private float middle = Float.NaN, size = 1, toMiddle, toSize = 1;
+    private ItemStack stack = ItemStack.EMPTY;
+    private Hung hung;
+    /** The world time until which its flaps are drawn after they have shut: the wall is built again meanwhile. */
+    private double stays = Double.NEGATIVE_INFINITY;
+
+    /** What lies in it; null: nothing. */
+    @Nullable
+    Hung lies(GearWallBlockEntity wall) {
+        ItemStack s = wall.item(0);
+        if (s.isEmpty()) return null;
+        if (s != stack) { stack = s; hung = Hung.of(s); }
+        return hung;
+    }
+
+    Handover.Rest rest(Hung h) { return Rack.rest(Math.max(1, row.size()), Float.isNaN(middle) ? toMiddle : middle, size, h.lo(), h.hi()); }
+
+    /** The first of its row opens for all of them. */
+    GearWallView lead() { return row.isEmpty() ? this : of(row.getFirst()); }
+    /** How far the flaps of its row are, 0..1. */
+    float flaps() { return lead().open; }
+    boolean drawn(double now) { return open > 0 || now < stays; }
+
+    private void row(GearWallBlockEntity wall, float dt) {
+        float[] lengths = new float[row.size()];
+        for (int i = 0; i < lengths.length; i++) { Hung h = of(row.get(i)).lies(row.get(i)); lengths[i] = h == null ? 0 : h.hi().z - h.lo().z; }
+        Rack.Lay lay = Rack.lay(lengths);
+        Hung own = lies(wall);
+        if (own == null) { middle = Float.NaN; return; }
+        toMiddle = lay.middles()[index];
+        toSize = Rack.size(lay, own.lo(), own.hi());
+        float k = 1 - (float) Math.exp(-dt / 3);
+        if (Float.isNaN(middle)) { middle = toMiddle; size = toSize; }
+        else { middle += (toMiddle - middle) * k; size += (toSize - size) * k; }
+    }
+
+    /** From the space in which things lie to one with the foot of the block, or of the wall, at 0 0 0 and the axes of the world. */
+    Matrix4f space(GearWallBlockEntity wall, GearWallBlockEntity.Front f) { Matrix4f m = wall(f, false); return wall.rack() ? m.translate(-.5F - index, 0, .5F) : m; }
+
     /** Brings it to this moment. */
-    void step(GearWallBlockEntity wall, Stand s, float partial) {
+    void step(GearWallBlockEntity wall, GearWallBlockEntity.Front s, float partial) {
         Level level = wall.getLevel();
         long tick = level.getGameTime();
         double now = tick + (double) partial;
@@ -83,15 +131,23 @@ public final class GearWallView {
         asked = now;
         if (tick != looked) {
             looked = tick;
-            near = level.getNearestPlayer(s.mx(), s.y() + 1, s.mz(), NEAR, false) != null;
+            if (wall.rack()) {
+                row = RackBlock.row(level, wall.getBlockPos());
+                index = Math.max(0, row.indexOf(wall));
+            }
+            if (index == 0) {
+                double half = Math.max(0, row.size() - 1) / 2., a = Math.toRadians(s.yaw());
+                near = level.getNearestPlayer(s.mx() + Math.cos(a) * half, s.y() + Math.min(1, s.high() / 2), s.mz() - Math.sin(a) * half, NEAR + half, false) != null;
+            }
         }
+        if (wall.rack()) row(wall, dt);
         boolean busy = wall.stirs(tick);
-        for (int p = 0; p < shows.length; p++) {
+        for (int p = 0; p < wall.places(); p++) {
             GearWallBlockEntity.Job j = wall.job(p);
             Show had = shows[p];
             ItemStack lies = wall.item(p);
             if (j != null && (had == null || !had.job.equals(j)) && tick - j.since() < j.ticks() + Handover.HOME && !lies.isEmpty()) {
-                shows[p] = had = new Show(p, j, lies.copy());
+                shows[p] = had = new Show(wall, this, p, j, lies.copy());
                 if (j.take() && level.getEntity(j.who()) instanceof LivingEntity who) Held.handed(who, lies.getItem());
             } else if (j == null && had != null && had.job.take() && Float.isNaN(had.turned) && !lies.isEmpty()) {      // nobody has taken it
                 float t = had.time(tick, partial);
@@ -101,9 +157,15 @@ public final class GearWallView {
             if (had != null && had.over(had.time(tick, partial))) shows[p] = null;
             busy |= shows[p] != null;
         }
+        if (wall.rack() && index > 0) { lead().step(row.getFirst(), row.getFirst().front(), partial); return; }
+        for (GearWallBlockEntity w : row) busy |= w != wall && (w.stirs(tick) || of(w).shows[0] != null);
         float was = open;
-        open = Mth.clamp(open + (near || busy ? dt : -dt) / OPENS, 0, 1);
-        if (dt < 5) BaseSound.shutters(level, s, was, open);      // what one did not see one did not hear either
+        open = Mth.clamp(open + (near || busy ? dt : -dt) / (wall.rack() ? Rack.TICKS : OPENS), 0, 1);
+        if (wall.rack()) {
+            if (open > 0 || was > 0) stays = now + STAYS;
+            for (GearWallBlockEntity w : row) Ajar.shows(w.getBlockPos(), open > 0);
+            if (dt < 5) BaseSound.flaps(level, wall.mouth(0), was, open);
+        } else if (dt < 5) BaseSound.shutters(level, new Vec3(s.mx(), s.y(), s.mz()), was, open);      // what one did not see one did not hear either
     }
 
     /** It was drawn in this picture or just before. */
@@ -113,11 +175,14 @@ public final class GearWallView {
     float open(int place) { return Curve.span(open * 1.4F, place * .2F, place * .2F + 1); }
 
     /** The wall in a space that has its foot at 0 0 0 and the axes of the world. stretch: as its blocks are, along a diagonal. */
+    static Matrix4f wall(GearWallBlockEntity.Front s, boolean stretch) { return new Matrix4f().rotateY((float) Math.toRadians(s.yaw())).scale(stretch ? s.stretch() : 1, 1, 1); }
+
     static Matrix4f wall(Stand s, boolean stretch) { return new Matrix4f().rotateY((float) Math.toRadians(s.kind().yaw(s.turn()))).scale(stretch ? s.layout().stretch() : 1, 1, 1); }
 
     /** What is on its way to or from this place, as it is now, its foot of the wall at {@code foot}; null: nothing. */
     @Nullable
-    Handover at(Level level, Stand s, int place, float partial, Vector3f foot) {
+    Handover at(GearWallBlockEntity wall, GearWallBlockEntity.Front s, int place, float partial, Vector3f foot) {
+        Level level = wall.getLevel();
         Show show = shows[place];
         if (show == null) return null;
         float t = show.time(level.getGameTime(), partial);
@@ -125,7 +190,7 @@ public final class GearWallView {
         boolean follows = show.last == null || show.job.take() && t < show.go.ticks();
         if (follows && level.getEntity(show.job.who()) instanceof LivingEntity e) show.last = hand(e, show, s, partial);
         if (show.last == null) show.last = wall(s, false).translate(0, 1.1F, 1.4F);      // nobody is there any more
-        return show.go.at(t, wall(s, false).translateLocal(foot), new Matrix4f(show.last).translateLocal(foot));
+        return show.go.at(t, space(wall, s).translateLocal(foot), new Matrix4f(show.last).translateLocal(foot));
     }
 
     /** Somebody has to draw it. Before the own eye it stays in the picture until the hand is drawn with it. */
@@ -139,7 +204,7 @@ public final class GearWallView {
     }
 
     /** Where {@code e} holds the thing in its main hand, counted from the foot of the wall. */
-    private static Matrix4f hand(LivingEntity e, Show show, Stand s, float partial) {
+    private static Matrix4f hand(LivingEntity e, Show show, GearWallBlockEntity.Front s, float partial) {
         Minecraft mc = Minecraft.getInstance();
         boolean left = e.getMainArm() == HumanoidArm.LEFT;
         int side = left ? -1 : 1;

@@ -27,7 +27,9 @@ public final class LiftEntity extends Entity {
     private static final EntityDataAccessor<Integer> FROM = SynchedEntityData.defineId(LiftEntity.class, EntityDataSerializers.INT), TO = SynchedEntityData.defineId(LiftEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> SINCE = SynchedEntityData.defineId(LiftEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> ACROSS = SynchedEntityData.defineId(LiftEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final double THICK = .5, HALF_X = 2.21, HALF_Z = 1.92;
+    /** 0.1.11.488: blocks along x and z of a deck that is cut out of a floor; 0: the one of a landing. */
+    private static final EntityDataAccessor<Integer> WIDE = SynchedEntityData.defineId(LiftEntity.class, EntityDataSerializers.INT), DEEP = SynchedEntityData.defineId(LiftEntity.class, EntityDataSerializers.INT);
+    private static final double THICK = .5, HALF_X = 2.21, HALF_Z = 1.92, EDGE = .03;
 
     private int age = -1;
     private BlockPos left = BlockPos.ZERO, goes = BlockPos.ZERO;
@@ -52,8 +54,16 @@ public final class LiftEntity extends Entity {
         setOldPosAndRot();
     }
 
+    /** A deck that is cut out of a floor, blocks along x and z. */
+    LiftEntity(Level level, Vec3 at, int wide, int deep, Lift lift, BlockPos left, BlockPos goes, List<BlockPos> stops) {
+        this(level, at, false, lift, left, goes, stops);
+        entityData.set(WIDE, wide);
+        entityData.set(DEEP, deep);
+        setBoundingBox(makeBoundingBox());
+    }
+
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) { builder.define(FROM, 0).define(TO, 0).define(SINCE, 0L).define(ACROSS, false); }
+    protected void defineSynchedData(SynchedEntityData.Builder builder) { builder.define(FROM, 0).define(TO, 0).define(SINCE, 0L).define(ACROSS, false).define(WIDE, 0).define(DEEP, 0); }
 
     public Lift way() { return Lift.of(entityData.get(FROM), entityData.get(TO)); }
 
@@ -63,15 +73,18 @@ public final class LiftEntity extends Entity {
     /** It stands across: its long side along z. */
     public boolean across() { return entityData.get(ACROSS); }
 
+    public int wide() { return entityData.get(WIDE); }
+    public int deep() { return entityData.get(DEEP); }
+
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (ACROSS.equals(key)) setBoundingBox(makeBoundingBox());
+        if (ACROSS.equals(key) || WIDE.equals(key) || DEEP.equals(key)) setBoundingBox(makeBoundingBox());
     }
 
     @Override
     protected AABB makeBoundingBox() {
-        double x = across() ? HALF_Z : HALF_X, z = across() ? HALF_X : HALF_Z;
+        double x = wide() > 0 ? wide() / 2. - EDGE : across() ? HALF_Z : HALF_X, z = wide() > 0 ? deep() / 2. - EDGE : across() ? HALF_X : HALF_Z;
         return new AABB(getX() - x, getY() - THICK, getZ() - z, getX() + x, getY(), getZ() + z);
     }
 
@@ -85,16 +98,16 @@ public final class LiftEntity extends Entity {
         setPos(getX(), now, getZ());
         long time = level().getGameTime();
         for (BlockPos p : stops) {
-            LiftBlockEntity e = level().isLoaded(p) && level().getBlockEntity(p) instanceof LiftBlockEntity l ? l : null;
+            LiftStop e = level().isLoaded(p) && level().getBlockEntity(p) instanceof LiftStop l ? l : null;
             if (e == null) continue;
-            if (age < lift.arrives() && lift.needs(e.floor(), age)) e.passes(time);
+            if (age < lift.arrives() && lift.needs(e.floor(), age, e.ahead())) e.passes(time);
             if (age == Lift.REST && p.equals(left)) e.leaves();
             if (age == lift.arrives() && p.equals(goes)) e.arrives();
-            if (p.equals(goes)) e.soft(new AABB(getX() - 3, Math.min(lift.from(), lift.to()) - 1, getZ() - 3, getX() + 3, Math.max(lift.from(), lift.to()) + 3, getZ() + 3));
+            if (p.equals(goes)) { double r = Math.max(3, Math.max(wide(), deep()) / 2. + .5); LiftStop.soft(level(), new AABB(getX() - r, Math.min(lift.from(), lift.to()) - 1, getZ() - r, getX() + r, Math.max(lift.from(), lift.to()) + 3, getZ() + r)); }
         }
         if (lift.moves(age)) for (Entity e : riders(old)) if (!(e instanceof Player)) carry(e, old, late(old));
         if (age > lift.arrives() + Lift.STAYS) {
-            if (level().isLoaded(goes) && level().getBlockEntity(goes) instanceof LiftBlockEntity l && l.here()) l.up();
+            if (level().isLoaded(goes) && level().getBlockEntity(goes) instanceof LiftStop l && l.here()) l.up();
             discard();
         }
     }

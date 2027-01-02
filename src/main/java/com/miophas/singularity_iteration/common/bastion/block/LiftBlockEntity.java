@@ -36,7 +36,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent;
  * 0.1.11.470 (BASTION): one landing of a lift. Landings that stand one above the other are one lift, and it has one deck; which of them it is at is all that is kept. Who stands on
  * the deck jumps to go up and sneaks to go down, the way such things are worked in other mods; a click on a landing calls it.
  */
-public final class LiftBlockEntity extends StatefulBlockEntity implements ILatticeSubject {
+public final class LiftBlockEntity extends StatefulBlockEntity implements ILatticeSubject, LiftStop {
     private static final int CLICK = 6, SNEAK = 4, LOOK = 40;
     private static final Leaves COVER = Leaves.of("landing");
 
@@ -54,7 +54,7 @@ public final class LiftBlockEntity extends StatefulBlockEntity implements ILatti
     @Nullable
     public Stand stand() { return getBlockState().getBlock() instanceof LiftBlock b ? b.stand(getBlockState(), worldPosition) : null; }
 
-    public boolean here() { return here; }
+    @Override public boolean here() { return here; }
 
     /** How open its cover is now. */
     public float at(long now, float partial) { return COVER.at(opens, from, now - since + partial); }
@@ -63,7 +63,7 @@ public final class LiftBlockEntity extends StatefulBlockEntity implements ILatti
 
     // ------------------------------------------------------------------ the shaft
     /** The height of its floor. */
-    int floor() { return worldPosition.getY() + 1; }
+    @Override public int floor() { return worldPosition.getY() + 1; }
 
     /** All landings of this lift from the lowest to the highest; null: some of them are not loaded, so nobody knows. */
     @Nullable
@@ -204,17 +204,19 @@ public final class LiftBlockEntity extends StatefulBlockEntity implements ILatti
 
     // ------------------------------------------------------------------ what the deck says while it goes
     /** It goes through here now, or soon. */
-    void passes(long now) { needed = now; }
+    @Override public void passes(long now) { needed = now; }
 
     /** It is a thing that moves from now on. */
-    void leaves() {
+    @Override
+    public void leaves() {
         if (!here) return;
         here = false;
         fill(lowest ? LiftBlock.Fill.COVER : LiftBlock.Fill.FREE);
         sync();
     }
 
-    void arrives() {
+    @Override
+    public void arrives() {
         here = true;
         coming = false;
         fill(LiftBlock.Fill.DECK);
@@ -223,7 +225,8 @@ public final class LiftBlockEntity extends StatefulBlockEntity implements ILatti
     }
 
     /** Whoever got under the deck in spite of everything stands on it now. */
-    void up() {
+    @Override
+    public void up() {
         Stand s = stand();
         if (s == null || level == null) return;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, way(s, s.y() - 1, floor() - .05, 0), e -> !e.isSpectator() && !e.isPassenger()))
@@ -259,14 +262,11 @@ public final class LiftBlockEntity extends StatefulBlockEntity implements ILatti
             if (clear(s)) fill(LiftBlock.Fill.COVER);
             else needed = now;
         }
-        if (fill == LiftBlock.Fill.FREE) soft(way(s, s.y() - Lift.LEAST, s.y() + 3, 0));
+        if (fill == LiftBlock.Fill.FREE) LiftStop.soft(level, way(s, s.y() - Lift.LEAST, s.y() + 3, 0));
     }
 
     /** Nobody is where the cover goes, nor just above or below: what the server knows of a player is a moment old. */
     private boolean clear(Stand s) { return level.getEntitiesOfClass(LivingEntity.class, way(s, s.y() - .6, s.y() + 3.4, 0), e -> !e.isSpectator()).isEmpty(); }
-
-    /** In a shaft nobody falls hard: the rails hold what moves in front of them. */
-    void soft(AABB in) { for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, in)) e.resetFallDistance(); }
 
     /** One deck to a lift: a new one has it at its first landing; two that became one lose the upper one; one that was under way when the world stopped has come. */
     private void settle(long now) {

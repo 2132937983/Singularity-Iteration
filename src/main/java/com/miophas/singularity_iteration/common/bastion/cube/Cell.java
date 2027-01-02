@@ -60,4 +60,11 @@ public final class Cell {
             default -> false;
         };
     }
+
+    // ------------------------------------------------------------------ an opening in the state of a block: 0, or 1 + 3 * (2 * normal + which of the other two axes) + how - 1
+    public static final int MARKS = 18;
+    public static int mark(int normal, int axis, int how) { return how == PLAIN ? 0 : 1 + 3 * (2 * normal + (axis == (normal == 0 ? 1 : 0) ? 0 : 1)) + how - 1; }
+    public static int markHow(int m) { return m == 0 ? PLAIN : 1 + (m - 1) % 3; }
+    public static int markNormal(int m) { return (m - 1) / 6; }
+    public static int markAxis(int m) { int n = markNormal(m); return (m - 1) / 3 % 2 == 0 ? n == 0 ? 1 : 0 : n == 2 ? 1 : 2; }
 }

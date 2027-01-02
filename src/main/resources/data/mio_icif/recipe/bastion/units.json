@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "H": {
+      "tag": "mio_icif:bastion_sheets"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "pattern": [
+    "HHH",
+    "HRH",
+    "HHH"
+  ],
+  "result": {
+    "count": 8,
+    "id": "mio_icif:bastion/units"
+  }
+}

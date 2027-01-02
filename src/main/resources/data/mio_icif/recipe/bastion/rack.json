@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "H": {
+      "tag": "mio_icif:bastion_sheets"
+    },
+    "P": {
+      "tag": "c:plates/iron"
+    },
+    "C": {
+      "tag": "c:chests/wooden"
+    }
+  },
+  "pattern": [
+    "HPH",
+    "PCP",
+    "HPH"
+  ],
+  "result": {
+    "count": 3,
+    "id": "mio_icif:bastion/rack"
+  }
+}

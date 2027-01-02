@@ -7,9 +7,18 @@ import com.miophas.singularity_iteration.common.bastion.block.LiftBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.block.LiftEntity;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
+import com.miophas.singularity_iteration.common.bastion.cube.Cell;
+import com.miophas.singularity_iteration.common.bastion.cube.Face;
+import com.miophas.singularity_iteration.common.bastion.cube.Field;
+import com.miophas.singularity_iteration.common.bastion.cube.Opening;
+import com.miophas.singularity_iteration.common.bastion.cube.Plate;
 import com.miophas.singularity_iteration.common.bastion.view.Leaves;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -19,6 +28,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -83,12 +93,28 @@ final class LiftRenderer implements BlockEntityRenderer<LiftBlockEntity> {
         public void render(LiftEntity e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
             if (!(e.level() instanceof ClientLevel level)) return;
             Vec3 at = e.getPosition(partial);
+            if (e.wide() > 0) { floor(e, level, at, pose, buffers, light); return; }
             LiveModule live = LiveModule.of(Kit.of("landing"));
             pose.pushPose();
             pose.translate(0, -1, 0);
             live.draw("move_p", pose.last(), new Matrix4f().rotateY(e.across() ? (float) Math.PI / 2 : 0), 0, 0, 0, live.begin(over(level, at.x, at.y, at.z, buffers)), light);
             pose.popPose();
         }
+
+        /** 0.1.11.488: the floor that was cut out of its opening ({@link Plate}). */
+        private void floor(LiftEntity e, ClientLevel level, Vec3 at, PoseStack pose, MultiBufferSource buffers, int light) {
+            List<Face> f = FLOORS.get(e);
+            int w = e.wide(), d = e.deep();
+            if (f == null) {
+                int x = Mth.floor(at.x - w / 2. + .01), y = Mth.floor(at.y + .01) - 1, z = Mth.floor(at.z - d / 2. + .01), bx = DriveRenderer.fold(x), by = DriveRenderer.fold(y), bz = DriveRenderer.fold(z);
+                Field here = DriveRenderer.field(level, bx, by, bz);      // as it was part of the floor it leaves
+                Opening o = new Opening(x - bx, y - by, z - bz, 1, 0, w, d, 1, 3);
+                FLOORS.put(e, f = Plate.of((a, b, c) -> { int q = here.at(a, b, c); return o.holds(a, b, c) && !Cell.leaf(q) ? Cell.DECK : q; }, o).stream().map(q -> q.from(o.x(), o.y(), o.z())).toList());
+            }
+            CubePen.draw(f, pose.last(), new Matrix4f().translation(-w / 2F, -1, -d / 2F), CubePen.begin(over(level, at.x, at.y, at.z, buffers)), light);
+        }
+
+        private static final Map<LiftEntity, List<Face>> FLOORS = ClientState.perReload(ClientState.perLevel(new WeakHashMap<>()));
 
         @Override
         protected int getBlockLightLevel(LiftEntity e, BlockPos pos) { return super.getBlockLightLevel(e, BlockPos.containing(e.getX(), e.getY() + .5, e.getZ())); }

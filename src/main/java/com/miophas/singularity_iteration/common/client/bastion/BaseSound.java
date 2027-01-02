@@ -5,7 +5,10 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.block.Ear;
 import com.miophas.singularity_iteration.common.bastion.block.GateBlockEntity;
+import com.miophas.singularity_iteration.common.bastion.block.DriveBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
+import com.miophas.singularity_iteration.common.bastion.build.Way;
+import com.miophas.singularity_iteration.common.bastion.cube.Opening;
 import com.miophas.singularity_iteration.common.bastion.block.LiftEntity;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
 import com.miophas.singularity_iteration.common.bastion.view.Drum;
@@ -100,6 +103,7 @@ public final class BaseSound {
     private static boolean goes(BlockEntity be, Motion[] parts, long now) {
         return switch (be) {
             case GateBlockEntity gate -> gate(gate, parts[0], now);
+            case DriveBlockEntity drive -> drive(drive, parts[0], now);
             case ArmorShowcaseBlockEntity drum -> drum(drum, parts[0], now);
             case GearWallBlockEntity wall -> {
                 boolean any = false;
@@ -124,6 +128,38 @@ public final class BaseSound {
         if (!g.opens() && all > 0 && m.passes(shuts, age)) at(g, s, g.roof() ? mio_icif_sounds.BASTION_ROOF_SHUT : small ? mio_icif_sounds.BASTION_DOOR_SHUT : mio_icif_sounds.BASTION_GATE_SHUT);
         m.age = age;
         return age < Math.max(shuts, NEWS + 1);      // as long as it could be taken for a new one
+    }
+
+    /** 0.1.11.488: what an opening of blocks sounds like follows from how far its plates go: a door, a gate, and a roof if one goes up through it. */
+    private static boolean drive(DriveBlockEntity d, Motion m, long now) {
+        Opening o = d.leads() ? d.opening() : null;
+        if (o == null) return false;
+        m.begins(d.since(), now);
+        float from = d.from(), age = now - d.since(), all = (d.opens() ? 1 - from : from) * o.ticks();
+        boolean small = o.way() <= SMALL, roof = d.roof() && !small;
+        Vec3 at = middle(o);
+        float pitch = small ? 1.1F - .006F * o.way() : 1.08F - .0015F * o.way();
+        if (d.opens() && from <= Opening.SUNK / 2 && m.passes(0, age)) play(d.getLevel(), at, roof ? mio_icif_sounds.BASTION_ROOF_OPEN : small ? mio_icif_sounds.BASTION_DOOR_OPEN : mio_icif_sounds.BASTION_GATE_OPEN, 1, pitch);
+        if (!d.opens() && all > 0 && m.passes(all, age)) play(d.getLevel(), at, roof ? mio_icif_sounds.BASTION_ROOF_SHUT : small ? mio_icif_sounds.BASTION_DOOR_SHUT : mio_icif_sounds.BASTION_GATE_SHUT, 1, pitch);
+        m.age = age;
+        return age < Math.max(all, NEWS + 1);
+    }
+
+    /** Pixels that the plates of a door go. */
+    private static final float SMALL = 24;
+
+    private static Vec3 middle(Opening o) { Way w = Way.of(o); return new Vec3(w.mx(), w.y0() + w.hi()[1] / 2, w.mz()); }
+
+    /** The roof of an Armory: a small hatch. */
+    static void roof(Level level, Vec3 at, float was, float open) {
+        if (was <= 0 && open > 0) play(level, at, mio_icif_sounds.BASTION_DOOR_OPEN, .45F, 1.3F);
+        if (was > 0 && open <= 0) play(level, at, mio_icif_sounds.BASTION_DOOR_SHUT, .4F, 1.25F);
+    }
+
+    /** A row of racks: both flaps at once. */
+    static void flaps(Level level, Vec3 at, float was, float open) {
+        if (was <= 0 && open > 0) play(level, at, mio_icif_sounds.BASTION_WALL_OPEN, .5F, 1.15F);
+        if (was > 0 && open <= 0) play(level, at, mio_icif_sounds.BASTION_WALL_OPEN, .45F, .94F);
     }
 
     private static boolean drum(ArmorShowcaseBlockEntity d, Motion m, long now) {
@@ -164,13 +200,13 @@ public final class BaseSound {
     }
 
     /** The shutters of a wall: one after the other from the lowest up; down they come together. was, open: 0..1, all of them. */
-    static void shutters(Level level, Stand s, float was, float open) {
+    static void shutters(Level level, Vec3 foot, float was, float open) {
         if (open == was) return;
         boolean up = open > was;
         for (int p = 0; p < (up ? GearWall.PLACES : 1); p++) {
             float begins = up ? p * .2F / 1.4F : .999F;
             if (up ? was <= begins && open > begins : was >= begins && open < begins)
-                play(level, new Vec3(s.mx(), s.y() + GearWall.middle(up ? p : 1), s.mz()), mio_icif_sounds.BASTION_WALL_OPEN, up ? .7F : .6F, up ? 1 + .04F * p : .88F);
+                play(level, foot.add(0, GearWall.middle(up ? p : 1), 0), mio_icif_sounds.BASTION_WALL_OPEN, up ? .7F : .6F, up ? 1 + .04F * p : .88F);
         }
     }
 
@@ -192,6 +228,13 @@ public final class BaseSound {
                     float pace = l.pace(g.opens(), g.from(), now - g.since());
                     Vec3 at = middle(s);
                     if (pace > 0) push(roll.part(name, at.x, at.y, at.z, g.roof() ? "roof" : "gate", SoundSource.BLOCKS, loud * (1 + .12F * (Math.min(6, parts[0].many) - 1))), pace);
+                }
+                case DriveBlockEntity g -> {
+                    Opening o = g.leads() ? g.opening() : null;
+                    if (o == null || o.way() <= SMALL) break;
+                    float pace = Math.abs(o.gone(o.plates() - 1, g.at(now, 1)) - o.gone(o.plates() - 1, g.at(now, 0))) * o.ticks() / o.way() / 2;
+                    Vec3 at = middle(o);
+                    if (pace > 0) push(roll.part(name, at.x, at.y, at.z, g.roof() ? "roof" : "gate", SoundSource.BLOCKS, loud * Math.min(1.5F, .55F + o.high() * o.way() / 900)), Math.min(1, pace));
                 }
                 case ArmorShowcaseBlockEntity d -> {
                     float pace = Drum.pace(d.drumFrom(), d.linkedSuit(), now - d.drumSince());

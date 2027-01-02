@@ -199,6 +199,7 @@ public class Yard {
             @Override public void blocks(int phase, Cells c) { if (phase > 0) c.set(x, y, z, v -> Cell.of(Cell.CORE, side, Cell.OPEN, 0)); }
             @Override public void live(float t, Live out) {
                 float q = (float) open.applyAsDouble(t);
+                for (int i = 0; i < 6; i++) if (i != 4) out.add(Vault.bar(i, new float[]{1, .6F, .08F, .8F, 0, .4F}[i]), at);
                 if (q <= 0) return;
                 out.add(l, new Matrix4f(at).mul(Vault.lidAt(false, q)));
                 out.add(r, new Matrix4f(at).mul(Vault.lidAt(true, q)));

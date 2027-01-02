@@ -6,7 +6,10 @@ import com.miophas.singularity_iteration.common.armory.ArmoryHangarBlockEntity;
 import com.miophas.singularity_iteration.common.armory.Bay;
 import com.miophas.singularity_iteration.common.armory.HangarRules;
 import com.miophas.singularity_iteration.common.bastion.block.GateBlockEntity;
+import com.miophas.singularity_iteration.common.bastion.block.DriveBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
+import com.miophas.singularity_iteration.common.bastion.build.Way;
+import com.miophas.singularity_iteration.common.bastion.cube.Opening;
 import com.miophas.singularity_iteration.common.bastion.build.Kit;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
 import com.miophas.singularity_iteration.common.bastion.sight.Mark;
@@ -54,9 +57,16 @@ record SightFrame(Vec3 foot, float turn, Vector3f lo, Vector3f hi) {
             return new SightFrame(h.rackPoint(m.index()).subtract(0, 1.3 * s, 0), -h.facing().toYRot(), new Vector3f(-.52F, 0, -.34F).mul(s), new Vector3f(.52F, 1.95F, .34F).mul(s));
         }
         if (be instanceof GearWallBlockEntity wall) {
+            if (wall.rack()) return block(m.at());
             Stand s = wall.stand();
             float y = GearWall.middle(m.index());
             return s == null ? null : of(s, new Vector3f(-1.4F, y - .42F, -.3F), new Vector3f(1.4F, y + .42F, .3F));
+        }
+        if (be instanceof DriveBlockEntity drive) {
+            Opening o = drive.opening();
+            if (o == null) return block(m.at());
+            Way w = Way.of(o);
+            return new SightFrame(new Vec3(w.mx(), w.y0(), w.mz()), w.yaw(), new Vector3f(w.lo()[0], w.lo()[1], w.lo()[2]), new Vector3f(w.hi()[0], w.hi()[1], w.hi()[2]));
         }
         if (be instanceof GateBlockEntity gate) {
             Stand s = gate.stand();

@@ -7,9 +7,10 @@ import com.miophas.singularity_iteration.common.armory.ArmoryMaintenance;
 import com.miophas.singularity_iteration.common.armory.ArmorySight;
 import com.miophas.singularity_iteration.common.armory.GearCall;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
-import com.miophas.singularity_iteration.common.bastion.block.GateBlockEntity;
+import com.miophas.singularity_iteration.common.bastion.block.DriveBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.house.House;
+import com.miophas.singularity_iteration.common.bastion.house.Passage;
 import com.miophas.singularity_iteration.common.bastion.plan.Asset;
 import com.miophas.singularity_iteration.common.bastion.plan.Loadout;
 import com.miophas.singularity_iteration.common.bastion.sight.SightPackets.Part;
@@ -112,7 +113,7 @@ public final class SightService {
 
     private static boolean his(ServerPlayer player, BlockEntity be) {
         return be instanceof mio_icif_armory a ? a.isOwner(player) : be instanceof ArmorShowcaseBlockEntity s ? s.remoteUsableBy(player)
-            : be instanceof GearWallBlockEntity w ? w.belongsTo(player) : be instanceof GateBlockEntity g && g.belongsTo(player);
+            : be instanceof GearWallBlockEntity w ? w.belongsTo(player) : be instanceof Passage g && g.belongsTo(player);
     }
 
     private static List<Mark> marks(ServerPlayer player, ServerLevel level, List<BlockPos> places) {
@@ -131,7 +132,7 @@ public final class SightService {
             if (be instanceof mio_icif_armory a) ArmorySight.armory(player, a, drums, walls, out);
             else if (be instanceof ArmorShowcaseBlockEntity s) ArmorySight.outfit(player, s, out);
             else if (be instanceof GearWallBlockEntity w) wall(player, w, walls, out);
-            else if (be instanceof GateBlockEntity g) gate(g, out);
+            else if (be instanceof Passage g && !(be instanceof DriveBlockEntity d && !d.leads())) gate(be, g, out);
         }
         ArmorySight.wingmen(player, reach(), out);
         BlockPos at = player.blockPosition();
@@ -145,7 +146,7 @@ public final class SightService {
         Component bars = GearCall.bars(player, wall), name = wall.getBlockState().getBlock().getName();
         int mine = armory == null || !armory.isOwner(player) ? -1 : GearCall.suit(player, armory);
         GearCall.Survey survey = mine < 0 ? null : walls.apply(armory);
-        for (int i = 0; i < GearWall.PLACES; i++) {
+        for (int i = 0; i < wall.places(); i++) {
             ItemStack s = wall.item(i);
             Asset a = wall.asset(i);
             if (s.isEmpty() && a == null) continue;
@@ -182,9 +183,9 @@ public final class SightService {
         }
     }
 
-    private static void gate(GateBlockEntity gate, List<Mark> out) {
+    private static void gate(BlockEntity be, Passage gate, List<Mark> out) {
         boolean roof = gate.roof();
-        out.add(new Mark(Mark.Kind.GATE, gate.getBlockPos(), 0, null, gate.getBlockState().getBlock().getName(),
+        out.add(new Mark(Mark.Kind.GATE, be.getBlockPos(), 0, null, be.getBlockState().getBlock().getName(),
             Component.translatable(GATE + (gate.powered() ? "powered" : gate.held() ? "held" : !roof ? "self" : gate.flies() ? "flies" : gate.opens() ? "powered" : "shut")), false, gate.closed() ? List.of(Component.translatable(GATE + "closed")) : List.of(), -1, false, true,
             Component.translatable(GATE + (roof ? gate.held() ? "close" : "open" : gate.held() ? "let" : "hold")), Component.translatable("lattice.mio_icif.sight.who")));
     }
@@ -201,7 +202,7 @@ public final class SightService {
             case WINGMAN -> said = ArmorySight.recall(player, index);
             case GATE -> {
                 double far = reach() + 8;
-                if (at.distSqr(player.blockPosition()) <= far * far && level.isLoaded(at) && level.getBlockEntity(at) instanceof GateBlockEntity g && g.belongsTo(player)) g.use(player);
+                if (at.distSqr(player.blockPosition()) <= far * far && level.isLoaded(at) && level.getBlockEntity(at) instanceof Passage g && g.belongsTo(player)) g.use(player);
             }
             case GEAR -> {
                 double far = reach() + 8;

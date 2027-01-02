@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration.emi;
 
+import com.miophas.singularity_iteration.common.builder.BuilderStructures;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -18,7 +19,6 @@ import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipe
 import com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipe;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint;
-import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorLayout;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorLayoutRegistry;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorTransformation;
@@ -133,7 +133,7 @@ public final class SiEmiRecipes {
             for (ReactorLayout layout : ReactorLayoutRegistry.all()) registry.addRecipe(reactorLayout(ReactorLayoutAnalysis.of(layout)));
         });
         guarded("structures", () -> {
-            for (StructureBlueprint blueprint : StructureBlueprintRegistry.all()) registry.addRecipe(structure(blueprint));
+            for (StructureBlueprint blueprint : BuilderStructures.all()) registry.addRecipe(structure(blueprint));
         });
         guarded("info", () -> info(registry));
     }

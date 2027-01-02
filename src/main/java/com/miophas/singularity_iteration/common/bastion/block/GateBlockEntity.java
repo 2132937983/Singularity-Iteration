@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.bastion.build.Stand;
 import com.miophas.singularity_iteration.common.bastion.build.Way;
 import com.miophas.singularity_iteration.common.bastion.house.House;
 import com.miophas.singularity_iteration.common.bastion.house.OwnedPart;
+import com.miophas.singularity_iteration.common.bastion.house.Passage;
 import com.miophas.singularity_iteration.common.bastion.plan.Net;
 import com.miophas.singularity_iteration.common.bastion.view.Leaves;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
@@ -33,7 +34,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * it together, from the middle outwards. It lets one through as soon as it is half open, and it is a wall again when it is quite shut and not before; whoever stands in it
  * meanwhile makes it open once more.
  */
-public final class GateBlockEntity extends StatefulBlockEntity implements OwnedPart {
+public final class GateBlockEntity extends StatefulBlockEntity implements OwnedPart, Passage {
     /** Ticks: between two looks; that a way stays open after the last one went; before it tries again to shut; that one click is one click. */
     private static final int LOOK = 3, STAYS = 14, AGAIN = 20, CLICK = 6, ROOF_STAYS = 40;
     /** How many strips of roof go together, at most, to each side; ticks from one to the next. */
@@ -67,12 +68,12 @@ public final class GateBlockEntity extends StatefulBlockEntity implements OwnedP
     public float left(Leaves l, long now, float partial) { return l.left(opens, from, now - since + partial); }
 
     /** What is said of it: it is kept open by hand; redstone keeps it open; it opens for its own people only. */
-    public boolean held() { return held; }
-    public boolean powered() { return powered; }
-    public boolean closed() { return closed; }
-    public boolean opens() { return opens; }
+    @Override public boolean held() { return held; }
+    @Override public boolean powered() { return powered; }
+    @Override public boolean closed() { return closed; }
+    @Override public boolean opens() { return opens; }
     /** A roof that is open only because somebody flies through. */
-    public boolean flies() { return roof() && opens && !told; }
+    @Override public boolean flies() { return roof() && opens && !told; }
 
     // ------------------------------------------------------------------ whose it is
     void claim(Player player) {
@@ -109,7 +110,7 @@ public final class GateBlockEntity extends StatefulBlockEntity implements OwnedP
     }
 
     /** True when it is his, and not only open to him. */
-    public boolean belongsTo(Player player) { return owner != null && owner.equals(player.getUUID()); }
+    @Override public boolean belongsTo(Player player) { return owner != null && owner.equals(player.getUUID()); }
 
     private boolean mine(Player player) { return owner == null || owner.equals(player.getUUID()); }
 
@@ -136,7 +137,7 @@ public final class GateBlockEntity extends StatefulBlockEntity implements OwnedP
     }
 
     /** Something of its owner goes out or comes in along this line in a moment. */
-    public void expects(Vec3 from, Vec3 to, int ticks) {
+    @Override public void expects(Vec3 from, Vec3 to, int ticks) {
         Stand s = stand();
         Way w = s == null ? null : Way.of(s);
         if (level != null && w != null && roof() && w.crosses(from.x, from.y, from.z, to.x, to.y, to.z)) seen = Math.max(seen, level.getGameTime() + Math.max(0, ticks - ROOF_STAYS));
@@ -145,7 +146,7 @@ public final class GateBlockEntity extends StatefulBlockEntity implements OwnedP
     private static void say(Player player, String what) { player.displayClientMessage(Component.translatable("message.mio_icif.gate." + what), true); }
 
     /** A click: a way through a wall stays open, or works by itself again; a roof opens or shuts. Its owner, sneaking: who may pass. */
-    public void use(ServerPlayer player) {
+    @Override public void use(ServerPlayer player) {
         if (level == null || player.isSpectator()) return;
         long now = level.getGameTime();
         boolean again = player.getUUID().equals(pressedBy) && now - pressed >= 0 && now - pressed < CLICK;
@@ -173,7 +174,7 @@ public final class GateBlockEntity extends StatefulBlockEntity implements OwnedP
     void ask() { asked = true; }
 
     // ------------------------------------------------------------------ the strips of a roof
-    public boolean roof() { return getBlockState().getBlock() instanceof GateBlock b && b.kind().family() == Kit.Family.ROOF; }
+    @Override public boolean roof() { return getBlockState().getBlock() instanceof GateBlock b && b.kind().family() == Kit.Family.ROOF; }
 
     /** Those that go with it, from one end to the other. */
     private List<GateBlockEntity> together() {

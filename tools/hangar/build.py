@@ -21,10 +21,10 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = 'src/main/resources/assets/mio_icif'
 FOLDER = 'block/producer/armory/hall'
 # Parts whose model has a place of its own: blocks and parts that existed before the hall.
-PLACES = {'table': 'block/producer/block_armory', 'table_on': 'block/producer/block_armory_on', 'pod_low': 'block/producer/block_armor_showcase',
+PLACES = {'pod_low': 'block/producer/block_armor_showcase',
           'pod_high': 'block/producer/block_armor_showcase_upper', 'post': 'block/producer/block_armory_hangar_post', 'post_top': 'block/producer/block_armory_hangar_post_top',
-          **{n: f'block/producer/armory/{n}' for n in ('arm_upper', 'arm_fore', 'arm_tool', 'key')},
           **{n: f'block/producer/armory/hangar/{n}' for n in ('beam', 'skirt', 'rack', 'rack_light')}}
+GONE = {'table', 'table_on', 'arm_upper', 'arm_fore', 'arm_tool', 'key'}        # 0.1.11.488: the Armory is a block of the base now; its old parts keep their place on the sheet
 CUTOUT = {'pod_low', 'pod_high'}
 FACINGS = ('north', 'east', 'south', 'west')
 PLAN = 'src/test/resources/hangar/hall_plan.txt'        # HangarHallTest compares the plan of the game with it
@@ -120,6 +120,8 @@ def main():
         picture(f'{ASSETS}/textures/block/armory/hall/{s.name}.png', s.image)
         texture = f'mio_icif:block/armory/hall/{s.name}'
         for part in s.parts:
+            if part.name in GONE:
+                continue
             if part.name not in only:
                 text(f'{ASSETS}/models/{PLACES.get(part.name, FOLDER + "/" + part.name)}.json',
                      s.model(part, texture, extra={'render_type': 'minecraft:cutout'} if part.name in CUTOUT else None))

@@ -43,8 +43,11 @@ public record Lift(double from, double to, int ticks) {
     }
 
     /** The cover of a landing at that height has to be open now. */
-    public boolean needs(double floor, int t) {
-        double a = at(t - BEHIND), b = at(t + AHEAD);
+    public boolean needs(double floor, int t) { return needs(floor, t, AHEAD); }
+
+    /** 0.1.11.488: the same for a cover that is so many ticks slow. */
+    public boolean needs(double floor, int t, int ahead) {
+        double a = at(t - BEHIND), b = at(t + ahead);
         return floor > Math.min(a, b) - FRAME && floor < Math.max(a, b) + HEAD;
     }
 }

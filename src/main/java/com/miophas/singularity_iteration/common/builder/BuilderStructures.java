@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.builder;
 
+import com.miophas.singularity_iteration.common.multiblock.BuiltinStructureBlueprints;
 import com.miophas.singularity_iteration.common.fusion.FusionStructure;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry;
@@ -40,7 +41,7 @@ public final class BuilderStructures {
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath("mio_icif", path); }
 
     /** The structures the builder offers, in the registry's order. */
-    public static List<StructureBlueprint> all() { return List.copyOf(StructureBlueprintRegistry.all()); }
+    public static List<StructureBlueprint> all() { return BuiltinStructureBlueprints.offered(); }
 
     /** The blueprint of structure {@code id}, or null when there is no such structure (or none of its blocks exists). */
     @Nullable

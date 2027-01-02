@@ -2,31 +2,18 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
 /**
- * 0.1.11.290: the rules of the Armory holo table. Pure (java.* only).
- * <ul>
- *   <li><b>Hologram:</b> the table projects one suit at a time. After a unit install that suit stays for
- *       {@link #INSTALL_TICKS}; otherwise the stored suits take turns, {@link #TURN_TICKS} each (one turn of the
- *       hologram) ({@link #featured}).</li>
- *   <li><b>Keys:</b> six keys in the comb on the front, one per suit; how far a key stands out tells the state of its suit
- *       ({@link #status}, {@link #key}), with power or without.</li>
- *   <li><b>Arms:</b> two folding arms on the back corners reach over the hologram while the table repairs or installs a
- *       unit ({@link #armPose}); {@link #approach} eases them in and out.</li>
- * </ul>
+ * 0.1.11.290, 0.1.11.488: the rules of what an Armory shows. Pure (java.* only). One suit at a time: after a unit install that suit stays for {@link #INSTALL_TICKS}; otherwise the stored
+ * suits take turns, {@link #TURN_TICKS} each ({@link #featured}). In its window each suit has a bar ({@link #bar}).
  */
 public final class ArmoryTableRules {
     private ArmoryTableRules() {}
 
     /** Ticks a stored suit stays on the table (one turn of the hologram). */
     public static final int TURN_TICKS = 200;
-    /** Ticks the installed suit stays on the table after a unit install; the arms work for {@link #INSTALL_WORK} of them. */
+    /** Ticks the installed suit stays over the roof after a unit install; the units work for {@link #INSTALL_WORK} of them. */
     public static final int INSTALL_TICKS = 100, INSTALL_WORK = 50;
-    /** Tick of the install when the unit reaches the chest (the flash). */
-    public static final int INSTALL_FLASH = 34;
     /** Hologram scale (an armour stand is two blocks tall). */
     public static final float HOLO_SCALE = 0.42F;
-    /** Arm work blend per tick. */
-    public static final float ARM_RATE = 0.08F;
-
     public static final int EMPTY = 0, HOME = 1, OUT = 2, WORKING = 3;
     /** 0.1.11.304 (Wingman combat C1): shot down, under repair (a slow green breath). */
     public static final int REPAIR = 4;
@@ -60,57 +47,13 @@ public final class ArmoryTableRules {
         return servicing ? WORKING : HOME;
     }
 
-    /**
-     * 0.1.11.445: how high the top of a key stands (block pixels over the floor): down in the comb for an empty place, out by its
-     * {@code ready} part (0..1: charge and repair) for a suit at home, all the way out while the suit flies as a Wingman.
-     */
-    public static float key(int status, float ready) {
-        return switch (status) {
-            case EMPTY -> 14.9F;
-            case OUT -> 19.0F;
-            default -> 16.0F + 1.4F * Math.max(0F, Math.min(1F, ready));
-        };
+    /** 0.1.11.488: how high the bar of a suit stands, 0..1 in five steps; -1: there is no suit. A suit that is out or shot down keeps the lowest: its place is taken, and nothing is ready in it. */
+    public static float bar(int status, float ready) {
+        return status == EMPTY ? -1 : status == OUT || status == REPAIR ? .08F : Math.max(.2F, Math.round(5 * Math.max(0, Math.min(1, ready))) / 5F);
     }
 
-    /** One step of a key towards {@code target}: it slides, it does not jump. */
-    public static float slide(float now, float target, float ticks) {
-        float step = 0.25F * Math.max(0F, ticks);
-        return Math.abs(target - now) <= step ? target : now + Math.signum(target - now) * step;
-    }
-
-    /** True while the arms work for an install at {@code age} ticks. */
+    /** True while the units work for an install at {@code age} ticks. */
     public static boolean installing(long age) {
         return age >= 0 && age < INSTALL_WORK;
-    }
-
-    /**
-     * 0.1.11.466: the arms let go: with the hatch open by {@code r} (0..1) they swing out to the sides and up, and the way over the table is
-     * free for what leaves it or comes back.
-     */
-    public static void release(float r, int side, float[] out) {
-        float e = r * r * (3 - 2 * r);
-        out[0] += (-side * 0.85F - out[0]) * e;
-        out[1] += (0.12F - out[1]) * e;
-        out[2] += (-0.95F - out[2]) * e;
-    }
-
-    /** One step of the arm blend towards {@code target} (0 folded, 1 working). */
-    public static float approach(float now, float target, float ticks) {
-        float step = ARM_RATE * Math.max(0F, ticks);
-        return now < target ? Math.min(target, now + step) : Math.max(target, now - step);
-    }
-
-    /**
-     * Arm pose at work blend {@code w} (0..1) and time {@code t}: {shoulder yaw toward the centre, shoulder pitch, elbow
-     * pitch} in radians; pitch positive leans back, the elbow is relative to the upper arm. {@code side} -1 left, +1 right.
-     */
-    public static void armPose(float w, float t, int side, float[] out) {
-        float e = w * w * (3 - 2 * w);
-        float wob = e * (float) Math.sin(t * 0.45F + side * 1.7F);
-        // 0.1.11.301 (AR1 b arms, 3 px tool): folded upright inside the block, at work the tool tips reach the hologram's chest
-        out[0] = side * (0.50F * e + 0.1F * e * (float) Math.sin(t * 0.27F + side));
-        out[1] = -0.25F * e;
-        out[2] = -2.60F + (-1.60F + 2.60F) * e + 0.14F * wob;
-        out[1] += 0.05F * wob;
     }
 }

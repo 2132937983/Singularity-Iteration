@@ -2,7 +2,6 @@
 package com.miophas.singularity_iteration.common.bastion.house;
 
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
-import com.miophas.singularity_iteration.common.bastion.block.GateBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.plan.Net;
 import com.miophas.singularity_iteration.core.runtime.state.ServerState;
@@ -77,7 +76,7 @@ public final class House {
 
     /** Something leaves the base or comes home along this line: the roofs of {@code armory} that are in its way open for so many ticks at least. */
     public static void opens(mio_icif_armory armory, Vec3 from, Vec3 to, int ticks) {
-        for (BlockEntity be : around(armory)) if (be instanceof GateBlockEntity g) g.expects(from, to, ticks);
+        for (BlockEntity be : around(armory)) if (be instanceof Passage g) g.expects(from, to, ticks);
     }
 
     /** The gear walls of {@code armory} that are awake. */

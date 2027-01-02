@@ -75,12 +75,28 @@ final class Scenes {
         y.strip("vault", 3, c, 0, .6, .85, 1.3, 2.1, 4.4);
     }
 
+    /** The Armory as it stands in a world: shut, somebody before it, at work. */
+    static void table() {
+        Yard y = new Yard(-4, -2, -4, 12, 8, 8);
+        y.fill(Yard.GRASS, -4, -2, -4, 12, 0, 8);
+        y.vault(3, 0, 1, SOUTH, t -> Math.max(0, Math.min(1, (t - .3) * 20 / Vault.TICKS)));
+        org.joml.Vector3f lo = new org.joml.Vector3f(-.36F, .3F, -.36F), hi = new org.joml.Vector3f(.36F, 1.26F, .36F);
+        y.units(3.5F, 1, 1.5F, 0, new Yard.Beat(.35F, .35F, Vault.rest(), .25F), new Yard.Beat(.8F, 1.4F, Vault.holds(lo, hi), .6F), new Yard.Beat(2.4F, 3F, Vault.scans(lo, hi, .8F, 3.5F), 1));
+        y.show((t, out) -> {
+            if (t < 1.2F) return;
+            com.google.gson.JsonObject o = out.thing("suit_quantum", 3.5F, 1.31F, 1.5F, 25);
+            o.addProperty("size", .42F); o.addProperty("free", 1);
+        });
+        y.man(5.6F, 0, 3.4F, 230);
+        y.strip("table", 3, Yard.cam(4.6, 2.3, 4.2, 3.55, 1.1, 1.5, 48), 0, .7, 3.2);
+    }
+
     /** A wall, and what is behind it: a bay, two racks, a light. Nobody sees it while it is shut. */
     static void hide() {
         Yard y = new Yard(-4, -3, -6, 15, 7, 12);
         y.fill(Yard.STONE, -4, -3, -6, 15, 7, 12).air(0, 0, 1, 11, 5, 11);
         y.cube(D, 0, -1, 1, 11, 0, 11).cube(S, 0, 0, 0, 11, 5, 1).cube(S, 0, 5, 0, 11, 6, 11).cube(lamp(DOWN), 2, 5, 5, 9, 6, 6);
-        y.cube(S, 2, -1, -3, 9, 4, 0).air(3, 0, -2, 8, 3, 0).cube(D, 3, -1, -2, 8, 0, 0);      // the room behind
+        y.cube(S, 2, -1, -3, 9, 4, 0).air(3, 0, -2, 8, 3, 0).cube(D, 3, -1, -2, 8, 0, 1);      // the room behind
         y.cube(lamp(DOWN), 4, 3, -1, 7, 4, 0);
         y.cube(Cell.of(BAY, UP), 5, -1, -1);
         int r = Cell.of(RACK, SOUTH);
@@ -89,7 +105,7 @@ final class Scenes {
         y.berth(5.5F, 0, -.5F, 0, "quantum", 1, 0, Berth.State.EMPTY, .1, Berth.State.HOLD, 1.9, Berth.State.SCAN, 3.4, Berth.State.TEND, 5, Berth.State.READY);
         String[][] gear = {{"electric_rifle:rifle", null}, {"quantum_saber:saber", null}, {"plasma_gun:rifle", null}, {"scanner:scanner", "wrench:wrench"}};
         for (int i = 0; i < 4; i++) { int at = i; y.rack(i < 2 ? 3 : 6, 1 + i % 2, -3, gear[i], t -> Math.max(0, Math.min(1, (t - 1.2 - at % 2 * .12) * 20 / Rack.TICKS)), null, 0, 0, 0, 0); }
-        y.man(6.9F, 0, 4.2F, 200);
+        y.man(9.3F, 0, 3.2F, 150);
         y.strip("hide", 3, Yard.cam(7.6, 1.9, 6.6, 5.3, 1.45, -.5, 62), 0, .8, 1.15, 1.7, 2.6, 5.6);
     }
 

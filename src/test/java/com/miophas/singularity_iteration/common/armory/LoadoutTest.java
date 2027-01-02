@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonParser;
 import com.miophas.singularity_iteration.common.armory.Mission.Hand;
 import com.miophas.singularity_iteration.common.armory.Mission.Kit;
-import com.miophas.singularity_iteration.common.client.armory.ArmoryTableRules;
 import com.miophas.singularity_iteration.common.suit.rule.Scheme;
 import com.mojang.serialization.JsonOps;
 import java.util.HashSet;
@@ -91,30 +90,5 @@ class LoadoutTest {
                 assertEquals(set, ArmoryPieceCall.set(i));
             }
         }
-    }
-
-    /** With the hatch open the arms are beside the way, over the table and not in it, and they come back to where they were. */
-    @Test
-    void theArmsLetTheSuitOut() {
-        float[] a = new float[3], rest = new float[3];
-        for (int side = -1; side <= 1; side += 2) for (float w = 0; w <= 1; w += 0.5F) {
-            ArmoryTableRules.armPose(w, 12, side, rest);
-            ArmoryTableRules.armPose(w, 12, side, a);
-            ArmoryTableRules.release(0, side, a);
-            for (int i = 0; i < 3; i++) assertEquals(rest[i], a[i], 1e-6F, "moved with a shut hatch");
-            for (float r = 0; r <= 1; r += 0.05F) {
-                ArmoryTableRules.armPose(w, 12, side, a);
-                ArmoryTableRules.release(r, side, a);
-                double[] tip = tip(a, side);
-                assertTrue(tip[1] > 14.45 / 16, "the tip is in the table at " + r + ": " + tip[1]);
-                if (r > 0.95F) assertTrue(Math.hypot(tip[0] - 0.5, tip[2] - 0.5) > 0.42, "the arm stands in the way: " + tip[0] + " " + tip[2]);
-            }
-        }
-    }
-
-    /** The tip of the tool as the renderer draws it: shoulder, a turn about y, one about x, the upper arm, the elbow, the rest. */
-    private static double[] tip(float[] a, int side) {
-        double upper = 0.5, rest = 0.3 + 3 / 16D, y = upper * Math.cos(a[1]) + rest * Math.cos(a[1] + a[2]), z = upper * Math.sin(a[1]) + rest * Math.sin(a[1] + a[2]);
-        return new double[] {(side < 0 ? 2 : 14) / 16D + z * Math.sin(a[0]), 17.2 / 16 + y, 14.1 / 16 + z * Math.cos(a[0])};
     }
 }

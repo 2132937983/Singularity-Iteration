@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "H": {
+      "tag": "mio_icif:bastion_sheets"
+    },
+    "L": {
+      "item": "minecraft:glowstone"
+    }
+  },
+  "pattern": [
+    "HHH",
+    "HLH",
+    "HHH"
+  ],
+  "result": {
+    "count": 8,
+    "id": "mio_icif:bastion/light"
+  }
+}

@@ -7,7 +7,9 @@ import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
 import com.miophas.singularity_iteration.common.bastion.block.BastionRegistry;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlock;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
+import com.miophas.singularity_iteration.common.bastion.block.RackBlock;
 import com.miophas.singularity_iteration.common.bastion.build.Stand;
+import com.miophas.singularity_iteration.common.bastion.cube.Rack;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
 import com.miophas.singularity_iteration.common.bastion.view.Grip;
 import com.miophas.singularity_iteration.common.bastion.view.Handover;
@@ -56,7 +58,8 @@ final class GearWallRenderer implements BlockEntityRenderer<GearWallBlockEntity>
         Stand s = wall.stand();
         if (s == null || !(wall.getLevel() instanceof ClientLevel level)) return;
         GearWallView view = GearWallView.of(wall);
-        view.step(wall, s, partial);
+        GearWallBlockEntity.Front f = wall.front();
+        view.step(wall, f, partial);
         double yaw = Math.toRadians(s.kind().yaw(s.turn()));
         Vec3 front = new Vec3(s.mx() + Math.sin(yaw) * .55, s.y(), s.mz() + Math.cos(yaw) * .55);
         int game = LevelRenderer.getLightColor(level, BlockPos.containing(front.x, front.y + 1.5, front.z));
@@ -68,7 +71,7 @@ final class GearWallRenderer implements BlockEntityRenderer<GearWallBlockEntity>
         pose.translate(s.mx() - at.getX(), s.y() - at.getY(), s.mz() - at.getZ());
         float[] carriers = new float[GearWall.PLACES], opens = new float[GearWall.PLACES];
         for (int p = 0; p < GearWall.PLACES; p++) {
-            Handover go = view.at(level, s, p, partial, NONE);
+            Handover go = view.at(wall, f, p, partial, NONE);
             Hung lies = null;
             opens[p] = view.open(p);
             if (go != null) {
@@ -132,7 +135,7 @@ final class GearWallRenderer implements BlockEntityRenderer<GearWallBlockEntity>
             List<LatticePainter.Tag> tags = new ArrayList<>();
             for (Map.Entry<GearWallBlockEntity, GearWallView> e : GearWallView.ALL.entrySet()) {
                 GearWallBlockEntity wall = e.getKey();
-                Stand s = wall.isRemoved() || wall.getLevel() != mc.level || !e.getValue().seen(mc.level) ? null : wall.stand();
+                GearWallBlockEntity.Front s = wall.isRemoved() || wall.getLevel() != mc.level || !e.getValue().seen(mc.level) ? null : wall.front();
                 if (s == null || eye.distanceToSqr(s.mx(), s.y() + 1, s.mz()) > FAR * FAR) continue;
                 units(wall, e.getValue(), s, partial, ink, how != LatticeView.OFF && !mc.options.hideGui);
             }
@@ -140,23 +143,24 @@ final class GearWallRenderer implements BlockEntityRenderer<GearWallBlockEntity>
             LatticePainter.paint(ink, tags, event.getPoseStack(), mc.renderBuffers().bufferSource(), camera);
         }
 
-        private static Vector3f foot(Ink ink, Stand s) { return new Vector3f((float) (s.mx() - ink.ox), (float) (s.y() - ink.oy), (float) (s.mz() - ink.oz)); }
+        private static Vector3f foot(Ink ink, GearWallBlockEntity.Front s) { return new Vector3f((float) (s.mx() - ink.ox), (float) (s.y() - ink.oy), (float) (s.mz() - ink.oz)); }
 
         /** They are things, not signs: whoever wants no signs still sees them. */
-        private static void units(GearWallBlockEntity wall, GearWallView view, Stand s, float partial, Ink ink, boolean marks) {
+        private static void units(GearWallBlockEntity wall, GearWallView view, GearWallBlockEntity.Front s, float partial, Ink ink, boolean marks) {
             Vector3f foot = foot(ink, s);
             boolean out = false;
-            for (int p = 0; p < GearWall.PLACES; p++) {
-                Handover go = view.at(wall.getLevel(), s, p, partial, foot);
+            for (int p = 0; p < wall.places(); p++) {
+                Handover go = view.at(wall, s, p, partial, foot);
                 if (go == null) continue;
                 go.ink(ink, marks);
                 out = true;
             }
-            if (out) return;
-            Matrix4f m = GearWallView.wall(s, false).translateLocal(foot);
+            if (out || wall.rack() && (view.index > 0 || view.flaps() <= 0)) return;
+            for (GearWallBlockEntity w : view.row) if (GearWallView.of(w).shows[0] != null) return;      // they are busy there
+            Matrix4f m = view.space(wall, s).translateLocal(foot);
             Quaternionf q = m.getNormalizedRotation(new Quaternionf());
             for (int g = 0; g < GearWall.GROUPS; g++) {
-                float[] at = GearWall.homes(m, g);
+                float[] at = wall.rack() ? Rack.homes(m, view.row.size(), g) : GearWall.homes(m, g);
                 for (int i = 0; i < at.length; i += 3) ink.unit(at[i], at[i + 1], at[i + 2], q, Grip.SIZE, 0, .25F);
             }
         }
@@ -164,9 +168,11 @@ final class GearWallRenderer implements BlockEntityRenderer<GearWallBlockEntity>
         /** What lies in the place that one looks at, and what a click will do. */
         private static void look(Minecraft mc, Ink ink, List<LatticePainter.Tag> tags) {
             GearWallBlockEntity wall = mc.hitResult instanceof BlockHitResult hit ? GearWallBlock.store(mc.level, hit.getBlockPos()) : null;
-            Stand s = wall == null ? null : wall.stand();
-            if (s == null) { looked = Long.MIN_VALUE; return; }
-            int p = GearWallBlock.place(s, (BlockHitResult) mc.hitResult);
+            if (wall == null && mc.hitResult instanceof BlockHitResult hit) wall = RackBlock.store(mc.level, hit.getBlockPos());
+            GearWallBlockEntity.Front s = wall == null ? null : wall.front();
+            if (s == null || wall.stand() == null && !wall.rack()) { looked = Long.MIN_VALUE; return; }
+            GearWallView view = GearWallView.of(wall);
+            int p = wall.rack() ? 0 : GearWallBlock.place(wall.stand(), (BlockHitResult) mc.hitResult);
             long now = Util.getMillis(), key = wall.getBlockPos().asLong() * GearWall.PLACES + p;
             if (key != looked) { looked = key; since = now; }
             if (wall.job(p) != null) { since = now; return; }      // it is on its way: that shows by itself
@@ -174,18 +180,19 @@ final class GearWallRenderer implements BlockEntityRenderer<GearWallBlockEntity>
             ItemStack lies = wall.item(p), held = mc.player.getMainHandItem(), kept = wall.ghost(p);
             boolean takes = GearWallBlockEntity.takes(held);
             String does = lies.isEmpty() ? takes ? "put" : kept.isEmpty() ? "empty" : "kept" : held.isEmpty() ? "take" : takes ? "swap" : null;
-            Matrix4f m = GearWallView.wall(s, false).translateLocal(foot(ink, s));
+            Matrix4f m = view.space(wall, s).translateLocal(foot(ink, s));
             List<Component> rows = new ArrayList<>();
             if (!lies.isEmpty()) {
                 Hung h = Hung.of(lies);
-                float size = GearWall.size(h.lo(), h.hi());
-                ink.corners(new Matrix4f(m).mul(GearWall.lies(p, h.lo(), h.hi(), 0)).scale(size), new Vector3f(h.lo()).sub(.03F, .03F, .03F), new Vector3f(h.hi()).add(.03F, .03F, .03F), k, k, .2F, 2, Ink.WHITE);
+                Handover.Rest rest = view.rest(h);
+                float size = wall.rack() ? rest.size() : GearWall.size(h.lo(), h.hi());
+                ink.corners(new Matrix4f(m).mul(wall.rack() ? rest.lies(0) : GearWall.lies(p, h.lo(), h.hi(), 0)).scale(size), new Vector3f(h.lo()).sub(.03F, .03F, .03F), new Vector3f(h.hi()).add(.03F, .03F, .03F), k, k, .2F, 2, Ink.WHITE);
                 float charge = ArmoryItemEnergy.fraction(lies);
                 if (charge >= 0) rows.add(Component.translatable("lattice.mio_icif.charge", Math.round(100 * charge)));
                 else if (lies.isDamageableItem()) rows.add(Component.translatable("lattice.mio_icif.wear", lies.getMaxDamage() - lies.getDamageValue(), lies.getMaxDamage()));
                 if (held.isEmpty()) rows.add(Component.translatable("lattice.mio_icif.gear_wall.along"));
             }
-            Vector3f at = m.transformPosition(new Vector3f(1.55F, GearWall.middle(p), .45F));
+            Vector3f at = m.transformPosition(wall.rack() ? new Vector3f(view.index + .95F, .8F, .5F) : new Vector3f(1.55F, GearWall.middle(p), .45F));
             tags.add(new LatticePainter.Tag(at, lies.isEmpty() ? kept.isEmpty() ? wall.getBlockState().getBlock().getName() : kept.getHoverName() : lies.getHoverName(), does == null ? Component.empty() : Component.translatable("lattice.mio_icif.gear_wall." + does), rows, k, 1, false));
         }
     }

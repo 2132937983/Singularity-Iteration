@@ -6,6 +6,8 @@ import com.miophas.singularity_iteration.common.advent.Curve;
 import com.miophas.singularity_iteration.common.armory.CradleBlock;
 import com.miophas.singularity_iteration.common.bastion.block.GateBlock;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlock;
+import com.miophas.singularity_iteration.common.bastion.block.RackBlock;
+import com.miophas.singularity_iteration.common.client.bastion.DriveRenderer;
 import com.miophas.singularity_iteration.common.bastion.sight.Mark;
 import com.miophas.singularity_iteration.common.bastion.sight.SightPackets;
 import com.miophas.singularity_iteration.common.bastion.view.Gaze;
@@ -293,7 +295,8 @@ public final class LatticeSight {
     /** A part of the base in reach says itself what a click does there: two answers at once would be one too many. */
     private static boolean answers(Minecraft mc) {
         if (FcsClientConfig.latticeView() != LatticeView.ALL || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() == HitResult.Type.MISS) return false;
-        return CradleBlock.store(mc.level, hit.getBlockPos()) != null || GateBlock.of(mc.level, hit.getBlockPos()) != null || mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof GearWallBlock;
+        return CradleBlock.store(mc.level, hit.getBlockPos()) != null || GateBlock.of(mc.level, hit.getBlockPos()) != null || mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof GearWallBlock
+            || RackBlock.store(mc.level, hit.getBlockPos()) != null || DriveRenderer.answers(mc.level, hit.getBlockPos(), mc.player) != null;
     }
 
     private static @Nullable SightTarget find(Minecraft mc) {

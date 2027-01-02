@@ -7,10 +7,13 @@ import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintR
 import net.minecraft.resources.ResourceLocation;
 import com.miophas.singularity_iteration.common.armory.HangarHall;
 import com.miophas.singularity_iteration.common.armory.HangarRules;
+import com.miophas.singularity_iteration.common.bastion.build.Drafts;
 import com.miophas.singularity_iteration.common.bastion.build.Plans;
+import com.miophas.singularity_iteration.common.bastion.cube.Works;
 import com.miophas.singularity_iteration.common.fusion.FusionStructure;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -39,6 +42,7 @@ public final class BuiltinStructureBlueprints {
         tesu();            // 0.1.11.157
         armoryHangar();    // 0.1.11.293
         armoryHangarHall();
+        works();
         bases();           // 0.1.11.470
     }
 
@@ -318,6 +322,39 @@ public final class BuiltinStructureBlueprints {
             for (char[][] layer : grid) plan.layer(Arrays.stream(layer).map(String::new).toArray(String[]::new));
             register(plan.note(KEY + name + ".note").note(KEY + "bastion.note.ground").note(KEY + "bastion.note.armory"));
         });
+    }
+
+    /** 0.1.11.488 (BASTION IV): the buildings of a base, out of the blocks that everybody has ({@link Drafts}). */
+    private static void works() {
+        for (String name : Drafts.all()) {
+            Works.Plan p = Works.of(name);
+            char[][][] grid = new char[p.high()][p.deep()][p.wide()];
+            StructureBlueprint.Builder plan = StructureBlueprint.builder(id(Drafts.name(name)));
+            Map<Drafts.Piece, Character> symbols = new HashMap<>();
+            boolean armory = false;
+            for (int y = 0; y < p.high(); y++) for (int z = 0; z < p.deep(); z++) for (int x = 0; x < p.wide(); x++) {
+                Drafts.Piece b = Drafts.piece(p, x, y, z);
+                if (b == null) { grid[y][z][x] = '.'; continue; }
+                Character symbol = symbols.get(b);
+                if (symbol == null) {
+                    symbols.put(b, symbol = (char) (0x100 + symbols.size()));
+                    BlockRef ref = block(b.block());
+                    for (Map.Entry<String, String> e : b.state().entrySet()) ref = ref.with(e.getKey(), e.getValue());
+                    armory |= b.block().equals(Drafts.ARMORY);
+                    plan.key(symbol, ref);
+                }
+                grid[y][z][x] = symbol;
+            }
+            for (char[][] layer : grid) plan.layer(Arrays.stream(layer).map(String::new).toArray(String[]::new));
+            plan.note(KEY + Drafts.name(name) + ".note");
+            if (p.low() > 1) plan.note(KEY + "arsenal.note.deep"); else plan.note(KEY + "bastion.note.ground");
+            register(plan.note(KEY + (armory ? "arsenal.note.with" : "arsenal.note.armory")));
+        }
+    }
+
+    /** What is offered to players: the plans of before 0.1.11.488 are kept for builders that were told to put one up. */
+    public static List<StructureBlueprint> offered() {
+        return StructureBlueprintRegistry.all().stream().filter(b -> !b.id().getNamespace().equals("mio_icif") || !Drafts.RETIRED.contains(b.id().getPath())).toList();
     }
 
     private static BlockRef block(String path) {

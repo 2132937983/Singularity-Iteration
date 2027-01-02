@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.integration.jei;
 
+import com.miophas.singularity_iteration.common.builder.BuilderStructures;
 import com.miophas.singularity_iteration.common.client.integration.MachinePages;
 import com.miophas.singularity_iteration.common.client.integration.jei.category.MachineCategory;
 import net.minecraft.core.HolderLookup;
@@ -35,7 +36,6 @@ import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
 import com.miophas.singularity_iteration.common.item.lathe.LatheShapes;
 import com.miophas.singularity_iteration.common.item.lathe.LatheTurningBlanksItem;
 import com.miophas.singularity_iteration.common.reactor.ReactorLayoutAnalysis;
-import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorLayoutRegistry;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorTransformationRegistry;
 import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricTool;
@@ -335,7 +335,7 @@ public class JEIPlugin implements IModPlugin {
         });
         guarded("structures", () -> registration.addRecipes(
             mio_icif_StructureCategory.TYPE,
-            List.copyOf(StructureBlueprintRegistry.all())));
+            BuilderStructures.all()));
         // 0.1.10.37: an entry whose items are missing (an addon not installed) is left out
         guarded("reactorTransformations", () -> registration.addRecipes(mio_icif_ReactorTransformationCategory.TYPE,
             ReactorTransformationRegistry.available()));

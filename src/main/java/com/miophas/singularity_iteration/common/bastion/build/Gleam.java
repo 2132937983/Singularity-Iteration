@@ -132,6 +132,14 @@ public final class Gleam {
         out[4] = 15;
     }
 
+    /** 0.1.11.488: a lamp that belongs to the block shines on this corner; level 0..1, as the screen shows it. out: what {@link #at} left there. */
+    public static void own(float level, float[] out) {
+        float sky = out[4] / 15;
+        if (level <= (grey(MAP[Math.round(Math.min(15, out[3]))]) + sky / (4 - 3 * sky)) * grey(out)) return;
+        out[0] = level * .985F; out[1] = level * .995F; out[2] = Math.min(1, level * 1.02F);
+        out[3] = 15;
+    }
+
     private static float shade(float x, float y, float z) { return x * x * .6F + z * z * .8F + (y > 0 ? y * y : y * y * .5F); }
 
     private static int floor(float f) { int i = (int) f; return f < i ? i - 1 : i; }

@@ -1140,6 +1140,30 @@
     {
       "id": "mio_icif:bastion/dock",
       "required": false
+    },
+    {
+      "id": "mio_icif:bastion/pane",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/light",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/drive",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/bay",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/rack",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/units",
+      "required": false
     }
   ]
 }

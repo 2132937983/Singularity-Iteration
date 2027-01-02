@@ -39,5 +39,12 @@ public record Face(float[] p, float[] uv, float[] open, int side, int what) {
         return Math.abs(p[a * 3 + axis] - p[i * 3 + axis]) > Math.abs(p[b * 3 + axis] - p[i * 3 + axis]) ? a : b;
     }
 
+    /** The same, counted from another place. */
+    public Face from(float x, float y, float z) {
+        float[] q = p.clone();
+        for (int i = 0; i < 4; i++) { q[i * 3] -= x; q[i * 3 + 1] -= y; q[i * 3 + 2] -= z; }
+        return new Face(q, uv, open, side, what);
+    }
+
     public float mid(int axis) { return (p[axis] + p[3 + axis] + p[6 + axis] + p[9 + axis]) / 4; }
 }

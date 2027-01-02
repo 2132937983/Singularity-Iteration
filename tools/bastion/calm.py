@@ -124,7 +124,7 @@ SEAM = 27                                                       # where the one 
 
 def behind(m, L, hi=SEAM + 2):
     """What is behind the sheets: black where the seam runs, grey where two sheets meet, silver in the trough of the lamps."""
-    for a, b, c in ((0, SEAM - 2, (W, 2)), (SEAM - 2, SEAM + 1.5 if hi > SEAM + 2 else hi, (G, 1)), (hi, H - 12, (W, 2)), (H - 12, H, (W, 7))):
+    for a, b, c in ((0, SEAM - 2, (W, 6)), (SEAM - 2, SEAM + 1.5 if hi > SEAM + 2 else hi, (G, 1)), (hi, H - 12, (W, 6)), (H - 12, H, (W, 7))):
         m.bar(-L, a, -8, L, b, 0, flat(*c), back=None, top=None, under=None, left=None, right=None)
 
 

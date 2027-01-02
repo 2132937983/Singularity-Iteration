@@ -22,6 +22,10 @@
 
 `addonExample` 只能看到 core JAR，访问模组内容只能靠反射和字符串类名。这是它作为"附属示例"的意义，不要在这里新增内容测试。
 
+## 能源引擎的规模测试（0.1.11.479 起）
+
+`./gradlew --offline gridBench` 不启动游戏，用模组自己的结算代码跑 12 种规模，打印 [grid/performance.md](grid/performance.md) 里的表。`GridBenchTest` 在 `check` 里跑同样 12 种规模的短版，逐 tick 核对账目。
+
 ## 按功能组织
 
 `contentTest` 里的测试类按功能命名（`ExchangeGameTests`、`MarketAndConfigGameTests`），不按版本号命名。改哪个功能，就加到哪个类里；类太大再按子功能拆。版本号写在测试方法的注释里。

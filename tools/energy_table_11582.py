@@ -206,7 +206,7 @@ def build(dump):
                       enumerate([('导线', 28), ('等级', 8), ('单包上限', 12), ('不电击所需绝缘', 16), ('线损（每格）', 14)])],
                      cable_rows(),
                      outro=['额定值是单包上限，不是通量上限：一根导线每 tick 可以送任意多个不超过上限的包。',
-                            '线损默认关闭（服务器选项 lineLossModel = proportional 时才按表扣除）。']))
+                            '线损由服务器选项 lineLossModel 决定：新装默认 proportional（0.1.11.279 起），按表扣除；旧配置文件可能仍是 lossless，不扣。']))
 
     gens = sorted((b for b in blocks if b['kind'] == 'generator'), key=lambda b: (-(b.get('rated') or 0), b['id']))
 
@@ -255,7 +255,8 @@ def build(dump):
                       Col('id', 'ID', lambda b: b['id'], 'code', width=34)] + tier_cols() + io_cols,
                      storage + gesu,
                      intro=['0.1.11.276 起，“每 tick 优先输入”是电网每 tick 先分给它的份额，不是上限：电网按优先级（重要 → 普通 → 可延后）逐级分电，同一优先级里先满足所有用电器和储电的这一份，余下的电再分给还有空间的方块。每个电包仍不能超过方块的电压等级。'],
-                     outro=['GESU 是多方块结构（核心加 6 个模块）：核心储能，输入和输出模块各自按等级收发。模块的储能是它们的缓冲。']))
+                     outro=['GESU 是多方块结构（核心加 6 个模块）：核心储能，输入和输出模块各自按等级收发。模块的储能是它们的缓冲。',
+                            'TESU（太级储电罐，7×7×13 的多方块）的控制器存 227,000,000,000 EU，经底圈的输入、输出端口收发；输出端口的等级可以从 IV 选到 MAX。']))
 
     chargers = sorted((b for b in blocks if 'charger' in b['id']), key=lambda b: b.get('capacity') or 0)
     S.append(Section('6. 充电座', '充电座',

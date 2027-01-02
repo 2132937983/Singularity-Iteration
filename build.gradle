@@ -951,6 +951,17 @@ tasks.register('industrialLab', JavaExec) {
     args layout.buildDirectory.dir('industrial-lab').get().asFile.absolutePath, file('tools/industrial_lab').absolutePath
 }
 
+// 0.1.11.479: what the energy engine costs at twelve sizes, without the game (docs/dev/grid/performance.md).
+tasks.register('gridBench', JavaExec) {
+    group = 'verification'
+    description = 'Prints the table of docs/dev/grid/performance.md. -Ponly=<part of a name>.'
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'sitest.lab.GridBench'
+    maxHeapSize = '2g'
+    args findProperty('only') ? [findProperty('only')] : []
+}
+
 // 0.1.11.455: pictures of the windows, drawn by the mod's own code without the game (tools/gui_lab/README.md).
 tasks.register('guiLab', JavaExec) {
     group = 'verification'

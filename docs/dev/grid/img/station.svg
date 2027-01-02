@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 560" font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" fill="#22282e">
+<rect width="1180" height="560" fill="#f5f7f8"/>
+<text x="24" y="34" font-size="19" font-weight="600">附属示例电站：一个账户，许多端口（结构示意，不是游戏画面）</text>
+<g stroke="#7b8790" fill="#fff" stroke-width="1.5">
+<rect x="40" y="70" width="250" height="330"/><rect x="450" y="150" width="280" height="170" stroke="#22282e" stroke-width="2.5"/><rect x="890" y="70" width="250" height="330"/></g>
+<text x="58" y="98" font-weight="600">分区：在做功的地方</text>
+<g fill="#e6ebee" stroke="#7b8790"><rect x="60" y="116" width="210" height="44"/><rect x="60" y="168" width="210" height="44"/><rect x="60" y="220" width="210" height="44"/><rect x="60" y="272" width="210" height="44" stroke-dasharray="5 4"/></g>
+<text x="76" y="143">机房 1　运行</text><text x="76" y="195">机房 2　运行</text><text x="76" y="247">机房 3　损坏，停机</text><text x="76" y="299">机房 4　区块没加载，冻结</text>
+<text x="58" y="346">发电要指明是哪个方块在做功，</text><text x="58" y="368">它的区块没运行就发不出来。</text>
+<text x="470" y="180" font-weight="600">能源账户（唯一的权威）</text>
+<text x="470" y="208">余额、容量、预留、功率记录</text><text x="470" y="232">随维度存档，不在任何方块里</text><text x="470" y="256">每 tick 把余额切成借条，</text><text x="470" y="278">借条合计不超过余额，</text><text x="470" y="300">tick 结束时按实际用量结账</text>
+<text x="908" y="98" font-weight="600">端口：只拿借条</text>
+<g fill="#e6ebee" stroke="#7b8790"><rect x="910" y="116" width="210" height="44"/><rect x="910" y="168" width="210" height="44"/><rect x="910" y="220" width="210" height="44"/><rect x="910" y="272" width="210" height="44"/></g>
+<text x="926" y="143">输出 LuV　→ 电网甲</text><text x="926" y="195">输出 EV　→ 电网乙</text><text x="926" y="247">储能端口　⇄ 电网丙</text><text x="926" y="299">输出 HV　→ 线路断开</text>
+<text x="908" y="346">一条线路断开，别的照常。</text><text x="908" y="368">几张电网不会花掉同一份电。</text>
+<g stroke="#2f7fb8" stroke-width="3" fill="none"><path d="M290 190 H450" /><path d="M730 190 H890"/><path d="M890 242 H730"/></g>
+<g fill="#2f7fb8"><path d="M450 190 l-12 -6 v12z"/><path d="M890 190 l-12 -6 v12z"/><path d="M730 242 l12 -6 v12z"/></g>
+<g fill="#fff" stroke="#7b8790" stroke-width="1.5"><rect x="450" y="400" width="280" height="110"/></g>
+<text x="470" y="428" font-weight="600">扩建部分（可选分区）</text><text x="470" y="456">储能库 1–4：建成一座，容量加一份</text><text x="470" y="480">拆掉一座，容量变小，能量不销毁</text>
+<path d="M590 400 V320" stroke="#2f7fb8" stroke-width="3"/><path d="M590 320 l-6 12 h12z" fill="#2f7fb8"/>
+<text x="40" y="450">控制器：读图纸、检查分区、调节出力</text><text x="40" y="474">改动一个方块只检查一格</text><text x="890" y="450">readGrid：读外面的电网缺多少电</text><text x="890" y="474">LoadFollower：按需要平稳增减出力</text>
+</svg>

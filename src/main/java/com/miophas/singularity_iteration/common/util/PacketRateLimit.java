@@ -74,10 +74,10 @@ public final class PacketRateLimit {
     /** 0.1.11.446: what the settings card in the hand would change (asked twice a second and when the card looks at another block). */
     public static final Bucket SETTINGS_LOOK = new Bucket("settings_look", 6, 5);
 
-    /** 0.1.11.470: the lattice view asks twice a second while it is open; and the clicks in it. */
-    public static final Bucket LATTICE = new Bucket("lattice", 8, 5);
-    /** 0.1.11.478: the grid view asks twice a second while it is open. */
-    public static final Bucket GRID_VIEW = new Bucket("grid_view", 6, 8);
+    /** 0.1.11.470: the lattice view asks twice a second while it is open, and at once when the player looks at another block (0.1.11.482: with the grid in the same answer). */
+    public static final Bucket LATTICE = new Bucket("lattice", 10, 4);
+    /** 0.1.11.482: the clicks in it, apart from the questions: a sweep of the eyes must not cost a click. */
+    public static final Bucket LATTICE_ACT = new Bucket("lattice_act", 6, 5);
 
     private static final class State {
         double tokens;

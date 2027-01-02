@@ -143,6 +143,16 @@ com/miophas/singularity_iteration/core/api/energy/facility/PortMode.java  all
 com/miophas/singularity_iteration/core/api/energy/facility/PortReading.java  all
 com/miophas/singularity_iteration/core/api/multiblock/mega/CellRule.java  all
 com/miophas/singularity_iteration/core/api/multiblock/mega/MegaPlan.java  all
+com/miophas/singularity_iteration/core/api/lattice/Certainty.java  all
+com/miophas/singularity_iteration/core/api/lattice/ILatticeSubject.java  all
+com/miophas/singularity_iteration/core/api/lattice/LatticeCategory.java  all
+com/miophas/singularity_iteration/core/api/lattice/LatticeMotion.java  all
+com/miophas/singularity_iteration/core/api/lattice/LatticeProbe.java  all
+com/miophas/singularity_iteration/core/api/lattice/LatticeRegistry.java  all
+com/miophas/singularity_iteration/core/api/lattice/LatticeRelation.java  all
+com/miophas/singularity_iteration/core/api/lattice/LatticeReport.java  all
+com/miophas/singularity_iteration/core/api/lattice/LatticeTrend.java  all
+com/miophas/singularity_iteration/core/api/lattice/LatticeZone.java  all
 com/miophas/singularity_iteration/core/api/multiblock/mega/MegaSite.java  all
 com/miophas/singularity_iteration/core/api/multiblock/mega/ZoneReading.java  all
 com/miophas/singularity_iteration/core/api/multiblock/mega/ZoneState.java  all

@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.client.suit;
 
 import com.miophas.singularity_iteration.common.advent.Director;
 import com.miophas.singularity_iteration.common.client.bastion.LatticeView;
+import com.miophas.singularity_iteration.common.client.lattice.LatticeDetail;
 import com.miophas.singularity_iteration.common.client.machine.MachineStage;
 import com.miophas.singularity_iteration.common.client.field.FieldQuality;
 import com.miophas.singularity_iteration.common.client.hud.HudFocus;
@@ -90,6 +91,8 @@ public final class FcsClientConfig {
     public static final ModConfigSpec.EnumValue<FieldQuality.Level> FIELD_QUALITY;
     /** 0.1.11.470: how much of the lattice of a base is shown. */
     public static final ModConfigSpec.EnumValue<LatticeView> LATTICE_VIEW;
+    /** 0.1.11.482: how much the lattice draws. */
+    public static final ModConfigSpec.EnumValue<LatticeDetail> LATTICE_DETAIL;
     public static final ModConfigSpec.DoubleValue MOTION_BLUR;
     /** 0.1.8.3: flight visual effects (vapour cone, wake trails, boom rings) and their strength. */
     public static final ModConfigSpec.BooleanValue VAPOR_EFFECTS;
@@ -238,6 +241,9 @@ public final class FcsClientConfig {
         LATTICE_VIEW = b.comment("The marks, lines and words that the lattice of a base shows. ALL: also what things say of themselves when you come near. TASKS: only what belongs to a task.",
                 "OFF: none; everything can still be read in the windows.")
             .defineEnum("lattice_view", LatticeView.ALL);
+        LATTICE_DETAIL = b.comment("How much the lattice draws when you open it. AUTO starts with NORMAL and goes one step down when the pictures come too slowly. FULL: more words, nodes farther away.",
+                "LEAN: the dark drawing without numbers and nodes. PLAIN: the picture stays as it is, with marks and words only.")
+            .defineEnum("lattice_detail", LatticeDetail.AUTO);
         MOTION_BLUR = b.comment("Motion blur in maneuver flight (0 = off, 1 = default). Your own suit stays sharp.")
             .defineInRange("motion_blur", 1.0, 0.0, 1.5);
         SUIT_GLOW = b.comment("Nano and quantum suits glow: their lights and circuit lines shine in the light colour (palette accent),",
@@ -339,6 +345,7 @@ public final class FcsClientConfig {
     /** 0.1.11.444: how much of the coherent field is drawn. */
     /** 0.1.11.470. */
     public static LatticeView latticeView() { return loaded() ? LATTICE_VIEW.get() : LatticeView.ALL; }
+    public static LatticeDetail latticeDetail() { return loaded() ? LATTICE_DETAIL.get() : LatticeDetail.AUTO; }
     public static FieldQuality.Level fieldQuality() { return loaded() ? FIELD_QUALITY.get() : FieldQuality.Level.AUTO; }
     public static float motionBlur() { return loaded() ? MOTION_BLUR.get().floatValue() : 1.0F; }
     /** Space bends the picture behind it. */

@@ -4,15 +4,13 @@ import com.miophas.singularity_iteration.common.client.energy.PowerReasonText;
 import com.miophas.singularity_iteration.common.client.screen.SiGuiTheme;
 import com.miophas.singularity_iteration.common.energy.MachineDiagnosis;
 import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
+import com.miophas.singularity_iteration.common.energy.ProblemWords;
 import com.miophas.singularity_iteration.common.menu.tool.DiagnosisPacket;
-import com.miophas.singularity_iteration.common.util.Quantity;
-import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Severity;
-import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -25,7 +23,6 @@ import org.jetbrains.annotations.Nullable;
 public final class ProblemText {
     private ProblemText() {}
 
-    private static final String K = "gui.mio_icif.why.";
     /** An answer older than this says nothing about now. */
     private static final long STALE_MS = 3000;
     private static long askedAt;
@@ -63,49 +60,8 @@ public final class ProblemText {
         return answer == null || now - answer.at() > STALE_MS ? null : answer.answer();
     }
 
-    private static String key(Cause cause) { return K + cause.name().toLowerCase(Locale.ROOT); }
-
     /** "Output full" */
-    public static MutableComponent title(Cause cause) { return Component.translatable(key(cause)); }
-
-    /** What to do about it. */
-    public static MutableComponent hint(Cause cause) { return Component.translatable(key(cause) + ".hint"); }
-
-    /** "Not enough fluid: Water · 200 / 1,000 mB" */
-    public static MutableComponent line(MachineProblem p) {
-        MutableComponent text = p.named() ? Component.translatable(K + "about", title(p.cause()), p.about()) : title(p.cause());
-        String amount = amount(p);
-        return amount.isEmpty() ? text : text.append(" · " + amount);
-    }
-
-    /** "200 / 1,000 mB"; empty when the problem has no numbers. */
-    public static String amount(MachineProblem p) {
-        if (p.need() <= 0 && p.unit() != Unit.PERCENT) return "";
-        return switch (p.unit()) {
-            case SECONDS -> Quantity.duration(p.need() - p.have());
-            case PERCENT -> Quantity.percent(p.need() > 0 ? p.have() / p.need() : p.have());
-            default -> Quantity.exact(p.have(), decimals(p.have())) + " / " + Quantity.exact(p.need(), decimals(p.need())) + unit(p.unit());
-        };
-    }
-
-    private static int decimals(double v) { return Math.abs(v) < 100 && v != Math.rint(v) ? 1 : 0; }
-
-    private static String unit(Unit unit) {
-        return switch (unit) {
-            case NONE, ITEMS, SECONDS, PERCENT -> "";
-            case MILLIBUCKETS -> " mB";
-            case MILLIBUCKETS_PER_TICK -> " mB/t";
-            case EU -> " EU";
-            case EU_PER_TICK -> " EU/t";
-            case HU -> " HU";
-            case HU_PER_TICK -> " HU/t";
-            case KU -> " KU";
-            case KU_PER_TICK -> " KU/t";
-            case CELSIUS -> " °C";
-            case BLOCKS -> " m";
-            case BAR -> " bar";
-        };
-    }
+    public static MutableComponent title(Cause cause) { return ProblemWords.title(cause); }
 
     /** Red: it needs you. Amber: it waits. Blue: it works, but not at its best. Grey: switched off. */
     public static int color(Severity severity) {
@@ -139,7 +95,7 @@ public final class ProblemText {
             if (p.cause() == Cause.NO_POWER && power != null) {
                 told = true;
                 out.add(supply(power, Severity.FAULT, p.slot()));
-            } else out.add(new Entry(p.severity(), title(p.cause()), line(p), List.of(hint(p.cause()).withStyle(ChatFormatting.DARK_AQUA)), color(p.severity()), p.slot(), false, p.place()));
+            } else out.add(new Entry(p.severity(), title(p.cause()), ProblemWords.line(p), List.of(ProblemWords.hint(p.cause()).withStyle(ChatFormatting.DARK_AQUA)), color(p.severity()), p.slot(), false, p.place()));
         }
         if (power != null && !told && !answer.has(Cause.REMOTE_OFF)) out.add(supply(power, Severity.WAIT, -1));
         return out;

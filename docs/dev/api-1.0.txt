@@ -618,21 +618,24 @@ public abstract class com.miophas.singularity_iteration.core.prefab.crop.Ic2Plan
   public int weightInfluences(com.miophas.singularity_iteration.core.api.crop.IPlanter, int, int, int);
   public net.minecraft.world.item.ItemStack getSeedItem(com.miophas.singularity_iteration.core.api.crop.IPlanter);
   public void tick(com.miophas.singularity_iteration.core.api.crop.IPlanter);
-public abstract class com.miophas.singularity_iteration.core.prefab.facility.FacilityControllerBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity
+public abstract class com.miophas.singularity_iteration.core.prefab.facility.FacilityControllerBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements com.miophas.singularity_iteration.core.api.lattice.ILatticeSubject
   protected abstract com.miophas.singularity_iteration.core.api.energy.facility.FacilitySpec facilitySpec();
   protected abstract com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan plan();
   protected com.miophas.singularity_iteration.core.prefab.facility.FacilityControllerBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState);
+  protected net.minecraft.network.chat.Component zoneName(java.lang.String);
   protected net.minecraft.world.level.block.Rotation rotation();
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   protected void work(net.minecraft.server.level.ServerLevel, com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility, com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite);
   protected void zoneChanged(net.minecraft.server.level.ServerLevel, com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneReading);
+  public com.miophas.singularity_iteration.core.api.lattice.LatticeCategory latticeCategory();
   public final com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility facility();
   public final com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite site();
   public final void serverTick();
   public void onChunkUnloaded();
   public void onLoad();
+  public void readLattice(com.miophas.singularity_iteration.core.api.lattice.LatticeReport, net.minecraft.server.level.ServerPlayer);
   public void setRemoved();
-public abstract class com.miophas.singularity_iteration.core.prefab.facility.FacilityPortBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements com.miophas.singularity_iteration.core.prefab.component.EnergyComponentHost,com.miophas.singularity_iteration.core.api.energy.IEnergyPacketSource,com.miophas.singularity_iteration.core.api.energy.facility.IFacilityPort,com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority
+public abstract class com.miophas.singularity_iteration.core.prefab.facility.FacilityPortBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements com.miophas.singularity_iteration.core.prefab.component.EnergyComponentHost,com.miophas.singularity_iteration.core.api.energy.IEnergyPacketSource,com.miophas.singularity_iteration.core.api.energy.facility.IFacilityPort,com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority,com.miophas.singularity_iteration.core.api.lattice.ILatticeSubject
   protected com.miophas.singularity_iteration.core.api.energy.EnergyPortPolicy faces(com.miophas.singularity_iteration.core.api.energy.facility.PortMode);
   protected com.miophas.singularity_iteration.core.prefab.facility.FacilityPortBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.api.energy.facility.PortMode, com.miophas.singularity_iteration.core.api.energy.storage.CableTier, com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy, long);
   protected final void facesChanged();
@@ -641,6 +644,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.facility.Fac
   public com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility facility();
   public com.miophas.singularity_iteration.core.api.energy.facility.PortMode portMode();
   public com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority loadPriority();
+  public com.miophas.singularity_iteration.core.api.lattice.LatticeCategory latticeCategory();
   public final com.miophas.singularity_iteration.core.prefab.component.EnergyComponent energyComponent();
   public java.util.UUID facilityId();
   public long inputLimit();
@@ -648,6 +652,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.facility.Fac
   public void clearRemoved();
   public void onChunkUnloaded();
   public void onLoad();
+  public void readLattice(com.miophas.singularity_iteration.core.api.lattice.LatticeReport, net.minecraft.server.level.ServerPlayer);
   public void setFacilityId(java.util.UUID);
   public void setInputLimit(long);
   public void setLevel(net.minecraft.world.level.Level);
@@ -1885,6 +1890,85 @@ public final class com.miophas.singularity_iteration.core.api.kinetic.KUCapabili
   public static final net.neoforged.neoforge.capabilities.BlockCapability<com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage, net.minecraft.core.Direction> BLOCK;
   public static final net.neoforged.neoforge.capabilities.EntityCapability<com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage, net.minecraft.core.Direction> ENTITY;
   public static final net.neoforged.neoforge.capabilities.ItemCapability<com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage, java.lang.Void> ITEM;
+public final class com.miophas.singularity_iteration.core.api.lattice.Certainty extends java.lang.Enum<com.miophas.singularity_iteration.core.api.lattice.Certainty>
+  public static com.miophas.singularity_iteration.core.api.lattice.Certainty valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.lattice.Certainty[] values();
+  public static final com.miophas.singularity_iteration.core.api.lattice.Certainty CONFIRMED;
+  public static final com.miophas.singularity_iteration.core.api.lattice.Certainty INFERRED;
+  public static final com.miophas.singularity_iteration.core.api.lattice.Certainty POSSIBLE;
+  public static final com.miophas.singularity_iteration.core.api.lattice.Certainty UNKNOWN;
+public final class com.miophas.singularity_iteration.core.api.lattice.LatticeCategory extends java.lang.Enum<com.miophas.singularity_iteration.core.api.lattice.LatticeCategory>
+  public static com.miophas.singularity_iteration.core.api.lattice.LatticeCategory valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.lattice.LatticeCategory[] values();
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeCategory DEFENSE;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeCategory ENERGY;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeCategory LOGISTICS;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeCategory OTHER;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeCategory PRODUCTION;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeCategory STORAGE;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeCategory STRUCTURE;
+public final class com.miophas.singularity_iteration.core.api.lattice.LatticeMotion extends java.lang.Record
+  public com.miophas.singularity_iteration.core.api.lattice.LatticeMotion(net.minecraft.network.chat.Component, net.minecraft.world.phys.AABB, net.minecraft.world.phys.AABB, double);
+  public double secondsLeft();
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public net.minecraft.network.chat.Component name();
+  public net.minecraft.world.phys.AABB end();
+  public net.minecraft.world.phys.AABB now();
+public final class com.miophas.singularity_iteration.core.api.lattice.LatticeRegistry
+  public static <B extends net.minecraft.world.level.block.entity.BlockEntity> void register(java.lang.Class<B>, com.miophas.singularity_iteration.core.api.lattice.LatticeCategory, com.miophas.singularity_iteration.core.api.lattice.LatticeProbe<? super B>);
+  public static boolean knows(net.minecraft.world.level.block.entity.BlockEntity);
+  public static com.miophas.singularity_iteration.core.api.lattice.LatticeCategory category(net.minecraft.world.level.block.entity.BlockEntity);
+  public static com.miophas.singularity_iteration.core.api.machine.MachineStatus lamp(net.minecraft.world.level.block.entity.BlockEntity);
+  public static java.util.List<com.miophas.singularity_iteration.core.api.lattice.LatticeProbe<net.minecraft.world.level.block.entity.BlockEntity>> probes(net.minecraft.world.level.block.entity.BlockEntity);
+public final class com.miophas.singularity_iteration.core.api.lattice.LatticeRelation extends java.lang.Record
+  public boolean blocked();
+  public com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Kind kind();
+  public com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium medium();
+  public com.miophas.singularity_iteration.core.api.lattice.LatticeRelation(com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Kind, com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium, net.minecraft.core.BlockPos, net.minecraft.network.chat.Component, double, boolean, java.util.List<net.minecraft.core.BlockPos>);
+  public double load();
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public java.util.List<net.minecraft.core.BlockPos> route();
+  public net.minecraft.core.BlockPos to();
+  public net.minecraft.network.chat.Component name();
+  public static com.miophas.singularity_iteration.core.api.lattice.LatticeRelation of(com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Kind, com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium, net.minecraft.core.BlockPos);
+  public static final int ROUTE;
+public final class com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Kind extends java.lang.Enum<com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Kind>
+  public static com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Kind valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Kind[] values();
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Kind CONTROLS;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Kind FED_BY;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Kind FEEDS;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Kind PART_OF;
+public final class com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium extends java.lang.Enum<com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium>
+  public static com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium[] values();
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium ENERGY;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium FLUID;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium HEAT;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium ITEMS;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium KINETIC;
+  public static final com.miophas.singularity_iteration.core.api.lattice.LatticeRelation$Medium NONE;
+public final class com.miophas.singularity_iteration.core.api.lattice.LatticeTrend
+  public com.miophas.singularity_iteration.core.api.lattice.LatticeTrend();
+  public double perSecond();
+  public double secondsTo(double);
+  public void add(long, double);
+public final class com.miophas.singularity_iteration.core.api.lattice.LatticeZone extends java.lang.Record
+  public boolean active();
+  public com.miophas.singularity_iteration.core.api.lattice.LatticeZone(java.lang.String, net.minecraft.network.chat.Component, net.minecraft.world.level.levelgen.structure.BoundingBox, com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState, double, boolean);
+  public com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState state();
+  public double progress();
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public java.lang.String id();
+  public net.minecraft.network.chat.Component name();
+  public net.minecraft.world.level.levelgen.structure.BoundingBox box();
+  public static com.miophas.singularity_iteration.core.api.lattice.LatticeZone of(com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite, java.lang.String, net.minecraft.network.chat.Component);
 public final class com.miophas.singularity_iteration.core.api.machine.IEnergyConverter$EnergyType extends java.lang.Enum<com.miophas.singularity_iteration.core.api.machine.IEnergyConverter$EnergyType>
   public static com.miophas.singularity_iteration.core.api.machine.IEnergyConverter$EnergyType valueOf(java.lang.String);
   public static com.miophas.singularity_iteration.core.api.machine.IEnergyConverter$EnergyType[] values();
@@ -2441,6 +2525,7 @@ public final class com.miophas.singularity_iteration.core.api.multiblock.mega.Me
   public net.minecraft.core.BlockPos toWorld(net.minecraft.core.BlockPos);
   public net.minecraft.nbt.CompoundTag save();
   public net.minecraft.world.level.block.Rotation rotation();
+  public net.minecraft.world.level.levelgen.structure.BoundingBox bounds(java.lang.String);
   public static final int CELLS_PER_TICK;
   public void chunk(net.minecraft.world.level.ChunkPos, boolean);
   public void load(net.minecraft.nbt.CompoundTag);
@@ -3905,6 +3990,28 @@ public interface com.miophas.singularity_iteration.core.api.kinetic.IKineticStor
   public abstract net.minecraft.core.BlockPos getPos();
   public abstract net.minecraft.world.level.Level getWorld();
   public abstract void setKineticStored(long);
+public interface com.miophas.singularity_iteration.core.api.lattice.ILatticeSubject
+  public abstract void readLattice(com.miophas.singularity_iteration.core.api.lattice.LatticeReport, net.minecraft.server.level.ServerPlayer);
+  public default com.miophas.singularity_iteration.core.api.lattice.LatticeCategory latticeCategory();
+  public default com.miophas.singularity_iteration.core.api.machine.MachineStatus latticeLamp();
+public interface com.miophas.singularity_iteration.core.api.lattice.LatticeProbe<B extends net.minecraft.world.level.block.entity.BlockEntity>
+  public abstract void read(B, com.miophas.singularity_iteration.core.api.lattice.LatticeReport, net.minecraft.server.level.ServerPlayer);
+  public default com.miophas.singularity_iteration.core.api.machine.MachineStatus lamp(B);
+public interface com.miophas.singularity_iteration.core.api.lattice.LatticeReport
+  public abstract boolean inDepth();
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport action(java.lang.String, net.minecraft.network.chat.Component, boolean, java.util.function.Supplier<net.minecraft.network.chat.Component>);
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport finding(com.miophas.singularity_iteration.core.api.lattice.Certainty, com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity, net.minecraft.network.chat.Component, net.minecraft.network.chat.Component, net.minecraft.core.BlockPos);
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport finding(com.miophas.singularity_iteration.core.api.lattice.Certainty, com.miophas.singularity_iteration.core.api.machine.MachineProblem);
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport forecast(net.minecraft.network.chat.Component, double);
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport mark(net.minecraft.world.phys.AABB, net.minecraft.network.chat.Component, com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity);
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport motion(com.miophas.singularity_iteration.core.api.lattice.LatticeMotion);
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport name(net.minecraft.network.chat.Component);
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport progress(double, double);
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport relation(com.miophas.singularity_iteration.core.api.lattice.LatticeRelation);
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport row(net.minecraft.network.chat.Component, net.minecraft.network.chat.Component, double);
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport status(com.miophas.singularity_iteration.core.api.machine.MachineStatus, net.minecraft.network.chat.Component);
+  public abstract com.miophas.singularity_iteration.core.api.lattice.LatticeReport zone(com.miophas.singularity_iteration.core.api.lattice.LatticeZone);
+  public default com.miophas.singularity_iteration.core.api.lattice.LatticeReport row(net.minecraft.network.chat.Component, net.minecraft.network.chat.Component);
 public interface com.miophas.singularity_iteration.core.api.machine.IBurnControl
   public abstract int getDefaultBurnTime();
   public abstract void setBurnTime(int);

@@ -1,5 +1,5 @@
 #version 150
-// PROJECT LATTICE: what the trial looks share. Each look is this file and a body; the one that was chosen became shaders/program/lattice_sight.fsh.
+// PROJECT LATTICE: what the trial looks share. Each look is this file and a body; the one that was chosen became shaders/core/lattice.fsh.
 uniform sampler2D DiffuseSampler;
 uniform sampler2D DepthSampler;
 uniform vec2 OutSize;

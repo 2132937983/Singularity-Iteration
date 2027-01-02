@@ -29,16 +29,16 @@ import org.joml.Vector3f;
  * 0.1.11.470 (BASTION): who paints for the game what the lattice shows ({@link Ink}), in the shape that {@link Nib} gives it. No shader of its own, no pass over the picture: with a
  * shader pack everything goes the way of the other effects ({@link SiFxBuffers}) and looks the same.
  */
-final class LatticePainter {
+public final class LatticePainter {
     private LatticePainter() { }
 
     /** Words beside a thing. at: the point they belong to, counted from the origin of the ink; side: 1 to the right, -1 to the left; open 0..1; stop: something is in the way. */
-    record Tag(Vector3f at, Component title, Component sub, List<Component> rows, float open, int side, boolean stop) { }
+    public record Tag(Vector3f at, Component title, Component sub, List<Component> rows, float open, int side, boolean stop) { }
 
-    static void paint(Ink ink, List<Tag> tags, PoseStack poses, MultiBufferSource buffers, Camera camera) { paint(ink, tags, poses, buffers, camera, false); }
+    public static void paint(Ink ink, List<Tag> tags, PoseStack poses, MultiBufferSource buffers, Camera camera) { paint(ink, tags, poses, buffers, camera, false); }
 
     /** over: in front of everything. With a shader pack there is no such thing: its own picture is not finished yet. */
-    static void paint(Ink ink, List<Tag> tags, PoseStack poses, MultiBufferSource buffers, Camera camera, boolean over) {
+    public static void paint(Ink ink, List<Tag> tags, PoseStack poses, MultiBufferSource buffers, Camera camera, boolean over) {
         if (ink.empty() && tags.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         Vec3 eye = camera.getPosition();

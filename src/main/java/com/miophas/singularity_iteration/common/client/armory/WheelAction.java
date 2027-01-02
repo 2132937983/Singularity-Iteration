@@ -4,9 +4,8 @@ package com.miophas.singularity_iteration.common.client.armory;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
 import com.miophas.singularity_iteration.common.armory.WingmanMode;
-import com.miophas.singularity_iteration.common.client.bastion.GridSightView;
-import com.miophas.singularity_iteration.common.client.bastion.SightView;
 import com.miophas.singularity_iteration.common.client.item.NanoBowHud;
+import com.miophas.singularity_iteration.common.client.lattice.LatticeSight;
 import com.miophas.singularity_iteration.common.client.suit.FcsState;
 import com.miophas.singularity_iteration.common.item.tools.NanoBowMode;
 import com.miophas.singularity_iteration.common.item.tools.NanoBowPackets;
@@ -171,8 +170,8 @@ public enum WheelAction implements WheelSlot {
             case PILOT -> PilotClient.piloting() ? "gui.mio_icif.command.sub.pilot_leave" : key;
             case CLOSE -> allClose() ? "gui.mio_icif.command.sub.free" : key;
             case DATALINK -> SquadClient.datalink() ? "gui.mio_icif.command.sub.datalink_off" : key;
-            case SIGHT -> SightView.isOpen() ? "gui.mio_icif.command.sub.sight_off" : key;
-            case GRID -> GridSightView.isOpen() ? "gui.mio_icif.command.sub.grid_off" : key;
+            case SIGHT -> LatticeSight.isOpen() ? "gui.mio_icif.command.sub.sight_off" : key;
+            case GRID -> LatticeSight.showsGrid() ? "gui.mio_icif.command.sub.grid_off" : key;
             case RETURN -> SquadClient.selection().isEmpty() ? key : "gui.mio_icif.command.sub.recall_one";
             default -> key;
         };
@@ -187,7 +186,7 @@ public enum WheelAction implements WheelSlot {
             return Component.translatable("gui.mio_icif.command.desc.finisher", f.charge());
         }
         if (this == CLOSE && allClose()) return Component.translatable("gui.mio_icif.command.desc.order_free");
-        if (this == GRID && !GridSightView.able()) return Component.translatable("lattice.mio_icif.grid.cannot");
+        if (this == GRID && !LatticeSight.readsGrid()) return Component.translatable("lattice.mio_icif.grid.cannot");
         return Component.translatable("gui.mio_icif.command.desc." + id.replace('.', '_'));
     }
 
@@ -195,8 +194,8 @@ public enum WheelAction implements WheelSlot {
     public boolean current() {
         return switch (this) {
             case CLOSE -> allClose();
-            case SIGHT -> SightView.isOpen();
-            case GRID -> GridSightView.isOpen();
+            case SIGHT -> LatticeSight.isOpen();
+            case GRID -> LatticeSight.showsGrid();
             default -> bowMode() != null && holdingBow()
                 && NanoBowMode.of(NanoBowPackets.heldBow(Minecraft.getInstance().player)) == bowMode();
         };
@@ -227,7 +226,7 @@ public enum WheelAction implements WheelSlot {
             case QUANTUM_RECALL -> SquadClient.recallCooldown() <= 0 && !SquadClient.units().isEmpty();
             case MAP -> FcsState.active(SuitModuleType.HOLOMAP);
             case HOLO -> HoloTable.available();
-            case GRID -> GridSightView.able();
+            case GRID -> LatticeSight.readsGrid();
             case BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE -> holdingBow();
             default -> true;
         };
@@ -255,8 +254,8 @@ public enum WheelAction implements WheelSlot {
             case PIECE_CALL -> mc.setScreen(new PieceCallScreen());
             case MAP -> mc.setScreen(new TacticalMapScreen());
             case HOLO -> HoloTable.open();
-            case SIGHT -> SightView.toggle();
-            case GRID -> GridSightView.toggle();
+            case SIGHT -> LatticeSight.toggle();
+            case GRID -> LatticeSight.toggleGrid();
             case JETPACK -> mio_icif_Network.sendJetpackModeSwitch();
             case HUD -> {
                 if (mc.player != null) FcsClient.toggleHud(mc.player);

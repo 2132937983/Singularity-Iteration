@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-package com.miophas.singularity_iteration.common.client.bastion;
+package com.miophas.singularity_iteration.common.client.lattice;
 
 import java.lang.reflect.Method;
 import net.minecraft.client.Minecraft;

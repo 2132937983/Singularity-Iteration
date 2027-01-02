@@ -5,6 +5,15 @@ import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility;
 import com.miophas.singularity_iteration.core.api.energy.facility.FacilitySpec;
 import com.miophas.singularity_iteration.core.api.energy.facility.IFacilityPort;
+import com.miophas.singularity_iteration.core.api.lattice.Certainty;
+import com.miophas.singularity_iteration.core.api.lattice.ILatticeSubject;
+import com.miophas.singularity_iteration.core.api.lattice.LatticeCategory;
+import com.miophas.singularity_iteration.core.api.lattice.LatticeRelation;
+import com.miophas.singularity_iteration.core.api.lattice.LatticeReport;
+import com.miophas.singularity_iteration.core.api.lattice.LatticeTrend;
+import com.miophas.singularity_iteration.core.api.lattice.LatticeZone;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.api.multiblock.mega.MegaPlan;
 import com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite;
 import com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneReading;
@@ -12,11 +21,15 @@ import com.miophas.singularity_iteration.core.api.multiblock.mega.ZoneState;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.multiblock.SiteWatch;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -36,7 +49,10 @@ import org.jetbrains.annotations.Nullable;
  * {@link #serverTick} を呼ぶ。構造を見守り、そろった区画のポートをつなぎ、損傷したら外す。建物の仕事は {@link #work} に書く。
  * チャンクを強制的に読み込むことはない。
  */
-public abstract class FacilityControllerBlockEntity extends StatefulBlockEntity {
+public abstract class FacilityControllerBlockEntity extends StatefulBlockEntity implements ILatticeSubject {
+    /** What the lattice view says of the structure; the trend of the blocks that stand tells when it will be whole. */
+    private static final String SITE = "lattice.mio_icif.site.";
+    private final LatticeTrend building = new LatticeTrend();
     private @Nullable UUID saved;
     private @Nullable EnergyFacility facility;
     private @Nullable MegaSite site;
@@ -124,8 +140,81 @@ public abstract class FacilityControllerBlockEntity extends StatefulBlockEntity 
             if (zone.state() == ZoneState.WHOLE || zone.state() == ZoneState.DAMAGED || zone.state() == ZoneState.BUILDING) ports(world, zone);
             zoneChanged(world, zone);
         }
+        if (world.getGameTime() % 40 == 0 && !site.isWorking()) building.add(world.getGameTime(), standing());
         work(world, facility, site);
     }
+
+    /** The blocks that stand in the zones somebody has begun. */
+    private long standing() {
+        long good = 0;
+        for (var zone : site.zones()) good += zone.good();
+        return good;
+    }
+
+    /**
+     * <p><b>EN:</b> The name of a zone for the player (since 0.1.11.482). By default the translation of
+     * {@code zone.<namespace>.<plan>.<zone>}, with a dot for every slash; without a translation the id.
+     * <p><b>ZH:</b> 分区显示给玩家的名字（0.1.11.482 起）。默认取 {@code zone.<命名空间>.<图纸>.<分区>} 的翻译，斜杠写成点；没有翻译时显示 id。
+     * <p><b>JA:</b> プレイヤーに見せる区画名（0.1.11.482 から）。標準では {@code zone.<名前空間>.<図面>.<区画>} の翻訳。スラッシュは点にする。翻訳がなければ id。
+     */
+    protected Component zoneName(String zone) {
+        var id = site == null ? facilitySpec().type() : site.plan().id();
+        return Component.translatableWithFallback("zone." + id.getNamespace() + "." + (id.getPath() + "." + zone).replace('/', '.'), zone);
+    }
+
+    @Override public LatticeCategory latticeCategory() { return LatticeCategory.STRUCTURE; }
+
+    /**
+     * <p><b>EN:</b> The structure, its zones, what is missing, the account and the ports (since 0.1.11.482). Override it to add what
+     * your building does, and call {@code super} first.
+     * <p><b>ZH:</b> 结构、分区、缺口、账户和端口（0.1.11.482 起）。重写时先调用 {@code super}，再加上建筑自己的内容。
+     * <p><b>JA:</b> 構造・区画・不足・口座・ポート（0.1.11.482 から）。上書きするときは先に {@code super} を呼び、建物自身の内容を加える。
+     */
+    @Override public void readLattice(LatticeReport report, ServerPlayer viewer) {
+        if (site == null || facility == null) { report.status(MachineStatus.OFF, Component.translatable(SITE + "checking")); return; }
+        boolean works = site.isWorking(), away = false, hurt = false, looks = false;
+        long good = 0, cells = 0;
+        for (var zone : site.zones()) {
+            var plan = site.plan().zone(zone.id());
+            if (plan.optional() && zone.good() == 0 && !zone.finished() && zone.state() != ZoneState.AWAY) continue;   // nobody has begun it
+            good += zone.good();
+            cells += zone.cells();
+            away |= zone.state() == ZoneState.AWAY;
+            looks |= zone.state() == ZoneState.CHECKING;
+            hurt |= zone.state() == ZoneState.DAMAGED;
+            report.zone(LatticeZone.of(site, zone.id(), zoneName(zone.id())));
+            boolean damaged = zone.state() == ZoneState.DAMAGED;
+            if (!damaged && zone.state() != ZoneState.BUILDING) continue;
+            var gaps = site.gaps(zone.id(), 1);
+            report.finding(Certainty.CONFIRMED, damaged ? MachineProblem.Severity.FAULT : MachineProblem.Severity.WAIT,
+                Component.translatable(SITE + (damaged ? "hurt" : "missing"), zoneName(zone.id()), String.format(Locale.ROOT, "%,d", zone.cells() - zone.good())),
+                Component.translatable(SITE + (damaged ? "hurt.hint" : "missing.hint")), gaps.isEmpty() ? null : gaps.getFirst().position());
+        }
+        report.status(works ? MachineStatus.RUNNING : hurt ? MachineStatus.BLOCKED : MachineStatus.OFF,
+            Component.translatable(SITE + (works ? "working" : hurt ? "damaged" : looks ? "checking" : away ? "away" : "building")));
+        if (!works && cells > 0) {
+            double left = building.secondsTo(cells);
+            report.progress((double) good / cells, left);
+            report.row(Component.translatable(SITE + "blocks"), Component.literal(String.format(Locale.ROOT, "%,d / %,d", good, cells)));
+            if (left >= 0) report.forecast(Component.translatable(SITE + "whole"), left);
+        }
+        var flow = facility.average();
+        long capacity = facility.capacity();
+        if (capacity > 0) report.row(Component.translatable(SITE + "stored"), Component.literal(String.format(Locale.ROOT, "%,d EU", facility.stored())), (double) facility.stored() / capacity);
+        if (flow.generated() > 0) report.row(Component.translatable(SITE + "made"), rate(flow.generated()));
+        if (flow.consumed() > 0) report.row(Component.translatable(SITE + "used"), rate(flow.consumed()));
+        if (flow.delivered() > 0) report.row(Component.translatable(SITE + "sent"), rate(flow.delivered()));
+        if (flow.received() > 0) report.row(Component.translatable(SITE + "got"), rate(flow.received()));
+        if (!report.inDepth()) return;
+        for (var port : facility.readPorts()) {
+            boolean gives = port.mode().gives();
+            long most = gives ? port.outputLimit() : port.inputLimit();
+            report.relation(new LatticeRelation(gives ? LatticeRelation.Kind.FEEDS : LatticeRelation.Kind.FED_BY, LatticeRelation.Medium.ENERGY, port.position(), Component.empty(),
+                port.loaded() && most > 0 ? (gives ? port.delivered() : port.received()) / most : -1, false, List.of()));
+        }
+    }
+
+    private static Component rate(double eu) { return Component.literal(String.format(Locale.ROOT, "%,.0f EU/t", eu)); }
 
     private void ports(ServerLevel world, ZoneReading zone) {
         boolean whole = zone.state() == ZoneState.WHOLE;

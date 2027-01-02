@@ -1,8 +1,8 @@
 package com.miophas.singularity_iteration.common.client.energy;
 
-import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.SiGuiTheme;
 import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
+import com.miophas.singularity_iteration.common.energy.PowerWords;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -38,11 +38,7 @@ public final class PowerReasonText {
     }
 
     /** The one-line answer ("Not enough power", "Line open: breaker tripped"). */
-    public static MutableComponent headline(PowerDiagnosis.Result r) {
-        String key = K + "reason." + r.reason().name().toLowerCase(Locale.ROOT);
-        if (r.reason() == PowerDiagnosis.Reason.LINE_OPEN) return Component.translatable(key, Component.translatable(K + "open." + r.detail()));
-        return Component.translatable(key);
-    }
+    public static MutableComponent headline(PowerDiagnosis.Result r) { return PowerWords.headline(r); }
 
     /** 0.1.11.455: the reason alone, for many machines at once. */
     public static MutableComponent reason(PowerDiagnosis.Reason reason) {
@@ -50,12 +46,7 @@ public final class PowerReasonText {
     }
 
     /** The headline with the numbers when they say something ("Not enough power · 2.1 / 6 EU/t"). */
-    public static MutableComponent line(PowerDiagnosis.Result r) {
-        MutableComponent c = headline(r);
-        if (r.reason().severity == PowerDiagnosis.Severity.SHORT && r.reason() != PowerDiagnosis.Reason.SOURCES_IDLE && r.wanted() > 0)
-            c = c.copy().append(" · " + eu(r.got()) + " / " + eu(r.wanted()) + " EU/t");
-        return c;
-    }
+    public static MutableComponent line(PowerDiagnosis.Result r) { return PowerWords.line(r); }
 
     /** The full tooltip: headline, numbers, sources, where, and what to do. */
     public static List<Component> lines(PowerDiagnosis.Result r) {
@@ -81,23 +72,11 @@ public final class PowerReasonText {
         if (reason == PowerDiagnosis.Reason.LINE_OPEN || reason == PowerDiagnosis.Reason.TRANSFORMER_FULL
                 || reason == PowerDiagnosis.Reason.STORAGE_RATE || reason == PowerDiagnosis.Reason.TRANSFORMER_TURNED)
             out.add(Component.translatable(K + "at", r.at().getX(), r.at().getY(), r.at().getZ()).withStyle(ChatFormatting.GRAY));
-        String hint = switch (reason) {
-            case OK -> null;
-            case LINE_OPEN -> "hint.line_open." + r.detail();
-            case SOURCES_IDLE -> r.off() > 0 ? "hint.sources_off" : "hint.sources_idle";
-            default -> "hint." + reason.name().toLowerCase(Locale.ROOT);
-        };
-        if (hint != null) {
-            Component h = reason == PowerDiagnosis.Reason.OUTRANKED
-                ? Component.translatable(K + hint, Component.translatable("gui.mio_icif.grid_panel.priority." + Math.max(0, Math.min(2, r.detail()))))
-                : Component.translatable(K + hint);
-            out.add(h.copy().withStyle(ChatFormatting.DARK_AQUA));
-        }
+        Component hint = PowerWords.hint(r);
+        if (hint != null) out.add(hint.copy().withStyle(ChatFormatting.DARK_AQUA));
         return out;
     }
 
     /** EU/t with one decimal below 100, whole above. */
-    public static String eu(double v) {
-        return Quantity.exact(Math.max(0, v), v < 100 ? 1 : 0);
-    }
+    public static String eu(double v) { return PowerWords.eu(v); }
 }

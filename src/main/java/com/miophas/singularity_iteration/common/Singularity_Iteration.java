@@ -36,6 +36,7 @@ import org.slf4j.Logger;
 import com.miophas.singularity_iteration.common.registry.mio_icif_items;
 import com.mojang.logging.LogUtils;
 
+import com.miophas.singularity_iteration.common.lattice.LatticeSubjects;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -312,6 +313,7 @@ public class Singularity_Iteration {
     private void commonSetup(FMLCommonSetupEvent event) {
         // 0.1.10.16: the coin's large stacks come from optional mixins; report it if they did not apply
         LargeStacks.selfCheck();
+        LatticeSubjects.register();   // 0.1.11.482: which blocks the lattice view can read
         NeoForge.EVENT_BUS.addListener(mio_icif_iridium_driller::onGetEnchantmentLevel);
         NeoForge.EVENT_BUS.addListener(mio_icif_steel_shield::onShieldBlock);   // 0.1.11.197 (T4)
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) ->

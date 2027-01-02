@@ -32,7 +32,7 @@ public final class GridSight {
     }
 
     /** {@code fresh}: the client knows nothing yet. Null: nothing has changed since the last answer. */
-    static @Nullable GridView.Frame look(ServerPlayer player, boolean fresh) {
+    public static @Nullable GridView.Frame look(ServerPlayer player, boolean fresh) {
         int reach = player.isSpectator() || !able(player) ? 0 : SiTuningValues.GRID_VIEW_RANGE.get();
         return VIEW.getOrCreate(player, GridView::new).look(player.serverLevel(), player.blockPosition(), reach, fresh);
     }

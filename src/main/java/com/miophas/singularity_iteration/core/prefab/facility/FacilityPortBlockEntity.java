@@ -8,22 +8,31 @@ import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
 import com.miophas.singularity_iteration.core.api.energy.EnergyPortPolicy;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyPacketSource;
 import com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility;
+import com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility;
 import com.miophas.singularity_iteration.core.api.energy.facility.IFacilityPort;
 import com.miophas.singularity_iteration.core.api.energy.facility.PortMode;
+import com.miophas.singularity_iteration.core.api.energy.facility.PortReading;
 import com.miophas.singularity_iteration.core.api.energy.grid.ILoadPriority;
 import com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
+import com.miophas.singularity_iteration.core.api.lattice.ILatticeSubject;
+import com.miophas.singularity_iteration.core.api.lattice.LatticeCategory;
+import com.miophas.singularity_iteration.core.api.lattice.LatticeReport;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.component.EnergyComponent;
 import com.miophas.singularity_iteration.core.prefab.component.EnergyComponentHost;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.energy.facility.EnergyFacilities;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,7 +53,7 @@ import org.jetbrains.annotations.Nullable;
  * 先に送り、{@code storage} は電池として、{@code consumer} は負荷として動く。機能は {@code CoreCapabilityRegistration.registerComponent} で
  * 登録する。ticker は不要。
  */
-public abstract class FacilityPortBlockEntity extends StatefulBlockEntity implements EnergyComponentHost, IEnergyPacketSource, IFacilityPort, ILoadPriority {
+public abstract class FacilityPortBlockEntity extends StatefulBlockEntity implements EnergyComponentHost, IEnergyPacketSource, IFacilityPort, ILoadPriority, ILatticeSubject {
     private final EnergyComponent energy;
     private PortMode mode;
     private EnergyPacketPolicy output;
@@ -78,6 +87,30 @@ public abstract class FacilityPortBlockEntity extends StatefulBlockEntity implem
     @Override public void setFacilityId(@Nullable UUID id) { if (!Objects.equals(facility, id)) { facility = id; setChanged(); } }
     @Override public LoadPriority loadPriority() { return priority; }
     @Override public void setLoadPriority(LoadPriority priority) { this.priority = Objects.requireNonNull(priority); setChanged(); }
+
+    @Override public LatticeCategory latticeCategory() { return LatticeCategory.ENERGY; }
+
+    /**
+     * <p><b>EN:</b> What the port says in the lattice: whether a building uses it, and how much goes through it (since 0.1.11.482).
+     * <p><b>ZH:</b> 端口在晶格中的读数：有没有建筑在使用它，以及通过了多少电（0.1.11.482 起）。
+     * <p><b>JA:</b> 格子でのポートの表示。建物が使っているか、どれだけ通っているか（0.1.11.482 から）。
+     */
+    @Override public void readLattice(LatticeReport report, ServerPlayer viewer) {
+        EnergyFacility whole = null;
+        if (facility != null) for (EnergyFacility f : EnergyFacilities.INSTANCE.all(viewer.serverLevel())) if (f.id().equals(facility)) whole = f;
+        if (whole == null) { report.status(MachineStatus.OFF, Component.translatable(PORT + "alone")); return; }
+        for (PortReading port : whole.readPorts()) {
+            if (!port.position().equals(getBlockPos())) continue;
+            boolean moves = port.delivered() > 0 || port.received() > 0;
+            report.status(moves ? MachineStatus.RUNNING : MachineStatus.OFF, Component.translatable(PORT + (moves ? "moves" : "idle")));
+            if (mode.gives()) report.row(Component.translatable(PORT + "sends"), flow(port.delivered(), port.outputLimit()), share(port.delivered(), port.outputLimit()));
+            if (mode.takes()) report.row(Component.translatable(PORT + "takes"), flow(port.received(), port.inputLimit()), share(port.received(), port.inputLimit()));
+        }
+    }
+
+    private static final String PORT = "lattice.mio_icif.port.";
+    private static Component flow(double now, long most) { return Component.literal(String.format(Locale.ROOT, "%,.0f / %,d EU/t", now, most)); }
+    private static double share(double now, long most) { return most > 0 ? now / most : -1; }
 
     /**
      * <p><b>EN:</b> Turns the port around or closes it.

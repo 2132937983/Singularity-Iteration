@@ -246,12 +246,9 @@ Each landing has a cover, so you cannot fall into the shaft. The deck does not m
 
 ## The lattice view
 
-The lattice view shows you what is yours in a base. You do not need it: everything also works without it.
+In the [lattice view](lattice.md) you see what is yours in a base. Hold the command wheel key (X), open the Gear page and select it. Your suits, gear, gates and Wingmen keep their colours, also behind walls.
 
-1. Hold the command wheel key (X) and open the Gear page.
-2. Select Lattice view. The world becomes a dark drawing. Your suits, gear, gates and Wingmen keep their colours, also behind walls.
-3. Look at one of them. Its name, its charge and its condition show beside it.
-4. Use it. It does what the label tells you.
+Look at one of them and use it. The label tells you what will happen.
 
 - A suit: it flies to you and you wear it. This needs a linked remote.
 - A suit, with sneak: the Armory charges and repairs it first. Do this again to stop it.
@@ -260,13 +257,9 @@ The lattice view shows you what is yours in a base. You do not need it: everythi
 - A place that waits for its item: the item goes back from your inventory.
 - A weapon or a tool, with sneak: it goes along with your suit, or stops this.
 - A door, a gate or a Sky Gate: it opens, as when you stand before it.
-- A red frame: a machine without power, or a machine that cannot go on. Look at it to read the cause.
 
 A line goes from each suit to its Armory. A cross moves along the line while the Armory charges or repairs the suit.
 The line below a suit shows its charge.
-
-You see only what is yours. You see a machine with a red frame only when no wall is in the way.
-The view closes when you are hurt or when you attack. To close it yourself, select it in the wheel again.
 
 ## Three buildings that are ready
 

@@ -75,7 +75,7 @@ A transformer joins two lines and works in one direction. A [substation](machine
 
 ## Grid view: see where the energy goes
 
-The world looks as it always does. When something needs a check, open the grid view and the cables round you show what really flows through them (since 0.1.11.478).
+When something needs a check, open the grid view and the cables round you show what really flows through them (since 0.1.11.478). It is a layer of the [lattice view](lattice.md): look at a machine that lacks power, and the way back to the cause is drawn in the world.
 
 There are two ways to open it:
 

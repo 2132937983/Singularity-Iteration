@@ -166,7 +166,7 @@ public class mio_icif_eu_meter extends Item implements IEUMeterItem, IToolModePr
         switch (getProbe(stack)) {
             case WIND -> MeterReadings.windHere(player);
             case GEOMAGNETIC -> MeterReadings.geomagnetic(player, level, player.blockPosition());
-            case ENERGY -> { }   // 0.1.11.478: the client opens or closes the grid view (GridSightView)
+            case ENERGY -> { }   // 0.1.11.478: the client opens or closes the cables of the lattice (LatticeSight)
         }
 
         return InteractionResultHolder.success(stack);

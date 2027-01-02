@@ -3,16 +3,18 @@ package com.miophas.singularity_iteration.common.energy;
 
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot.Category;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
-import com.miophas.singularity_iteration.common.machine.substation.SubstationBlockEntity;
 import com.miophas.singularity_iteration.common.energy.SupplyChain.Block;
 import com.miophas.singularity_iteration.common.energy.SupplyChain.Found;
 import com.miophas.singularity_iteration.common.energy.SupplyChain.Run;
 import com.miophas.singularity_iteration.common.energy.SupplyChain.Type;
+import com.miophas.singularity_iteration.common.machine.substation.SubstationBlockEntity;
 import com.miophas.singularity_iteration.core.api.energy.ICableEnergyNode;
 import com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile;
 import com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
@@ -22,6 +24,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -53,7 +56,10 @@ final class SupplyLines implements SupplyChain.Reader {
         final Long2IntLinkedOpenHashMap touching = new Long2IntLinkedOpenHashMap();
         Long2ObjectOpenHashMap<Sample> samples = new Long2ObjectOpenHashMap<>();
         @Nullable Found chain;
+        /** 0.1.11.482: ways over these cables that somebody looks at, by their two ends. */
+        final Map<Ends, List<BlockPos>> ways = new HashMap<>();
     }
+    private record Ends(long from, long to) { }
 
     private static final Map<ServerLevel, Long2ObjectOpenHashMap<Line>> LINES = new WeakHashMap<>();
 
@@ -87,6 +93,46 @@ final class SupplyLines implements SupplyChain.Reader {
             if (store != null && store.stored() < store.capacity()) return true;
         }
         return false;
+    }
+
+    /** 0.1.11.482: the way from the block at {@code pos} to {@code target}, or to its strongest source ({@link SupplyRoute#find}). */
+    List<SupplyRoute.Hop> way(BlockPos pos, int faces, long target) { return SupplyRoute.find(pos.asLong(), runs(pos, faces), this, target); }
+
+    /** 0.1.11.482: the corners of the cables between two blocks of a run. */
+    List<BlockPos> corners(Run run, long from, long to) {
+        if (!(run instanceof Line line)) return List.of();
+        if (line.ways.size() > 64) line.ways.clear();
+        return line.ways.computeIfAbsent(new Ends(from, to), e -> SupplyRoute.way(line.conductors, from, to));
+    }
+
+    /** 0.1.11.482: the machines on the runs at these faces of {@code pos} whose lamp says that they lack power. */
+    List<BlockPos> starved(BlockPos pos, int faces, int most) {
+        var out = new ArrayList<BlockPos>();
+        for (Run run : runs(pos, faces)) {
+            if (!(run instanceof Line line)) continue;
+            int looked = 0;
+            for (long key : line.touching.keySet()) {
+                if (out.size() >= most || looked++ > 2048) break;
+                BlockPos at = BlockPos.of(key);
+                if (level.isLoaded(at) && level.getBlockEntity(at) instanceof AbstractEnergyBlockEntity m && !m.isPowerSource() && m.machineStatus() == MachineStatus.NO_POWER) out.add(at);
+            }
+        }
+        return out;
+    }
+
+    /** 0.1.11.482: the first cable at these faces of {@code pos}, or null. */
+    @Nullable BlockPos cable(BlockPos pos, int faces) {
+        for (Direction side : SIDES) if ((faces & 1 << side.ordinal()) != 0) {
+            BlockPos next = pos.relative(side);
+            if (level.isLoaded(next) && NetworkWalker.isConductor(level.getBlockEntity(next))) return next;
+        }
+        return null;
+    }
+
+    int inputFaces(BlockPos pos) { return inputs(pos); }
+    int outputFaces(BlockPos pos) {
+        var limits = engine == null ? null : engine.limits(level, pos);
+        return limits == null ? 0 : limits.outputs();
     }
 
     private Found from(List<Run> start) {

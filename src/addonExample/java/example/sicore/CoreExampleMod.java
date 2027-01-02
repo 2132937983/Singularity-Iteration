@@ -70,6 +70,7 @@ public final class CoreExampleMod {
         EnergyNodeRegistry.register(id("packet_source"), EnergyNodeProfile.generator(32));
         ExampleSonarUnit.register();
         StationExample.register(bus);
+        LatticeExample.register();
         ITEMS.register(bus);
         BLOCKS.register(bus);
         ENTITIES.register(bus);

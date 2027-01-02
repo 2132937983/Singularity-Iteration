@@ -1,5 +1,6 @@
 import com.google.gson.*;
 import com.miophas.singularity_iteration.common.bastion.view.*;
+import com.miophas.singularity_iteration.common.lattice.view.Names;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.nio.*;
@@ -31,9 +32,10 @@ final class SightShow {
             Object[] u = {"Strength", o.has("strength") ? o.get("strength").getAsFloat() : 1, "Front", o.get("front").getAsFloat(), "DepthA", p.m22(), "DepthB", p.m32(), "TanX", tan * asp, "TanY", tan,
                 "LookX", look.x, "LookY", look.y, "LookZ", look.z, "UpX", up.x, "UpY", up.y, "UpZ", up.z, "EyeX", eye[0] - java.lang.Math.floor(eye[0]), "EyeY", eye[1] - java.lang.Math.floor(eye[1]), "EyeZ", eye[2] - java.lang.Math.floor(eye[2]),
                 "CellX", java.lang.Math.floor(eye[0]), "CellY", java.lang.Math.floor(eye[1]), "CellZ", java.lang.Math.floor(eye[2])};
-            for (int i = 0; i < u.length; i += 2) c.add(u[i] + "=" + u[i + 1]);
+            for (int i = 0; i < (o.has("look") ? u.length : 4); i += 2) c.add(u[i] + "=" + u[i + 1]);
+            if (!o.has("look")) now(c, o, eye, new Matrix4f(p).mul(new Matrix4f().lookAt(new Vector3f(eye), new Vector3f(at), new Vector3f(0, 1, 0))), p, 2 * tan / s.H);
             // what is known: [x0, y0, z0, x1, y1, z1, how much of its colour it keeps, 1: it does not work]
-            if (o.has("known")) {
+            if (o.has("known") && o.has("look")) {
                 float[] m = new float[128]; int k = 0;
                 for (JsonElement e : o.getAsJsonArray("known")) {
                     float[] f = Hall.nums(e);
@@ -51,9 +53,36 @@ final class SightShow {
         } catch (Exception e) { throw new RuntimeException(e); }
     }
 
+    /** What LatticeWorld tells the shader of the mod. */
+    private static void now(List<String> c, JsonObject o, float[] eye, Matrix4f clip, Matrix4f p, float foot) throws java.io.IOException {
+        var names = new Names();
+        names.begin(eye[0], eye[1], eye[2]);
+        if (o.has("known")) for (JsonElement e : o.getAsJsonArray("known")) { float[] f = Hall.nums(e); names.add(f[0], f[1], f[2], f[3], f[4], f[5], java.lang.Math.round(f[6] * 255), f[7] > 0); }
+        names.end();
+        ByteBuffer t = ByteBuffer.allocate(512 * 512 * 4).order(ByteOrder.LITTLE_ENDIAN);
+        for (int y = 0; y < 512; y++) for (int x = 0; x < 512; x++) t.putInt(names.point(x, y));
+        java.nio.file.Path file = java.nio.file.Path.of("build/bastion/names.bin");
+        Files.write(file, t.array());
+        int[] cell = new int[3];
+        for (int i = 0; i < 3; i++) cell[i] = (int) java.lang.Math.floor(eye[i]);
+        Matrix4f back = new Matrix4f().translate(-cell[0], -cell[1], -cell[2]).mul(new Matrix4f(clip).invert());
+        float[] m = back.get(new float[16]);
+        StringBuilder b = new StringBuilder("Back=");
+        for (int i = 0; i < 16; i++) b.append(i == 0 ? "" : ",").append(m[i]);
+        c.add(b.toString());
+        c.add("Eye=" + (eye[0] - cell[0]) + "," + (eye[1] - cell[1]) + "," + (eye[2] - cell[2]));
+        c.add("Cell=" + cell[0] + "," + cell[1] + "," + cell[2]);
+        c.add("Corner=" + (cell[0] - names.x0()) + "," + (cell[1] - names.y0()) + "," + (cell[2] - names.z0()));
+        c.add("Depth=" + p.m22() + "," + p.m32());
+        c.add("Foot=" + foot);
+        c.add("Speak=" + (o.has("speak") ? o.get("speak").getAsFloat() : o.get("front").getAsFloat() < 1e5F ? 1 : 0));
+        c.add("Nodes=" + (o.has("nodes") ? o.get("nodes").getAsFloat() : 34));
+        c.add("Named=@" + file);
+    }
+
     /** The shader of the mod, or a trial look: tools/bastion/looks/common.glsl and the body that "look" names. */
     private static String shader(JsonObject o) throws java.io.IOException {
-        if (!o.has("look")) return "src/main/resources/assets/mio_icif/shaders/program/lattice_sight.fsh";
+        if (!o.has("look")) return "src/main/resources/assets/mio_icif/shaders/core/lattice.fsh";
         java.nio.file.Path all = java.nio.file.Path.of("build/bastion/" + o.get("look").getAsString() + ".fsh"), from = java.nio.file.Path.of("tools/bastion/looks");
         Files.writeString(all, Files.readString(from.resolve("common.glsl")) + Files.readString(from.resolve(o.get("look").getAsString() + ".glsl")));
         return all.toString();

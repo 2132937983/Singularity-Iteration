@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-package com.miophas.singularity_iteration.common.client.bastion;
+package com.miophas.singularity_iteration.common.client.lattice;
 
 import com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlockEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryHangarBlockEntity;

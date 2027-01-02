@@ -11,7 +11,13 @@ import com.miophas.singularity_iteration.common.bastion.block.GateBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.block.GearWallBlockEntity;
 import com.miophas.singularity_iteration.common.bastion.house.House;
 import com.miophas.singularity_iteration.common.bastion.plan.Asset;
+import com.miophas.singularity_iteration.common.bastion.sight.SightPackets.Part;
+import com.miophas.singularity_iteration.common.bastion.sight.SightPackets.View;
 import com.miophas.singularity_iteration.common.bastion.view.GearWall;
+import com.miophas.singularity_iteration.common.energy.sight.GridSight;
+import com.miophas.singularity_iteration.common.lattice.LatticeAccess;
+import com.miophas.singularity_iteration.common.lattice.LatticeReader;
+import com.miophas.singularity_iteration.common.lattice.LatticeReading;
 import com.miophas.singularity_iteration.common.tuning.SiTuningValues;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import java.util.ArrayList;
@@ -22,14 +28,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * 0.1.11.470 (BASTION): what the lattice view of a player shows, and what a click in it does. The server works it out, and only from what is his: his Armories, his stands, his walls, his
  * gates, his Wingmen. Of anything else it says nothing, not even that it is there. A click is checked again from the start: what the client has on its screen is no proof of anything.
+ * 0.1.11.482: the block that he looks at may speak for itself ({@link LatticeReader}), when his eyes reach it; and the grid round him comes in the same answer.
  */
 public final class SightService {
     private SightService() { }
@@ -38,8 +43,6 @@ public final class SightService {
     public static final int MOST = 64;
     /** Ticks between two looks at which blocks there are; and after which somebody who has not asked no longer watches. */
     private static final int SCAN = 40, WATCHES = 40;
-    /** Blocks at which a watcher is told why a machine stands that he sees. */
-    public static final double MACHINE = 24;
     private static final String GATE = "lattice.mio_icif.gate.", GEAR = "lattice.mio_icif.sight.gear.";
 
     private static final class Watch {
@@ -48,15 +51,32 @@ public final class SightService {
         BlockPos from = BlockPos.ZERO;
         List<BlockPos> places = List.of();
         List<Mark> told = List.of();
+        @Nullable LatticeReading read;
     }
 
     private static final EntityState<Watch> WATCH = EntityState.perLife();
 
     private static int reach() { return SiTuningValues.SIGHT_RANGE.get(); }
 
+    static View look(ServerPlayer player, SightPackets.Look asked) {
+        Watch w = WATCH.getOrCreate(player, Watch::new);
+        List<Mark> marks = asked.quick() ? null : mine(player, asked.fresh());
+        if (w.level != player.serverLevel()) w.scanned = Long.MIN_VALUE / 2;      // what was found belongs to another world
+        w.level = player.serverLevel();
+        w.asked = w.level.getGameTime();
+        var be = asked.at() == null || reach() <= 0 ? null : LatticeReader.block(w.level, asked.at());
+        LatticeReading read = be == null || !LatticeAccess.mayRead(player, be) ? null : LatticeReader.read(player, asked.at(), asked.deep());
+        boolean same = !asked.fresh() && read != null && read.equals(w.read);
+        w.read = read;
+        boolean cables = asked.grid() && !asked.quick();
+        var grid = cables ? GridSight.look(player, asked.fresh()) : null;
+        return new View(marks == null ? Part.SAME : Part.NEW, marks, read == null ? Part.NONE : same ? Part.SAME : Part.NEW, same ? null : read,
+            !cables ? asked.grid() ? Part.SAME : Part.NONE : grid == null ? Part.SAME : Part.NEW, grid);
+    }
+
     /** fresh: the client knows nothing yet. Null: nothing has changed since the last answer. */
     @Nullable
-    static List<Mark> look(ServerPlayer player, boolean fresh) {
+    private static List<Mark> mine(ServerPlayer player, boolean fresh) {
         Watch w = WATCH.getOrCreate(player, Watch::new);
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
@@ -67,7 +87,6 @@ public final class SightService {
             w.scanned = now;
             w.places = places(player, level, reach());
         }
-        w.asked = now;
         List<Mark> marks = player.isSpectator() || reach() <= 0 ? List.of() : marks(player, level, w.places);
         if (!fresh && marks.equals(w.told)) return null;
         w.told = marks;
@@ -178,6 +197,13 @@ public final class SightService {
         if (w != null) w.scanned = Long.MIN_VALUE / 2;
     }
 
+    /** 0.1.11.482: what a block offered him. */
+    static void run(ServerPlayer player, BlockPos at, String what) {
+        if (!watches(player)) return;
+        Component said = LatticeReader.act(player, at, what);
+        if (!said.getString().isEmpty()) player.displayClientMessage(said, true);
+    }
+
     private static boolean watches(ServerPlayer player) {
         Watch w = WATCH.get(player);
         long now = player.serverLevel().getGameTime();
@@ -185,9 +211,5 @@ public final class SightService {
     }
 
     /** True when a watcher has the block at {@code pos} before his eyes: then he may be told what is wrong with it. A machine has no owner; what is behind a wall stays there. */
-    public static boolean sees(ServerPlayer player, BlockPos pos) {
-        if (!watches(player) || player.isSpectator() || player.getEyePosition().distanceToSqr(pos.getCenter()) > MACHINE * MACHINE || !player.level().isLoaded(pos)) return false;
-        var hit = player.level().clip(new ClipContext(player.getEyePosition(), pos.getCenter(), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
-        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos);
-    }
+    public static boolean sees(ServerPlayer player, BlockPos pos) { return watches(player) && !player.isSpectator() && LatticeAccess.sees(player, pos, LatticeAccess.READ); }
 }

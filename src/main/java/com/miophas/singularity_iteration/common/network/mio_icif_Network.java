@@ -23,7 +23,6 @@ import com.miophas.singularity_iteration.common.builder.BuilderStructurePacket;
 import com.miophas.singularity_iteration.common.builder.BuilderUploadPackets;
 import com.miophas.singularity_iteration.common.builder.RtsDroneAssist;
 import com.miophas.singularity_iteration.common.energy.GridRulesPacket;
-import com.miophas.singularity_iteration.common.energy.sight.GridSightPackets;
 import com.miophas.singularity_iteration.common.exchange.CardPackets;
 import com.miophas.singularity_iteration.common.exchange.ExchangePackets;
 import com.miophas.singularity_iteration.common.exchange.TerminalPackets;
@@ -144,8 +143,7 @@ public class mio_icif_Network {
         registrar.playToClient(ArmoryToastPacket.TYPE, ArmoryToastPacket.CODEC, ArmoryToastPacket::handle);   // toast for the owner: the Armory repaired and charged the stored suits
         registrar.playToClient(ArmoryConsoleSyncPacket.TYPE, ArmoryConsoleSyncPacket.CODEC, ArmoryConsoleSyncPacket::handle);   // contents of the Armory section of the Equipment Console
         registrar.playToServer(ArmoryConsolePacket.TYPE, ArmoryConsolePacket.CODEC, ArmoryConsolePacket::handle);   // action in the Armory section of the Equipment Console (refresh, summon, showcase, return)
-        GridSightPackets.register(registrar);   // 0.1.11.478: the grid view: the cables near a player with what goes through them
-        SightPackets.register(registrar);   // 0.1.11.470: the lattice view: what is his near a player, and the clicks on it
+        SightPackets.register(registrar);   // 0.1.11.470: the lattice view: what is his near a player, the block he looks at, the grid (0.1.11.482), and the clicks on it
         // 0.1.8.0 Blueprint Builder: C2S button of the open builder menu; S2C RTS Building drone assist.
         registrar.playToServer(BuilderActionPacket.TYPE, BuilderActionPacket.CODEC, BuilderActionPacket::handle);
         // 0.1.11.182: blueprint uploads from the player's computer (begin, pieces; the status back)

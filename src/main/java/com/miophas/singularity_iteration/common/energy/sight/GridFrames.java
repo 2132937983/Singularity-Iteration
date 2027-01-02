@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.energy.sight;
 
-import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 import com.miophas.singularity_iteration.core.api.energy.grid.GridReading;
 import com.miophas.singularity_iteration.core.runtime.energy.GridSurvey;
 import com.miophas.singularity_iteration.core.runtime.energy.GridView;
@@ -12,47 +10,16 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 0.1.11.478: the grid view. Client to server: {@link Look}, twice a second while it is open. Server to client: {@link View}.
- * Trust: a {@code Look} carries nothing but whether the client starts anew; whether he may look, from where and how far is the
- * server's own ({@link GridSight}). It takes tokens of {@link PacketRateLimit#GRID_VIEW}.
+ * 0.1.11.478: a picture of the grid on its way to the client, its places counted from the first one. 0.1.11.482: it travels in the answer of the lattice view
+ * ({@code SightPackets}) and has no packet of its own any more.
  */
-public final class GridSightPackets {
-    private GridSightPackets() { }
+public final class GridFrames {
+    private GridFrames() { }
 
-    public static void register(PayloadRegistrar registrar) {
-        registrar.playToServer(Look.TYPE, Look.CODEC, GridSightPackets::look);
-        registrar.playToClient(View.TYPE, View.CODEC, GridSightPackets::view);
-    }
-
-    private static ResourceLocation id(String name) { return ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, name); }
-
-    public record Look(boolean fresh) implements CustomPacketPayload {
-        public static final Type<Look> TYPE = new Type<>(id("grid_look"));
-        public static final StreamCodec<FriendlyByteBuf, Look> CODEC = StreamCodec.of((b, p) -> b.writeBoolean(p.fresh), b -> new Look(b.readBoolean()));
-        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
-    }
-
-    /** Null: as before. */
-    public record View(@Nullable GridView.Frame frame) implements CustomPacketPayload {
-        public static final Type<View> TYPE = new Type<>(id("grid_view"));
-        public static final StreamCodec<FriendlyByteBuf, View> CODEC = StreamCodec.of((b, p) -> write(b, p.frame), b -> new View(read(b)));
-        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
-    }
-
-    // ------------------------------------------------------------------ the picture, its places counted from the first one
-    static void write(FriendlyByteBuf b, @Nullable GridView.Frame f) {
+    public static void write(FriendlyByteBuf b, @Nullable GridView.Frame f) {
         b.writeBoolean(f != null);
         if (f == null) return;
         BlockPos from = !f.strokes().isEmpty() ? new BlockPos(f.strokes().getFirst().x(), f.strokes().getFirst().y(), f.strokes().getFirst().z())
@@ -93,7 +60,7 @@ public final class GridSightPackets {
         }
     }
 
-    static @Nullable GridView.Frame read(FriendlyByteBuf b) {
+    public static @Nullable GridView.Frame read(FriendlyByteBuf b) {
         if (!b.readBoolean()) return null;
         BlockPos from = b.readBlockPos();
         boolean cut = b.readBoolean();
@@ -134,32 +101,4 @@ public final class GridSightPackets {
         if (n < 0 || n > most) throw new IllegalArgumentException("a grid view with " + n + " parts");
         return n;
     }
-
-    private static void look(Look packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player) || !PacketRateLimit.allow(player, PacketRateLimit.GRID_VIEW)) return;
-            GridView.Frame frame = GridSight.look(player, packet.fresh);
-            try {
-                if (player.connection != null && player.connection.hasChannel(View.TYPE)) PacketDistributor.sendToPlayer(player, new View(frame));
-            } catch (RuntimeException ignored) { }      // a player without a client
-        });
-    }
-
-    // ------------------------------------------------------------------ client
-    @Nullable private static GridView.Frame latest;
-    private static long told;
-
-    private static void view(View packet, IPayloadContext context) {
-        if (FMLEnvironment.dist != Dist.CLIENT) return;
-        context.enqueueWork(() -> {
-            told = System.currentTimeMillis();
-            if (packet.frame != null) latest = packet.frame;
-        });
-    }
-
-    /** Client: the newest answer; null: none yet, or the server has been silent for so long that it says nothing about now. */
-    public static @Nullable GridView.Frame latest() { return System.currentTimeMillis() - told > 3000 ? null : latest; }
-
-    /** Client: the view is closed, or the world is gone. */
-    public static void forget() { latest = null; told = 0; }
 }

@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -45,6 +46,7 @@ public final class MegaSite {
     private ZoneSurvey survey;
     private CellRule[] rules;
     private @Nullable Collection<ChunkPos> chunks;
+    private BoundingBox @Nullable [] bounds;
     private int ticks;
 
     /**
@@ -78,6 +80,7 @@ public final class MegaSite {
         }
         survey = new ZoneSurvey(cells);
         chunks = null;
+        bounds = null;
     }
 
     /**
@@ -248,6 +251,26 @@ public final class MegaSite {
      * <p><b>JA:</b> 足りない、または違うブロックの位置と、そこに合うブロック（建物と同じ向き）。例がなければ {@code null}。
      */
     public record Gap(BlockPos position, @Nullable BlockState wanted) { }
+
+    /**
+     * <p><b>EN:</b> The blocks of the world that a zone fills, as a box (since 0.1.11.482); null when the plan has no such zone.
+     * <p><b>ZH:</b> 分区在世界中占据的范围（0.1.11.482 起）；图纸中没有这个分区时为 null。
+     * <p><b>JA:</b> 区画が世界で占める範囲（0.1.11.482 から）。図面にその区画がなければ null。
+     */
+    public @Nullable BoundingBox bounds(String zone) {
+        int z = plan.indexOf(zone);
+        if (z < 0) return null;
+        if (bounds == null) bounds = new BoundingBox[plan.zones().size()];
+        if (bounds[z] != null) return bounds[z];
+        var at = new BlockPos.MutableBlockPos();
+        int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        for (long cell : plan.zones().get(z).cells) {
+            at.set(toWorld(BlockPos.of(cell)));
+            b[0] = Math.min(b[0], at.getX()); b[1] = Math.min(b[1], at.getY()); b[2] = Math.min(b[2], at.getZ());
+            b[3] = Math.max(b[3], at.getX()); b[4] = Math.max(b[4], at.getY()); b[5] = Math.max(b[5], at.getZ());
+        }
+        return b[0] > b[3] ? null : (bounds[z] = new BoundingBox(b[0], b[1], b[2], b[3], b[4], b[5]));
+    }
 
     /**
      * <p><b>EN:</b> What is known to be missing in a zone, {@code most} at most.

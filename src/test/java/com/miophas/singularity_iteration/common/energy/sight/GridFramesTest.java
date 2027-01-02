@@ -17,7 +17,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.Test;
 
 /** 0.1.11.478: the grid view comes to the client as it left the server. */
-class GridSightPacketsTest {
+class GridFramesTest {
     private static GridView.Frame frame(Random r, int strokes, int blocks) {
         BlockPos eye = new BlockPos(r.nextInt(60_000_000) - 30_000_000, r.nextInt(384) - 64, r.nextInt(60_000_000) - 30_000_000);
         var s = new ArrayList<Stroke>();
@@ -40,22 +40,22 @@ class GridSightPacketsTest {
             var random = new Random(seed);
             var sent = frame(random, random.nextInt(60), random.nextInt(20));
             var b = new FriendlyByteBuf(Unpooled.buffer());
-            GridSightPackets.write(b, sent);
-            assertEquals(sent, GridSightPackets.read(b), "seed " + seed);
+            GridFrames.write(b, sent);
+            assertEquals(sent, GridFrames.read(b), "seed " + seed);
             assertEquals(0, b.readableBytes());
         }
         var same = new FriendlyByteBuf(Unpooled.buffer());
-        GridSightPackets.write(same, null);
-        assertNull(GridSightPackets.read(same));
-        GridSightPackets.write(same.clear(), GridView.Frame.EMPTY);
-        assertEquals(GridView.Frame.EMPTY, GridSightPackets.read(same));
+        GridFrames.write(same, null);
+        assertNull(GridFrames.read(same));
+        GridFrames.write(same.clear(), GridView.Frame.EMPTY);
+        assertEquals(GridView.Frame.EMPTY, GridFrames.read(same));
     }
 
     /** A full view is small enough to be sent twice a second. */
     @Test
     void aFullViewIsSmall() {
         var b = new FriendlyByteBuf(Unpooled.buffer());
-        GridSightPackets.write(b, frame(new Random(1), GridView.CABLES, GridView.BLOCKS));
+        GridFrames.write(b, frame(new Random(1), GridView.CABLES, GridView.BLOCKS));
         System.out.println("the largest usual grid view: " + b.readableBytes() + " bytes");
         assertTrue(b.readableBytes() < 48_000, b.readableBytes() + " bytes");
     }
@@ -64,6 +64,6 @@ class GridSightPacketsTest {
     void aWrongLengthIsRefused() {
         var b = new FriendlyByteBuf(Unpooled.buffer());
         b.writeBoolean(true).writeBlockPos(BlockPos.ZERO).writeBoolean(false).writeVarInt(Integer.MAX_VALUE);
-        assertThrows(IllegalArgumentException.class, () -> GridSightPackets.read(b));
+        assertThrows(IllegalArgumentException.class, () -> GridFrames.read(b));
     }
 }

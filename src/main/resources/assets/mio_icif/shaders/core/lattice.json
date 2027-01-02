@@ -1,0 +1,22 @@
+{
+    "vertex": "mio_icif:lattice",
+    "fragment": "mio_icif:lattice",
+    "samplers": [
+        { "name": "Scene" },
+        { "name": "SceneDepth" },
+        { "name": "Named" }
+    ],
+    "uniforms": [
+        { "name": "Back", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "Size", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+        { "name": "Eye", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "Cell", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "Corner", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "Depth", "type": "float", "count": 2, "values": [ -1.0, -0.1 ] },
+        { "name": "Foot", "type": "float", "count": 1, "values": [ 0.002 ] },
+        { "name": "Strength", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Front", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Speak", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Nodes", "type": "float", "count": 1, "values": [ 0.0 ] }
+    ]
+}

@@ -24,7 +24,7 @@ import org.joml.Vector3f;
  * 0.1.11.470 (BASTION): the parts of a module that go by themselves ({@link Slices#moves}): shutters, carriers, leaves. They have the picture and the shading of the module they belong
  * to, and the light of the room they stand in ({@link RoomLight}), so that a shutter that is shut cannot be told from the wall.
  */
-final class LiveModule {
+public final class LiveModule {
     /** A part at rest, in blocks of its module. shade: how much light reaches each corner. */
     private record Piece(ArmsModel.Part part, Matrix4f rest, float[] shade) { }
 
@@ -52,12 +52,12 @@ final class LiveModule {
         }
     }
 
-    static LiveModule of(Kit.Kind kind) { return ALL.computeIfAbsent(kind.name(), n -> new LiveModule(kind)); }
+    public static LiveModule of(Kit.Kind kind) { return ALL.computeIfAbsent(kind.name(), n -> new LiveModule(kind)); }
 
-    VertexConsumer begin(MultiBufferSource buffers) { return buffers.getBuffer(RenderType.entitySolid(skin)); }
+    public VertexConsumer begin(MultiBufferSource buffers) { return buffers.getBuffer(RenderType.entitySolid(skin)); }
 
     /** place: from the space of the module to that of the pose; x y z: how far the part has gone from where it rests, blocks. */
-    void draw(String name, PoseStack.Pose pose, Matrix4f place, float x, float y, float z, VertexConsumer vc, int light) {
+    public void draw(String name, PoseStack.Pose pose, Matrix4f place, float x, float y, float z, VertexConsumer vc, int light) {
         Piece p = pieces.get(name);
         if (p == null) return;
         Matrix4f at = new Matrix4f(pose.pose()).mul(place).translate(x, y, z).mul(p.rest), turn = new Matrix4f(place).mul(p.rest);

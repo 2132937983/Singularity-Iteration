@@ -49,17 +49,22 @@ public record Stand(Kind kind, int turn, int x, int y, int z) {
     public static Optional<Stand> next(Kind k, Stand on, int face, double hx, double hz, int cell, boolean straight) {
         Kind o = on.kind;
         if (face <= UP) {
-            if (k.w() != o.w() || k.d() != o.d() || k.step() != o.step()) return Optional.empty();
-            return Optional.of(new Stand(k, on.turn, on.x, face == UP ? on.y + o.h() : on.y - k.h(), on.z));
+            if (k.d() != o.d() || k.step() != o.step() || k.w() != o.w() && (k.family() != Family.WALL || o.family() != Family.WALL)) return Optional.empty();
+            int y = face == UP ? on.y + o.h() : on.y - k.h();
+            if (k.w() == o.w()) return Optional.of(new Stand(k, on.turn, on.x, y, on.z));
+            // of another width: one of its ends over an end of the other, on the side that was pointed at
+            double b = Math.toRadians(o.yaw(on.turn)), cos = Math.cos(b), sin = Math.sin(b), more = (wide(k, on.turn) - wide(o, on.turn)) / 2 * ((hx - on.mx()) * cos - (hz - on.mz()) * sin < 0 ? -1 : 1);
+            if (k.w() < o.w()) more = -more;
+            return Optional.of(about(k, on.turn, on.mx() + cos * more, y, on.mz() - sin * more));
         }
         double a = Math.toRadians(o.yaw(on.turn)), ux = Math.cos(a), uz = -Math.sin(a), dx = hx - on.mx(), dz = hz - on.mz(), s = dx * ux + dz * uz, t = -dx * uz + dz * ux;
         int side = s < 0 ? -1 : 1;
-        boolean line = o.family() == Family.WALL || o.family() == Family.WALK;
+        boolean line = o.family() == Family.WALL || o.family() == Family.WALK || o.family() == Family.ROOF;
         if (line) {
             boolean end = Math.abs(s) > o.w() / 2. * on.layout().stretch() - .4;
-            if (k.family() == o.family()) return end ? Optional.of(along(k, on.turn, on, side, 2, 0)) : Optional.empty();
+            if (k.family() == o.family()) return end ? Optional.of(along(k, on.turn, on, side, wide(k, on.turn) / 2, 0)) : Optional.empty();
             boolean corner = k.family() == Family.COLUMN && o.family() == Family.WALL || k.family() == Family.WALK_TURN && o.family() == Family.WALK;
-            if (corner && end) return Optional.of(along(k, on.turn * 2 - (straight ? 0 : side), on, side, k.family() == Family.COLUMN ? 1.5 : 1, k.family() == Family.WALK_TURN ? .5 : 0));
+            if (corner && end) return Optional.of(along(k, on.turn * 2 - (straight ? 0 : side), on, side, past(k, o.slanted(on.turn)), k.family() == Family.WALK_TURN ? .5 : 0));
             if (k.w() == o.w() && o.family() == Family.WALL && k.step() == o.step() && t > 0) return Optional.of(front(k, on, cell));
             return Optional.empty();
         }
@@ -69,16 +74,20 @@ public record Stand(Kind kind, int turn, int x, int y, int z) {
         Stand next = new Stand(k, Math.floorMod(turn, 8), 0, on.y, 0);
         double b = Math.toRadians(k.yaw(turn)), vx = Math.cos(b), vz = -Math.sin(b);
         boolean walk = k.family() == Family.WALK, slant = k.slanted(turn);
-        double len = slant ? (walk ? 2 : 3) * Math.sqrt(2) : 3.5, back = walk && !slant ? .5 : 0;
+        double len = wide(k, turn) / 2 + past(o, slant), back = walk && !slant ? .5 : 0;
         return Optional.of(about(k, next.turn, on.mx() + vx * len * side - Math.sin(b) * back, on.y, on.mz() + vz * len * side - Math.cos(b) * back));
     }
+
+    /** How long a straight thing is in one of its turns, blocks. */
+    private static double wide(Kind k, int turn) { return k.slanted(turn) ? Kit.cells(k) * Math.sqrt(2) : k.w(); }
+
+    /** From the end of a straight thing to the middle of what goes round its corner. */
+    private static double past(Kind k, boolean slant) { return k.family() == Family.WALK_TURN ? slant ? Math.sqrt(.5) : 1.5 : slant ? 1.5 * Math.sqrt(2) : 1.5; }
 
     /** Past an end of a straight thing: half of it, and some more; fore: how far to the front, where the line is not slanted. */
     private static Stand along(Kind k, int turn, Stand on, int side, double more, double fore) {
         double a = Math.toRadians(on.kind.yaw(on.turn));
-        boolean slant = on.kind.slanted(on.turn);
-        boolean small = k.family() == Family.WALK_TURN;
-        double len = slant ? (small ? 2 : 3) * Math.sqrt(2) : small ? 3.5 : 2 + more, f = slant ? 0 : fore;
+        double len = wide(on.kind, on.turn) / 2 + more, f = on.kind.slanted(on.turn) ? 0 : fore;
         return about(k, turn, on.mx() + Math.cos(a) * len * side + Math.sin(a) * f, on.y, on.mz() - Math.sin(a) * len * side + Math.cos(a) * f);
     }
 

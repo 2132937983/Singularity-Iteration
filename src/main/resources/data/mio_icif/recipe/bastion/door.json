@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "H": {
+      "tag": "mio_icif:bastion_sheets"
+    },
+    "D": {
+      "item": "minecraft:iron_door"
+    }
+  },
+  "pattern": [
+    "HHH",
+    "HDH",
+    "HHH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mio_icif:bastion/door"
+  }
+}

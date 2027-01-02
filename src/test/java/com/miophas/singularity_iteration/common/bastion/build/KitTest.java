@@ -122,6 +122,82 @@ class KitTest {
         }
     }
 
+    /** A gate is as long as two walls, whichever way it stands: the hall closes with one in every side. */
+    @Test
+    void aGateTakesThePlaceOfTwoWalls() {
+        for (int start = 0; start < 8; start++) for (int side : new int[]{1, -1}) {
+            cells.clear(); built.clear();
+            Stand first = put(new Stand(Kit.of("gate"), start, 100, 0, 100)), s = first;
+            for (int i = 0; i < 8; i++) {
+                s = grow("corner_base", s, side);
+                if (i == 7) break;
+                if (i % 2 == 0) { s = grow("wall_a", s, side); s = grow("door", s, side); } else s = grow("gate", s, side);
+            }
+            double[] h = end(s, side);
+            assertEquals(first, Stand.next(Kit.of("gate"), s, 5, h[0], h[1], 0, false).orElseThrow(), "from turn " + start);
+        }
+    }
+
+    /** On top of a gate go two beams, on a wall beside it one; no matter how it stands. */
+    @Test
+    void twoBeamsLieOnAGate() {
+        for (int t = 0; t < 8; t++) for (int side : new int[]{1, -1}) {
+            cells.clear(); built.clear();
+            Stand gate = put(new Stand(Kit.of("gate"), t, 50, 3, 50));
+            for (int s : new int[]{side, -side}) {
+                double[] h = end(gate, s);
+                Stand b = put(Stand.next(Kit.of("beam"), gate, 1, (h[0] + gate.mx()) / 2, (h[1] + gate.mz()) / 2, 10, false).orElseThrow());
+                assertEquals(11, b.y());
+                for (int[] c : b.layout().cells()) assertTrue(gate.layout().part(b.x() + c[0] - gate.x(), 7, b.z() + c[2] - gate.z()) >= 0, t + ": it lies beside it");
+            }
+        }
+    }
+
+    @Test
+    void stripsOfARoofLieSideBySide() {
+        for (int t = 0; t < 4; t++) for (int side : new int[]{1, -1}) {
+            cells.clear(); built.clear();
+            Stand first = put(new Stand(Kit.of("sky"), t, 0, 9, 0)), s = first;
+            for (int i = 0; i < 4; i++) s = grow("sky", s, side);
+            assertEquals(16, Math.hypot(s.mx() - first.mx(), s.mz() - first.mz()), 1e-6);
+            assertEquals(9, s.y());
+            assertEquals(t, s.turn());
+        }
+    }
+
+    /** What the leaves close is what one cannot walk through, and nothing of it is left when they are open. */
+    @Test
+    void theWayIsFree() {
+        for (Kind k : Kit.all()) if (Way.opens(k)) for (int t = 0; t < k.turns(); t++) {
+            Stand s = new Stand(k, t, 0, 0, 0);
+            Way w = Way.of(s);
+            double low = k.family() == Kit.Family.ROOF ? .3 : .05;
+            assertTrue(w.blocked(s.mx(), low, s.mz(), .3, 1.8));
+            double a = Math.toRadians(k.yaw(t));
+            assertEquals(k.family() == Kit.Family.ROOF, w.blocked(s.mx() + Math.sin(a) * 2, low, s.mz() + Math.cos(a) * 2, .3, 1.8), "two blocks in front of it: " + k + t);
+            int part = s.layout().part((int) Math.floor(s.mx() + Math.cos(a) * .1), k.family() == Kit.Family.ROOF ? 0 : 1, (int) Math.floor(s.mz() - Math.sin(a) * .1));
+            assertTrue(Way.through(s.layout(), part) && s.layout().solid(part, false).isEmpty(), k + " " + t);
+        }
+    }
+
+    @Test
+    void itOpensForWhoComesAndNotForWhoPasses() {
+        for (int t = 0; t < 8; t++) {
+            Stand s = new Stand(Kit.of("door"), t, 10, 64, 10);
+            Way w = Way.of(s);
+            double a = Math.toRadians(s.kind().yaw(t)), nx = Math.sin(a), nz = Math.cos(a), ux = Math.cos(a), uz = -Math.sin(a), walk = .216;
+            for (int side : new int[]{1, -1}) {
+                double x = s.mx() + nx * 3.5 * side, z = s.mz() + nz * 3.5 * side;
+                assertTrue(w.comes(x, 64, z, -nx * walk * side, 0, -nz * walk * side, 1.8, 18), "walks up to it");
+                assertFalse(w.comes(x, 64, z, nx * walk * side, 0, nz * walk * side, 1.8, 18), "walks away");
+                assertFalse(w.comes(x, 64, z, ux * walk, 0, uz * walk, 1.8, 18), "walks past it");
+                assertFalse(w.comes(x, 70, z, -nx * walk * side, 0, -nz * walk * side, 1.8, 18), "on the floor above");
+                assertTrue(w.comes(s.mx() + nx * 15 * side, 64, s.mz() + nz * 15 * side, -nx * side, 0, -nz * side, 1.8, 18), "flies towards it");
+                assertTrue(w.comes(s.mx() + nx * side, 64, s.mz() + nz * side, 0, 0, 0, 1.8, 18), "stands at it");
+            }
+        }
+    }
+
     /** The walk in front of these walls closes too, and stands in the way of nothing. */
     @Test
     void theWalkGoesRound() {

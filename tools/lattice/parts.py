@@ -447,6 +447,117 @@ def gear_wall(m):                                                # a wall with t
         m.part('move_c%d' % r, 'body', (0, y, -3)); m.bar(-23, y + .2, -5.5, 23, y + 1.6, 2.2, clad(E, 4, (99, 99))); m.both(9, y + 1.6, -5, 11, y + 2.6, 1.5, GRA)
 
 
+def leaves(m, half, n, high, panels, teeth, lock):
+    """Two leaves that close a way through a wall: n plates each, one behind the other, the leading one farthest back. What is named move_ goes by itself: r and l, 0 the leading one; k locks them."""
+    w = half / n
+    for s, side in ((1, 'r'), (-1, 'l')):
+        for k in range(n):
+            z = -4.4 + 2.9 * k; a, b = k * w + (1.1 if k == 0 else -.5), (k + 1) * w - .1
+            m.part('move_%s%d' % (side, k), 'body')
+            x0, x1 = (a, b) if s > 0 else (-b, -a)
+            m.bar(x0, 0, z, x1, high, z + 2.4, field(W, 5, 3, 1) if panels else clad(W, 5, (999, 99)), left=clad(E, 4), right=clad(E, 4))
+            e0, e1 = (a, a + 1.6) if s > 0 else (-a - 1.6, -a)
+            m.bar(e0, 0, z + 2.4, e1, high, z + 2.7, clad(E, 5, (999, 24)))      # the edge that leads
+            for y in panels: m.bar(x0 + .4, y - 1.5, z + .3, x1 - .4, y + 1.5, z + 2.7, GRA)
+            if k == 0:
+                for i, y in enumerate(teeth):
+                    if i % 2 == (s > 0): m.bar(-1.1, y, -4.2, 1.1, teeth[i + 1] if i + 1 < len(teeth) else high, -2.2, clad(E, 6))
+    m.part('move_k', 'body'); m.bar(-lock, high - lock * 3.2, -1.7, lock, high + 1, -.4, clad(E, 5)); m.bar(-lock * .5, high - lock * 2.6, -.4, lock * .5, high - lock * .6, .1, GRA2)
+
+
+@part
+def door(m):                                                     # a way through a wall, 4 x 4, 1 deep: two leaves of three plates that run into the jambs
+    inner = clad(G, 1, (999, 999))
+    m.both(22.5, 0, 4.2, 32, 64, 7.4, clad(W, 5, (20, 62)), left=clad(E, 4), right=clad(E, 4)); m.both(22.5, 0, -8, 32, 64, -5, clad(W, 5, (20, 62)), left=clad(E, 4), right=clad(E, 4))
+    m.both(30.4, 0, -5, 32, 64, 4.2, inner); m.bar(-22.5, 54, 4.2, 22.5, 64, 7.4, clad(W, 5, (46, 99)), under=clad(E, 4)); m.bar(-22.5, 54, -8, 22.5, 64, -5, clad(W, 5, (46, 99)), under=clad(E, 4))
+    m.bar(-30.4, 60, -5, 30.4, 64, 4.2, inner); m.bar(-22.5, 0, -5, 22.5, .5, 4.2, clad(E, 3, (46, 99)))
+    m.both(23.6, 5, 7.4, 26.2, 53, 7.9, GRA); m.both(24.3, 6, 7.9, 25.5, 52, 8.3, LAMP)
+    leaves(m, 22.5, 3, 54.4, (), (0, 11, 22, 33, 44), 3)
+
+
+@part
+def gate(m):                                                     # the large way through: 8 x 8, for machines and for who flies
+    inner = clad(G, 1, (999, 999))
+    for z0, z1 in ((4.2, 8), (-8, -5)):
+        m.both(45, 0, z0, 64, 128, z1, clad(W, 5, (40, 62)), left=clad(E, 4), right=clad(E, 4)); m.bar(-45, 112, z0, 45, 128, z1, clad(W, 5, (46, 99)), under=clad(E, 4))
+    m.both(61, 0, -5, 64, 128, 4.2, inner); m.bar(-61, 122, -5, 61, 128, 4.2, inner); m.bar(-45, 0, -5, 45, .5, 4.2, clad(E, 3, (46, 99)))
+    for y in (0, 42, 84): m.both(53, y + 2, 8, 62, y + 40, 10.5, field(G, 3, 3))      # what holds the jambs
+    m.bar(-62, 115, 8, 62, 126, 10.5, field(G, 3, 3)); m.both(48.2, 6, 8, 52.4, 110, 8.6, GRA); m.both(49.4, 8, 8.6, 51.2, 108, 9, LAMP)
+    m.bar(-42, 111, 4.6, 42, 112, 7.6, GRA); m.bar(-40, 110.5, 5.2, 40, 111, 7, LAMP)
+    leaves(m, 45, 3, 112.4, (28, 56, 84), tuple(range(0, 112, 14)), 5)
+
+
+@part
+def sky(m):                                                      # a strip of a roof that opens: 4 wide (x), 12 long (z), 1 high; strips side by side open as one
+    for s in (1, -1):
+        z = lambda a, b: (min(s * a, s * b), max(s * a, s * b))
+        a, b = z(64, 96)
+        m.bar(-32, 0, a, 32, 2.6, b, clad(W, 5, (64, 32)), left=None, right=None); m.bar(-32, 12.8, a, 32, 16, b, clad(W, 5, (64, 32)), left=None, right=None)
+        a, b = z(94.6, 96); m.bar(-32, 2.6, a, 32, 12.8, b, clad(G, 2, (64, 99)), left=None, right=None)
+        a, b = z(66, 71); m.bar(-31, -.6, a, 31, 0, b, GRA); a, b = z(67.2, 69.8); m.bar(-29, -1, a, 29, -.6, b, LAMP)
+        for x in (-32, 30.5): a, b = z(72, 94); m.bar(x, -1.2, a, x + 1.5, 0, b, clad(E, 4))
+    for s in (1, -1):
+        z = lambda a, b: (min(s * a, s * b), max(s * a, s * b))
+        for k in range(2):
+            m.part('move_%s%d' % ('r' if s > 0 else 'l', k), 'body'); y = 4.2 + 4.2 * k
+            a, b = z(k * 32 + (.5 if k == 0 else -.6), (k + 1) * 32 - 1.5)
+            m.bar(-32, y, a, 32, y + 3.6, b, clad(W, 5, (64, 32)), left=None, right=None, under=field(W, 4, 4, 1))
+            a, b = z(k * 32 + (.5 if k == 0 else -.6), k * 32 + 3.5); m.bar(-32, y - 1.3, a, 32, y, b, GRA, left=None, right=None)
+
+
+@part
+def landing(m):                                                  # where a lift stops: 6 x 6, 1 high, a way of 4.5 x 4 in it. Four rails go up from here to the next one
+    m.both(36, 9, -48, 48, 16, 48, clad(E, 5, (64, 48)), under=GRA); m.both(36, 0, -48, 48, 1.6, 48, clad(G, 2, (64, 99))); m.both(46.4, 1.6, -48, 48, 9, 48, clad(G, 2, (64, 99)))
+    for s in (1, -1):
+        z0, z1 = sorted((s * 32, s * 48)); m.bar(-36, 0, z0, 36, 16, z1, clad(G, 2, (72, 99)), top=clad(E, 5, (72, 48)))
+        z0, z1 = sorted((s * 38.5, s * 42.5)); m.bar(-26, 16, z0, 26, 16.3, z1, GRA)
+        z0, z1 = sorted((s * 39.7, s * 41.3)); m.bar(-24, 16.3, z0, 24, 16.6, z1, LAMP)
+    m.both(44, 16, -44, 45.2, 16.3, 44, clad(E, 7))
+    rails(m, 0, 16)
+    for s, side in ((1, 'r'), (-1, 'l')):
+        for k in range(3):
+            m.part('move_%s%d' % (side, k), 'body'); y = 2.2 + 2 * k
+            x0, x1 = sorted((s * (k * 12 + (.1 if k == 0 else -1)), s * ((k + 1) * 12 - .2))); m.bar(x0, y, -31.6, x1, y + 1.8, 31.6, clad(W, 5, (999, 32)), under=clad(G, 2, (99, 99)))
+            x0, x1 = sorted((s * (k * 12 + (.1 if k == 0 else -1)), s * (k * 12 + 1.6))); m.bar(x0, y + 1.8, -31.6, x1, y + 2, 31.6, clad(E, 7), under=None)
+    m.part('move_t', 'body'); rails(m, 0, 16)                    # one block of the rails
+    m.part('move_p', 'body')                                     # what goes: a deck on a frame, a shoe on each rail
+    m.bar(-35.4, 13, -30.7, 35.4, 16, 30.7, clad(W, 5, (72, 64), soft=0), sides=clad(E, 5), under=GRA)
+    for s in (1, -1):
+        z0, z1 = sorted((s * 24, s * 27)); m.bar(-29, 16, z0, 29, 16.25, z1, clad(E, 7), under=None)
+        z0, z1 = sorted((s * 26.6, s * 30.4)); m.bar(-34, 8.4, z0, 34, 13, z1, clad(G, 3, (72, 99)))
+        for x in (-22, 22): z0, z1 = sorted((s * 27, s * 31)); m.bar(x - 5, 6.5, z0, x + 5, 13, z1, clad(E, 4))
+        z0, z1 = sorted((s * 10, s * 13)); m.bar(-30, 12, z0, 30, 13, z1, LAMP)
+    m.both(26, 16, -24, 29, 16.25, 24, clad(E, 7), under=None); m.both(30, 8.4, -26.6, 34, 13, 26.6, clad(G, 3, (72, 99)))
+
+
+def rails(m, y0, y1):
+    """The standing half of a linear motor: two on each side, teeth between the coils."""
+    for s in (1, -1):
+        for x in (-22, 22):
+            z0, z1 = sorted((s * 31.2, s * 35)); m.bar(x - 3, y0, z0, x + 3, y1, z1, clad(E, 4, (99, 8), soft=0), top=None, under=None)
+            z0, z1 = sorted((s * 30.6, s * 31.2)); m.bar(x - 1.2, y0, z0, x + 1.2, y1, z1, clad(G, 2, (99, 4), soft=0), top=None, under=None)
+
+
+@part
+def magazine(m):                                                 # six suits about one axis, 5 x 5: a base, a drum that turns on it, a head that stays and lights the place in front
+    def eight(y0, y1, r, pic, **own):
+        for a in range(4): m.bar(-r * .4142, y0, -r, r * .4142, y1 + a * .01, r, pic, spin=('y', 45 * a, (0, 0, 0)), **own)
+    eight(0, 2.2, 39, GRA); eight(2.2, 3.1, 35.5, LAMP, top=None, under=None)
+    for a in range(8):
+        m.bar(-16, 3, 35.6, 16, 6.9, 39, clad(W, 5, (99, 99)), spin=('y', 45 * a, (0, 0, 0)))
+        m.bar(-5, 6.9, 36.2, 5, 7.3, 38.2, clad(E, 7), spin=('y', 45 * a, (0, 0, 0)))
+    eight(51, 57, 13, clad(W, 5, (99, 99))); eight(57, 58.4, 9, GRA); eight(49.6, 51, 10, GRA)
+    m.bar(-5, 52, 11, 5, 56.6, 34, clad(W, 5, (40, 99))); m.both(5, 52.6, 14, 8, 56, 32, clad(E, 4)); m.bar(-7.4, 51.2, 14, 7.4, 52, 34, GRA); m.bar(-6.4, 50.8, 15, 6.4, 51.2, 33, LAMP)
+    m.part('move_d', 'body')                                     # the drum: a floor with teeth, a mast
+    eight(3.6, 6.2, 34.8, clad(E, 4, (48, 48), soft=0)); eight(6.2, 7, 12, GRA)
+    for a in range(16): m.bar(-1.9, 4, 33.6, 1.9, 6, 35.4, clad(G, 3), spin=('y', 22.5 * a, (0, 0, 0)))
+    eight(7, 49.6, 5.4, clad(G, 2, (99, 12), soft=0))
+    m.part('move_s', 'body')                                     # one place of six: the same thing, drawn at every 60 degrees
+    m.bar(-3, 7, 5, 3, 47, 8.6, clad(W, 5, (40, 40))); m.bar(-1.6, 9, 8.6, 1.6, 45, 9.2, clad(E, 4, (40, 8)))
+    m.bar(-5.5, 25, 8.6, 5.5, 31, 13, clad(W, 5)); m.both(5.5, 26.5, 10, 9, 29.5, 13.6, clad(E, 5))
+    m.bar(-8, 6.2, 17.5, 8, 7.1, 29, clad(W, 6, (40, 40))); m.both(8.4, 6.2, 14, 9.4, 6.8, 31, GRA)
+
+
 @part
 def dock(m):                                                     # a wingman hangs here: a spine on the wall, two arms that hold him by the back, a shelf below
     m.bar(-12, 0, -10, 12, 72, -4, clad(G, 3, (24, 36), soft=0)); m.both(12, 4, -10, 16, 68, 0, clad(W, 5, (10, 64)))

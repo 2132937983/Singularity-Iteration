@@ -9,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -35,18 +37,33 @@ public final class BastionRegistry {
     /** The walls of the shaft: one item, four pictures. */
     private static final String RIFLED = "wall_r";
     /** Where a suit hangs ({@link CradleBlock}). */
-    public static final String CRADLE = "cradle";
+    public static final String CRADLE = "cradle", MAGAZINE = "magazine";
     /** Where weapons and tools hang ({@link GearWallBlock}). */
     public static final String GEAR_WALL = "gear_wall";
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GearWallBlockEntity>> GEAR_WALL_ENTITY =
         BLOCK_ENTITIES.register("gear_wall", () -> BlockEntityType.Builder.of(GearWallBlockEntity::new, MODULES.get(GEAR_WALL).get()).build(null));
 
+    /** Ways through a wall or a roof ({@link GateBlock}). */
+    public static final String DOOR = "door", GATE = "gate", SKY = "sky";
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GateBlockEntity>> GATE_ENTITY =
+        BLOCK_ENTITIES.register("gate", () -> BlockEntityType.Builder.of(GateBlockEntity::new, MODULES.get(DOOR).get(), MODULES.get(GATE).get(), MODULES.get(SKY).get()).build(null));
+
+    /** Where a lift stops ({@link LiftBlock}), and its deck while it goes. */
+    public static final String LANDING = "landing";
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LiftBlockEntity>> LANDING_ENTITY =
+        BLOCK_ENTITIES.register("landing", () -> BlockEntityType.Builder.of(LiftBlockEntity::new, MODULES.get(LANDING).get()).build(null));
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, Singularity_Iteration.MOD_ID);
+    public static final DeferredHolder<EntityType<?>, EntityType<LiftEntity>> LIFT = ENTITIES.register("bastion_lift",
+        () -> EntityType.Builder.<LiftEntity>of(LiftEntity::new, MobCategory.MISC).sized(4.4F, .5F).fireImmune().noSave().noSummon().clientTrackingRange(8).updateInterval(20).build("bastion_lift"));
+
     private static Block.Properties metal() { return Block.Properties.of().mapColor(MapColor.METAL).strength(3, 20).sound(SoundType.METAL).requiresCorrectToolForDrops(); }
 
     private static BastionModuleBlock block(Kit.Kind kind) {
         return switch (kind.name()) {
-            case CRADLE -> CradleBlock.of(kind, metal().pushReaction(PushReaction.BLOCK));
+            case CRADLE, MAGAZINE -> CradleBlock.of(kind, metal().pushReaction(PushReaction.BLOCK));
             case GEAR_WALL -> GearWallBlock.of(kind, metal().pushReaction(PushReaction.BLOCK));
+            case LANDING -> LiftBlock.of(kind, metal().pushReaction(PushReaction.BLOCK));
+            case DOOR, GATE, SKY -> GateBlock.of(kind, metal().pushReaction(PushReaction.BLOCK));
             default -> BastionModuleBlock.of(kind, metal().pushReaction(PushReaction.BLOCK));
         };
     }
@@ -69,5 +86,6 @@ public final class BastionRegistry {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
+        ENTITIES.register(bus);
     }
 }

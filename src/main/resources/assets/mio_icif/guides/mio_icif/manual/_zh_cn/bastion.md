@@ -31,12 +31,17 @@ item_ids:
   - mio_icif:bastion/spot
   - mio_icif:bastion/cradle
   - mio_icif:bastion/gear_wall
+  - mio_icif:bastion/magazine
+  - mio_icif:bastion/door
+  - mio_icif:bastion/gate
+  - mio_icif:bastion/sky
+  - mio_icif:bastion/landing
 ---
 
 # 堡垒构件
 
 用这些构件在机器周围建大厅、竖井和栈桥。
-构件只用来建造：不耗电，也不存东西。只有两种例外：整备位存一套装备，器械壁存武器和工具。
+构件都不耗电。存东西的只有两种：整备位存一套装备，器械壁存武器和工具。
 
 ## 普通方块
 
@@ -124,6 +129,26 @@ item_ids:
 穿的时候可以走动。离开 6 格以外，还没穿上的部件会回到整备位。
 离得远时用遥控器召唤，盔甲会飞过来。
 
+## 弹仓
+
+<Row>
+  <ItemImage id="mio_icif:bastion/magazine" scale="3" />
+</Row>
+
+弹仓把武装库里的六套装备挂在一个转鼓上。它自己不存东西，装备一直在武装库里。
+
+<RecipesFor id="mio_icif:bastion/magazine" />
+
+放在武装库 16 格以内，它会自己连上。
+
+- 点正面那套：穿上。再点一下：停下。
+- 点别的一套：转鼓把它转到正面。
+- 正面是空位时点它：把身上这套放回武装库。
+
+你穿着这座武装库的装备走近时，那一套的空位会自己转到正面。
+穿上要耗武装库的电。
+已经挂在机库里的套装还在机库，只有转到正面时才会出现在弹仓上。
+
 ## 器械壁
 
 <Row>
@@ -141,6 +166,61 @@ item_ids:
 东西到你手里之前一直算在墙里。走到 6 格以外，它会回到原来那一格。
 战斗中半秒就送到。
 只有主人能存取。
+
+## 门和闸门
+
+<Row>
+  <ItemImage id="mio_icif:bastion/door" scale="3" />
+  <ItemImage id="mio_icif:bastion/gate" scale="3" />
+</Row>
+
+小门和一块墙一样宽。主闸门有两块墙宽、两块墙高。它们都和墙接成一排。
+
+<RecipesFor id="mio_icif:bastion/door" />
+
+<RecipesFor id="mio_icif:bastion/gate" />
+
+- 朝门走过去：自己打开，走过之后关上。只是路过，它不会开。
+- 右键：一直开着。再点一下：恢复自动。
+- 通红石信号：一直开着。
+- 空手潜行右键：只给你和同队的人开。再点一下取消。
+
+开到一半就能过。有玩家、僚机或动物在门里时，它不会关上。
+
+## 会开的屋顶
+
+<Row>
+  <ItemImage id="mio_icif:bastion/sky" scale="3" />
+</Row>
+
+天门是一条屋顶，宽 4 格、长 12 格，中间能开 8 格。
+几条并排放，会从中间向两头依次打开。
+
+<RecipesFor id="mio_icif:bastion/sky" />
+
+- 右键：打开或关上。
+- 通红石信号：一直开着。
+
+打开时，雨和日光都会进来。
+
+## 升降机
+
+<Row>
+  <ItemImage id="mio_icif:bastion/landing" scale="3" />
+</Row>
+
+每层楼板上放一个升降台，上下对齐，就是一部升降机，台面只有一个。
+洞口宽 6 格，楼层之间的空间要留空。
+
+<RecipesFor id="mio_icif:bastion/landing" />
+
+- 站在台面上跳一下：上一层。
+- 站在台面上潜行：下一层。
+- 右键没有台面的一层：把台面叫过来。
+- 右键有台面的一层：去下一层。在最高层时回到最低层。
+- 给某一层红石信号：台面去那一层。
+
+每层都有盖板，人不会掉进井里。有东西挡着时，台面不动。
 
 ## 建一个八角大厅
 

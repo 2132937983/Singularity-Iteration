@@ -307,7 +307,7 @@ public final class ArmoryRemoteService {
     }
 
     /** 0.1.11.466: the suit of the Armory at {@code place} from which most of what is worn came, or -1. */
-    private static int ownPlace(ArmoryOrigin origin, GlobalPos place, Player player, List<ArmoryPiece> worn) {
+    static int ownPlace(ArmoryOrigin origin, GlobalPos place, Player player, List<ArmoryPiece> worn) {
         int[] n = new int[mio_icif_armory.SETS];
         int best = -1;
         for (ArmoryPiece p : worn) {
@@ -364,7 +364,7 @@ public final class ArmoryRemoteService {
                 if (!level.hasChunk(cx, cz)) continue;
                 for (var be : level.getChunk(cx, cz).getBlockEntities().values()) {
                     if (be instanceof ArmorShowcaseBlockEntity projector && home.equals(projector.dockedArmory())
-                            && !projector.linked() && !projector.hasOwnOutfit() && projector.remoteUsableBy(player)
+                            && !projector.linked() && !projector.isDrum() && !projector.hasOwnOutfit() && projector.remoteUsableBy(player)
                             && (best == null || projector.dockIndex() < best.dockIndex())) best = projector;
                 }
             }

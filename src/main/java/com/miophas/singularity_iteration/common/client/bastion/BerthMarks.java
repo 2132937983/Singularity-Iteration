@@ -10,6 +10,9 @@ import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.Bay;
 import com.miophas.singularity_iteration.common.armory.CradleBlock;
+import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
+import com.miophas.singularity_iteration.common.bastion.build.Kit;
+import com.miophas.singularity_iteration.common.bastion.view.Drum;
 import com.miophas.singularity_iteration.common.bastion.view.Ink;
 import com.miophas.singularity_iteration.common.client.advent.Fitting;
 import com.miophas.singularity_iteration.common.client.advent.FittingRenderer;
@@ -105,17 +108,42 @@ final class BerthMarks {
         long now = Util.getMillis();
         if (!bay.feet().equals(looked)) { looked = bay.feet(); since = now; }
         float k = (now - since) / CLOSE_MS;
+        if (store.isDrum() && drum(mc, store, bay, mc.hitResult.getLocation(), ink, tags, k)) return;
         ItemStack held = mc.player.getMainHandItem(), shown = ItemStack.EMPTY;
         for (ArmoryPiece p : new ArmoryPiece[]{ArmoryPiece.CHEST, ArmoryPiece.HEAD, ArmoryPiece.LEGS, ArmoryPiece.FEET, ArmoryPiece.MAINHAND, ArmoryPiece.OFFHAND}) if (shown.isEmpty()) shown = store.display().get(p.column());
         boolean out = busy != null && busy.bay().feet().distanceToSqr(bay.feet()) < .01;
-        String does = held.isEmpty() ? out ? "stop" : !shown.isEmpty() ? "on" : mc.player.getInventory().armor.stream().allMatch(ItemStack::isEmpty) ? "empty" : "off" : store.takes(held) ? "put" : null;
-        if (!shown.isEmpty()) {
-            Matrix4f m = new Matrix4f().translate(at(ink, bay.feet(), 0)).rotateY((float) Math.toRadians(45 * bay.turn()));
-            ink.corners(m, new Vector3f(-.52F, 0, -.34F), new Vector3f(.52F, 1.95F, .34F), Math.min(1, k), k, .25F, 2, Ink.WHITE);
-        }
+        String does = held.isEmpty() || store.isDrum() && store.takes(held) ? out ? "stop" : !shown.isEmpty() ? "on" : mc.player.getInventory().armor.stream().allMatch(ItemStack::isEmpty) ? "empty" : "off" : store.takes(held) ? "put" : null;
+        if (!shown.isEmpty()) corners(ink, bay.feet(), bay.yaw(), k);
         Component title = !store.label().isEmpty() ? Component.literal(store.label()) : shown.isEmpty() ? store.getBlockState().getBlock().getName() : shown.getHoverName();
-        Vec3 right = new Vec3(bay.z(), 0, -bay.x()), side = mc.player.position().subtract(bay.feet());
-        int s = side.x * bay.x() + side.z * bay.z() > 0 ? 1 : -1;      // to the right of who looks
-        tags.add(new LatticePainter.Tag(at(ink, bay.feet().add(right.scale(.52 * s)), 1.5), title, does == null ? Component.empty() : Component.translatable("lattice.mio_icif.cradle." + does), List.of(), Math.min(1, k), 1, false));
+        tag(mc, ink, tags, bay.feet(), title, does == null ? Component.empty() : Component.translatable("lattice.mio_icif.cradle." + does), k);
+    }
+
+    /** A magazine: what one points at is not the suit at the front. False: it is that one. */
+    private static boolean drum(Minecraft mc, ArmorShowcaseBlockEntity store, Bay bay, Vec3 hit, Ink ink, List<LatticePainter.Tag> tags, float k) {
+        long now = mc.level.getGameTime();
+        if (store.drumTurns(now)) return true;      // one sees what it does
+        if (store.link() == null) {
+            tag(mc, ink, tags, bay.feet(), store.getBlockState().getBlock().getName(), Component.translatable("lattice.mio_icif.magazine.link"), k);
+            return true;
+        }
+        int i = store.drumPick(mc.player.getEyePosition(), hit);
+        if (i == store.linkedSuit() || !(mc.level.getBlockEntity(store.link().pos()) instanceof mio_icif_armory armory)) return false;
+        float yaw = bay.yaw() - Drum.yaw(i, store.linkedSuit());
+        double a = Math.toRadians(-yaw);
+        Vec3 feet = bay.feet().add((Math.sin(a) - bay.x()) * Kit.DRUM, 0, (Math.cos(a) - bay.z()) * Kit.DRUM);
+        corners(ink, feet, yaw, k);
+        tag(mc, ink, tags, feet, Component.literal(armory.setName(i)), Component.translatable("lattice.mio_icif.magazine.turn"), k);
+        return true;
+    }
+
+    private static void corners(Ink ink, Vec3 feet, float yaw, float k) {
+        Matrix4f m = new Matrix4f().translate(at(ink, feet, 0)).rotateY((float) Math.toRadians(-yaw));
+        ink.corners(m, new Vector3f(-.52F, 0, -.34F), new Vector3f(.52F, 1.95F, .34F), Math.min(1, k), k, .25F, 2, Ink.WHITE);
+    }
+
+    /** Words to the right of a suit, as somebody sees it who looks at it. */
+    private static void tag(Minecraft mc, Ink ink, List<LatticePainter.Tag> tags, Vec3 feet, Component title, Component does, float k) {
+        Vec3 side = mc.player.position().subtract(feet).multiply(1, 0, 1).normalize();
+        tags.add(new LatticePainter.Tag(at(ink, feet.add(side.z * .52, 0, -side.x * .52), 1.5), title, does, List.of(), Math.min(1, k), 1, false));
     }
 }

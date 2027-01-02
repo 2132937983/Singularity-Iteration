@@ -1096,6 +1096,26 @@
     {
       "id": "mio_icif:bastion/gear_wall",
       "required": false
+    },
+    {
+      "id": "mio_icif:bastion/door",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/gate",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/sky",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/landing",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/magazine",
+      "required": false
     }
   ]
 }

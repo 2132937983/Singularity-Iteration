@@ -63,6 +63,46 @@ final class GearShow {
         return ink;
     }
 
+    /** Parts of a module where they are: {"k": "landing", "at": [x, y, z], "yaw": degrees, "only": "move_p", "lit": [x, y, z]}. */
+    static JsonObject part(JsonObject o) {
+        float[] at = Hall.nums(o.get("at"));
+        ArmsModel model = Hall.model(o.get("k").getAsString());
+        float size = model.data.containsKey("size") ? model.data.get("size")[0] : 1;
+        JsonObject w = new JsonObject();
+        w.addProperty("m", o.get("k").getAsString());
+        w.add("mat", mat(new Matrix4f().translate(at[0], at[1], at[2]).rotateY((float) java.lang.Math.toRadians(o.get("yaw").getAsFloat())).scale(size / 16)));
+        w.add("at", o.has("lit") ? o.get("lit") : o.get("at"));
+        w.add("only", o.get("only"));
+        return w;
+    }
+
+    /** The leaves of a way through: {"k": "gate", "at": [x, y, z], "yaw": degrees, "open": 0..1}. */
+    static JsonObject leaves(JsonObject o) {
+        String kind = o.get("k").getAsString();
+        float[] at = Hall.nums(o.get("at"));
+        float open = o.get("open").getAsFloat(), yaw = (float) java.lang.Math.toRadians(o.get("yaw").getAsFloat());
+        Leaves l = Leaves.of(kind);
+        ArmsModel model = Hall.model(kind);
+        float size = model.data.containsKey("size") ? model.data.get("size")[0] : 1;      // a large one is written down small
+        JsonObject pose = new JsonObject();
+        StringBuilder moves = new StringBuilder();
+        for (int p = 0; p < l.plates(); p++) for (int s = -1; s < 2; s += 2) {
+            float d = l.gone(open, p) * 16 * s / size;
+            String n = "move_" + (s > 0 ? "r" : "l") + p;
+            pose.add(n, l.roof() ? row(0, 0, d) : row(d, 0, 0));
+            moves.append(n).append(',');
+        }
+        if (l.pin() > 0) { pose.add("move_k", row(0, l.drawn(open) * 16 / size, 0)); moves.append("move_k,"); }
+        JsonObject w = new JsonObject();
+        w.addProperty("m", kind);
+        w.add("mat", mat(new Matrix4f().translate(at[0], at[1], at[2]).rotateY(yaw).scale(size / 16)));
+        float front = l.roof() ? 0 : .7F;
+        w.add("at", row(at[0] + front * (float) java.lang.Math.sin(yaw), at[1] + (l.roof() ? -1 : 2), at[2] + front * (float) java.lang.Math.cos(yaw)));
+        w.add("pose", pose);
+        w.addProperty("only", moves.toString());
+        return w;
+    }
+
     private static JsonArray row(float... v) { JsonArray a = new JsonArray(); for (float f : v) a.add(f); return a; }
     private static JsonArray mat(Matrix4f m) { return row(m.get(new float[16])); }
 

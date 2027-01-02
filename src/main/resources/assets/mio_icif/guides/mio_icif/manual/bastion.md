@@ -31,12 +31,17 @@ item_ids:
   - mio_icif:bastion/spot
   - mio_icif:bastion/cradle
   - mio_icif:bastion/gear_wall
+  - mio_icif:bastion/magazine
+  - mio_icif:bastion/door
+  - mio_icif:bastion/gate
+  - mio_icif:bastion/sky
+  - mio_icif:bastion/landing
 ---
 
 # Bastion Parts
 
 These parts build halls, shafts and galleries around your machines.
-The parts are for building only: they use no EU and store nothing. Only the Suit Bay and the Gear Wall store gear.
+The parts use no EU. Only the Suit Bay and the Gear Wall store gear.
 
 ## Plain blocks
 
@@ -124,6 +129,26 @@ The gear of the bay itself costs no EU. A suit of an Armory uses the EU of that 
 You can walk while you put a suit on. If you go more than 6 blocks away, the pieces that you do not wear yet go back into the bay.
 If you call the suit from far away with the remote, it flies to you.
 
+## The Suit Magazine
+
+<Row>
+  <ItemImage id="mio_icif:bastion/magazine" scale="3" />
+</Row>
+
+A Suit Magazine shows the six suits of an Armory on one drum. It stores nothing: the gear stays in the Armory.
+
+<RecipesFor id="mio_icif:bastion/magazine" />
+
+Put it less than 16 blocks away from your Armory. It links to the Armory by itself.
+
+- Use the suit at the front: you put it on. Use it again to stop.
+- Use a different suit: the drum turns that suit to the front.
+- Use the empty place at the front: your suit goes back into the Armory.
+
+When you come back in a suit of this Armory, the drum turns the place of that suit to the front.
+Each suit uses the EU of the Armory when you put it on.
+A suit on a rack of a hangar stays there. The drum shows it only when it is at the front.
+
 ## The Gear Wall
 
 <Row>
@@ -141,6 +166,61 @@ A Gear Wall has three places for weapons and tools. It stands in line with other
 The item stays in the wall until your hand has it. If you go more than 6 blocks away, the item goes back to its place.
 In a fight the wall gives you the item in half a second.
 Only the owner can take items or put items in.
+
+## Doors and gates
+
+<Row>
+  <ItemImage id="mio_icif:bastion/door" scale="3" />
+  <ItemImage id="mio_icif:bastion/gate" scale="3" />
+</Row>
+
+A Door is as wide as one wall. A Main Gate is as wide as two walls and two times as high. They stand in line with the walls.
+
+<RecipesFor id="mio_icif:bastion/door" />
+
+<RecipesFor id="mio_icif:bastion/gate" />
+
+- Walk to the door: it opens. It closes behind you. It stays closed when you only walk past it.
+- Use it: it stays open. Use it again: it works by itself again.
+- Give it a redstone signal: it stays open.
+- Sneak and use it with an empty hand: it opens only for you and your team. Do this again to stop it.
+
+You can go through when the door is half open. It does not close on a player, a Wingman or an animal.
+
+## The roof that opens
+
+<Row>
+  <ItemImage id="mio_icif:bastion/sky" scale="3" />
+</Row>
+
+A Sky Gate is a strip of roof, 4 blocks wide and 12 blocks long. The opening in the middle is 8 blocks long.
+Put strips side by side: they open together, from the middle to the two ends.
+
+<RecipesFor id="mio_icif:bastion/sky" />
+
+- Use it to open it or to close it.
+- Give it a redstone signal: it stays open.
+
+Rain and daylight come in when it is open.
+
+## The lift
+
+<Row>
+  <ItemImage id="mio_icif:bastion/landing" scale="3" />
+</Row>
+
+Put one Lift Landing into each floor, one above the other. Together they are a lift with one deck.
+The opening is 6 blocks wide. Keep the space between the floors empty.
+
+<RecipesFor id="mio_icif:bastion/landing" />
+
+- Stand on the deck and jump: you go up one floor.
+- Stand on the deck and sneak: you go down one floor.
+- Use a landing without the deck: the deck comes to you.
+- Use the landing where the deck is: the deck goes to the next floor. From the top floor it goes to the bottom floor.
+- Give a landing a redstone signal: the deck comes to that landing.
+
+Each landing has a cover, so you cannot fall into the shaft. The deck does not move when something is in the way.
 
 ## To build a hall with eight sides
 

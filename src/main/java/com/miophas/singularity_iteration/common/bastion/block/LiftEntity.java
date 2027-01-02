@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.bastion.block;
+
+import com.miophas.singularity_iteration.common.bastion.view.Lift;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 0.1.11.470 (BASTION): the deck of a lift while it goes. Its place is where its floor is, and that follows from the time alone ({@link Lift}), so nobody has to send it.
+ *
+ * <p>Each client carries its own player: the deck and who stands on it take the same step at the same moment, after everything else in the tick, and until the next one it is a floor
+ * like any other. The server believes a player where he is, as always; there the deck is nothing that one could bump into, for a player it hears of is a moment behind. It carries
+ * the others: animals, items, Wingmen.
+ */
+public final class LiftEntity extends Entity {
+    private static final EntityDataAccessor<Integer> FROM = SynchedEntityData.defineId(LiftEntity.class, EntityDataSerializers.INT), TO = SynchedEntityData.defineId(LiftEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> SINCE = SynchedEntityData.defineId(LiftEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Boolean> ACROSS = SynchedEntityData.defineId(LiftEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final double THICK = .5, HALF_X = 2.21, HALF_Z = 1.92;
+
+    private int age = -1;
+    private BlockPos left = BlockPos.ZERO, goes = BlockPos.ZERO;
+    private List<BlockPos> stops = List.of();
+
+    public LiftEntity(EntityType<? extends LiftEntity> type, Level level) {
+        super(type, level);
+        noPhysics = true;
+        blocksBuilding = false;
+    }
+
+    LiftEntity(Level level, Vec3 at, boolean across, Lift lift, BlockPos left, BlockPos goes, List<BlockPos> stops) {
+        this(BastionRegistry.LIFT.get(), level);
+        entityData.set(FROM, (int) lift.from());
+        entityData.set(TO, (int) lift.to());
+        entityData.set(SINCE, level.getGameTime());
+        entityData.set(ACROSS, across);
+        this.left = left;
+        this.goes = goes;
+        this.stops = List.copyOf(stops);
+        setPos(at);
+        setOldPosAndRot();
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) { builder.define(FROM, 0).define(TO, 0).define(SINCE, 0L).define(ACROSS, false); }
+
+    public Lift way() { return Lift.of(entityData.get(FROM), entityData.get(TO)); }
+
+    /** It stands across: its long side along z. */
+    public boolean across() { return entityData.get(ACROSS); }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (ACROSS.equals(key)) setBoundingBox(makeBoundingBox());
+    }
+
+    @Override
+    protected AABB makeBoundingBox() {
+        double x = across() ? HALF_Z : HALF_X, z = across() ? HALF_X : HALF_Z;
+        return new AABB(getX() - x, getY() - THICK, getZ() - z, getX() + x, getY(), getZ() + z);
+    }
+
+    // ------------------------------------------------------------------ a step
+    @Override
+    public void tick() {
+        if (level().isClientSide) return;      // there it goes when all others have gone: client.bastion.LiftRide
+        age++;
+        Lift lift = way();
+        double old = getY(), now = lift.at(age);
+        setPos(getX(), now, getZ());
+        long time = level().getGameTime();
+        for (BlockPos p : stops) {
+            LiftBlockEntity e = level().isLoaded(p) && level().getBlockEntity(p) instanceof LiftBlockEntity l ? l : null;
+            if (e == null) continue;
+            if (age < lift.arrives() && lift.needs(e.floor(), age)) e.passes(time);
+            if (age == Lift.REST && p.equals(left)) e.leaves();
+            if (age == lift.arrives() && p.equals(goes)) e.arrives();
+            if (p.equals(goes)) e.soft(new AABB(getX() - 3, Math.min(lift.from(), lift.to()) - 1, getZ() - 3, getX() + 3, Math.max(lift.from(), lift.to()) + 3, getZ() + 3));
+        }
+        if (lift.moves(age)) for (Entity e : riders(old)) if (!(e instanceof Player)) carry(e, old, late(old));
+        if (age > lift.arrives() + Lift.STAYS) {
+            if (level().isLoaded(goes) && level().getBlockEntity(goes) instanceof LiftBlockEntity l && l.here()) l.up();
+            discard();
+        }
+    }
+
+    /** Client: one step, and everybody on it. mine: the player whose steps are made here. */
+    public void step(Entity mine) {
+        Lift lift = way();
+        age = age < 0 ? (int) Math.max(0, Math.min(level().getGameTime() - entityData.get(SINCE), lift.arrives())) : age + 1;
+        double old = getY();
+        setPos(getX(), lift.at(age), getZ());
+        if (lift.moves(age) || age == lift.arrives()) for (Entity e : riders(old)) carry(e, old, e == mine ? Lift.EXACT : late(old));
+    }
+
+    /** What one hears of somebody is two or three steps old. */
+    private double late(double old) { return Lift.LATE + 3 * Math.abs(getY() - old); }
+
+    private List<Entity> riders(double old) {
+        return level().getEntities(this, getBoundingBox().expandTowards(0, old - getY(), 0).inflate(0, late(old), 0), e -> !e.isPassenger() && !e.isSpectator() && !(e instanceof LiftEntity));
+    }
+
+    private void carry(Entity e, double old, double near) {
+        AABB b = getBoundingBox();
+        if (e.getX() < b.minX - .2 || e.getX() > b.maxX + .2 || e.getZ() < b.minZ - .2 || e.getZ() > b.maxZ + .2) return;
+        double feet = e.getY(), up = e.getDeltaMovement().y;
+        if (!Lift.takes(feet, up, old, getY(), near, e instanceof Player p && p.getAbilities().flying)) return;
+        e.setPos(e.getX(), getY(), e.getZ());
+        if (up < 0) e.setDeltaMovement(e.getDeltaMovement().multiply(1, 0, 1));
+        e.setOnGround(true);
+        e.resetFallDistance();
+    }
+
+    // ------------------------------------------------------------------ what it is for the game
+    @Override public boolean canBeCollidedWith() { return level().isClientSide; }
+    @Override public boolean isPickable() { return false; }
+    @Override public boolean isAttackable() { return false; }
+    @Override public boolean isPushable() { return false; }
+    @Override public boolean isIgnoringBlockTriggers() { return true; }
+    @Override public boolean shouldBeSaved() { return false; }      // the landing it goes to knows that it comes
+    @Override public boolean canUsePortal(boolean passengers) { return false; }
+    @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) { return false; }
+    @Override public PushReaction getPistonPushReaction() { return PushReaction.IGNORE; }
+    @Override public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) { }
+    @Override protected void readAdditionalSaveData(CompoundTag tag) { }
+    @Override protected void addAdditionalSaveData(CompoundTag tag) { }
+}

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.bastion.build.Kit;
+import com.miophas.singularity_iteration.common.bastion.view.Drum;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
@@ -15,6 +17,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -269,7 +272,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
 
     /** Server: puts a piece onto the mannequin (a suit flown in exchange). Returns what did not fit. */
     public ItemStack storePiece(ArmoryPiece preferred, ItemStack stack) {
-        if (stack.isEmpty() || link != null) return stack;
+        if (stack.isEmpty() || link != null || isDrum()) return stack;
         ArmoryPiece piece = items.get(preferred.column()).isEmpty() ? preferred : pieceFor(stack);
         if (!items.get(piece.column()).isEmpty()) return stack;
         items.set(piece.column(), stack.copyWithCount(1));
@@ -380,6 +383,103 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         player.displayClientMessage(said, true);
     }
 
+    // ------------------------------------------------------------------ 0.1.11.470 (BASTION): a magazine: a drum with the six suits of the Armory
+    /** Ticks it leaves alone what a hand chose; blocks within which its owner is coming to it. */
+    private static final int CHOSEN = 200;
+    private static final double COMES = 5;
+    /** Where the drum was (places) when it was told to turn, and when that was. */
+    private float drumFrom;
+    private long drumSince;
+    private long chosen = Long.MIN_VALUE / 2;
+
+    /** True for a magazine: it shows what an Armory has, and holds nothing itself. */
+    public boolean isDrum() { return getBlockState().getBlock() instanceof CradleBlock c && c.drum(); }
+
+    public int linkedSuit() { return linkedSuit; }
+    @Nullable public GlobalPos link() { return link; }
+
+    /** The place that is at the front, or between two ({@link Drum}). */
+    public float drumAt(long now, float partial) { return Drum.at(drumFrom, linkedSuit, now - drumSince + partial); }
+    public boolean drumTurns(long now) { return Drum.turns(drumFrom, linkedSuit, now - drumSince); }
+
+    /** The suit that somebody with his eye at {@code eye} means who points at {@code hit}. */
+    public int drumPick(Vec3 eye, Vec3 hit) {
+        Bay bay = bay();
+        if (bay == null || level == null) return linkedSuit;
+        double x = bay.feet().x - bay.x() * Kit.DRUM, z = bay.feet().z - bay.z() * Kit.DRUM;
+        return Drum.pick(eye.x - x, eye.z - z, hit.x - eye.x, hit.z - eye.z, -bay.yaw(), drumAt(level.getGameTime(), 0));
+    }
+
+    /** A click on a magazine: the suit at the front goes on, or what one wears goes back to its place; any other suit turns to the front. */
+    void drum(ServerPlayer player, Vec3 hit) {
+        if (link == null && !find(player) || level == null || drumTurns(level.getGameTime())) return;
+        int set = drumPick(player.getEyePosition(), hit);
+        mio_icif_armory armory = linkedArmory();
+        if (set == linkedSuit || armory == null) { dress(player); return; }
+        Component why = armory.isBusy() ? Component.translatable("message.mio_icif.armory.busy")      // the suit of the place in front is on its way to or from it
+            : armory.deployed(set) ? Component.translatable("message.mio_icif.hangar.out", armory.setName(set))
+            : !free(armory, set) ? Component.translatable("message.mio_icif.magazine.elsewhere", armory.setName(set)) : null;
+        if (why != null) { player.displayClientMessage(why, true); return; }
+        chosen = level.getGameTime();
+        turnTo(armory, set);
+    }
+
+    /** No other bay shows that suit. */
+    private boolean free(mio_icif_armory armory, int set) { return armory.podFor(set) == null || armory.podFor(set) == this; }
+
+    private void turnTo(mio_icif_armory armory, int set) {
+        if (level == null || set == linkedSuit) return;
+        long now = level.getGameTime();
+        drumFrom = Mth.positiveModulo(drumAt(now, 0), (float) mio_icif_armory.SETS);
+        drumSince = now;
+        releasePod();
+        linkedSuit = set;
+        armory.registerPod(set, worldPosition);
+        launchPod = true;
+        refreshLink();
+        changed(mio_icif_sounds.ARMOR_SERVO.get());
+    }
+
+    /** The nearest Armory of {@code player} that it can reach. False: there is none. */
+    boolean find(ServerPlayer player) {
+        if (link != null || !(level instanceof ServerLevel world)) return link != null;
+        mio_icif_armory best = null;
+        int r = ShowcasePodRules.POD_RANGE;
+        for (int x = worldPosition.getX() - r >> 4; x <= worldPosition.getX() + r >> 4; x++) for (int z = worldPosition.getZ() - r >> 4; z <= worldPosition.getZ() + r >> 4; z++) {
+            if (!world.hasChunk(x, z)) continue;
+            for (var e : world.getChunk(x, z).getBlockEntities().values())
+                if (e instanceof mio_icif_armory a && !a.isRemoved() && a.isOwner(player) && ShowcasePodRules.inRange(true, a.getBlockPos().distSqr(worldPosition))
+                    && (best == null || a.getBlockPos().distSqr(worldPosition) < best.getBlockPos().distSqr(worldPosition))) best = a;
+        }
+        if (best == null) {
+            player.displayClientMessage(Component.translatable("message.mio_icif.magazine.none"), true);
+            return false;
+        }
+        int set = 0;
+        while (set < mio_icif_armory.SETS - 1 && (best.pieceCount(set) == 0 || !free(best, set))) set++;
+        if (!free(best, set)) set = 0;
+        link = GlobalPos.of(world.dimension(), best.getBlockPos());
+        linkedSuit = set;
+        drumFrom = set;
+        best.registerPod(set, worldPosition);
+        launchPod = true;
+        refreshLink();
+        player.displayClientMessage(Component.translatable("message.mio_icif.magazine.linked"), true);
+        changed(SoundEvents.ITEM_FRAME_ADD_ITEM);
+        return true;
+    }
+
+    /** Its owner comes in a suit that hangs here: its place turns to the front, so that it only has to be taken off. */
+    private void expects(ServerLevel world) {
+        mio_icif_armory armory = linkedArmory();
+        long now = world.getGameTime();
+        Bay bay = bay();
+        if (armory == null || bay == null || owner == null || now >= chosen && now - chosen < CHOSEN || drumTurns(now) || armory.isBusy()) return;
+        if (!(world.getPlayerByUUID(owner) instanceof ServerPlayer p) || p.distanceToSqr(bay.feet()) > COMES * COMES) return;
+        int set = ArmoryRemoteService.ownPlace(p.getData(ArmoryRegistry.ORIGIN), link, p, ArmoryRemoteService.returnable(p));
+        if (set >= 0 && set != linkedSuit && armory.pieceCount(set) == 0 && !armory.deployed(set) && free(armory, set)) turnTo(armory, set);
+    }
+
     /** One takes it from the bay with one's own hands: it costs nothing, and no Armory has to know. */
     private Component don(ServerPlayer player, Bay bay) {
         if (!(level instanceof ServerLevel world)) return Component.translatable("message.mio_icif.armory.failed");
@@ -428,8 +528,9 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
             return;
         }
         releasePod();
-        if (target.equals(link)) linkedSuit = (linkedSuit + 1) % mio_icif_armory.SETS;
+        if (target.equals(link)) linkedSuit = isDrum() ? linkedSuit : (linkedSuit + 1) % mio_icif_armory.SETS;
         else { link = target; linkedSuit = 0; }
+        drumFrom = linkedSuit;
         mio_icif_armory armory = linkedArmory();
         if (armory != null) {
             armory.registerPod(linkedSuit, worldPosition);
@@ -465,7 +566,10 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         long phase = Math.floorMod(pos.asLong(), 20);
         // 0.1.11.470: a bay is looked at while its suit goes on, so it must not show what has left a moment ago
         int every = state.getBlock() instanceof CradleBlock ? 5 : 20;
-        if (showcase.link != null && level.getGameTime() % every == phase % every) showcase.refreshLink();
+        if (showcase.link != null && level.getGameTime() % every == phase % every) {
+            showcase.refreshLink();
+            if (every == 5 && level instanceof ServerLevel world && showcase.isDrum()) showcase.expects(world);
+        }
         // 0.1.8.0: dock chain scan (every 2 s) and the contactless charger (every 1 s), spread over ticks
         if (level.getGameTime() % DOCK_SCAN == Math.floorMod(pos.asLong(), DOCK_SCAN)) showcase.scanDock();
         if (level.getGameTime() % 20 == (phase + 10) % 20 && level instanceof ServerLevel world) showcase.chargeOutfit(world);
@@ -550,6 +654,8 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         }, StateIO.SYNC);
         rotation = s.io("Rotation", rotation, StateIO.SYNC) & 7;
         linkedSuit = Math.floorMod(s.io("Suit", linkedSuit, StateIO.SYNC), mio_icif_armory.SETS);
+        drumFrom = s.opt("DrumFrom", drumFrom, 0F, StateIO.SYNC);
+        drumSince = s.opt("DrumSince", drumSince, 0L, StateIO.SYNC);
         label = s.io("Label", label, StateIO.SYNC);
         customName = s.io("ProjectorName", customName, StateIO.SYNC);
         dockIndex = Math.clamp(s.io("DockIndex", dockIndex, StateIO.SYNC), 0, MAX_CHAIN);

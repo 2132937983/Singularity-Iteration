@@ -30,10 +30,13 @@ public final class RoomLight implements MultiBufferSource {
     private RoomLight(MultiBufferSource to, Gleam.Probe probe, float share, float down) { this.to = to; this.probe = probe; this.share = share; this.down = down; }
 
     /** For what stands on {@code feet} and is drawn in the space of the camera. */
-    public static MultiBufferSource in(ClientLevel level, Vec3 feet, float share, MultiBufferSource buffers) {
+    public static MultiBufferSource in(ClientLevel level, Vec3 feet, float share, MultiBufferSource buffers) { return in(level, feet, HIGH, share, buffers); }
+
+    /** The same for what is taller, or lower, than a man. */
+    public static MultiBufferSource in(ClientLevel level, Vec3 feet, float high, float share, MultiBufferSource buffers) {
         if (share <= .01F || IrisCompat.isShadowPass()) return buffers;
         double eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().y;
-        return new RoomLight(buffers, ThingLight.at(level, feet.x, feet.y, feet.z, HIGH, 4), Math.min(1, share), (float) (eye - SectionPos.blockToSectionCoord(feet.y) * 16.0));
+        return new RoomLight(buffers, ThingLight.at(level, feet.x, feet.y, feet.z, high, high > 5 ? 6 : 4), Math.min(1, share), (float) (eye - SectionPos.blockToSectionCoord(feet.y) * 16.0));
     }
 
     /** The share of the room in the light of a piece that comes out of a bay or goes back into it. */

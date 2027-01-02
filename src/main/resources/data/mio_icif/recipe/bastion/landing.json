@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "H": {
+      "tag": "mio_icif:bastion_sheets"
+    },
+    "T": {
+      "item": "minecraft:iron_trapdoor"
+    },
+    "R": {
+      "item": "minecraft:powered_rail"
+    }
+  },
+  "pattern": [
+    "HHH",
+    "TRT",
+    "HHH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mio_icif:bastion/landing"
+  }
+}

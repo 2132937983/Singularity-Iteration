@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.bastion.view;
+
+import com.miophas.singularity_iteration.common.advent.Curve;
+
+/**
+ * 0.1.11.470 (BASTION): how a lift goes from one landing to another. Heights are those of the floor, blocks; times are ticks since it was called. It first stands still for a
+ * moment: in that moment the blocks it was made of turn into a thing that moves, and who stands on it has something under his feet all the while.
+ */
+public record Lift(double from, double to, int ticks) {
+    /** It stands still before it goes; it stays what it is for a moment after it came, until everybody has the blocks. */
+    public static final int REST = 3, STAYS = 6;
+    /** Blocks: two landings less far apart are not two landings; further ones have nothing to do with each other. */
+    public static final int LEAST = 3, MOST = 64;
+    /** Ticks that a cover is asked to open before it is needed; that it stays open behind. What must be free above a floor that comes: who stands on it. Below: its frame. */
+    private static final int AHEAD = 14, BEHIND = 2;
+    private static final double HEAD = 2.9, FRAME = 1.2;
+
+    public static Lift of(double from, double to) { return new Lift(from, to, Math.min(70, 8 + (int) Math.round(Math.abs(to - from) * 2.2))); }
+
+    public double at(double t) { return from + (to - from) * Curve.glide((float) Curve.clamp((float) ((t - REST) / ticks))); }
+
+    public boolean moves(double t) { return t > REST && t < REST + ticks; }
+
+    /** It has come. */
+    public int arrives() { return REST + ticks; }
+
+    /** How far under the deck somebody may be and still be lifted; how far from it somebody is who stands on it: one whose steps are made here, and one that is only heard of. */
+    public static final double UNDER = .75, EXACT = .08, LATE = 1.3;
+
+    /**
+     * Whether the deck, which went from old to now, takes somebody along.
+     * @param feet where they are; up: how fast they go by themselves, blocks a tick; near: {@link #EXACT} or {@link #LATE}
+     */
+    public static boolean takes(double feet, double up, double old, double now, double near, boolean flies) {
+        return !flies && Math.abs(feet - old) < near && up <= .01 || feet >= old - UNDER && feet < now;
+    }
+
+    /** The cover of a landing at that height has to be open now. */
+    public boolean needs(double floor, int t) {
+        double a = at(t - BEHIND), b = at(t + AHEAD);
+        return floor > Math.min(a, b) - FRAME && floor < Math.max(a, b) + HEAD;
+    }
+}

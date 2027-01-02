@@ -318,12 +318,19 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
     @Override
     public AABB getRenderBoundingBox(ArmorShowcaseBlockEntity showcase) {
         var p = showcase.getBlockPos();
-        if (showcase.bay() != null) return new AABB(p.getX() - 1, p.getY(), p.getZ() - 1, p.getX() + 2, p.getY() + 3, p.getZ() + 2);
+        int r = showcase.isDrum() ? 2 : 1;
+        if (showcase.bay() != null) return new AABB(p.getX() - r, p.getY(), p.getZ() - r, p.getX() + 1 + r, p.getY() + 3, p.getZ() + 1 + r);
         return new AABB(p.getX() - 0.5, p.getY(), p.getZ() - 0.5, p.getX() + 1.5, p.getY() + 4.2, p.getZ() + 1.5);
     }
 
     @Override
     public int getViewDistance() { return 48; }
+
+    /** 0.1.11.470: the drum of a magazine is a part of the building: it is seen as far as its walls. */
+    @Override
+    public boolean shouldRender(ArmorShowcaseBlockEntity showcase, Vec3 eye) {
+        return showcase.isDrum() ? Vec3.atCenterOf(showcase.getBlockPos()).closerThan(eye, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16) : BlockEntityRenderer.super.shouldRender(showcase, eye);
+    }
 
     /**
      * 0.1.10.30: two or three short horizontal slices that jump aside for three ticks, now and then (per projector):

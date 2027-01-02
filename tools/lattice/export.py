@@ -4,8 +4,8 @@ PROJECT BASTION II, 0.1.11.470: from the workshop into the mod. Reads build/latt
 its form and how open each corner lies (assets/mio_icif/bastion), its picture, model and states, recipes, tags, names in four languages, and the files that the data generators
 would make (loot table, item model, recipe unlock). Run it again after a change; --check says what is out of date and writes nothing.
 """
-import json, os, re, shutil, sys
-from PIL import Image
+import io, json, os, re, shutil, sys
+from PIL import Image, ImageChops
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 SRC, RES, GEN = (os.path.join(ROOT, p) for p in ('build/lattice/assets', 'src/main/resources', 'src/generated/resources'))
 A, D = RES + '/assets/mio_icif', RES + '/data'
@@ -53,6 +53,16 @@ DEVICES = {
         'Three places for weapons and tools. Point at one: an empty hand gets what lies there, a thing in the hand goes there or changes places with it',
         '武器と道具を置く三段の棚。素手で使うと取り出す。持って使うと空きに置く、または入れ替える',
         'Три места для оружия и инструментов. Пустой рукой — взять, с предметом — положить или поменять местами')),
+    'magazine': (('弹仓', 'Suit Magazine', 'スーツマガジン', 'Барабан костюмов'), ('武装库里的六套装备挂在一个转鼓上。右键正面那套：穿上 / 放回；右键别的一套：转到正面。放在武装库 16 格内会自己连上', 'The six suits of an Armory on one drum. Use the one in front: on / back. Use another one: it turns to the front. Within 16 blocks of your Armory it links by itself',
+        '武装庫の 6 着を一つのドラムに掛ける。正面の一着を右クリック：着る／戻す。ほかの一着を右クリック：正面へ回す。武装庫から 16 マス以内なら自動でつながる', 'Шесть костюмов арсенала на одном барабане. ПКМ по переднему — надеть / вернуть; по другому — повернуть его вперёд. В 16 блоках от арсенала соединяется сам')),
+    'door': (('小门', 'Door', '小型扉', 'Дверь'), ('有人走近就开，走了就关。右键：一直开着 / 恢复自动。通红石也会开', 'Opens when somebody comes near and shuts behind him. Use: keep it open, or let it work by itself again. Redstone opens it too',
+        '近づくと開き、離れると閉じる。右クリックで開けたまま／自動を切り替え。レッドストーンでも開く', 'Открывается, когда кто-то подходит, и закрывается за ним. ПКМ — держать открытой или вернуть авторежим. Редстоун тоже открывает')),
+    'gate': (('主闸门', 'Main Gate', '主ゲート', 'Главные ворота'), ('8×8 的大门，过人、过机器、过僚机。用法和小门一样', 'A gate, 8 by 8, for people, machines and Wingmen. It works like the door',
+        '8×8 の大扉。人も機械も僚機も通れる。使い方は小型扉と同じ', 'Ворота 8×8 для людей, машин и ведомых. Работают как дверь')),
+    'sky': (('天门', 'Sky Gate', '天門', 'Небесные ворота'), ('会开的屋顶，一条宽 4 长 12，中间开 8 格。并排放会连成一扇。右键或通红石：开关', 'A roof that opens: a strip 4 wide and 12 long with a way of 8 in the middle. Strips side by side are one gate. Use it or power it to open and shut',
+        '開く屋根。幅 4・長さ 12 で、中央の 8 マスが開く。並べると一枚になる。右クリックかレッドストーンで開閉', 'Крыша, которая открывается: полоса 4×12 с проходом в 8 блоков. Полосы рядом — одни ворота. ПКМ или редстоун — открыть и закрыть')),
+    'landing': (('升降台', 'Lift Landing', '昇降台', 'Площадка лифта'), ('每层楼板上放一个，上下对齐，就是一部升降机。站在台上跳一下上楼，潜行下楼；右键没有台面的一层，把它叫过来', 'One in every floor, one above the other, are a lift. On the deck: jump to go up, sneak to go down. Use a landing without the deck to call it',
+        '各階の床に縦にそろえて置くと昇降機になる。台の上でジャンプすると上へ、スニークで下へ。台がない階を右クリックすると呼べる', 'По одной на каждом этаже, друг над другом — это лифт. На платформе: прыжок — вверх, присесть — вниз. ПКМ по пустой площадке — вызвать')),
 }
 # other words: key, then the four languages
 WORDS = {
@@ -71,6 +81,31 @@ WORDS = {
     'message.mio_icif.gear_wall.empty': ('这一格是空的', 'Nothing lies here', 'この段は空', 'Здесь пусто'),
     'message.mio_icif.gear_wall.full': ('手里和背包都满了，东西还在器械壁里', 'Your hand and your pack are full: it is still in the wall', '手も持ち物もいっぱいで、器械壁に残した', 'Руки и рюкзак заняты: предмет остался в стене'),
     'message.mio_icif.gear_wall.not_owner': ('这面器械壁是别人的', 'This gear wall belongs to somebody else', 'この器械壁は他の人のもの', 'Эта стена снаряжения чужая'),
+    'lattice.mio_icif.gate.self': ('自动：有人过来就开', 'By itself: it opens for who comes', '自動：近づくと開く', 'Авто: открывается, когда кто-то идёт'),
+    'lattice.mio_icif.gate.held': ('一直开着', 'Kept open', '開けたまま', 'Держится открытой'),
+    'lattice.mio_icif.gate.shut': ('关着', 'Shut', '閉じている', 'Закрыто'),
+    'lattice.mio_icif.gate.powered': ('红石让它开着', 'Kept open by redstone', 'レッドストーンで開いている', 'Открыто редстоуном'),
+    'lattice.mio_icif.gate.closed': ('只认主人和同队', 'For its owner and team only', '持ち主とチームだけ', 'Только для хозяина и команды'),
+    'lattice.mio_icif.gate.hold': ('右键：一直开着', 'Use: keep it open', '右クリック：開けたままにする', 'ПКМ: держать открытой'),
+    'lattice.mio_icif.gate.let': ('右键：恢复自动', 'Use: let it work by itself', '右クリック：自動に戻す', 'ПКМ: вернуть авторежим'),
+    'lattice.mio_icif.gate.open': ('右键：打开', 'Use: open it', '右クリック：開く', 'ПКМ: открыть'),
+    'lattice.mio_icif.gate.close': ('右键：关上', 'Use: shut it', '右クリック：閉じる', 'ПКМ: закрыть'),
+    'message.mio_icif.gate.held': ('这扇门会一直开着', 'It stays open now', 'この扉は開いたままになる', 'Теперь она остаётся открытой'),
+    'message.mio_icif.gate.self': ('恢复自动：有人过来就开', 'It works by itself again: it opens for who comes', '自動に戻した：近づくと開く', 'Снова авто: открывается, когда кто-то идёт'),
+    'message.mio_icif.gate.powered': ('恢复自动；现在有红石信号，所以还开着', 'It works by itself again; redstone keeps it open now', '自動に戻した。今はレッドストーンで開いている', 'Снова авто; сейчас её держит редстоун'),
+    'message.mio_icif.gate.signal': ('有红石信号，关不上', 'Redstone keeps it open', 'レッドストーンの信号で閉じられない', 'Редстоун не даёт закрыть'),
+    'message.mio_icif.gate.closed': ('现在只给你和同队的人开', 'It opens for you and your team only', 'あなたとチームだけに開く', 'Теперь открывается только вам и вашей команде'),
+    'message.mio_icif.gate.all': ('现在谁来都开', 'It opens for everybody', '誰にでも開く', 'Теперь открывается всем'),
+    'message.mio_icif.gate.not_owner': ('这扇门只认主人和同队的人', 'It opens for its owner and his team only', 'この扉は持ち主とチームだけに開く', 'Открывается только хозяину и его команде'),
+    'entity.mio_icif.bastion_lift': ('升降台', 'Lift', '昇降台', 'Лифт'),
+    'message.mio_icif.magazine.none': ('16 格内没有你的武装库：先放一个，或用武装库遥控器连上', 'No Armory of yours within 16 blocks: put one down, or link one with the Armory Remote', '16 マス以内に自分の武装庫がない：置くか、武装リモコンでつなぐ', 'В 16 блоках нет вашего арсенала: поставьте его или свяжите пультом'),
+    'message.mio_icif.magazine.linked': ('弹仓已连上武装库', 'The magazine is linked to your Armory', 'マガジンを武装庫につないだ', 'Барабан связан с арсеналом'),
+    'message.mio_icif.magazine.elsewhere': ('%s 挂在别的整备位上', '%s hangs in another bay', '%s は別の整備ベイに掛かっている', '%s висит в другом доке'),
+    'lattice.mio_icif.magazine.turn': ('右键：转到正面', 'Use: turn it to the front', '右クリック：正面へ回す', 'ПКМ: повернуть вперёд'),
+    'lattice.mio_icif.magazine.link': ('右键：连上附近的武装库', 'Use: link the Armory near it', '右クリック：近くの武装庫につなぐ', 'ПКМ: связать с арсеналом рядом'),
+    'message.mio_icif.landing.alone': ('只有这一层：在正上方或正下方再放一个升降台', 'This is the only landing: put another one right above or below', 'この階だけ。真上か真下にもう一つ置く', 'Площадка одна: поставьте ещё одну прямо над или под ней'),
+    'message.mio_icif.landing.blocked': ('井道里有方块：%s %s %s', 'A block stands in the shaft: %s %s %s', '昇降路にブロックがある：%s %s %s', 'В шахте мешает блок: %s %s %s'),
+    'message.mio_icif.landing.somebody': ('井道下面有人，先不下去', 'Somebody is in the shaft below: it stays', '下に誰かいるので動かさない', 'Внизу в шахте кто-то есть: лифт стоит'),
     'message.mio_icif.cradle.on': ('着装中：%s 件', 'Suiting up: %s pieces', '装着中：%s 個', 'Облачение: %s дет.'),
     'message.mio_icif.cradle.off': ('正在放回整备位：%s 件', 'Going back into the bay: %s pieces', '整備ベイへ戻しています：%s 個', 'Возвращается на место: %s дет.'),
     'message.mio_icif.cradle.empty': ('整备位是空的，你身上也没有可以放上去的装备', 'The bay is empty, and you wear nothing that could go into it', '整備ベイは空で、掛けられる装備も着ていない', 'Место пусто, и на вас нет ничего, что можно повесить'),
@@ -90,11 +125,19 @@ BLOCKS = ITEMS + RIFLED[1:]
 LANGS = ('zh_cn', 'en_us', 'ja_jp', 'ru_ru')
 
 
+def alike(path, old, new):
+    """The workshop looks at all modules in one go, each at another place: the same module comes out a step or two different when there is one more of them. That is no change."""
+    if path.endswith('.open'): return len(old) == len(new) and max((abs(a - b) for a, b in zip(old, new)), default=0) <= 6
+    if not path.endswith('.png'): return False
+    a, b = (Image.open(io.BytesIO(x)).convert('RGBA') for x in (old, new))
+    return a.size == b.size and max(hi for lo, hi in ImageChops.difference(a, b).getextrema()) <= 8
+
+
 def put(path, data):
     """Writes a file when it differs."""
     data = data if isinstance(data, bytes) else data.encode('utf-8')
     old = open(path, 'rb').read() if os.path.exists(path) else None
-    if old == data: return
+    if old == data or old and alike(path, old, data): return
     if CHECK: wrong.append(os.path.relpath(path, ROOT)); return
     os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'wb').write(data)
 
@@ -145,6 +188,14 @@ def recipes():
         'pattern': ['HHH', 'HSH', 'HHH'], 'result': {'count': 1, 'id': 'mio_icif:bastion/cradle'}}, 'mio_icif:producer/block_armor_showcase')
     recipe('bastion/gear_wall', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'key': {'H': {'tag': 'mio_icif:bastion_sheets'}, 'P': {'tag': 'c:plates/iron'}, 'C': {'tag': 'c:chests/wooden'}},
         'pattern': ['HPH', 'PCP', 'HPH'], 'result': {'count': 1, 'id': 'mio_icif:bastion/gear_wall'}}, '#mio_icif:bastion_sheets')
+    def device(n, rows, **key):      # sheets round what does the work
+        recipe(f'bastion/{n}', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'key': {'H': {'tag': 'mio_icif:bastion_sheets'}, **{k: {'item': v} for k, v in key.items()}},
+            'pattern': rows, 'result': {'count': 1, 'id': f'mio_icif:bastion/{n}'}}, '#mio_icif:bastion_sheets')
+    device('door', ['HHH', 'HDH', 'HHH'], D='minecraft:iron_door')
+    device('gate', ['HHH', 'DPD', 'HHH'], D='mio_icif:bastion/door', P='minecraft:piston')
+    device('sky', ['HHH', 'TPT', 'HHH'], T='minecraft:iron_trapdoor', P='minecraft:piston')
+    device('landing', ['HHH', 'TRT', 'HHH'], T='minecraft:iron_trapdoor', R='minecraft:powered_rail')
+    device('magazine', ['HHH', 'PCP', 'HHH'], C='mio_icif:bastion/cradle', P='minecraft:piston')
     for n in [*SHEETS, *MODULES]:
         tag = 'mio_icif:bastion_sheets' if n in SHEETS else 'mio_icif:bastion_modules'
         recipe(f'bastion/cut_{n}', {'type': 'minecraft:stonecutting', 'ingredient': {'tag': tag}, 'result': {'id': f'mio_icif:bastion/{n}', 'count': 1}}, '#' + tag)

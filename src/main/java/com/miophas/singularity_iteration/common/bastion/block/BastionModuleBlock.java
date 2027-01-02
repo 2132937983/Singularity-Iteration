@@ -36,7 +36,7 @@ public class BastionModuleBlock extends Block {
     private static Kit.Kind making;
 
     private static final Map<Integer, IntegerProperty> PARTS = new ConcurrentHashMap<>();
-    public static final IntegerProperty TURN_8 = IntegerProperty.create("turn", 0, 7), TURN_16 = IntegerProperty.create("turn", 0, 15);
+    public static final IntegerProperty TURN_4 = IntegerProperty.create("turn", 0, 3), TURN_8 = IntegerProperty.create("turn", 0, 7), TURN_16 = IntegerProperty.create("turn", 0, 15);
     private static final VoxelShape[] PLATES = new VoxelShape[64];
 
     private final Kit.Kind kind;
@@ -76,15 +76,15 @@ public class BastionModuleBlock extends Block {
     public static BastionModuleBlock make(Kit.Kind kind, BlockBehaviour.Properties properties, BiFunction<Kit.Kind, BlockBehaviour.Properties, BastionModuleBlock> how) {
         making = kind;
         try {
-            // A block that "does not occlude" is never asked for its shape by the light. So a wall, which has one, must be one that does.
-            return how.apply(kind, (kind.shut() == Kit.Shut.BACK ? properties : properties.noOcclusion()).lightLevel(state -> light(kind, state)));
+            // A block that "does not occlude" is never asked for its shape by the light. So a wall or a roof, which has one, must be one that does.
+            return how.apply(kind, (kind.shut() == Kit.Shut.BACK || kind.shut() == Kit.Shut.TOP ? properties : properties.noOcclusion()).lightLevel(state -> light(kind, state)));
         } finally {
             making = null;
         }
     }
 
     private static IntegerProperty part(Kit.Kind kind) { return PARTS.computeIfAbsent(Math.max(2, kind.parts()), n -> IntegerProperty.create("part", 0, n - 1)); }
-    private static IntegerProperty turn(Kit.Kind kind) { return kind.turns() == 16 ? TURN_16 : TURN_8; }
+    private static IntegerProperty turn(Kit.Kind kind) { return kind.turns() == 16 ? TURN_16 : kind.turns() == 4 ? TURN_4 : TURN_8; }
 
     private static int light(Kit.Kind kind, BlockState state) {
         Kit.Layout l = Kit.layout(kind, state.getValue(turn(kind)));
@@ -123,7 +123,7 @@ public class BastionModuleBlock extends Block {
         Stand s = stand(state, pos);
         for (int p = 0; p < s.layout().cells().length; p++) {
             BlockPos at = cell(s, p);
-            if (!at.equals(pos) && level.isLoaded(at) && level.getBlockState(at) == state(s.turn(), p))
+            if (!at.equals(pos) && level.isLoaded(at) && kept(level.getBlockState(at), state(s.turn(), p)) == level.getBlockState(at))
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SUPPRESS_DROPS | UPDATE_MOVE_BY_PISTON);
         }
     }
@@ -135,17 +135,24 @@ public class BastionModuleBlock extends Block {
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return walls[state.getValue(turn(kind))][part(state)]; }
 
+    /** This cell stands open now: light goes through it. Asked for while the states are made, too. */
+    protected boolean openTo(BlockState state) { return false; }
+
+    /** What a cell keeps of the one that it takes the place of. */
+    protected BlockState kept(BlockState from, BlockState to) { return to; }
+
     /**
      * The sides that are shut by a plate: light goes in and out at the front. The game also hides what stands behind such a plate. Behind a straight wall nobody sees that; behind
      * a slanted one there is a corner to look into, so a part of it without a lamp keeps the light out altogether and has no plate.
      */
     private int plates(BlockState state) {
+        if (openTo(state)) return 0;
         Kit.Layout l = layout(state);
         int part = part(state), s = l.shut(part);
         return s == Kit.ALL || kind().slanted(l.turn()) && !l.lit(part) ? 0 : s;
     }
 
-    private boolean dark(BlockState state) { return layout(state).shut(part(state)) != 0 && plates(state) == 0; }
+    private boolean dark(BlockState state) { return !openTo(state) && layout(state).shut(part(state)) != 0 && plates(state) == 0; }
 
     @Override
     protected boolean useShapeForLightOcclusion(BlockState state) { return plates(state) != 0; }
@@ -194,6 +201,6 @@ public class BastionModuleBlock extends Block {
     private BlockState moved(BlockState state, int x, int z, int quarters) {
         Kit.Layout l = layout(state);
         int part = l.moved(part(state), x, z, quarters);
-        return part < 0 ? Blocks.AIR.defaultBlockState() : state(Kit.turned(kind, l.turn(), x, z, quarters), part);
+        return part < 0 ? Blocks.AIR.defaultBlockState() : kept(state, state(Kit.turned(kind, l.turn(), x, z, quarters), part));
     }
 }

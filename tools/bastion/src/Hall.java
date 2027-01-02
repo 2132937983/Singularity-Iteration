@@ -704,6 +704,8 @@ public final class Hall {
             for (JsonObject o : more) thing(q, level, rims, o, things, clear, cuts);
             InkShow.draw(ink, nums(cam.get("eye")), nums(cam.get("at")), cam.has("fov") ? cam.get("fov").getAsFloat() : 70, h, this, q, things, clear);
         }
+        if (f.has("parts")) for (JsonElement e : f.getAsJsonArray("parts")) thing(q, level, rims, GearShow.part(e.getAsJsonObject()), things, clear, cuts);
+        if (f.has("leaves")) for (JsonElement e : f.getAsJsonArray("leaves")) thing(q, level, rims, GearShow.leaves(e.getAsJsonObject()), things, clear, cuts);
         if (f.has("ink")) for (JsonElement e : f.getAsJsonArray("ink"))
             InkShow.draw(InkShow.read(e.getAsJsonArray()), nums(cam.get("eye")), nums(cam.get("at")), cam.has("fov") ? cam.get("fov").getAsFloat() : 70, h, this, q, things, clear);
         for (Batch b : things) s.add(b);

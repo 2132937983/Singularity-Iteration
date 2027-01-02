@@ -31,19 +31,21 @@ public final class Kit {
         OPEN,
         /** It comes in at the front and does not leave at the back. */
         BACK,
+        /** A roof: it comes in from below and does not leave above. */
+        TOP,
         /** The middle of the column does not let it through. */
         CORE
     }
 
     /** What may stand next to what ({@link Stand}). */
-    public enum Family { WALL, WALK, WALK_TURN, COLUMN, SMALL }
+    public enum Family { WALL, WALK, WALK_TURN, COLUMN, ROOF, SMALL }
 
     /**
      * @param step   degrees of one turn
      * @param light  the block light its lamps give, for the game and for what does not belong to a base; 0: no lamp
      * @param power  how bright its lamps are for the modules around ({@link Gleam})
      * @param colour of its lamps, 0xRRGGBB
-     * @param boxes  what one bumps into: x0 y0 z0 x1 y1 z1; with a seventh number: what one can only point at
+     * @param boxes  what one bumps into: x0 y0 z0 x1 y1 z1; with a seventh number: what one can only point at, or what is there only while it is shut
      * @param lamps  a point of each cell that holds a lamp: x y z
      */
     public record Kind(String name, Family family, int w, int h, int d, float step, Shut shut, int light, float power, int colour, float[][] boxes, float[][] lamps) {
@@ -97,6 +99,7 @@ public final class Kit {
                     double a = Math.toRadians(kind.yaw(turn)), bx = -Math.sin(a), bz = -Math.cos(a);
                     return (bx > .1 ? EAST : 0) | (bx < -.1 ? WEST : 0) | (bz > .1 ? SOUTH : 0) | (bz < -.1 ? NORTH : 0);
                 }
+                case TOP -> { return UP; }
                 case CORE -> { return Math.abs(c[0] + .5F - cx) < .6F && Math.abs(c[2] + .5F - cz) < .6F ? ALL : 0; }
                 default -> { return 0; }
             }
@@ -127,11 +130,14 @@ public final class Kit {
         public List<float[]> solid(int part) { return solid(part, true); }
 
         /** The same; all: also what one walks through. */
-        public List<float[]> solid(int part, boolean all) {
+        public List<float[]> solid(int part, boolean all) { return solid(part, all, kind.boxes); }
+
+        /** The same of other boxes that go with the module. */
+        public List<float[]> solid(int part, boolean all, float[]... boxes) {
             List<float[]> out = new ArrayList<>();
             int[] at = cells[part];
             double a = Math.toRadians(kind.yaw(turn)), c = Math.cos(a), s = Math.sin(a);
-            for (float[] b : kind.boxes) {
+            for (float[] b : boxes) {
                 if (b.length > 6 && !all) continue;
                 float y0 = Math.max(0, b[1] - at[1] * 16), y1 = Math.min(16, b[4] - at[1] * 16);
                 if (y1 <= y0) continue;
@@ -176,6 +182,30 @@ public final class Kit {
         return out.toArray(new float[0][]);
     }
 
+    /** The last box is what goes away when it opens. */
+    private static float[][] away(float[][] frame, float... leaf) {
+        float[][] out = Arrays.copyOf(frame, frame.length + 1);
+        out[frame.length] = Arrays.copyOf(leaf, 7);
+        out[frame.length][6] = 1;
+        return out;
+    }
+
+    private static float[][] both(float[][] a, float[][] b) {
+        float[][] out = Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
+    }
+
+    /** Close enough to each other that a slanted one misses no cell. */
+    private static float[] steps(float from, float to) {
+        float[] out = new float[(int) ((to - from) / 4) + 1];
+        for (int i = 0; i < out.length; i++) out[i] = from + i * 4;
+        return out;
+    }
+
+    /** The deck of a lift that stands at a landing. */
+    public static final float[] PLATE = {-36, 8, -32, 36, 16, 32};
+
     private static final float[] ALONG = {-24, -8, 8, 24}, UPWARDS = {12, 24, 40, 56};
 
     private static void wall(String name, int light, float power, float[]... lamps) {
@@ -196,6 +226,16 @@ public final class Kit {
         }
         wall("cells", 0, 0);
         wall("gear_wall", 9, 4, points(ALONG, new float[]{20.5F, 39.5F, 58.5F}, -4.2F));
+        // ways through: their leaves are there only while they are shut
+        add(new Kind("door", Family.WALL, 4, 4, 1, 45, Shut.BACK, 9, 6, WARM, away(box(-32, 0, -8, -22.5F, 64, 7.4F, 22.5F, 0, -8, 32, 64, 7.4F, -22.5F, 54, -8, 22.5F, 64, 7.4F), -22.5F, 0, -4.4F, 22.5F, 54, 4.2F),
+            points(new float[]{-24.9F, 24.9F}, new float[]{12, 24, 40, 50}, 8.3F)));
+        add(new Kind("gate", Family.WALL, 8, 8, 1, 45, Shut.BACK, 11, 9, WARM, away(box(-64, 0, -8, -45, 128, 8, 45, 0, -8, 64, 128, 8, -45, 112, -8, 45, 128, 8), -45, 0, -4.4F, 45, 112, 4.2F),
+            both(points(new float[]{-50.3F, 50.3F}, new float[]{12, 24, 40, 56, 72, 88, 104}, 9), points(steps(-39, 39), new float[]{110.5F}, 6.1F))));
+        add(new Kind("sky", Family.ROOF, 4, 1, 12, 90, Shut.TOP, 10, 9, WARM, away(box(-32, 0, -96, 32, 16, -64, -32, 0, 64, 32, 16, 96), -32, 4, -64, 32, 12, 64),
+            points(ALONG, new float[]{0}, -68.5F, 68.5F)));
+        // where a lift stops: in the floor, its cover a step lower; what stands on it when the lift is there is PLATE
+        add(new Kind("landing", Family.ROOF, 6, 1, 6, 90, Shut.TOP, 8, 5, WARM, away(box(-48, 0, -48, -36, 16, 48, 36, 0, -48, 48, 16, 48, -36, 0, -48, 36, 16, -32, -36, 0, 32, 36, 16, 48), -36, 2, -32, 36, 8, 32),
+            points(new float[]{-20, -8, 8, 20}, new float[]{16}, -40.5F, 40.5F)));
         add(new Kind("window", Family.WALL, 4, 3, 1, 45, Shut.OPEN, 0, 0, 0, box(-32, 0, -4, 32, 48, 6), NONE));
         add(new Kind("parapet", Family.WALL, 4, 1, 1, 45, Shut.OPEN, 0, 0, 0, box(-32, 0, -7, 32, 16, 5), NONE));
         add(new Kind("beam", Family.WALL, 4, 1, 1, 45, Shut.OPEN, 0, 0, 0, box(-32, 0, -8, 32, 16, 8), NONE));
@@ -214,11 +254,18 @@ public final class Kit {
         // where a suit hangs: a foot, a spine, a lamp that reaches over it; the suit itself is no wall
         float[][] cradle = Arrays.copyOf(box(-20, 0, -20, 20, 7, 20, -16, 7, -24, 16, 48, -12, -10, 48, -24, 10, 54, 10), 4);
         cradle[3] = new float[]{-5.6F, 7, -5.6F, 5.6F, 38, 5.6F, 1};
+        add(new Kind("magazine", Family.SMALL, 5, 4, 5, 45, Shut.OPEN, 11, 11, DAY, box(-38, 0, -38, 38, 7, 38, -32, 7, -32, 32, 48, 32, -13, 48, -13, 13, 58, 13, -8, 51, 13, 8, 57, 34),
+            points(new float[]{-5.5F, 0, 5.5F}, new float[]{50.8F}, 16, 24, 32)));
         add(new Kind("cradle", Family.SMALL, 3, 4, 3, 45, Shut.OPEN, 11, 11, DAY, cradle, points(new float[]{-7.5F, 0, 7.5F}, new float[]{49}, -3.5F, 2, 7.5F)));
     }
 
-    /** How high a suit hangs in its bay, blocks over the floor. */
-    public static final float HANGS = .45F;
+    /** How high a suit hangs in its bay, blocks over the floor; how far it hangs from the axis of a magazine. */
+    public static final float HANGS = .45F, DRUM = 1.45F;
+    /** Places on the drum of a magazine: the suits of an Armory. */
+    public static final int PLACES = 6;
+
+    /** From the middle of the foot of a module to the suit that one can get at. */
+    public static float front(Kind k) { return k.name().equals("magazine") ? DRUM : 0; }
 
     public static Kind of(String name) {
         Kind k = KINDS.get(name);
@@ -251,7 +298,7 @@ public final class Kit {
     private static Layout box(Kind k, int turn) {
         List<int[]> out = new ArrayList<>();
         if (!k.slanted(turn)) {
-            boolean side = k.step == 45 && (turn & 2) != 0;
+            boolean side = k.step >= 45 && Math.abs(Math.sin(Math.toRadians(k.yaw(turn)))) > .9;
             int w = side ? k.d : k.w, d = side ? k.w : k.d;
             for (int y = 0; y < k.h; y++) for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) out.add(new int[]{x, y, z});
             return new Layout(k, turn, out.toArray(new int[0][]), w / 2F, d / 2F, 1, w, d);

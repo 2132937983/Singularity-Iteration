@@ -195,6 +195,7 @@ public final class Kit {
             wall("wall_r" + i, 7, 7, at.toArray(new float[0][]));
         }
         wall("cells", 0, 0);
+        wall("gear_wall", 9, 4, points(ALONG, new float[]{20.5F, 39.5F, 58.5F}, -4.2F));
         add(new Kind("window", Family.WALL, 4, 3, 1, 45, Shut.OPEN, 0, 0, 0, box(-32, 0, -4, 32, 48, 6), NONE));
         add(new Kind("parapet", Family.WALL, 4, 1, 1, 45, Shut.OPEN, 0, 0, 0, box(-32, 0, -7, 32, 16, 5), NONE));
         add(new Kind("beam", Family.WALL, 4, 1, 1, 45, Shut.OPEN, 0, 0, 0, box(-32, 0, -8, 32, 16, 8), NONE));

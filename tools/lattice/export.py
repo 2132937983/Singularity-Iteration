@@ -49,6 +49,10 @@ DEVICES = {
         'Use it with gear to hang it up, with an empty hand to put the suit on or back, with an Armory Remote to show a suit of that Armory',
         '装備を持って使うと掛ける。素手で使うと着る・戻す。武装庫リモコンで使うとその一式を映す',
         'С бронёй в руке — повесить, пустой рукой — надеть или вернуть, с пультом арсенала — показать комплект из него')),
+    'gear_wall': (('器械壁', 'Gear Wall', '器械壁', 'Стена снаряжения'), ('三格，放武器和工具。空手点一格取出来；拿着东西点空格放进去，点有东西的格互换',
+        'Three places for weapons and tools. Point at one: an empty hand gets what lies there, a thing in the hand goes there or changes places with it',
+        '武器と道具を置く三段の棚。素手で使うと取り出す。持って使うと空きに置く、または入れ替える',
+        'Три места для оружия и инструментов. Пустой рукой — взять, с предметом — положить или поменять местами')),
 }
 # other words: key, then the four languages
 WORDS = {
@@ -58,6 +62,15 @@ WORDS = {
     'lattice.mio_icif.cradle.stop': ('空手右键：停下', 'Use with an empty hand: stop', '素手で右クリック：中止', 'ПКМ пустой рукой: остановить'),
     'lattice.mio_icif.cradle.put': ('右键：放上去', 'Use: hang it up', '右クリック：掛ける', 'ПКМ: повесить'),
     'lattice.mio_icif.cradle.empty': ('空：拿着装备右键放上去', 'Empty: use with gear to hang it up', '空：装備を持って右クリックで掛ける', 'Пусто: ПКМ с бронёй, чтобы повесить'),
+    'lattice.mio_icif.gear_wall.take': ('空手右键：取出来', 'Use with an empty hand: take it', '素手で右クリック：取り出す', 'ПКМ пустой рукой: взять'),
+    'lattice.mio_icif.gear_wall.put': ('右键：放进去', 'Use: put it here', '右クリック：置く', 'ПКМ: положить сюда'),
+    'lattice.mio_icif.gear_wall.swap': ('右键：和手里的互换', 'Use: change places with what you hold', '右クリック：手の物と入れ替える', 'ПКМ: поменять с тем, что в руке'),
+    'lattice.mio_icif.gear_wall.empty': ('空：拿着武器或工具右键放进去', 'Empty: use with a weapon or a tool to put it here', '空：武器か道具を持って右クリックで置く', 'Пусто: ПКМ с оружием или инструментом'),
+    'lattice.mio_icif.charge': ('电量 %s%%', 'Charge %s%%', '電力 %s%%', 'Заряд %s%%'),
+    'lattice.mio_icif.wear': ('耐久 %s / %s', 'Durability %s / %s', '耐久 %s / %s', 'Прочность %s / %s'),
+    'message.mio_icif.gear_wall.empty': ('这一格是空的', 'Nothing lies here', 'この段は空', 'Здесь пусто'),
+    'message.mio_icif.gear_wall.full': ('手里和背包都满了，东西还在器械壁里', 'Your hand and your pack are full: it is still in the wall', '手も持ち物もいっぱいで、器械壁に残した', 'Руки и рюкзак заняты: предмет остался в стене'),
+    'message.mio_icif.gear_wall.not_owner': ('这面器械壁是别人的', 'This gear wall belongs to somebody else', 'この器械壁は他の人のもの', 'Эта стена снаряжения чужая'),
     'message.mio_icif.cradle.on': ('着装中：%s 件', 'Suiting up: %s pieces', '装着中：%s 個', 'Облачение: %s дет.'),
     'message.mio_icif.cradle.off': ('正在放回整备位：%s 件', 'Going back into the bay: %s pieces', '整備ベイへ戻しています：%s 個', 'Возвращается на место: %s дет.'),
     'message.mio_icif.cradle.empty': ('整备位是空的，你身上也没有可以放上去的装备', 'The bay is empty, and you wear nothing that could go into it', '整備ベイは空で、掛けられる装備も着ていない', 'Место пусто, и на вас нет ничего, что можно повесить'),
@@ -130,6 +143,8 @@ def recipes():
         'result': {'count': 2, 'id': 'mio_icif:bastion/wall_a'}}, '#mio_icif:bastion_sheets')
     recipe('bastion/cradle', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'key': {'H': {'tag': 'mio_icif:bastion_sheets'}, 'S': {'item': 'mio_icif:producer/block_armor_showcase'}},
         'pattern': ['HHH', 'HSH', 'HHH'], 'result': {'count': 1, 'id': 'mio_icif:bastion/cradle'}}, 'mio_icif:producer/block_armor_showcase')
+    recipe('bastion/gear_wall', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'key': {'H': {'tag': 'mio_icif:bastion_sheets'}, 'P': {'tag': 'c:plates/iron'}, 'C': {'tag': 'c:chests/wooden'}},
+        'pattern': ['HPH', 'PCP', 'HPH'], 'result': {'count': 1, 'id': 'mio_icif:bastion/gear_wall'}}, '#mio_icif:bastion_sheets')
     for n in [*SHEETS, *MODULES]:
         tag = 'mio_icif:bastion_sheets' if n in SHEETS else 'mio_icif:bastion_modules'
         recipe(f'bastion/cut_{n}', {'type': 'minecraft:stonecutting', 'ingredient': {'tag': tag}, 'result': {'id': f'mio_icif:bastion/{n}', 'count': 1}}, '#' + tag)

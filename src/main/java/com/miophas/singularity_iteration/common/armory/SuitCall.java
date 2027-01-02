@@ -93,6 +93,12 @@ public final class SuitCall {
         return m != null && player.server.getTickCount() < m.until;
     }
 
+    /** 0.1.11.470: somebody fights, or is about to fall hard: what he asks for has to be quick. */
+    public static boolean pressed(ServerPlayer player) {
+        Situation s = look(player, 0, 0, false);
+        return s.fighting() || s.endangered();
+    }
+
     /** The plan of a suit that goes: the same technology, the quiet way. */
     static Plan leave(LivingEntity wearer, Route route) {
         Plan p = Plan.PLAIN.route(route);

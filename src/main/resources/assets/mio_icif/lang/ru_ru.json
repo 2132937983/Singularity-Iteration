@@ -8385,5 +8385,16 @@
   "lattice.mio_icif.cradle.off": "ПКМ пустой рукой: вернуть",
   "lattice.mio_icif.cradle.stop": "ПКМ пустой рукой: остановить",
   "lattice.mio_icif.cradle.put": "ПКМ: повесить",
-  "lattice.mio_icif.cradle.empty": "Пусто: ПКМ с бронёй, чтобы повесить"
+  "lattice.mio_icif.cradle.empty": "Пусто: ПКМ с бронёй, чтобы повесить",
+  "block.mio_icif.bastion.gear_wall": "Стена снаряжения",
+  "use.mio_icif.bastion.gear_wall": "Три места для оружия и инструментов. Пустой рукой — взять, с предметом — положить или поменять местами",
+  "lattice.mio_icif.gear_wall.take": "ПКМ пустой рукой: взять",
+  "lattice.mio_icif.gear_wall.put": "ПКМ: положить сюда",
+  "lattice.mio_icif.gear_wall.swap": "ПКМ: поменять с тем, что в руке",
+  "lattice.mio_icif.gear_wall.empty": "Пусто: ПКМ с оружием или инструментом",
+  "lattice.mio_icif.charge": "Заряд %s%%",
+  "lattice.mio_icif.wear": "Прочность %s / %s",
+  "message.mio_icif.gear_wall.empty": "Здесь пусто",
+  "message.mio_icif.gear_wall.full": "Руки и рюкзак заняты: предмет остался в стене",
+  "message.mio_icif.gear_wall.not_owner": "Эта стена снаряжения чужая"
 }

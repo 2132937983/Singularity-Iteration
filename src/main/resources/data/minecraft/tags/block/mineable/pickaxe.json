@@ -1092,6 +1092,10 @@
     {
       "id": "mio_icif:bastion/cradle",
       "required": false
+    },
+    {
+      "id": "mio_icif:bastion/gear_wall",
+      "required": false
     }
   ]
 }

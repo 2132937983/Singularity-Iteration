@@ -116,6 +116,13 @@ public final class ModuleModel {
         });
     }
 
+    /** The model of a module, for what moves in it ({@link LiveModule}); null: its file cannot be read. */
+    @Nullable
+    static ArmsModel model(Kit.Kind kind) { return form(kind).map(Form::model).orElse(null); }
+
+    /** How open each corner lies: four bytes for each face in the order of the file. */
+    static byte[] open(Kit.Kind kind) { return form(kind).map(Form::open).orElse(new byte[0]); }
+
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, path); }
 
     /** A module in one turn, cut along its cells; null: its file cannot be read. */
@@ -271,7 +278,8 @@ public final class ModuleModel {
             if (kind == null) for (List<BakedQuad> side : sheet(BlockPos.ZERO, new boolean[6], null, WHITE, new float[5]).body) q.addAll(side);
             else {
                 Kit.Layout l = Kit.layout(kind, kind.turns() / 2);
-                Slices slices = slices(kind, l);
+                Form form = form(kind).orElse(null);
+                Slices slices = form == null ? null : Slices.of(form.model, form.open, l, true);
                 float size = kind.slot();
                 if (slices != null) for (int p = 0; p < slices.parts.length; p++) for (Slices.Face f : slices.parts[p]) {
                     int[] to = new int[4 * STRIDE], c = l.cells()[p];

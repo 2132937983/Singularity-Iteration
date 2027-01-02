@@ -30,12 +30,13 @@ item_ids:
   - mio_icif:bastion/col_lit
   - mio_icif:bastion/spot
   - mio_icif:bastion/cradle
+  - mio_icif:bastion/gear_wall
 ---
 
 # Bastion Parts
 
 These parts build halls, shafts and galleries around your machines.
-The parts are for building only: they use no EU and store nothing. Only the Suit Bay stores a set of gear.
+The parts are for building only: they use no EU and store nothing. Only the Suit Bay and the Gear Wall store gear.
 
 ## Plain blocks
 
@@ -122,6 +123,24 @@ The gear of the bay itself costs no EU. A suit of an Armory uses the EU of that 
 
 You can walk while you put a suit on. If you go more than 6 blocks away, the pieces that you do not wear yet go back into the bay.
 If you call the suit from far away with the remote, it flies to you.
+
+## The Gear Wall
+
+<Row>
+  <ItemImage id="mio_icif:bastion/gear_wall" scale="3" />
+</Row>
+
+A Gear Wall has three places for weapons and tools. It stands in line with other walls. Its shutters open when you come near.
+
+<RecipesFor id="mio_icif:bastion/gear_wall" />
+
+- Point at a place with an empty hand: the item comes to your hand in about one second.
+- Point at an empty place with a weapon or a tool: the item goes there.
+- Point at a full place with a weapon or a tool: the two items change places.
+
+The item stays in the wall until your hand has it. If you go more than 6 blocks away, the item goes back to its place.
+In a fight the wall gives you the item in half a second.
+Only the owner can take items or put items in.
 
 ## To build a hall with eight sides
 

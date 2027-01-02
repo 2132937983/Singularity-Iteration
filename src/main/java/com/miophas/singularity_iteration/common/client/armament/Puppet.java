@@ -9,6 +9,7 @@ import com.miophas.singularity_iteration.common.armament.Actor;
 import com.miophas.singularity_iteration.common.armament.Gear;
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity;
 import com.miophas.singularity_iteration.common.client.advent.Fittings;
+import com.miophas.singularity_iteration.common.client.bastion.GearWallView;
 import com.miophas.singularity_iteration.common.client.handheld.Held;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -168,7 +169,8 @@ final class Puppet {
         Arms.Thing main = moves ? Arms.thing(p.getMainHandItem()) : null, off = moves ? Arms.thing(p.getOffhandItem()) : null;
         boolean suited = moves && wears(p);
         Puppet it = last(p, world ? WORLD : WINDOW);
-        if (!suited && main == null && off == null && (it == null || it.mine <= 0 && it.loose <= 0)) return;
+        boolean served = world && moves && GearWallView.reach(p, partial) > 0;      // 0.1.11.470
+        if (!suited && !served && main == null && off == null && (it == null || it.mine <= 0 && it.loose <= 0)) return;
         if (it == null) it = of(p, world ? WORLD : WINDOW);
         it.step(m, p, partial, headYaw, headPitch, busy, world, suited, main, off);
     }
@@ -176,6 +178,12 @@ final class Puppet {
     private void step(HumanoidModel<?> m, Player p, float partial, float headYaw, float headPitch, boolean busy, boolean world, boolean suited, @Nullable Arms.Thing main, @Nullable Arms.Thing off) {
         Arrays.fill(meet, 0);
         met = world && FcsClientConfig.bodyMotion() && Fittings.welcome(p, partial, meet, this::struck);
+        float handed = world && FcsClientConfig.bodyMotion() ? GearWallView.reach(p, partial) : 0;
+        if (handed > 0) {
+            int arm = p.getMainArm() == HumanoidArm.RIGHT ? Welcome.ARM_R : Welcome.ARM_L;
+            meet[arm] = Math.max(meet[arm], handed);
+            met = true;
+        }
         boolean ours = (suited || met || main != null || off != null) && !leaves(p), wanted = ours && !busy;
         float dt = advance(world ? (p.tickCount + partial) / 20.0 : Util.getMillis() / 1000.0, wanted), yaw = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
         Stage.read(m, game);

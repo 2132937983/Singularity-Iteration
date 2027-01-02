@@ -34,8 +34,14 @@ public final class Slices {
         this.lamps = lamps;
     }
 
-    /** open: how open each corner of the model lies, four bytes for each face in the order of the file; null: everywhere open. */
-    public static Slices of(ArmsModel model, byte[] open, Kit.Layout layout) {
+    /** A part that goes by itself: it is not in the blocks, somebody draws it where it is now. */
+    public static boolean moves(ArmsModel.Part part) { return part.name.startsWith("move_"); }
+
+    /** What stands still. open: how open each corner of the model lies, four bytes for each face in the order of the file; null: everywhere open. */
+    public static Slices of(ArmsModel model, byte[] open, Kit.Layout layout) { return of(model, open, layout, false); }
+
+    /** all: also what moves, as it is at rest: the module as a thing in a slot or in the hand. */
+    public static Slices of(ArmsModel model, byte[] open, Kit.Layout layout, boolean all) {
         int n = layout.cells().length;
         List<List<Face>> faces = new ArrayList<>();
         List<List<Lamp>> lamps = new ArrayList<>();
@@ -47,6 +53,7 @@ public final class Slices {
         Vector3f p = new Vector3f(), e = new Vector3f(), f = new Vector3f();
         int k = 0;
         for (ArmsModel.Part part : model.parts) {
+            if (!all && moves(part)) { k += part.faces.length; continue; }
             Matrix4f at = new Matrix4f(place).mul(rest[part.index]);
             float largest = 0;
             for (int i = 0; i < part.faces.length; i++) if ((part.flags[i] & ArmsModel.GLOW) != 0) largest = Math.max(largest, area(part.faces[i]));

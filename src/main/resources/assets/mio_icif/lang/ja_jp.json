@@ -8385,5 +8385,16 @@
   "lattice.mio_icif.cradle.off": "素手で右クリック：戻す",
   "lattice.mio_icif.cradle.stop": "素手で右クリック：中止",
   "lattice.mio_icif.cradle.put": "右クリック：掛ける",
-  "lattice.mio_icif.cradle.empty": "空：装備を持って右クリックで掛ける"
+  "lattice.mio_icif.cradle.empty": "空：装備を持って右クリックで掛ける",
+  "block.mio_icif.bastion.gear_wall": "器械壁",
+  "use.mio_icif.bastion.gear_wall": "武器と道具を置く三段の棚。素手で使うと取り出す。持って使うと空きに置く、または入れ替える",
+  "lattice.mio_icif.gear_wall.take": "素手で右クリック：取り出す",
+  "lattice.mio_icif.gear_wall.put": "右クリック：置く",
+  "lattice.mio_icif.gear_wall.swap": "右クリック：手の物と入れ替える",
+  "lattice.mio_icif.gear_wall.empty": "空：武器か道具を持って右クリックで置く",
+  "lattice.mio_icif.charge": "電力 %s%%",
+  "lattice.mio_icif.wear": "耐久 %s / %s",
+  "message.mio_icif.gear_wall.empty": "この段は空",
+  "message.mio_icif.gear_wall.full": "手も持ち物もいっぱいで、器械壁に残した",
+  "message.mio_icif.gear_wall.not_owner": "この器械壁は他の人のもの"
 }

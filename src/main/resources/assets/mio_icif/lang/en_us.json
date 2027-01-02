@@ -8385,5 +8385,16 @@
   "lattice.mio_icif.cradle.off": "Use with an empty hand: put it back",
   "lattice.mio_icif.cradle.stop": "Use with an empty hand: stop",
   "lattice.mio_icif.cradle.put": "Use: hang it up",
-  "lattice.mio_icif.cradle.empty": "Empty: use with gear to hang it up"
+  "lattice.mio_icif.cradle.empty": "Empty: use with gear to hang it up",
+  "block.mio_icif.bastion.gear_wall": "Gear Wall",
+  "use.mio_icif.bastion.gear_wall": "Three places for weapons and tools. Point at one: an empty hand gets what lies there, a thing in the hand goes there or changes places with it",
+  "lattice.mio_icif.gear_wall.take": "Use with an empty hand: take it",
+  "lattice.mio_icif.gear_wall.put": "Use: put it here",
+  "lattice.mio_icif.gear_wall.swap": "Use: change places with what you hold",
+  "lattice.mio_icif.gear_wall.empty": "Empty: use with a weapon or a tool to put it here",
+  "lattice.mio_icif.charge": "Charge %s%%",
+  "lattice.mio_icif.wear": "Durability %s / %s",
+  "message.mio_icif.gear_wall.empty": "Nothing lies here",
+  "message.mio_icif.gear_wall.full": "Your hand and your pack are full: it is still in the wall",
+  "message.mio_icif.gear_wall.not_owner": "This gear wall belongs to somebody else"
 }

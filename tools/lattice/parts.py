@@ -431,6 +431,23 @@ def rack(m):                                                     # three weapons
 
 
 @part
+def gear_wall(m):                                                # a wall with three weapons in it, 4 x 4, 1 deep: what is named move_ goes by itself. Each place has a shutter of three blades that
+    m.bar(-32, 0, -8, 32, 64, -6, clad(G, 2, (64, 38), soft=0), left=None, right=None)     # draw up behind the rail over it, and a carrier that comes out. In the kick plate lie the units, in two rows
+    inner = clad(W, 4, (999, 999)); m.both(26, 0, -6, 31, 63, 7.4, clad(W, 5, (18, 62)), left=inner, right=inner)
+    m.bar(-26, 0, -6, 26, 7, 3, GRA); m.bar(-26, 0, 3, 26, 1.8, 7, GRA); m.bar(-26, 5, 3, 26, 7, 7, GRA); m.both(22.6, 1.8, 3, 26, 5, 7, GRA)
+    for r in range(3):
+        y = 7 + 19 * r
+        m.bar(-26, y + 14, -6, 26, y + 19, 1.5, GRA); m.bar(-26, y + 18, 1.5, 26, y + 19, 6.4, GRA)
+        m.bar(-26, y + 14, 6.4, 26, y + 19, 7.4, clad(W, 5, (99, 99))); m.bar(-24, y + 13.4, -5, 24, y + 14, -3.4, LAMP)
+    for r in range(3):
+        y = 7 + 19 * r
+        for k in range(3):
+            m.part('move_s%d%d' % (r, k), 'body'); z = 5.2 - 1.2 * k
+            m.bar(-26, y + 14 - (k + 1) * 14 / 3, z, 26, y + 14 - k * 14 / 3 + (.4 if k else 0), z + 1, clad(W, 5, (999, 999)))
+        m.part('move_c%d' % r, 'body', (0, y, -3)); m.bar(-23, y + .2, -5.5, 23, y + 1.6, 2.2, clad(E, 4, (99, 99))); m.both(9, y + 1.6, -5, 11, y + 2.6, 1.5, GRA)
+
+
+@part
 def dock(m):                                                     # a wingman hangs here: a spine on the wall, two arms that hold him by the back, a shelf below
     m.bar(-12, 0, -10, 12, 72, -4, clad(G, 3, (24, 36), soft=0)); m.both(12, 4, -10, 16, 68, 0, clad(W, 5, (10, 64)))
     m.bar(-3, 4, -4, 3, 68, -2, clad(E, 5, (6, 64)))

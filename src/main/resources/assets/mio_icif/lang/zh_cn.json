@@ -8385,5 +8385,16 @@
   "lattice.mio_icif.cradle.off": "空手右键：放回",
   "lattice.mio_icif.cradle.stop": "空手右键：停下",
   "lattice.mio_icif.cradle.put": "右键：放上去",
-  "lattice.mio_icif.cradle.empty": "空：拿着装备右键放上去"
+  "lattice.mio_icif.cradle.empty": "空：拿着装备右键放上去",
+  "block.mio_icif.bastion.gear_wall": "器械壁",
+  "use.mio_icif.bastion.gear_wall": "三格，放武器和工具。空手点一格取出来；拿着东西点空格放进去，点有东西的格互换",
+  "lattice.mio_icif.gear_wall.take": "空手右键：取出来",
+  "lattice.mio_icif.gear_wall.put": "右键：放进去",
+  "lattice.mio_icif.gear_wall.swap": "右键：和手里的互换",
+  "lattice.mio_icif.gear_wall.empty": "空：拿着武器或工具右键放进去",
+  "lattice.mio_icif.charge": "电量 %s%%",
+  "lattice.mio_icif.wear": "耐久 %s / %s",
+  "message.mio_icif.gear_wall.empty": "这一格是空的",
+  "message.mio_icif.gear_wall.full": "手里和背包都满了，东西还在器械壁里",
+  "message.mio_icif.gear_wall.not_owner": "这面器械壁是别人的"
 }

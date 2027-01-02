@@ -100,6 +100,11 @@ public final class Held {
         return both == null ? null : both[hand == InteractionHand.MAIN_HAND ? 0 : 1];
     }
 
+    /** 0.1.11.470: what is being handed to a body: it is ready when the hand has it, and not drawn from somewhere. */
+    private static final EntityState<Item> HANDED = EntityState.perLife();
+
+    public static void handed(LivingEntity body, @Nullable Item item) { HANDED.put(body, item); }
+
     private void step(LivingEntity body, InteractionHand hand, ItemStack stack, Arms.Thing now, float partial) {
         double t = body.tickCount + partial;
         if (thing != now || item != stack.getItem()) {
@@ -107,7 +112,8 @@ public final class Held {
             thing = now;
             item = stack.getItem();
             motion = new Motion();
-            if (taken) motion.draw();
+            if (HANDED.get(body) == item) HANDED.remove(body);
+            else if (taken) motion.draw();
             data = null;
             time = Double.NaN;
             clicked = -99;

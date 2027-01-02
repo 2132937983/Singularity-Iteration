@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "H": {
+      "tag": "mio_icif:bastion_sheets"
+    },
+    "P": {
+      "tag": "c:plates/iron"
+    },
+    "C": {
+      "tag": "c:chests/wooden"
+    }
+  },
+  "pattern": [
+    "HPH",
+    "PCP",
+    "HPH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mio_icif:bastion/gear_wall"
+  }
+}

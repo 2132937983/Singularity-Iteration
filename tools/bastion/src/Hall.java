@@ -361,7 +361,8 @@ public final class Hall {
         Matrix4f base = new Matrix4f().translate(p[0], p[1], p[2]);
         if (o.has("turn")) { float[] t = nums(o.get("turn")); base.rotateYXZ(Math.toRadians(t[1]), Math.toRadians(t[0]), Math.toRadians(t[2])); }
         else if (o.has("yaw")) base.rotateY(Math.toRadians(o.get("yaw").getAsFloat()));
-        base.scale(s * (m.data.containsKey("size") ? m.data.get("size")[0] : 1) / 16);      // a large model is written smaller and says so
+        if (o.has("mat")) base.set(nums(o.get("mat")));      // all of it, pixels to blocks
+        else base.scale(s * (m.data.containsKey("size") ? m.data.get("size")[0] : 1) / 16);      // a large model is written smaller and says so
         if (o.has("mid")) { float[] t = nums(o.get("mid")); base.translate(-t[0], -t[1], -t[2]); }
         float[] ch = Hull.still();
         ch[Gear.ENERGY.ordinal()] = ch[Gear.READY.ordinal()] = ch[Gear.POWER.ordinal()] = 1;
@@ -697,6 +698,12 @@ public final class Hall {
         for (String k : new String[]{"things"}) for (JsonElement e : scene.getAsJsonArray(k)) thing(q, level, rims, e.getAsJsonObject(), things, clear, cuts);
         if (f.has("things")) for (JsonElement e : f.getAsJsonArray("things")) thing(q, level, rims, e.getAsJsonObject(), things, clear, cuts);
         if (scene.has("machines")) for (JsonElement e : scene.getAsJsonArray("machines")) machine(q, e.getAsJsonArray(), things, cuts);
+        if (f.has("gear")) for (JsonElement e : f.getAsJsonArray("gear")) {
+            List<JsonObject> more = new ArrayList<>();
+            var ink = GearShow.show(e.getAsJsonObject(), more);
+            for (JsonObject o : more) thing(q, level, rims, o, things, clear, cuts);
+            InkShow.draw(ink, nums(cam.get("eye")), nums(cam.get("at")), cam.has("fov") ? cam.get("fov").getAsFloat() : 70, h, this, q, things, clear);
+        }
         if (f.has("ink")) for (JsonElement e : f.getAsJsonArray("ink"))
             InkShow.draw(InkShow.read(e.getAsJsonArray()), nums(cam.get("eye")), nums(cam.get("at")), cam.has("fov") ? cam.get("fov").getAsFloat() : 70, h, this, q, things, clear);
         for (Batch b : things) s.add(b);

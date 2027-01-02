@@ -166,6 +166,16 @@ public final class Grip {
         }
     }
 
+    /**
+     * 0.1.11.470: where {@code thing}, which is on its way to the empty right hand, will be before the own eye: from its own space (blocks, the grip at the origin, the working end to
+     * -z) to that of the hand (x right, y up, -z ahead). The body that is seen from within moves as if it had it already, so that nothing jumps when it does.
+     */
+    public static Matrix4f awaits(AbstractClientPlayer player, Arms.Thing thing, ItemStack stack, float partial) {
+        Puppet p = Puppet.of(player, Puppet.FIRST);
+        p.sees(player, thing, stack, InteractionHand.MAIN_HAND, false, partial);
+        return view(p.actor, new Matrix4f(), 0, false).mul(p.actor.sight.item).mul(new Matrix4f(thing.held()).invertAffine()).scale(16);
+    }
+
     /** Where the edge of a blade is led by this body, and when it is in what it strikes: seconds from now; below 0: this body has no blow. */
     public static float strikes(Player by, boolean own) {
         Puppet p = Puppet.last(by, own ? Puppet.FIRST : Puppet.WORLD);

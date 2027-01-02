@@ -1530,6 +1530,25 @@ public final class com.miophas.singularity_iteration.core.api.energy.grid.Energy
   public com.miophas.singularity_iteration.core.api.energy.grid.EnergyTileUnloadEvent(com.miophas.singularity_iteration.core.api.energy.grid.IEnergyTile, net.minecraft.world.level.Level);
   public com.miophas.singularity_iteration.core.api.energy.grid.IEnergyTile getTile();
   public net.minecraft.world.level.Level getWorld();
+public final class com.miophas.singularity_iteration.core.api.energy.grid.GridReading extends java.lang.Record
+  public boolean supplied();
+  public com.miophas.singularity_iteration.core.api.energy.grid.GridReading(double, double, double, double, int, int, int, int, double, double, double);
+  public double arrived();
+  public double capacity();
+  public double fill();
+  public double lossShare();
+  public double lost();
+  public double packet();
+  public double packetLimit();
+  public double stored();
+  public double unmet();
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public int cables();
+  public int loads();
+  public int sources();
+  public int stores();
 public final class com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority extends java.lang.Enum<com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority>
   public com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority next();
   public static com.miophas.singularity_iteration.core.api.energy.grid.LoadPriority valueOf(java.lang.String);
@@ -2054,6 +2073,8 @@ public final class com.miophas.singularity_iteration.core.api.machine.MachinePro
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_PART;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_POWER;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_RECIPE;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_SUPPLY;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_SURPLUS;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_TAKER;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_TARGET;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause OUTPUT_FULL;
@@ -2064,12 +2085,15 @@ public final class com.miophas.singularity_iteration.core.api.machine.MachinePro
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause REDSTONE_WAIT;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause REMOTE_OFF;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause SETTING;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause STANDBY;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause STORE_FULL;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause STRUCTURE;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause SUPPLY_IDLE;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause SWITCHED_OFF;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause TANK_FULL;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause TOO_FEW;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause TRIPPED;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause UNFED;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause WARMING;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause WEAK_PART;
   public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause WEATHER;
@@ -3297,6 +3321,7 @@ public interface com.miophas.singularity_iteration.core.api.energy.IEnergyNetAPI
   public abstract int cableTierToSourceTier(com.miophas.singularity_iteration.core.api.energy.ICableTier);
   public abstract java.util.Set<net.minecraft.core.Direction> getConnections(net.minecraft.world.level.Level, net.minecraft.core.BlockPos);
   public default com.miophas.singularity_iteration.core.api.energy.EnergyDiagnostics diagnostics(net.minecraft.server.level.ServerLevel);
+  public default java.util.Optional<com.miophas.singularity_iteration.core.api.energy.grid.GridReading> readGrid(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos);
   public default void conductorColorChanged(net.minecraft.world.level.block.entity.BlockEntity);
 public interface com.miophas.singularity_iteration.core.api.energy.IEnergyPacketSource
   public abstract com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy getEnergyPacketPolicy();

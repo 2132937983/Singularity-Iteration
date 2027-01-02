@@ -7,7 +7,9 @@ import com.miophas.singularity_iteration.core.api.energy.EnergyDiagnostics;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import java.util.Optional;
 import java.util.Set;
+import com.miophas.singularity_iteration.core.api.energy.grid.GridReading;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
 import com.miophas.singularity_iteration.core.api.energy.grid.NodeStats;
@@ -45,5 +47,11 @@ public final class EnergyNetAPIImpl implements IEnergyNetAPI {
             new EnergyDiagnostics.Routing(routing.topologyGenerations(), routing.plansBuilt(), routing.plansResumed(), routing.budgetYields()),
             new EnergyDiagnostics.Recovery(recovery.rebuilds(), recovery.isolatedFailures(), recovery.recoveringLevels(), recovery.quarantinedChunks(), recovery.lastReason()),
             new EnergyDiagnostics.Timing(timing.samples(), timing.p50Nanos(), timing.p95Nanos(), timing.p99Nanos(), timing.maxNanos()));
+    }
+
+    @Override public Optional<GridReading> readGrid(ServerLevel level, BlockPos cable) {
+        requireServerThread(level);
+        var engine = IndependentSiEnergy.current(level.getServer());
+        return engine == null ? Optional.empty() : Optional.ofNullable(engine.readLine(level, cable));
     }
 }

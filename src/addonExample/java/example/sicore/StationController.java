@@ -1,5 +1,6 @@
 package example.sicore;
 
+import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.facility.EnergyFacility;
 import com.miophas.singularity_iteration.core.api.energy.facility.FacilitySpec;
 import com.miophas.singularity_iteration.core.api.energy.facility.LoadFollower;
@@ -9,6 +10,7 @@ import com.miophas.singularity_iteration.core.api.multiblock.mega.MegaSite;
 import com.miophas.singularity_iteration.core.prefab.facility.FacilityControllerBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,7 +30,7 @@ public final class StationController extends FacilityControllerBlockEntity {
 
     private static MegaPlan plan;
     private final LoadFollower governor = new LoadFollower(0.5, 100);
-    private double output;
+    private double output, wantedOutside;
 
     public StationController(BlockPos pos, BlockState state) { super(StationExample.CONTROLLER_ENTITY.get(), pos, state); }
 
@@ -65,6 +67,7 @@ public final class StationController extends FacilityControllerBlockEntity {
         for (int i = 0; i < VAULTS; i++) if (site.zone("vault/" + i).stands()) capacity += VAULT;
         facility.setCapacity(capacity);
         facility.setReserve(START_RESERVE);
+        lookOutside(level, facility);
         if (!site.isWorking()) { output = 0; governor.setOutput(0); return; }
 
         // the station needs a little energy itself, to start as well: without it the halls stand still
@@ -81,6 +84,26 @@ public final class StationController extends FacilityControllerBlockEntity {
             // the rotor does the work: where its chunk does not tick, generate() refuses
             BlockPos rotor = site.toWorld(site.plan().zone("hall/" + i).anchor());
             output += facility.generate(rotor, wanted / running, false);
+        }
+    }
+
+    /**
+     * 0.1.11.474: the largest shortage of a network at one of the outputs, in EU a tick, measured by the grid. A station with a
+     * screen shows it beside its own power: "add a hall" is good advice only when something outside is short. Not a sum, as two
+     * outputs may stand on the same cables. Read once a second.
+     */
+    public double wantedOutside() { return wantedOutside; }
+
+    private void lookOutside(ServerLevel level, EnergyFacility facility) {
+        if (level.getGameTime() % 20 != 0) return;
+        var grid = MioIcifAPI.instance().getEnergyNetAPI();
+        wantedOutside = 0;
+        for (var port : facility.readPorts()) {
+            if (!port.loaded() || !port.mode().gives()) continue;
+            for (Direction side : Direction.values()) {
+                var run = grid.readGrid(level, port.position().relative(side));
+                if (run.isPresent()) wantedOutside = Math.max(wantedOutside, run.get().unmet());
+            }
         }
     }
 

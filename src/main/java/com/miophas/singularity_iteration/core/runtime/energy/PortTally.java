@@ -15,6 +15,12 @@ final class PortTally {
     private long frame = Long.MIN_VALUE;
     private EnergyAmount received = EnergyAmount.ZERO;
     private double in, out, voltage;
+    /** 0.1.11.474: the same since the block joined, and what its energy lost on the way; a screen reads the change of a second. */
+    private double allIn, allOut, allLost;
+    /** The highest packet of this and of the last span of {@link #SPAN} ticks. */
+    private double peak, peakBefore;
+    private long span = Long.MIN_VALUE;
+    private static final int SPAN = 32;
 
     /** The tally of the block at {@code at}, the same one as long as the block is an endpoint. */
     static PortTally of(WorldGrid grid, BlockPos at) {
@@ -39,6 +45,24 @@ final class PortTally {
         in += input;
         out += output;
         voltage = Math.max(voltage, packet);
+        allIn += input;
+        allOut += output;
+        long now = Math.floorDiv(grid.tallyFrame, (long) SPAN);
+        if (now != span) { peakBefore = span != Long.MIN_VALUE && now - span == 1 ? peak : 0; peak = 0; span = now; }
+        peak = Math.max(peak, packet);
+    }
+
+    /** 0.1.11.474: what the energy of this source lost in the cables of a delivery. */
+    void lose(double eu) { allLost += eu; }
+
+    /**
+     * 0.1.11.474: what the block took, gave and lost on the way since it joined, and the highest packet of the last one to
+     * three seconds.
+     */
+    PortTotals totals(WorldGrid grid) {
+        long now = Math.floorDiv(grid.tallyFrame, (long) SPAN);
+        double high = now == span ? Math.max(peak, peakBefore) : span != Long.MIN_VALUE && now - span == 1 ? peak : 0;
+        return new PortTotals(allIn, allOut, allLost, high);
     }
 
     /** {@code cables}: what passed through the block as a conductor, or null; null when nothing moved in this tick. */

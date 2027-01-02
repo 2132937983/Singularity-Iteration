@@ -342,6 +342,10 @@ final class SettlementWindow {
             double received = delivery.credit().toDouble(), voltage = source.foreign() != null ? 0 : delivery.voltage();
             source.tally().add(grid, EnergyAmount.ZERO, 0, received, voltage);
             sink.tally().add(grid, delivery.credit(), received, 0, voltage);
+            double lost = delivery.pathLoss().isZero() ? 0 : delivery.pathLoss().toDouble();
+            if (lost > 0) source.tally().lose(lost);
+            var way = path(delivery);
+            if (way != null) way.meter().add(grid.sampleTick, received, lost, voltage);
             var ledger = inputLedger(sink);   // 0.1.10.44 (I-3): one input budget for native EU and FE
             if (ledger != null && !delivery.credit().isZero()) ledger.countNativeInput(delivery.credit());
             effects.sampleWires(index++, received, voltage);

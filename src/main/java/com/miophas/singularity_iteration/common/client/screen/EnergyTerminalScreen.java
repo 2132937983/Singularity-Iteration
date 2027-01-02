@@ -89,7 +89,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
     private float lastChartMax = 1;
 
     /** Consumption of one machine type: total EU/t, number of machines. */
-    private record Rank(String blockId, float use, int count) { }
+    private record Rank(String blockId, double use, int count) { }
 
     public EnergyTerminalScreen(EnergyTerminalMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -152,17 +152,9 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         rows.sort(Comparator.comparingInt((Device d) -> d.category().ordinal())
             .thenComparing(d -> -Math.max(d.input(), d.output())));
         scroll = Mth.clamp(scroll, 0, Math.max(0, rows.size() - ROWS));
-        // ranking: consumption grouped by machine type, biggest first
-        Map<String, float[]> byType = new HashMap<>();
-        for (Device d : menu.snapshot().devices) {
-            if (d.category() != Category.CONSUMER) continue;
-            float[] acc = byType.computeIfAbsent(d.blockId(), k -> new float[2]);
-            acc[0] += d.input();
-            acc[1]++;
-        }
+        // ranking: consumption by machine type, biggest first (0.1.11.474: counted by the terminal over every machine, not over the sent rows)
         ranking.clear();
-        byType.forEach((id, acc) -> ranking.add(new Rank(id, acc[0], (int) acc[1])));
-        ranking.sort(Comparator.comparingDouble((Rank r) -> -r.use()));
+        for (var group : menu.snapshot().groups) if (group.category() == Category.CONSUMER) ranking.add(new Rank(group.blockId(), group.flow(), group.count()));
     }
 
     private ItemStack icon(String blockId) {
@@ -203,10 +195,9 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         DspUi.arc(g, x + 7 + 15, y + TILE_Y + 21, 11, 3, s.generationRatio(), GEN);
         DspUi.arc(g, x + 7 + (TILE_W + 2) + 15, y + TILE_Y + 21, 11, 3, demandRatio, demandColor);
         DspUi.arc(g, x + 7 + 2 * (TILE_W + 2) + 15, y + TILE_Y + 21, 11, 3, s.chargeFraction(), CHARGE);
-        float net = s.generation + s.storageOut - s.consumption - s.storageIn;
-        float balance = s.generation - s.consumption;
+        double margin = s.margin();
         DspUi.arc(g, x + 7 + 3 * (TILE_W + 2) + 15, y + TILE_Y + 21, 11, 3,
-            0.5F + 0.5F * (float) Math.tanh(balance / Math.max(1F, Math.max(s.generation, s.consumption))), balance >= 0 ? GEN : DspUi.RED);
+            0.5F + 0.5F * (float) Math.tanh(margin / Math.max(1, Math.max(s.generation, s.consumption))), margin >= 0 ? GEN : DspUi.RED);
 
         // trend chart
         int cx = x + GRAPH_X + 2, cy = y + GRAPH_Y + 12, cw = GRAPH_W - 4, ch = GRAPH_H - 15;
@@ -229,10 +220,10 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
                 int ry = y + RANK_Y + 12 + row * SUBNET_ROW_H;
                 if (isIn(mouseX, mouseY, x + RANK_X, ry, RANK_W, SUBNET_ROW_H - 1)) g.fill(x + RANK_X + 1, ry - 1, x + RANK_X + RANK_W - 1, ry + 13, 0x305FD3F5);
                 g.fill(x + RANK_X + 2, ry, x + RANK_X + 3, ry + 13, subnetColor(i));
-                float need = Math.max(n.demand, n.consumption);
+                double need = Math.max(n.demand, n.consumption);
                 // 0.1.8.1: the meter is on line 2, right of the clipped flow text (was on line 1, under the header text)
                 DspUi.meter(g, x + RANK_X + RANK_W - 4 - SUBNET_METER_W, ry + 9, SUBNET_METER_W, 2,
-                    need <= 0 ? 1F : n.consumption / need, n.consumption + 0.01F >= need ? GEN : DspUi.RED);
+                    need <= 0 ? 1F : (float) (n.consumption / need), n.consumption + 0.01F >= need ? GEN : DspUi.RED);
             }
             int total = nonEmptySubnets(s).size();
             if (total > SUBNET_ROWS) {   // scroll bar on the right edge of the panel
@@ -242,11 +233,11 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
                 g.fill(x + RANK_X + RANK_W - 2, ky, x + RANK_X + RANK_W - 1, ky + knob, DspUi.CYAN_DIM);
             }
         }
-        float top = ranking.isEmpty() ? 1 : Math.max(1e-3F, ranking.get(0).use());
+        double top = ranking.isEmpty() ? 1 : Math.max(1e-3, ranking.get(0).use());
         for (int r = 0; r < Math.min(RANK_ROWS, ranking.size()) && !s.global; r++) {
             Rank rank = ranking.get(r);
             int ry = y + RANK_Y + 12 + r * 12;
-            DspUi.meter(g, x + RANK_X + 14, ry + 7, RANK_W - 18, 2, rank.use() / top, r == 0 ? DspUi.RED : USE);
+            DspUi.meter(g, x + RANK_X + 14, ry + 7, RANK_W - 18, 2, (float) (rank.use() / top), r == 0 ? DspUi.RED : USE);
         }
 
         // device table rows
@@ -258,7 +249,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
             if (isIn(mouseX, mouseY, x + LIST_X, ry, LIST_W, ROW_H)) g.fill(x + LIST_X + 1, ry, x + LIST_X + LIST_W - 1, ry + ROW_H, 0x305FD3F5);
             g.fill(x + LIST_X + 1, ry + 1, x + LIST_X + 3, ry + ROW_H - 1, CATEGORY_COLOR[d.category().ordinal()]);
             if (d.rated() > 0 && d.category() != Category.STORAGE) {
-                float load = d.category() == Category.GENERATOR ? d.output() / d.rated() : d.input() / d.rated();
+                float load = (float) (d.category() == Category.GENERATOR ? d.output() / d.rated() : d.input() / d.rated());
                 DspUi.meter(g, x + LIST_X + 180, ry + 6, 40, 2, load, CATEGORY_COLOR[d.category().ordinal()]);
             }
             if (d.switchable()) drawSwitch(g, x + LIST_X + LIST_W - 26, ry + 2, !d.disabled());
@@ -296,7 +287,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         // 0.1.8.0: the title stops before the summary (no overlap with long translations)
         mio_icif_screen.drawFitted(g, font, title, 8, 6, infoX - 14, SiGuiTheme.INK, false);
 
-        float balance = s.generation - s.consumption;
+        double margin = s.margin();
         tile(g, 0, "gui.mio_icif.energy_terminal.generation", Quantity.compact(s.generation),
             "/ " + Quantity.compact(s.generationCapacity) + " EU/t", pct(s.generationRatio()) + " " + tr("gui.mio_icif.energy_terminal.util"), GEN);
         float demandRatio = s.demandRatio();
@@ -305,12 +296,12 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
             demandRatio >= 0.999F ? GEN : demandRatio >= 0.5F ? USE : DspUi.RED);
         tile(g, 2, "gui.mio_icif.energy_terminal.storage", pct(s.chargeFraction()),
             "+" + Quantity.compact(s.storageIn) + " / -" + Quantity.compact(s.storageOut), Quantity.compact(s.stored) + " EU", CHARGE);
-        float flow = s.storageIn - s.storageOut;
+        double flow = s.storageIn - s.storageOut;
         String eta = flow > 0.01F ? tr("gui.mio_icif.energy_terminal.full_in") + " " + Quantity.duration((s.capacity - s.stored) / (flow * 20.0))
             : flow < -0.01F ? tr("gui.mio_icif.energy_terminal.empty_in") + " " + Quantity.duration(s.stored / (-flow * 20.0))
             : tr("gui.mio_icif.energy_terminal.steady");
-        tile(g, 3, "gui.mio_icif.energy_terminal.net", (balance >= 0 ? "+" : "") + Quantity.compact(balance), "EU/t", eta,
-            balance >= 0 ? GEN : DspUi.RED);
+        tile(g, 3, "gui.mio_icif.grid_panel.margin", (margin >= 0 ? "+" : "") + Quantity.compact(margin), "EU/t", eta,
+            margin >= 0 ? GEN : DspUi.RED);
 
         // chart header and legend
         int lx = GRAPH_X + GRAPH_W - 4;
@@ -326,7 +317,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         if (s.global) { renderSubnetLabels(g, s); renderDeviceTable(g); return; }
         // ranking
         small(g, tr("gui.mio_icif.energy_terminal.top_consumers"), RANK_X + 4, RANK_Y + 3, DspUi.TEXT_DIM);
-        float total = Math.max(1e-3F, s.consumption);
+        double total = Math.max(1e-3, s.consumption);
         for (int r = 0; r < Math.min(RANK_ROWS, ranking.size()); r++) {
             Rank rank = ranking.get(r);
             int ry = RANK_Y + 12 + r * 12;
@@ -486,9 +477,9 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
 
     private static String tr(String key) { return Component.translatable(key).getString(); }
 
-    private static String pct(float f) { return Quantity.percent(f); }
+    private static String pct(double f) { return Quantity.percent(f); }
 
-    private static String rate(float euPerTick) { return Quantity.compact(euPerTick) + " EU/t"; }
+    private static String rate(double euPerTick) { return Quantity.compact(euPerTick) + " EU/t"; }
 
     private void renderTooltips(GuiGraphics g, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
@@ -503,8 +494,8 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
                 case 2 -> List.of(Component.translatable("gui.mio_icif.energy_terminal.storage"),
                     Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", s.stored, s.capacity)).withStyle(ChatFormatting.AQUA),
                     Component.translatable("gui.mio_icif.energy_terminal.storage_flow", Quantity.compact(s.storageIn), Quantity.compact(s.storageOut)).withStyle(ChatFormatting.GRAY));
-                default -> List.of(Component.translatable("gui.mio_icif.energy_terminal.net"),
-                    Component.translatable("gui.mio_icif.energy_terminal.tip.net").withStyle(ChatFormatting.GRAY));
+                default -> List.of(Component.translatable("gui.mio_icif.grid_panel.margin"),
+                    Component.translatable("gui.mio_icif.grid_panel.margin_tip", rate(s.available), rate(s.consumption), rate(s.missing), rate(s.lost), pct(s.lossShare())).withStyle(ChatFormatting.GRAY));
             };
             g.renderComponentTooltip(font, lines, mouseX, mouseY);
             return;
@@ -537,7 +528,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
                 int i = shown.get(row);
                 EnergyNetworkSnapshot.Subnet n = s.subnets.get(i);
                 long packet = Math.max(n.ratedPacket, (long) n.measuredPacket);
-                float need = Math.max(n.demand, n.consumption);
+                double need = Math.max(n.demand, n.consumption);
                 List<Component> lines = new ArrayList<>();
                 lines.add(Component.literal(subnetHeader(i, n)).withColor(subnetColor(i)));
                 lines.add(Component.translatable("gui.mio_icif.energy_terminal.tip.subnet.packet",

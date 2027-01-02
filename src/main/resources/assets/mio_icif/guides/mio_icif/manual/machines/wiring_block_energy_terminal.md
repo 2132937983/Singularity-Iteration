@@ -20,10 +20,13 @@ The terminal monitors generation, consumption and storage of the attached cable 
 The terminal uses no EU and adds no load to the network.
 The GUI can switch off a device. A switched-off device has no input and no output.
 
-Since 0.1.10.22 the Panel button opens the grid monitoring panel (full screen, four tabs):
+Since 0.1.10.22 the Panel button opens the grid monitoring panel (full screen, five tabs):
 
-- **Overview**: generation, consumption, storage and balance, the trends, the supply by source class (must-run, fuel, storage), the critical loads and the engine time of this network.
+- **Overview**: generation, consumption, storage and margin, the trends, the supply by source class (must-run, fuel, storage), the critical loads and the engine time of this network.
   The line at the top tells the state of the network in one sentence: a fault, too little generation, a part between the generators and the machines that limits the flow, or the time until the storage is empty or full. Click it to go to the device. Below it, one button sets the order of the sources and one button sets the reserve of the `smart` order (click: more, right click: less). See [Power transmission and storage](../power.md).
+  The margin is the power that the generators can still add to what the machines and the cables use now. Click the trend to change between the last two minutes and the last two hours. The terminal keeps the two hours when you save the world.
+- **Analysis**: where the energy comes from, where it goes, and what limits the network. Each kind of device has one line: the number of devices and their power.
+  The right column tells the risks (a packet that a cable or machine cannot bear), the limits (a transformer or storage block at its maximum) and what to add. A number in the advice uses the power that the same device gives or takes here now.
 - **Diagram**: one bus per sub-network, with transformers, storage blocks and open breakers between the buses.
 - **Devices**: every device. Set the priority of a machine or storage block here: critical, normal or deferrable. When the energy is too little, deferrable devices stop first and critical devices last.
 - **Protection**: breaker and fuse cables with their state and settings (Reset for a breaker), and the alarm log: trips, lockouts, blown fuses, melted cables, exploded machines and critical loads without energy.

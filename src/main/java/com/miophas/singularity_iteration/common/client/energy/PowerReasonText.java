@@ -52,8 +52,7 @@ public final class PowerReasonText {
     /** The headline with the numbers when they say something ("Not enough power · 2.1 / 6 EU/t"). */
     public static MutableComponent line(PowerDiagnosis.Result r) {
         MutableComponent c = headline(r);
-        if ((r.reason() == PowerDiagnosis.Reason.SHORT || r.reason() == PowerDiagnosis.Reason.OUTRANKED
-                || r.reason() == PowerDiagnosis.Reason.LINE_LOSS || r.reason() == PowerDiagnosis.Reason.NOT_REACHED) && r.wanted() > 0)
+        if (r.reason().severity == PowerDiagnosis.Severity.SHORT && r.reason() != PowerDiagnosis.Reason.SOURCES_IDLE && r.wanted() > 0)
             c = c.copy().append(" · " + eu(r.got()) + " / " + eu(r.wanted()) + " EU/t");
         return c;
     }
@@ -73,16 +72,19 @@ public final class PowerReasonText {
         if (reason == PowerDiagnosis.Reason.SOURCES_IDLE || reason == PowerDiagnosis.Reason.SHORT) {
             if (r.idleGenerators() > 0) out.add(Component.translatable(K + "idle_generators", r.idleGenerators()).withStyle(ChatFormatting.GRAY));
             if (r.emptyStorages() > 0) out.add(Component.translatable(K + "empty_storages", r.emptyStorages()).withStyle(ChatFormatting.GRAY));
+            if (r.off() > 0) out.add(Component.translatable(K + "off_sources", r.off()).withStyle(ChatFormatting.YELLOW));
             for (var idle : r.idle()) {
                 var block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(idle.block()));
                 out.add(Component.translatable(K + "idle_item", block.getName(), idle.count()).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
-        if (reason == PowerDiagnosis.Reason.LINE_OPEN)
+        if (reason == PowerDiagnosis.Reason.LINE_OPEN || reason == PowerDiagnosis.Reason.TRANSFORMER_FULL
+                || reason == PowerDiagnosis.Reason.STORAGE_RATE || reason == PowerDiagnosis.Reason.TRANSFORMER_TURNED)
             out.add(Component.translatable(K + "at", r.at().getX(), r.at().getY(), r.at().getZ()).withStyle(ChatFormatting.GRAY));
         String hint = switch (reason) {
             case OK -> null;
             case LINE_OPEN -> "hint.line_open." + r.detail();
+            case SOURCES_IDLE -> r.off() > 0 ? "hint.sources_off" : "hint.sources_idle";
             default -> "hint." + reason.name().toLowerCase(Locale.ROOT);
         };
         if (hint != null) {

@@ -371,12 +371,21 @@ final class GridClearing {
                     if (allowance != null) allowance.debit(debits[s]);
                 }
                 // the meters show what arrived, as in a window
-                double[] given = new double[sources.length], highest = new double[receivers.length];
+                double[] given = new double[sources.length], highest = new double[receivers.length], lost = new double[sources.length];
+                double carried = 0, most = 0;
                 for (int d = 0; d < result.deliveries(); d++) {
                     given[result.source(d)] += result.arrived(d);
+                    if (result.meeting(d) >= 0) {   // a block beside the source gets its energy without a cable
+                        lost[result.source(d)] += result.lostOn(d);
+                        carried += result.arrived(d);
+                        most = Math.max(most, shown[result.source(d)]);
+                    }
                     highest[result.receiver(d)] = Math.max(highest[result.receiver(d)], shown[result.source(d)]);
                 }
-                for (int s = 0; s < sources.length; s++) if (!debits[s].isZero()) sources[s].tally().add(grid, EnergyAmount.ZERO, 0, given[s], shown[s]);
+                for (int s = 0; s < sources.length; s++) if (!debits[s].isZero()) {
+                    sources[s].tally().add(grid, EnergyAmount.ZERO, 0, given[s], shown[s]);
+                    sources[s].tally().lose(lost[s]);
+                }
                 for (int r = 0; r < receivers.length; r++) {
                     if (credits[r].isZero()) continue;
                     in.add(credits[r]);
@@ -384,6 +393,7 @@ final class GridClearing {
                     var ledger = inputLedger(receivers[r]);
                     if (ledger != null) ledger.countNativeInput(credits[r]);
                 }
+                member.cables.meter().add(grid.sampleTick, carried, result.dissipated().toDouble(), most);
                 grid.islandFlows.add(new RunFlow(member.cables, flow));
                 cables();
                 for (var port : moved) if (port.transformer() != null)

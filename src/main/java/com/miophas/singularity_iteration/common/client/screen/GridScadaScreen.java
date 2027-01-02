@@ -14,6 +14,7 @@ import com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu;
 import com.miophas.singularity_iteration.common.network.EnergyTerminalTogglePacket;
 import com.miophas.singularity_iteration.common.network.GridPackets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -29,9 +30,11 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.GridHistory;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.GridVerdict;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.common.client.area.PlaceMarker;
+import com.miophas.singularity_iteration.common.client.energy.GridNoteText;
 import com.miophas.singularity_iteration.common.client.energy.PowerReasonText;
 import com.miophas.singularity_iteration.common.client.terminal.TerminalSounds;
 import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
@@ -39,11 +42,13 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule;
 
 /**
- * 0.1.10.22 (G7): the monitoring panel (SCADA) of the energy management terminal, a full-screen data panel in four tabs.
+ * 0.1.10.22 (G7): the monitoring panel (SCADA) of the energy management terminal, a full-screen data panel in five tabs.
  * <ul>
- *   <li><b>Overview</b>: generation, consumption, storage and balance; 112 s trends; the generation by dispatch class
+ *   <li><b>Overview</b>: generation, consumption, storage and margin; trends of two minutes or two hours; the generation by dispatch class
  *       (must-run, fuel, storage) under the dispatch mode of the server; the demand and shortfall of critical loads; the
  *       engine time of this network's windows.</li>
+ *   <li><b>Analysis</b> (0.1.11.474): where the energy comes from and where it goes, the line loss among it, and the limits,
+ *       the risks and the advice of {@code GridAnalysis}; a click on a note marks its block in the world.</li>
  *   <li><b>Diagram</b>: a single-line diagram: one bus per sub-network (rows by cable rating), transformers, storage
  *       blocks and open breakers as links between buses, the breakers of each bus with their state.</li>
  *   <li><b>Devices</b>: every device with its flows; the load priority (critical / normal / deferrable) of loads and
@@ -59,12 +64,18 @@ import com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule
 public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu> implements Pointer.Host {
     private static final String K = "gui.mio_icif.grid_panel.";
     private static final int[] CATEGORY_COLOUR = {DspUi.GREEN, DspUi.ORANGE, DspUi.CYAN, DspUi.VIOLET, 0xFFFFB347};
-    private static final int ROW = 18;
+    private static final int ROW = 18, ANALYSIS = 4;
+    /** The pages in the order of their buttons. */
+    private static final int[] PAGES = {0, ANALYSIS, 1, 2, 3};
 
     private final Inventory inventory;
     private final ShellUi ui = new ShellUi();
     private final Map<String, ItemStack> icons = new HashMap<>();
-    private int tab = Recall.number("grid.page", 0), filter = -1, deviceScroll, alarmScroll, breakerScroll;
+    /** Draws a block as its item; the picture tool, which has no items, puts its own here. */
+    interface Picture { void draw(GuiGraphics g, String block, int x, int y); }
+    private Picture picture = (g, block, x, y) -> g.renderItem(icon(block), x, y);
+    private boolean hours = Recall.number("grid.hours", 0) == 1;
+    private int tab = Math.clamp(Recall.number("grid.page", 0), 0, ANALYSIS), filter = -1, deviceScroll, alarmScroll, breakerScroll;
 
     public GridScadaScreen(EnergyTerminalMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -86,6 +97,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
     public void removed() {
         super.removed();
         Recall.keep("grid.page", tab);
+        Recall.keep("grid.hours", hours ? 1 : 0);
     }
 
     @Override
@@ -153,6 +165,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             case 0 -> overview(g, s);
             case 1 -> diagram(g, s);
             case 2 -> devices(g, s);
+            case ANALYSIS -> analysis(g, s);
             default -> protection(g, s);
         }
         ui.tooltip();
@@ -162,7 +175,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         Component title = Component.translatable(K + "title"), compact = Component.translatable(K + "compact");
         Component scope = Component.translatable(s.global ? "gui.mio_icif.energy_terminal.scope.global" : "gui.mio_icif.energy_terminal.scope.local");
         int cw = font.width(compact) + 12, sw = font.width(scope) + 12, right = width - 18 - cw - sw, tabs = 0;
-        for (int i = 0; i < 4; i++) tabs += font.width(Component.translatable(K + "tab." + i)) + 15;
+        for (int i : PAGES) tabs += font.width(Component.translatable(K + "tab." + i)) + 15;
         // 0.1.11.398: no room for everything with long labels: the title goes first (before, the tabs lay under the buttons)
         boolean titled = 20 + font.width(title) + tabs <= right;
         if (titled) ui.text(title, 8, 8, PanelStyle.TEXT);
@@ -172,10 +185,10 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         for (int over = x + tabs - right; over > 0 && most > 14; ) {
             most = most == Integer.MAX_VALUE ? 80 : most - 1;
             int used = 0;
-            for (int i = 0; i < 4; i++) used += Math.min(most, font.width(Component.translatable(K + "tab." + i))) + 15;
+            for (int i : PAGES) used += Math.min(most, font.width(Component.translatable(K + "tab." + i))) + 15;
             over = x + used - right;
         }
-        for (int i = 0; i < 4; i++) {
+        for (int i : PAGES) {
             Component full = Component.translatable(K + "tab." + i), label = full;
             if (font.width(full) > most) {
                 label = Component.literal(font.plainSubstrByWidth(full.getString(), most - font.width("…")).stripTrailing() + "…");
@@ -249,7 +262,8 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         String text = switch (v.kind()) {
             case FAULT -> v.reason() == null || v.reason() == PowerDiagnosis.Reason.LINE_OPEN ? Component.translatable(K + "verdict.open").getString()
                 : Component.translatable(K + "verdict.fault", v.devices(), PowerReasonText.reason(v.reason())).getString();
-            case HELD -> Component.translatable(K + "verdict.held", eu, PowerReasonText.reason(v.reason())).getString();
+            case HELD -> v.reason() == PowerDiagnosis.Reason.TRANSFORMER_FULL || v.reason() == PowerDiagnosis.Reason.STORAGE_RATE
+                ? Component.translatable(K + "verdict.between", eu, PowerReasonText.reason(v.reason())).getString() : Component.translatable(K + "verdict.held", eu, PowerReasonText.reason(v.reason())).getString();
             case CHARGING -> v.seconds() > 0 ? Component.translatable(K + "verdict.charging", eu, Quantity.duration(v.seconds())).getString()
                 : Component.translatable(K + "verdict.steady", eu).getString();
             default -> Component.translatable(K + "verdict." + v.kind().name().toLowerCase(Locale.ROOT), eu).getString();
@@ -292,7 +306,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             Component.translatable(K + "of_available", Quantity.compact(s.available), Quantity.compact(s.generationCapacity)).getString(), s.generationRatio(), CATEGORY_COLOUR[0]);
         ui.hover(6, top, tw, th, Component.translatable(K + "generation_tip", rate(s.generation), rate(s.available), rate(s.generationCapacity)));
         if (s.generationCapacity > 0) {   // the mark of what they could send now
-            int mark = 11 + Math.round((tw - 10) * Math.clamp(s.available / s.generationCapacity, 0F, 1F));
+            int mark = 11 + Math.round((tw - 10) * Math.clamp((float) (s.available / s.generationCapacity), 0F, 1F));
             g.fill(mark - 1, top + th - 8, mark, top + th - 2, PanelStyle.TEXT);
         }
         tile(g, 6 + tw + gap, top, tw, th, Component.translatable(K + "consumption").getString(), rate(s.consumption),
@@ -301,34 +315,44 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             Quantity.finePercent(s.chargeFraction(), 1), stock(s),
             s.chargeFraction(), CATEGORY_COLOUR[2]);
         ui.hover(6 + 2 * (tw + gap), top, tw, th, Quantity.compact(s.stored) + " / " + Quantity.compact(s.capacity) + " EU");
-        float net = s.generation + s.storageOut - s.consumption - s.storageIn;
-        tile(g, 6 + 3 * (tw + gap), top, tw, th, Component.translatable(K + "balance").getString(), (net >= 0.005 ? "+" : "") + rate(Math.abs(net) < 0.005 ? 0 : net),
-            Component.translatable(K + "storage_flow", Quantity.compact(s.storageIn), Quantity.compact(s.storageOut)).getString(), -1, net >= 0 ? PanelStyle.GOOD : PanelStyle.BAD);
-        // trends
+        // 0.1.11.474: what is left for more machines; it was the sum of all flows, which is always close to zero
+        double margin = s.margin();
+        tile(g, 6 + 3 * (tw + gap), top, tw, th, Component.translatable(K + "margin").getString(), (margin >= 0.005 ? "+" : "") + rate(Math.abs(margin) < 0.005 ? 0 : margin),
+            Component.translatable(K + "loss_flow", Quantity.compact(s.lost), Quantity.compact(s.storageIn), Quantity.compact(s.storageOut)).getString(), -1,
+            margin >= 0 ? PanelStyle.GOOD : s.missing > 0 ? PanelStyle.BAD : PanelStyle.WARN);
+        ui.hover(6 + 3 * (tw + gap), top, tw, th, Component.translatable(K + "margin_tip", rate(s.available), rate(s.consumption), rate(s.missing), rate(s.lost), Quantity.percent(s.lossShare())));
+        // trends: the last two minutes, or the last two hours
         int cy = top + th + gap, ch = Math.max(60, height - cy - gap - 6 - subnetHeight(s)), cw = width * 3 / 5;
         ui.screen(6, cy, cw, ch);
-        ui.text(Component.translatable(K + "trend"), 10, cy + 4, PanelStyle.ACCENT);
+        ui.line(Component.translatable(hours ? K + "trend_hours" : K + "trend").getString(), 10, cy + 4, cw - 12, PanelStyle.ACCENT);
+        int points = hours ? s.hours.count : EnergyNetworkSnapshot.HISTORY, all = hours ? GridHistory.POINTS : EnergyNetworkSnapshot.HISTORY;
+        float[] made = measured(hours ? s.hours.generation : s.genHistory, points), used = measured(hours ? s.hours.consumption : s.useHistory, points),
+            full = measured(hours ? s.hours.charge : s.chargeHistory, points);
         float max = 1;
-        for (int i = 0; i < EnergyNetworkSnapshot.HISTORY; i++) max = Math.max(max, Math.max(s.genHistory[i], s.useHistory[i]));
+        for (int i = 0; i < points; i++) max = Math.max(max, Math.max(made[i], used[i]));
         int gx = 10, gy = cy + 16, gw = cw - 14 - font.width(Quantity.compact(max * 1.1F)), gh = ch - 22;
-        DspUi.area(g, gx, gy, gw, gh, s.genHistory, max * 1.1F, CATEGORY_COLOUR[0]);
-        DspUi.area(g, gx, gy, gw, gh, s.useHistory, max * 1.1F, CATEGORY_COLOUR[1]);
-        DspUi.line(g, gx, gy, gw, gh, s.chargeHistory, 1F, CATEGORY_COLOUR[2]);
+        if (points > 1) {   // minutes that nobody measured stay empty: a line at zero would say that there was no power
+            int part = gw * points / all, px = gx + gw - part;
+            DspUi.area(g, px, gy, part, gh, made, max * 1.1F, CATEGORY_COLOUR[0]);
+            DspUi.area(g, px, gy, part, gh, used, max * 1.1F, CATEGORY_COLOUR[1]);
+            DspUi.line(g, px, gy, part, gh, full, 1F, CATEGORY_COLOUR[2]);
+        } else ui.line(Component.translatable(K + "trend_wait").getString(), gx, gy + gh / 2 - 4, gw, PanelStyle.DIM);
         ui.right(Quantity.compact(max * 1.1F), 6 + cw - 4, gy, PanelStyle.DIM);
         ui.right("0", 6 + cw - 4, gy + gh - 8, PanelStyle.DIM);
-        ui.hover(gx, gy, gw, gh, Component.translatable(K + "trend_help"));
+        ui.sound(mio_icif_sounds.UI_FILTER).area(6, cy, cw, ch, () -> hours = !hours, null);
+        ui.hover(6, cy, cw, ch, Component.translatable(K + "trend_help"));
         // the order of the sources and what they give, critical loads, cost; what has no room is left out
         int rx = 12 + cw, rw = width - rx - 6, end = cy + ch;
         ui.screen(rx, cy, rw, ch);
         int y = dispatch(s, rx + 4, cy + 4, rw - 8);
         ui.line(Component.translatable(K + "merit").getString(), rx + 4, y, rw - 8, PanelStyle.ACCENT);
         y += 12;
-        float supply = Math.max(1F, s.generationMustRun + s.generationFuel + s.storageOut);
-        float[] parts = {s.generationMustRun, s.generationFuel, s.storageOut};
+        double supply = Math.max(1, s.generationMustRun + s.generationFuel + s.storageOut);
+        double[] parts = {s.generationMustRun, s.generationFuel, s.storageOut};
         int[] colours = {DspUi.GREEN, DspUi.ORANGE, DspUi.CYAN};
         int bx = rx + 4, bw = rw - 8, at = bx;
         for (int i = 0; i < 3; i++) {
-            int len = Math.round(bw * parts[i] / supply);
+            int len = (int) Math.round(bw * parts[i] / supply);
             if (len > 0) g.fill(at, y, Math.min(bx + bw, at + len), y + 8, colours[i]);
             at += len;
         }
@@ -366,6 +390,8 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         subnets(s, cy + ch + gap, !costs);
     }
 
+    private static float[] measured(float[] line, int points) { return points == line.length ? line : Arrays.copyOfRange(line, line.length - points, line.length); }
+
     private int subnetColumns() { return Math.max(1, (width - 20) / Math.max(140, (width - 20) / 4)); }
 
     /** The height of the list of sub-networks: as many rows as there are, at most five. */
@@ -402,8 +428,81 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             int sx = 10 + col * colW;
             String text = "#" + (i + 1) + " " + NetworkWalker.tierName(n.ratedPacket) + "  " + Quantity.compact(n.generation) + " → " + Quantity.compact(n.consumption) + " EU/t";
             ui.line(text, sx, sy, colW - 6, PanelStyle.TEXT);
+            ui.hover(sx, sy, colW - 6, 10, Component.translatable(K + "subnet_tip", i + 1, n.conductors, n.devices, rate(n.lost),
+                n.packetLimit > 0 ? Quantity.compact(n.packetLimit) + " EU" : "∞", Quantity.compact(n.measuredPacket) + " EU"));
             if (++col == columns) { col = 0; sy += 10; }
         }
+    }
+
+    // ------------------------------------------------------------------ analysis
+
+    /** One line of a balance: what it is, what flows, and how many of them work. */
+    private record Flow(String name, String block, double value, int count, int working, int colour) { }
+
+    /** 0.1.11.474: where the energy comes from, where it goes, and what limits it. Both sums are the same but for what the transformers hold. */
+    private void analysis(GuiGraphics g, EnergyNetworkSnapshot s) {
+        int top = 28, h = height - 6 - top, gap = 6, w = (width - 12 - 2 * gap) / 3;
+        var from = new ArrayList<Flow>();
+        from.add(new Flow(Component.translatable(K + "from_storage").getString(), "", s.storageOut, 0, 0, CATEGORY_COLOUR[2]));
+        flows(g, s, 6, top, w, h, "from", from, Category.GENERATOR, s.generation + s.storageOut);
+        var to = new ArrayList<Flow>();
+        to.add(new Flow(Component.translatable(K + "to_storage").getString(), "", s.storageIn, 0, 0, CATEGORY_COLOUR[2]));
+        to.add(new Flow(Component.translatable(K + "to_loss").getString(), "", s.lost, 0, 0, PanelStyle.BAD));
+        flows(g, s, 6 + w + gap, top, w, h, "to", to, Category.CONSUMER, s.consumption + s.storageIn + s.lost);
+        notes(g, s, 6 + 2 * (w + gap), top, width - 12 - 2 * (w + gap), h);
+    }
+
+    private void flows(GuiGraphics g, EnergyNetworkSnapshot s, int x, int top, int w, int h, String side, List<Flow> rows, Category category, double total) {
+        ui.screen(x, top, w, h);
+        String sum = rate(total);
+        ui.right(sum, x + w - 4, top + 4, PanelStyle.TEXT);
+        ui.line(Component.translatable(K + side).getString(), x + 4, top + 4, w - 12 - font.width(sum), PanelStyle.ACCENT);
+        rows.removeIf(row -> !(row.value() > 0.005));
+        double rest = category == Category.GENERATOR ? s.generation : s.consumption;
+        int kinds = s.groups.size();
+        for (var group : s.groups) {
+            if (group.category() != category) continue;
+            rest -= group.flow();
+            rows.add(new Flow(GridNoteText.name(group.blockId()).getString(), group.blockId(), group.flow(), group.count(), group.working(), CATEGORY_COLOUR[category.ordinal()]));
+        }
+        if (rest > Math.max(0.01, 0.001 * total)) rows.add(new Flow(Component.translatable(K + "rest").getString(), "", rest, 0, 0, PanelStyle.DIM));
+        rows.sort((a, b) -> Double.compare(b.value(), a.value()));
+        int y = top + 16;
+        for (var row : rows) {
+            if (y + 20 > top + h) break;
+            if (!row.block().isEmpty()) picture.draw(g, row.block(), x + 3, y);
+            else g.fill(x + 7, y + 4, x + 15, y + 12, row.colour());
+            String value = Quantity.compact(row.value());   // the unit stands in the head of the column
+            ui.right(value, x + w - 4, y + 2, PanelStyle.TEXT);
+            ui.line((row.count() > 1 ? row.count() + "× " : "") + row.name(), x + 22, y + 2, w - 30 - font.width(value), row.value() > 0 ? PanelStyle.TEXT : PanelStyle.DIM);
+            float share = total <= 0 ? 0 : (float) (row.value() / total);
+            PanelCharts.bar(g, x + 22, y + 12, w - 26, 3, share, row.colour(), false);
+            ui.hover(x, y, w, 20, row.count() > 0 ? Component.translatable(K + "flow_tip", row.name(), row.count(), row.working(), rate(row.value()), Quantity.percent(share))
+                : Component.literal(row.name() + "  " + rate(row.value()) + "  " + Quantity.percent(share)));
+            y += 20;
+        }
+        if (rows.isEmpty()) ui.line(Component.translatable(K + (kinds == 0 ? "no_devices" : "no_flow")).getString(), x + 4, y + 2, w - 8, PanelStyle.DIM);
+    }
+
+    private void notes(GuiGraphics g, EnergyNetworkSnapshot s, int x, int top, int w, int h) {
+        ui.screen(x, top, w, h);
+        ui.line(Component.translatable(K + "notes").getString(), x + 4, top + 4, w - 8, PanelStyle.ACCENT);
+        int y = top + 17, end = top + h - 4;
+        var verdict = GridVerdict.of(s);
+        y = ui.lines(Component.literal(sentence(verdict)), x + 8, y, w - 12, 10, end, verdict.bad() ? PanelStyle.BAD : verdict.kind() == GridVerdict.Kind.DRAINING ? PanelStyle.WARN : PanelStyle.GOOD) + 5;
+        for (var note : s.notes) {
+            if (y + 20 > end) break;
+            int from = y;
+            y = ui.lines(GridNoteText.line(note), x + 8, y, w - 12, 10, end, GridNoteText.colour(note));
+            if (y + 10 <= end) y = ui.lines(GridNoteText.fix(note), x + 8, y, w - 12, 10, end, PanelStyle.DIM);
+            g.fill(x + 3, from, x + 5, y - 1, GridNoteText.colour(note));
+            if (!note.at().equals(BlockPos.ZERO)) {
+                ui.area(x + 1, from, w - 2, y - from, () -> locate(note.at()), null);
+                ui.hover(x + 1, from, w - 2, y - from, Component.translatable(K + "locate", note.at().toShortString()));
+            }
+            y += 5;
+        }
+        if (s.unchecked > 0 && y + 10 <= end) ui.lines(Component.translatable(K + "unchecked", s.unchecked), x + 8, y, w - 12, 10, end, PanelStyle.DIM);
     }
 
     // ------------------------------------------------------------------ single-line diagram
@@ -458,7 +557,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         // buses
         for (int i = 0; i < n; i++) {
             var sn = s.subnets.get(i);
-            float load = sn.generation + sn.storageOut <= 0 ? 0 : Math.min(1F, sn.consumption / Math.max(1F, sn.generation + sn.storageOut));
+            double load = sn.generation + sn.storageOut <= 0 ? 0 : Math.min(1, sn.consumption / Math.max(1, sn.generation + sn.storageOut));
             int colour = sn.demand > 0 && sn.consumption < sn.demand * 0.95F ? PanelStyle.WARN : PanelStyle.ACCENT;
             g.fill(bx[i], by[i] - 1, bx[i] + bw[i], by[i] + 2, colour);
             String label = "#" + (i + 1) + " " + NetworkWalker.tierName(sn.ratedPacket);
@@ -507,7 +606,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         ui.screen(x, ty, width - 12, bottom - ty);
         List<Device> rows = new ArrayList<>();
         for (var d : s.devices) if (filter < 0 || d.category().ordinal() == filter) rows.add(d);
-        rows.sort((a, b) -> Float.compare(Math.max(b.input(), b.output()), Math.max(a.input(), a.output())));
+        rows.sort((a, b) -> Double.compare(Math.max(b.input(), b.output()), Math.max(a.input(), a.output())));
         int visible = (bottom - ty - 16) / ROW;
         deviceScroll = Math.min(deviceScroll, Math.max(0, rows.size() - visible));
         int cName = x + 24, cPrio = width * 45 / 100, cFlow = width * 58 / 100, cRated = width * 72 / 100, cVolt = width * 82 / 100;
@@ -550,7 +649,9 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
                     () -> PacketDistributor.sendToServer(new EnergyTerminalTogglePacket(menu.containerId, d.pos())));
             }
         }
-        if (rows.size() > visible) ui.right((deviceScroll + 1) + "-" + Math.min(rows.size(), deviceScroll + visible) + " / " + rows.size(),
+        // 0.1.11.474: of a large network the devices that say most are listed; how many there are is said beside them
+        String more = s.deviceCount > s.devices.size() ? Component.translatable(K + "of_all", s.deviceCount).getString() : "";
+        if (rows.size() > visible || !more.isEmpty()) ui.right((deviceScroll + 1) + "-" + Math.min(rows.size(), deviceScroll + visible) + " / " + rows.size() + more,
             width - 10, ty + 4, PanelStyle.DIM);
     }
 
@@ -571,7 +672,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             String kind = Component.translatable(b.kind() == 1 ? "block.mio_icif.wiring.block_eu_fuse_cable" : "block.mio_icif.wiring.block_eu_breaker_cable").getString();
             ui.line(kind + "  " + b.pos().toShortString(), 10, y + 2, half - 90, PanelStyle.TEXT);
             ui.right(state, 6 + half - 6, y + 2, colour);
-            float ratio = b.ratedFlow() <= 0 ? 0 : b.flow() / b.ratedFlow();
+            float ratio = b.ratedFlow() <= 0 ? 0 : (float) (b.flow() / b.ratedFlow());
             int barW = half - 16;
             PanelCharts.bar(g, 10, y + 13, barW, 4, Math.min(1F, ratio / 2F), ratio > 1 ? PanelStyle.BAD : PanelStyle.GOOD, false);
             g.fill(10 + barW / 2, y + 12, 11 + barW / 2, y + 18, PanelStyle.TEXT);   // the rated flow mark (scale 0..2x)

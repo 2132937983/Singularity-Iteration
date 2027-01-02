@@ -285,6 +285,8 @@ final class WorldGrid implements AutoCloseable {
      * work of a delivery is never done.
      */
     final ArrayList<PendingWire> pendingWires = new ArrayList<>();
+    /** 0.1.11.474: who sends into which run, for {@link GridSurvey}; made when somebody asks. */
+    GridSurvey.Lines lines;
     /** 0.1.11.472: which runs are settled as a whole, for the routing view, and what went through them in {@code sampleTick}. */
     ClearingTable clearing;
     final ArrayList<GridClearing.RunFlow> islandFlows = new ArrayList<>();

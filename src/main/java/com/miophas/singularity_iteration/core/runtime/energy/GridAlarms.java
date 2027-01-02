@@ -7,7 +7,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
 import java.util.HashMap;
 
 /**
@@ -18,8 +23,8 @@ import java.util.HashMap;
  * <p><b>ZH:</b> 0.1.10.22（G7）：一个维度电网的警报记录，供能源管理终端的监控面板使用：断路器跳闸、重合闸与闭锁、保险丝熔断、线缆熔毁、
  * 绝缘烧毁、机器爆炸，以及没有得到电力的重要负荷。每个维度保留最近 {@link #MAX} 条，只在内存中（重启后清空）。仅限服务器线程。
  * <p><b>JA:</b> 0.1.10.22（G7）：1 つのディメンションの電力網の警報記録。エネルギー管理端末の監視パネル用：ブレーカーのトリップ・再閉路・ロックアウト、
- * ヒューズ断、導線の溶断、絶縁の焼損、機械の爆発、電力を得られなかった重要負荷。ディメンションごとに直近 {@link #MAX} 件をメモリだけに持つ
- * （再起動で消える）。サーバースレッド専用。
+ * ヒューズ断、導線の溶断、絶縁の焼損、機械の爆発、電力を得られなかった重要負荷。ディメンションごとに直近 {@link #MAX} 件を
+ * ワールドと一緒に保存する（0.1.11.474）。サーバースレッド専用。
  */
 public final class GridAlarms {
     private GridAlarms() {}
@@ -36,13 +41,44 @@ public final class GridAlarms {
     /** A critical shortfall at one position is logged at most once in this many ticks. */
     public static final int SHORTFALL_INTERVAL = 100;
 
-    private static final Map<ServerLevel, ArrayDeque<Alarm>> LOG = new WeakHashMap<>();
+    // 0.1.11.474: kept with the dimension, so the log is still there after a restart
+    private static final class Log extends SavedData {
+        final ArrayDeque<Alarm> alarms = new ArrayDeque<>();
+
+        static Log load(CompoundTag tag, HolderLookup.Provider lookup) {
+            var log = new Log();
+            for (var entry : tag.getList("alarms", Tag.TAG_COMPOUND)) {
+                var alarm = (CompoundTag) entry;
+                for (Type type : Type.values()) if (type.name().equals(alarm.getString("type")) && log.alarms.size() < MAX)
+                    log.alarms.addLast(new Alarm(alarm.getLong("time"), type, alarm.getLong("pos"), alarm.getInt("detail"), alarm.getDouble("value")));
+            }
+            return log;
+        }
+
+        @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider lookup) {
+            var list = new ListTag();
+            for (var alarm : alarms) {
+                var entry = new CompoundTag();
+                entry.putLong("time", alarm.time()); entry.putString("type", alarm.type().name()); entry.putLong("pos", alarm.pos());
+                entry.putInt("detail", alarm.detail()); entry.putDouble("value", alarm.value());
+                list.add(entry);
+            }
+            tag.put("alarms", list);
+            return tag;
+        }
+    }
+
+    private static Log log(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Log::new, Log::load, null), "mio_icif_grid_alarms");
+    }
+
     private static final Map<ServerLevel, Map<Long, Long>> SHORTFALLS = new WeakHashMap<>();
 
     public static void record(ServerLevel level, Type type, BlockPos pos, int detail, double value) {
-        ArrayDeque<Alarm> log = LOG.computeIfAbsent(level, l -> new ArrayDeque<>());
-        log.addLast(new Alarm(level.getGameTime(), type, pos.asLong(), detail, value));
-        while (log.size() > MAX) log.removeFirst();
+        var log = log(level);
+        log.alarms.addLast(new Alarm(level.getGameTime(), type, pos.asLong(), detail, value));
+        while (log.alarms.size() > MAX) log.alarms.removeFirst();
+        log.setDirty();
     }
 
     /** A critical load got less than its rated demand: logged once per {@link #SHORTFALL_INTERVAL} ticks per load. */
@@ -61,13 +97,14 @@ public final class GridAlarms {
 
     /** The alarms of the dimension, oldest first (a copy). */
     public static List<Alarm> recent(ServerLevel level) {
-        ArrayDeque<Alarm> log = LOG.get(level);
-        return log == null ? List.of() : new ArrayList<>(log);
+        return new ArrayList<>(log(level).alarms);
     }
 
     /** Tests and tools. */
     public static void clear(ServerLevel level) {
-        LOG.remove(level);
+        var log = log(level);
+        log.alarms.clear();
+        log.setDirty();
         SHORTFALLS.remove(level);
     }
 }

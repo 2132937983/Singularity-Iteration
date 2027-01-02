@@ -224,7 +224,7 @@ public final class GuiLab {
     void grid(String language) throws Exception {
         LabLang.use(language);
         var shots = GridLab.shots();
-        var g = LabGraphics.of(2 * 488 + 8, 4 * 278 + 8, 0xFF20242A);
+        var g = LabGraphics.of(2 * 488 + 8, (shots.size() + 1) / 2 * 278 + 8, 0xFF20242A);
         LabGraphics.now = g;
         for (int k = 0; k < shots.size(); k++) GridLab.draw(g, 8 + k % 2 * 488, 8 + k / 2 * 278, shots.get(k));
         save("grid-" + language, g.image);

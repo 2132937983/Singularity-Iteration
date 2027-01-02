@@ -14,6 +14,10 @@ public interface EnergyPool {
     /** How full the account is, 0 to 100. */
     int fillPercent();
 
+    /** EU in the account, and the most it holds. */
+    long stored();
+    long capacity();
+
     /** The ports that take part now, with their faces. */
     List<Member> members();
 

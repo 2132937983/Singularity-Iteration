@@ -460,6 +460,17 @@ if (sample != null) {
 
 连续采样时固定服务端采样阶段，用自己累计的有效 tick 样本数求平均；重复读取同一 tick 不能算多个样本。吞吐量不是缓存增长量，正在做功的机器可能同时收能与耗能。不要直接以 `energyIn / voltage` 推导展示电流，也不要访问内部的“当前 tick”采样方法。
 
+整段线路的状态用 `readGrid(level, 线缆位置)` 读（0.1.11.474）：最近一秒送达多少、线损多少、储能有多满、负载还缺多少。每秒调用一次，不要每 tick 调用。
+
+```java
+MioIcifAPI.instance().getEnergyNetAPI().readGrid(level, cablePos).ifPresent(grid -> {
+    if (!grid.supplied()) showShortage(grid.unmet());
+    showLoss(grid.lossShare());
+});
+```
+
+一座建筑要在多个端口之间共用能源，或者占地超过 32 格，见 [core 接入指南的“大型设施”一节](core_addon_guide.md#大型设施共享账户与分区建筑0111473-起)。
+
 ### 5.7 EU / HU / KU 能力工厂
 
 通过 `IMioIcifCapabilities` 创建符合主模组风格的能力实现：

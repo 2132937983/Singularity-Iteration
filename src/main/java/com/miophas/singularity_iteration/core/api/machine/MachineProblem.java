@@ -91,7 +91,17 @@ public record MachineProblem(Cause cause, Component about, double have, double n
         DONE(Severity.WAIT),
 
         /** Less than the full output; about: why. */
-        DERATED(Severity.NOTE);
+        DERATED(Severity.NOTE),
+        /** 0.1.11.474: a full generator that burns fuel, while its network uses its storage first. */
+        STANDBY(Severity.NOTE),
+        /** 0.1.11.474: a storage block that does not charge: nothing touches its input side. */
+        UNFED(Severity.NOTE),
+        /** 0.1.11.474: a storage block that does not charge: no generator is connected to its input side. */
+        NO_SUPPLY(Severity.NOTE),
+        /** 0.1.11.474: a storage block that does not charge: the generators at its input side make nothing. */
+        SUPPLY_IDLE(Severity.NOTE),
+        /** 0.1.11.474: a storage block that does not charge: machines use all that the generators make. */
+        NO_SURPLUS(Severity.NOTE);
 
         public final Severity severity;
         Cause(Severity severity) { this.severity = severity; }

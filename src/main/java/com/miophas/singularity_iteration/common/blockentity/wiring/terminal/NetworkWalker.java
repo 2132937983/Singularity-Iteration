@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.wiring.terminal;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.miophas.singularity_iteration.core.api.energy.EnergyNodeProfile;
+import com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry;
+import com.miophas.singularity_iteration.core.runtime.energy.EnergyPool;
 import com.miophas.singularity_iteration.core.api.energy.ICableEnergyNode;
 import com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
@@ -213,6 +217,29 @@ public final class NetworkWalker {
         return be;
     }
 
+    /** 0.1.11.474: the shared account behind a port, or null. */
+    @Nullable
+    public static EnergyPool pool(@Nullable BlockEntity be) {
+        return be instanceof EnergyComponentHost host && host.energyComponent() != null ? host.energyComponent().internalStorage().scexPool() : null;
+    }
+
+    /**
+     * 0.1.11.474: what a storage device stores and can store, and the identity of that store: several ports of one structure or
+     * account share it, so a sum counts it once.
+     */
+    public record Store(Object owner, long stored, long capacity) { }
+
+    /** The store behind {@code be}; null for a block without one. */
+    @Nullable
+    public static Store store(@Nullable BlockEntity be) {
+        var pool = pool(be);
+        if (pool != null) return new Store(pool, pool.stored(), pool.capacity());
+        BlockEntity owner = storageOwner(be);
+        if (owner instanceof AbstractEnergyBlockEntity energy) return new Store(owner, energy.getEnergyStorage().getAmount(), energy.getEnergyStorage().getCapacity());
+        return owner instanceof EnergyComponentHost host && host.energyComponent() != null
+            ? new Store(owner, host.energyComponent().stored(), host.energyComponent().capacity()) : null;
+    }
+
     /**
      * Endpoint category of a block entity on a cable, or null when it is no EU endpoint.
      *
@@ -231,7 +258,14 @@ public final class NetworkWalker {
         if (be instanceof AbstractEnergyBlockEntity machine && !(be instanceof ICableEnergyNode)) {
             return machine.isPowerSource() ? EnergyNetworkSnapshot.Category.GENERATOR : EnergyNetworkSnapshot.Category.CONSUMER;
         }
-        if (be instanceof EnergyComponentHost) return EnergyNetworkSnapshot.Category.CONSUMER;
+        if (be instanceof EnergyComponentHost host) {
+            // 0.1.11.474: a port of a shared account holds the store of its facility; others say what they are in their profile
+            if (pool(be) != null) return EnergyNetworkSnapshot.Category.STORAGE;
+            var profile = EnergyNodeRegistry.profile(BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()));
+            if (profile != null && profile.role() == EnergyNodeProfile.Role.STORAGE) return EnergyNetworkSnapshot.Category.STORAGE;
+            if (profile != null && profile.role() == EnergyNodeProfile.Role.GENERATOR) return EnergyNetworkSnapshot.Category.GENERATOR;
+            return EnergyNetworkSnapshot.Category.CONSUMER;
+        }
         return null;
     }
 

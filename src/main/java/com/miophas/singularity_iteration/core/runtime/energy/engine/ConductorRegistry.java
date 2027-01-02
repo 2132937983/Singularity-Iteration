@@ -148,6 +148,8 @@ public final class ConductorRegistry implements AutoCloseable {
         private ConductorGraph.Tree tree;
 
         ConductorGraph.Tree tree() { return tree != null ? tree : (tree = graph.tree(0)); }
+        /** 0.1.11.474: what passes the run, for the readings; it ends with the run. */
+        final LineMeter meter = new LineMeter();
 
         Component(ConductorRegistry registry, Position[] positions, HashMap<Position, Integer> local, int[] faces, ConductorGraph graph) {
             this.registry = registry; this.positions = positions; this.local = local; this.faces = faces; this.graph = graph;
@@ -334,6 +336,18 @@ public final class ConductorRegistry implements AutoCloseable {
      * no conductor of a built island. The island can be one that an edit already ended ({@link #isCurrentIsland}).
      */
     public Object islandAt(Position at) { active(); return componentAt.get(Objects.requireNonNull(at, "at")); }
+    /** 0.1.11.474: the meter of the run of cables at {@code at}, or {@code null} without a conductor there. */
+    public LineMeter meterAt(Position at) {
+        active();
+        var component = componentAt.get(Objects.requireNonNull(at, "at"));
+        return component == null ? null : component.meter;
+    }
+    /** 0.1.11.474: the number of conductors of the run at {@code at}, or 0. */
+    public int runSize(Position at) {
+        active();
+        var component = componentAt.get(Objects.requireNonNull(at, "at"));
+        return component == null ? 0 : component.positions.length;
+    }
 
     private boolean available(Position at) {
         return conductors.containsKey(at) && chunkActive(at);
@@ -732,6 +746,8 @@ public final class ConductorRegistry implements AutoCloseable {
         }
         /** 0.1.10.44: the component of this path, an identity within the snapshot (compare with ==); 0.1.11.0: its island. */
         public Object component() { component.active(); return component; }
+        /** 0.1.11.474: what passes the run of this path. */
+        public LineMeter meter() { component.active(); return component.meter; }
         /** 0.1.10.44: the number of conductors of the component of this path. */
         public int componentSize() { component.active(); return component.positions.length; }
         /** 0.1.11.283: visits every conductor of the component of this path with its index, in index order. */
@@ -756,6 +772,8 @@ public final class ConductorRegistry implements AutoCloseable {
         public int index(Position at) { Integer index = component.local.get(at); return index == null ? -1 : index; }
         public Position position(int index) { return component.positions[index]; }
         public ConductorGraph.Tree tree() { component.active(); return component.tree(); }
+        /** 0.1.11.474: what passes the run. */
+        public LineMeter meter() { return component.meter; }
         public void visit(ObjIntConsumer<Position> visitor) {
             Objects.requireNonNull(visitor, "visitor"); component.active();
             for (int i = 0; i < component.positions.length; i++) visitor.accept(component.positions[i], i);

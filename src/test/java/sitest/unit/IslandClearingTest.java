@@ -113,11 +113,14 @@ class IslandClearingTest {
         assertEquals(given, taken, "debits = credits + losses");
         assertTrue(onlyMakers <= fromMakers * (1 + 1e-9), "energy of a storage block went to one that takes none");
         assertTrue(result.deliveries() <= 3 * (island.sources.size() + island.receivers.size()), "deliveries " + result.deliveries());
-        double arrived = 0;
+        double arrived = 0, lost = 0;   // the meter of the cables and the totals of the sources are made of these two
         for (int d = 0; d < result.deliveries(); d++) {
             arrived += result.arrived(d);
+            lost += result.lostOn(d);
+            if (result.meeting(d) < 0) assertEquals(0, result.lostOn(d), 0, "two blocks that touch lose nothing");
             assertTrue(result.arrived(d) >= 0 && result.lostOn(d) >= 0);
         }
+        assertEquals(eu(result.dissipated()), lost, 1e-9 * Math.max(1, lost), "the losses of the deliveries are the loss of the line");
         assertEquals(arrived, island.receivers.isEmpty() ? 0 : sumCredit(island, result), 1e-6 * Math.max(1, arrived));
     }
 

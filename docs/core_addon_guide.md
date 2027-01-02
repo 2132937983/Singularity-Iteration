@@ -389,6 +389,9 @@ core.prefab.flight.JetpackFlightController.tick(
 | 出力随负载变化 | `LoadFollower`，每 tick 给出下一步出力，不快于设定的爬坡速度 |
 | 在两座设施之间转移 | `facility.transfer(另一座, eu)` |
 | 显示 | `lastTick()` 是上一 tick 的实测值，`average()` 是最近 20 tick 的平均，`readPorts()` 是各端口读数 |
+| 看外面的电网缺不缺电 | `IEnergyNetAPI.readGrid(level, 线缆位置)`（0.1.11.474），见下 |
+
+`readGrid` 返回一段相连线缆最近一秒的实测值：送达、线损、最大能量包、线缆能承受的包、接在上面的电源、负载和储能、储能的充满程度，以及负载还缺多少。它不加载区块，也不做估算；没有可用线缆时为空。一次调用会读一遍这段线缆上的每个方块，所以每秒调用一次。变压器是一段线缆的终点，另一侧要用另一侧的线缆读。附属示例 `StationController.wantedOutside()` 用它得到电站外面缺电最多的那段线路还缺多少。
 
 一般机器不需要账户，继续用 `AbstractEnergyBlockEntity` 或 `EnergyComponent`。`EnergyComponent.setLimits` 可以在运行中改变容量和收送上限。
 

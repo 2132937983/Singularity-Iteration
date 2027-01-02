@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.runtime.energy;
 
+import com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule;
+import com.miophas.singularity_iteration.core.api.energy.grid.GridReading;
 import com.miophas.singularity_iteration.core.platform.neoforge.CoreSounds;
 import static com.miophas.singularity_iteration.core.runtime.energy.Settlement.CUT_WINDOW;
 
@@ -1221,6 +1223,54 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         // sampleTick starts at Long.MIN_VALUE: test the sentinel before subtracting (overflow)
         return grid == null || !loaded(level, at) || grid.sampleTick == Long.MIN_VALUE
             || server.getTickCount() - grid.sampleTick > 1 ? null : GridSamples.read(grid, at);
+    }
+
+    /** The grid of {@code level} when it may be asked now, else null. */
+    private WorldGrid asked(ServerLevel level) { return closed || level.getServer() != server || !server.isSameThread() ? null : worlds.get(level); }
+
+    /** 0.1.11.474: what the endpoint at {@code at} took, gave and lost since it joined ({@link PortTotals#NONE} for none). */
+    public PortTotals totals(ServerLevel level, BlockPos at) {
+        var grid = asked(level);
+        var tally = grid == null ? null : grid.tallies.get(at.asLong());
+        return tally == null ? PortTotals.NONE : tally.totals(grid);
+    }
+
+    /** 0.1.11.474: the run of cables at {@code at}, or null without a working conductor there: what passes it and who is on it. */
+    public GridReading readLine(ServerLevel level, BlockPos at) {
+        var grid = asked(level);
+        return grid == null ? null : GridSurvey.read(this, level, grid, at);
+    }
+
+    /** 0.1.11.474: the identity of the run of cables at {@code at} (compare with ==), or null. It changes with every edit of the run. */
+    public Object lineAt(ServerLevel level, BlockPos at) {
+        var grid = asked(level);
+        return grid == null ? null : grid.conductors.islandAt(PortFacts.point(at));
+    }
+
+    /** 0.1.11.474: the packet on the run at {@code at} that would burn something, or null. */
+    public GridSurvey.Hazard hazard(ServerLevel level, BlockPos at) {
+        var grid = asked(level);
+        return grid == null ? null : GridSurvey.hazard(this, level, grid, at);
+    }
+
+    /** 0.1.11.474: what the endpoint at {@code at} can send and its faces, or null for no endpoint. */
+    public GridSurvey.Limits limits(ServerLevel level, BlockPos at) {
+        var grid = asked(level);
+        return grid == null ? null : GridSurvey.limits(grid, at);
+    }
+
+    /** 0.1.11.474: a number that changes when a cable or an endpoint of the level comes, goes or changes, and 0 without a grid. */
+    public long layoutStamp(ServerLevel level) {
+        var grid = asked(level);
+        return grid == null ? 0 : (grid.conductors.revision() * 31 + grid.endpointEdits) * 31 + grid.machinesRevision + 1;
+    }
+
+    /** 0.1.11.474: the dispatch rule that counts for the source at {@code at}: its network's, else the server's. */
+    public DispatchRule dispatchRule(ServerLevel level, BlockPos at) {
+        var server = IndependentEnergyMode.dispatchRule();
+        var grid = asked(level);
+        var port = grid == null ? null : grid.portTable.at(at);
+        return port == null ? server : grid.dispatchRules.of(grid, port, server);
     }
 
     /** 0.1.11.455: the terminal at {@code owner} sets the dispatch order of the networks of {@code conductors}; the newest {@code stamp} counts. */

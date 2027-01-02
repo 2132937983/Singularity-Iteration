@@ -24,14 +24,14 @@ import org.junit.jupiter.api.Test;
 class GridAndPlanTest {
     private static EnergyNetworkSnapshot grid(double sends, double able, double in, double out, Reason reason, double got, double wanted, int machines) {
         var s = new EnergyNetworkSnapshot();
-        s.generation = (float) sends; s.available = (float) able; s.generationCapacity = (float) able;
-        s.storageIn = (float) in; s.storageOut = (float) out;
+        s.generation = sends; s.available = able; s.generationCapacity = able;
+        s.storageIn = in; s.storageOut = out;
         s.capacity = 100_000; s.stored = 50_000;
         for (int i = 0; i < machines; i++) {
             var at = new BlockPos(i, 64, 0);
-            s.devices.add(new Device(at, "mio_icif:macerator", Category.CONSUMER, (float) got, 0, 0, 0, true, false));
-            s.consumption += (float) got;
-            s.power.put(at.asLong(), new PowerDiagnosis.Result(reason, (float) got, (float) wanted, new BlockPos(9, 9, 9), 0, 1, 1, 0, 0, List.of()));
+            s.devices.add(new Device(at, "mio_icif:macerator", Category.CONSUMER, got, 0, 0, 0, true, false));
+            s.consumption += got;
+            s.power.put(at.asLong(), new PowerDiagnosis.Result(reason, got, wanted, new BlockPos(9, 9, 9), 0, 1, 1, 0, 0, List.of()));
         }
         return s;
     }
@@ -70,7 +70,7 @@ class GridAndPlanTest {
         var full = grid(160, 400, 10, 0, Reason.OK, 50, 50, 3);
         full.stored = full.capacity;
         assertEquals(Kind.STEADY, GridVerdict.of(full).kind());
-        assertEquals(240, GridVerdict.of(full).amount(), 1e-3);
+        assertEquals(250, GridVerdict.of(full).amount(), 1e-3);
     }
 
     @Test

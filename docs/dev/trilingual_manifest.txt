@@ -27,6 +27,7 @@ com/miophas/singularity_iteration/core/api/reactor/ReactorLayoutRegistry.java  a
 com/miophas/singularity_iteration/core/api/multiblock/StructureBlueprint.java  all
 com/miophas/singularity_iteration/core/api/multiblock/StructureBlueprintRegistry.java  all
 com/miophas/singularity_iteration/core/api/energy/grid/DispatchClass.java  all
+com/miophas/singularity_iteration/core/api/energy/grid/GridReading.java  all
 com/miophas/singularity_iteration/core/api/energy/grid/IGridDispatch.java  all
 com/miophas/singularity_iteration/core/api/energy/grid/LoadPriority.java  all
 com/miophas/singularity_iteration/core/api/energy/grid/ILoadPriority.java  all

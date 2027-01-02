@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.energy;
 
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.core.runtime.machine.RunMeter;
 import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -127,6 +129,13 @@ public final class MachineDiagnosis {
             MachineProblem p = problems.get(i);
             if (p.cause() == Cause.STORE_FULL && power == null && !connected(level, be))
                 problems.set(i, new MachineProblem(Cause.NOT_CONNECTED, p.about(), p.have(), p.need(), p.unit(), p.slot()));
+            // 0.1.11.474: a full generator whose turn has not come: no fault, and no missing machine
+            else if (p.cause() == Cause.STORE_FULL && StorageDiagnosis.standsBy(level, be)) problems.set(i, MachineProblem.of(Cause.STANDBY));
+        }
+        // 0.1.11.474: a storage block with room that does not charge
+        if (problems.isEmpty() && NetworkWalker.categorize(be) == EnergyNetworkSnapshot.Category.STORAGE) {
+            var charging = StorageDiagnosis.charging(level, be);
+            if (charging != null) problems.add(charging);
         }
         return new Answer(power, List.copyOf(problems.size() > MOST ? problems.subList(0, MOST) : problems), settings, run, basis);
     }

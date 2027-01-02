@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "mio_icif:bastion",
+  "module": "col_lit",
+  "textures": {
+    "particle": "mio_icif:block/bastion/col_lit"
+  }
+}

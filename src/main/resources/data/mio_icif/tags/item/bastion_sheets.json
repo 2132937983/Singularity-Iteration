@@ -1,0 +1,8 @@
+{
+  "values": [
+    "mio_icif:bastion/hull_light",
+    "mio_icif:bastion/hull_dark",
+    "mio_icif:bastion/deck_light",
+    "mio_icif:bastion/deck_dark"
+  ]
+}

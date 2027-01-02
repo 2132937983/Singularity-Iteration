@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "tag": "mio_icif:bastion_sheets"
+  },
+  "result": {
+    "id": "mio_icif:bastion/hull_dark",
+    "count": 1
+  }
+}

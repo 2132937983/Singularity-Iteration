@@ -1,6 +1,7 @@
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.google.gson.*;
 import com.miophas.singularity_iteration.common.armament.*;
+import com.miophas.singularity_iteration.common.bastion.build.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
@@ -24,6 +25,7 @@ public final class Hall {
     static final Path DIR = Path.of(System.getProperty("arms", "build/kinesis/assets"));
     static final Map<String, ArmsModel> MODELS = new java.util.concurrent.ConcurrentHashMap<>();
     static final Map<String, Tex> TEX = new java.util.concurrent.ConcurrentHashMap<>();
+    static final String[] DIRS = {"build/lattice/assets", "build/bastion/assets", DIR.toString()};
     static ZipFile JAR;
 
     record Tex(int w, int h, int[] p) {
@@ -33,7 +35,7 @@ public final class Hall {
 
     static ArmsModel model(String n) {
         return MODELS.computeIfAbsent(n, k -> {
-            for (String d : new String[]{"build/bastion/assets", DIR.toString()}) {
+            for (String d : DIRS) {
                 Path f = Path.of(d, k + ".arms");
                 if (Files.exists(f)) try (InputStream in = new BufferedInputStream(Files.newInputStream(f))) { return ArmsModel.read(in); } catch (IOException x) { throw new UncheckedIOException(x); }
             }
@@ -44,7 +46,7 @@ public final class Hall {
     static Tex tex(String n) {
         return TEX.computeIfAbsent(n, k -> {
             try {
-                for (String d : new String[]{"build/bastion/assets", DIR.toString()}) if (Files.exists(Path.of(d, k + ".png"))) return Tex.of(ImageIO.read(Path.of(d, k + ".png").toFile()));
+                for (String d : DIRS) if (Files.exists(Path.of(d, k + ".png"))) return Tex.of(ImageIO.read(Path.of(d, k + ".png").toFile()));
                 synchronized (Hall.class) {
                     ZipEntry e = JAR.getEntry("assets/minecraft/textures/block/" + k + ".png");
                     if (e == null) throw new IllegalArgumentException("no picture " + k);
@@ -59,6 +61,8 @@ public final class Hall {
     int ox, oy, oz, nx, ny, nz;
     byte[] cell;                      // palette number (0 air)
     boolean[] solid;
+    byte[] sides;                     // what does not let light through, for each cell: the sides of Kit
+    final List<Object[]> modules = new ArrayList<>();      // {Kit.Kind, Kit.Layout, x, y, z}: what the mod builds with
     final List<String> palette = new ArrayList<>(List.of("air"));
     float day = 1;
 
@@ -77,8 +81,18 @@ public final class Hall {
                 if (!has(c[6])) for (int y = (int) c[1]; y < c[4]; y++) for (int z = (int) c[2]; z < c[5]; z++) for (int x = (int) c[0]; x < c[3]; x++) { int i = at(x, y, z); if (i >= 0) shut[i] = true; }
             }
             ArrayDeque<int[]> q = new ArrayDeque<>();
-            for (int x = ox; x < ox + nx; x++) for (int z = oz; z < oz + nz; z++) for (int y = oy + ny - 1; y >= oy; y--) { int i = at(x, y, z); if (shut[i]) break; sky[i] = 15; q.add(new int[]{x, y, z}); }
+            for (int x = ox; x < ox + nx; x++) for (int z = oz; z < oz + nz; z++) for (int y = oy + ny - 1; y >= oy; y--) { int i = at(x, y, z); if (shut[i] || sides[i] == Kit.ALL) break; sky[i] = 15; q.add(new int[]{x, y, z}); }
             spread(sky, q);
+            for (Object[] m : modules) {      // a part that holds a lamp gives light, as its block does in the game
+                Kit.Layout y = (Kit.Layout) m[1];
+                if (y.kind().light() == 0) continue;
+                Slices.Lamp[][] lamps = slices(y).lamps;
+                for (int p = 0; p < lamps.length; p++) if (lamps[p].length > 0) {
+                    int[] c = {(int) m[2] + y.cells()[p][0], (int) m[3] + y.cells()[p][1], (int) m[4] + y.cells()[p][2]};
+                    int i = at(c[0], c[1], c[2]);
+                    if (i >= 0) { block[i] = (byte) Math.max(block[i], y.kind().light()); q.add(c); }
+                }
+            }
             for (JsonElement e : scene.getAsJsonArray("lights")) {
                 float[] c = nums(e);
                 int x = (int) Math.floor(c[0]), y = (int) Math.floor(c[1]), z = (int) Math.floor(c[2]), i = at(x, y, z);
@@ -98,7 +112,7 @@ public final class Hall {
             int v = l[at(c[0], c[1], c[2])];
             for (int[] e : d) {
                 int x = c[0] + e[0], y = c[1] + e[1], z = c[2] + e[2], i = at(x, y, z);
-                if (i < 0 || shut[i]) continue;
+                if (i < 0 || shut[i] || (sides[at(c[0], c[1], c[2])] & out(e)) != 0 || (sides[i] & out(new int[]{-e[0], -e[1], -e[2]})) != 0) continue;
                 int w = l == sky && v == 15 && e[1] == -1 ? 15 : v - 1;
                 if (w > l[i]) { l[i] = (byte) w; q.add(new int[]{x, y, z}); }
             }
@@ -108,6 +122,8 @@ public final class Hall {
         final Map<String, List<Batch>> walls = new java.util.concurrent.ConcurrentHashMap<>();
     }
     final Map<Long, State> states = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static int out(int[] e) { return e[0] > 0 ? Kit.EAST : e[0] < 0 ? Kit.WEST : e[1] > 0 ? Kit.UP : e[1] < 0 ? Kit.DOWN : e[2] > 0 ? Kit.SOUTH : Kit.NORTH; }
 
     /** Light at a point, between the middles of the cells; walls do not count. */
     void light(State q, float x, float y, float z, float[] out) {
@@ -119,7 +135,7 @@ public final class Hall {
         float b = 0, s = 0, n = 0;
         for (int k = 0; k < 8; k++) {
             int i = at(ix + (k & 1), iy + (k >> 1 & 1), iz + (k >> 2));
-            if (i >= 0 && solid[i]) continue;
+            if (i >= 0 && (solid[i] || sides[i] == Kit.ALL)) continue;
             float w = ((k & 1) == 0 ? 1 - fx : fx) * ((k >> 1 & 1) == 0 ? 1 - fy : fy) * ((k >> 2) == 0 ? 1 - fz : fz);
             if (w <= 0) continue;
             n += w; b += w * (i < 0 ? 0 : block[i]); s += w * (i < 0 ? 15 : sky[i]);
@@ -171,7 +187,8 @@ public final class Hall {
                 int j = at(x + n[0], y + n[1], z + n[2]);
                 if (j >= 0 && cell[j] != 0 && solid[j] && !gone(cuts, x + n[0] + .5F, y + n[1] + .5F, z + n[2] + .5F)) continue;
                 String name = s < 4 ? t[0] : s == 4 ? t[Math.min(1, t.length - 1)] : t[t.length - 1];
-                Batch b = out.computeIfAbsent(name, k -> new Batch(tex(k.replace("*", "")), k.startsWith("*") ? .999F : 1));
+                boolean own = name.startsWith("~");      // a sheet of the mod: 4 x 4 blocks, each shows the piece of its place
+                Batch b = out.computeIfAbsent(name, k -> new Batch(tex(k.replace("*", "").replace("~", "")), k.startsWith("*") ? .999F : 1));
                 float[] q = new float[32];
                 boolean bare = j >= 0 && solid[j];
                 for (int k = 0; k < 4; k++) {
@@ -188,11 +205,121 @@ public final class Hall {
                     float f = side(n[0], n[1], n[2]) * ao * (bare ? .55F : 1);
                     q[k * 8] = x + p[0]; q[k * 8 + 1] = y + p[1]; q[k * 8 + 2] = z + p[2]; q[k * 8 + 3] = UV[k][0]; q[k * 8 + 4] = UV[k][1];
                     q[k * 8 + 5] = l[0] * f; q[k * 8 + 6] = l[1] * f; q[k * 8 + 7] = l[2] * f;
+                    if (!own) continue;
+                    float u0 = n[0] != 0 ? z * -n[0] : n[2] != 0 ? x * n[2] : x, v0 = n[1] != 0 ? z * n[1] : -y;
+                    u0 = ((u0 % 4) + 4) % 4; v0 = ((v0 % 4) + 4) % 4;
+                    q[k * 8 + 3] = (u0 + UV[k][0]) / 4; q[k * 8 + 4] = (v0 + UV[k][1]) / 4;
+                    if (gleam && !bare) { gleam(w, x + n[0], y + n[1], z + n[2], x + p[0], y + p[1], z + p[2], n[0], n[1], n[2], ao, l); q[k * 8 + 5] = l[0]; q[k * 8 + 6] = l[1]; q[k * 8 + 7] = l[2]; }
                 }
                 b.put(q);
             }
         }
+        modules(w, out, cuts);
         return new ArrayList<>(out.values());
+    }
+
+    // ---------------------------------------------------------------------------------------------- the modules, as the game will mesh them
+    boolean gleam = true;             // false: the light of the game alone
+    static final Map<Kit.Layout, Slices> SLICES = new java.util.concurrent.ConcurrentHashMap<>();
+    static Slices slices(Kit.Layout y) {
+        return SLICES.computeIfAbsent(y, k -> {
+            try { return Slices.of(model(k.kind().name()), Files.readAllBytes(Path.of(DIRS[0], k.kind().name() + ".open")), k); } catch (IOException x) { throw new UncheckedIOException(x); }
+        });
+    }
+
+    private final Map<State, Map<Long, Gleam>> gleams = new java.util.concurrent.ConcurrentHashMap<>();
+    long spent; int corners;
+    /** One for each section, as in the game. */
+    void gleam(State w, int cx, int cy, int cz, float x, float y, float z, float nx, float ny, float nz, float open, float[] l) {
+        long t = System.nanoTime();
+        int sx = cx >> 4, sy = cy >> 4, sz = cz >> 4;
+        Gleam g = gleams.computeIfAbsent(w, k -> new HashMap<>()).computeIfAbsent((long) (sx & 0xFFFF) << 32 | (long) (sy & 0xFFFF) << 16 | sz & 0xFFFF, k -> new Gleam(place(w), sources(sx * 16 + 8, sy * 16 + 8, sz * 16 + 8, 8)));
+        float[] o = new float[5];
+        int c0 = at(cx, cy, cz), c1 = at(cx + Math.round(nx), cy + Math.round(ny), cz + Math.round(nz));      // what the game would give a quad of this cell by itself
+        g.at(x, y, z, nx, ny, nz, open, Math.max(c0 < 0 ? 0 : w.block[c0], c1 < 0 ? 0 : w.block[c1]), Math.max(c0 < 0 ? 15 : w.sky[c0], c1 < 0 ? 15 : w.sky[c1]), o);
+        map(o[3], o[4], l);
+        for (int i = 0; i < 3; i++) l[i] *= o[i];
+        spent += System.nanoTime() - t; corners++;
+    }
+
+    /** All lamps that reach into a box around a place. */
+    List<Gleam.Source> sources(float mx, float my, float mz, float half) {
+            List<Gleam.Source> from = new ArrayList<>();
+            for (Object[] m : modules) {
+                Kit.Layout y0 = (Kit.Layout) m[1];
+                if (y0.kind().power() == 0) continue;
+                Slices.Lamp[][] lamps = slices(y0).lamps;
+                for (int p = 0; p < lamps.length; p++) for (Slices.Lamp a : lamps[p]) {
+                    Gleam.Source s = Gleam.Source.of(a, y0.kind(), (int) m[2] + y0.cells()[p][0], (int) m[3] + y0.cells()[p][1], (int) m[4] + y0.cells()[p][2]);
+                    float dx = Math.max(0, Math.abs(s.x() - mx) - half), dy = Math.max(0, Math.abs(s.y() - my) - half), dz = Math.max(0, Math.abs(s.z() - mz) - half);
+                    if (dx * dx + dy * dy + dz * dz < Gleam.REACH * Gleam.REACH) from.add(s);
+                }
+            }
+            for (JsonElement e : scene.getAsJsonArray("things")) if (e.getAsJsonObject().has("lamp")) from.addAll(lamps(e.getAsJsonObject()));
+            return from;
+    }
+
+    Gleam.Place place(State w) {
+        return new Gleam.Place() {
+            public int shut(int a, int b, int c) { int i = at(a, b, c); return i < 0 ? 0 : w.shut[i] ? Kit.ALL : sides[i]; }
+            public int block(int a, int b, int c) { int i = at(a, b, c); return i < 0 ? 0 : w.block[i]; }
+            public int sky(int a, int b, int c) { int i = at(a, b, c); return i < 0 ? 15 : w.sky[i]; }
+        };
+    }
+
+    /** The lamps of a thing where it stands: they light what stands near it. */
+    List<Gleam.Source> lamps(JsonObject o) {
+        ArmsModel m = model(o.get("m").getAsString());
+        float[] p = nums(o.get("at"));
+        float s = (o.has("size") ? o.get("size").getAsFloat() : 1) * (m.data.containsKey("size") ? m.data.get("size")[0] : 1) / 16;
+        Matrix4f base = new Matrix4f().translate(p[0], p[1], p[2]).rotateY(Math.toRadians(o.has("yaw") ? o.get("yaw").getAsFloat() : 0)).scale(s);
+        Matrix4f[] rest = new Matrix4f[m.parts.size()];
+        m.pose(Hull.still(), rest);
+        List<Gleam.Source> out = new ArrayList<>();
+        float[] n = nums(o.get("lamp"));      // how bright, red green blue
+        for (ArmsModel.Part q : m.parts) for (int k = 0; k < q.faces.length; k++) if ((q.flags[k] & ArmsModel.GLOW) != 0) {
+            float[] f = q.faces[k];
+            Matrix4f t = new Matrix4f(base).mul(rest[q.index]);
+            Vector3f a = t.transformPosition(new Vector3f(f[0], f[1], f[2])), b = t.transformPosition(new Vector3f(f[5], f[6], f[7])), c = t.transformPosition(new Vector3f(f[10], f[11], f[12])), d = t.transformPosition(new Vector3f(f[15], f[16], f[17]));
+            Vector3f v = new Vector3f(b).sub(a).cross(new Vector3f(d).sub(a));
+            float size = v.length();
+            if (size < .05F) continue;
+            v.div(size); a.add(b).add(c).add(d).mul(.25F);
+            out.add(new Gleam.Source(a.x, a.y, a.z, v.x, v.y, v.z, n[0] * size, n[1], n[2], n[3]));
+        }
+        return out;
+    }
+    private final Map<String, Gleam.Probe> probes = new java.util.concurrent.ConcurrentHashMap<>();
+    Gleam.Probe probe(State w, float x, float y, float z) {
+        return probes.computeIfAbsent(w.on + "/" + Math.round(x * 4) + "/" + Math.round(y * 4) + "/" + Math.round(z * 4), k -> {
+            List<Gleam.Source> from = sources(x, y + 1, z, 1);
+            return new Gleam(place(w), from).probe(x, y + .25F, z, 2, 5, (b, s) -> { float[] r = new float[3]; map(b, s, r); return r; });
+        });
+    }
+
+    void modules(State w, Map<String, Batch> out, List<float[]> cuts) {
+        float[] l = new float[3], o = new float[5];
+        for (Object[] m : modules) {
+            Kit.Layout y = (Kit.Layout) m[1];
+            Slices s = slices(y);
+            for (int p = 0; p < s.parts.length; p++) {
+                int cx = (int) m[2] + y.cells()[p][0], cy = (int) m[3] + y.cells()[p][1], cz = (int) m[4] + y.cells()[p][2];
+                if (gone(cuts, cx + .5F, cy + .5F, cz + .5F)) continue;
+                for (Slices.Face f : s.parts[p]) {
+                    Batch b = out.computeIfAbsent(y.kind().name() + (f.glass() ? "|glass" : ""), k -> new Batch(tex(y.kind().name()), f.glass() ? .42F : 1));
+                    float[] q = new float[32];
+                    for (int k = 0; k < 4; k++) {
+                        float x0 = cx + f.v()[k * 6], y0 = cy + f.v()[k * 6 + 1], z0 = cz + f.v()[k * 6 + 2], a = f.v()[k * 6 + 5];
+                        q[k * 8] = x0; q[k * 8 + 1] = y0; q[k * 8 + 2] = z0; q[k * 8 + 3] = f.v()[k * 6 + 3]; q[k * 8 + 4] = f.v()[k * 6 + 4];
+                        if (f.glow()) { Gleam.lamp(y.kind().colour(), o); l[0] = o[0]; l[1] = o[1]; l[2] = o[2]; }
+                        else if (gleam) gleam(w, cx, cy, cz, x0, y0, z0, f.nx(), f.ny(), f.nz(), a, l);
+                        else { light(w, x0 + f.nx() * .5F, y0 + f.ny() * .5F, z0 + f.nz() * .5F, l); float e = side(f.nx(), f.ny(), f.nz()); for (int i = 0; i < 3; i++) l[i] *= e; }
+                        for (int i = 0; i < 3; i++) q[k * 8 + 5 + i] = l[i];
+                    }
+                    b.put(q);
+                }
+            }
+        }
     }
 
     static boolean gone(List<float[]> cuts, float x, float y, float z) {
@@ -222,7 +349,7 @@ public final class Hall {
         Matrix4f base = new Matrix4f().translate(p[0], p[1], p[2]);
         if (o.has("turn")) { float[] t = nums(o.get("turn")); base.rotateYXZ(Math.toRadians(t[1]), Math.toRadians(t[0]), Math.toRadians(t[2])); }
         else if (o.has("yaw")) base.rotateY(Math.toRadians(o.get("yaw").getAsFloat()));
-        base.scale(s / 16);
+        base.scale(s * (m.data.containsKey("size") ? m.data.get("size")[0] : 1) / 16);      // a large model is written smaller and says so
         if (o.has("mid")) { float[] t = nums(o.get("mid")); base.translate(-t[0], -t[1], -t[2]); }
         float[] ch = Hull.still();
         ch[Gear.ENERGY.ordinal()] = ch[Gear.READY.ordinal()] = ch[Gear.POWER.ordinal()] = 1;
@@ -246,6 +373,7 @@ public final class Hall {
         if (key != null) for (int i = 1; i + 3 < key.length; i += 4) { n.set(key[i], key[i + 1], key[i + 2]).normalize().rotateY(Math.toRadians(o.has("light") ? o.get("light").getAsFloat() : o.has("yaw") ? o.get("yaw").getAsFloat() : 0)); key[i] = n.x; key[i + 1] = n.y; key[i + 2] = n.z; }
         if (key != null) for (int i = 0; i < key.length; i += i == 0 ? 4 : 4) key[i] *= by;
         int no = -1;
+        Gleam.Probe probe = gleam && !modules.isEmpty() && key == null && !o.has("bare") ? probe(q0, p[0], p[1], p[2]) : null;
         for (ArmsModel.Part q : m.parts) {
             Matrix4f t = ArmsModel.local(q, ch, new Matrix4f());
             if (pose.has(q.name)) {
@@ -275,6 +403,16 @@ public final class Hall {
                         for (int i = 1; i + 3 < key.length; i += 4) a += Math.max(0, n.x * key[i] + n.y * key[i + 1] + n.z * key[i + 2]) * key[i + 3];
                         for (int i = 0; i < 3; i++) v[c * 8 + 5 + i] = lit ? Math.max(glow, a * .5F) : Math.min(1, a);
                         if (!lit) rim(rims, w, n, v, c * 8 + 5);
+                        continue;
+                    }
+                    if (o.has("fixed") && gleam) {      // it rests: each corner for itself
+                        gleam(q0, (int) Math.floor(w.x + n.x * .1F), (int) Math.floor(w.y + n.y * .1F), (int) Math.floor(w.z + n.z * .1F), w.x, w.y, w.z, n.x, n.y, n.z, 1, l);
+                        for (int i = 0; i < 3; i++) v[c * 8 + 5 + i] = lit ? Math.max(glow, l[i]) : l[i];
+                        continue;
+                    }
+                    if (probe != null) {
+                        probe.at(w.y, n.x, n.y, n.z, l);
+                        for (int i = 0; i < 3; i++) v[c * 8 + 5 + i] = lit ? Math.max(glow, l[i]) : l[i];
                         continue;
                     }
                     float a = own == null ? 0 : own[no][c] * Math.min(1, wash);
@@ -491,6 +629,8 @@ public final class Hall {
 
     // ---------------------------------------------------------------------------------------------- a scene
     final JsonObject scene;
+    final Map<Integer, String> taken = new HashMap<>();
+    final List<String> clash = new ArrayList<>();
     Hall(JsonObject s) {
         scene = s;
         float[] lo = nums(s.get("lo")), hi = nums(s.get("hi"));
@@ -508,6 +648,22 @@ public final class Hall {
                 cell[i] = (byte) p; solid[i] = p != 0 && !k.startsWith("*");
             }
         }
+        sides = new byte[n];
+        if (s.has("modules")) for (JsonElement e : s.getAsJsonArray("modules")) {      // [name, x, y, z, turn]: x z the lowest corner of its box
+            JsonArray a = e.getAsJsonArray();
+            Kit.Kind k = Kit.of(a.get(0).getAsString());
+            Kit.Layout y = Kit.layout(k, a.get(4).getAsInt());
+            Object[] m = {k, y, a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt()};
+            modules.add(m);
+            for (int p = 0; p < y.cells().length; p++) {
+                int i = at((int) m[2] + y.cells()[p][0], (int) m[3] + y.cells()[p][1], (int) m[4] + y.cells()[p][2]);
+                if (i < 0) continue;
+                if (taken.put(i, k.name()) != null || solid[i]) clash.add(k.name() + " @ " + ((int) m[2] + y.cells()[p][0]) + " " + ((int) m[3] + y.cells()[p][1]) + " " + ((int) m[4] + y.cells()[p][2]) + " with " + (solid[i] ? "a block" : "a module"));
+                sides[i] = (byte) y.shut(p);
+            }
+        }
+        if (!clash.isEmpty()) System.out.println(clash.size() + " cells taken twice, e.g. " + clash.subList(0, Math.min(6, clash.size())));
+        gleam = !s.has("plain");
         if (s.has("solid")) for (JsonElement e : s.getAsJsonArray("solid")) { float[] c = nums(e); int i = at((int) c[0], (int) c[1], (int) c[2]); if (i >= 0) solid[i] = true; }
         day = s.has("day") ? s.get("day").getAsFloat() : 1;
     }
@@ -558,6 +714,15 @@ public final class Hall {
         boolean film = s.has("film");
         int ss = s.has("ss") ? s.get("ss").getAsInt() : film ? 2 : 3;
         IntStream n = IntStream.range(a.length > 2 ? Integer.parseInt(a[2]) : 0, a.length > 3 ? Integer.parseInt(a[3]) : f.size());
+        if (s.has("modules")) {
+            long t = System.nanoTime();
+            State q = hall.states.computeIfAbsent(-1L, k -> hall.new State(k));
+            hall.blocks(q, List.of());      // once to warm up, once to look at the clock
+            hall.gleams.clear(); hall.spent = 0; hall.corners = 0;
+            hall.blocks(q, List.of());
+            int sections = hall.gleams.getOrDefault(q, Map.of()).size();
+            System.out.printf("%d modules, %d corners in %d sections: %.1f ms, %.2f ms a section%n", hall.modules.size(), hall.corners, sections, hall.spent / 1e6, hall.spent / 1e6 / Math.max(1, sections));
+        }
         (film ? n.parallel() : n).forEach(i -> {
             JsonObject o = f.get(i).getAsJsonObject();
             String name = o.has("name") ? o.get("name").getAsString() : String.format("%05d", i);

@@ -50,6 +50,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import com.miophas.singularity_iteration.common.advancement.CleanEnergy;
 import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
+import com.miophas.singularity_iteration.common.bastion.block.BastionRegistry;
 import com.miophas.singularity_iteration.common.bootstrap.CommonCoreBootstrap;
 import com.miophas.singularity_iteration.common.builder.BuilderRegistry;
 import com.miophas.singularity_iteration.common.command.BondsCommand;
@@ -171,6 +172,7 @@ public class Singularity_Iteration {
         // 0.1.8.0: Ejector Pipe
         LogisticsRegistry.register(modEventBus);
         SuitRegistry.register(modEventBus);
+        BastionRegistry.register(modEventBus);   // 0.1.11.470: what a base is built of
         
 
 

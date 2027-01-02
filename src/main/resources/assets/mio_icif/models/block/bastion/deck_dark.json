@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "mio_icif:bastion",
+  "sheet": true,
+  "textures": {
+    "particle": "mio_icif:block/bastion/deck_dark"
+  }
+}

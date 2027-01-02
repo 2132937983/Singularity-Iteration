@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "mio_icif:bastion",
+  "module": "wall_g",
+  "textures": {
+    "particle": "mio_icif:block/bastion/wall_g"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "tag": "mio_icif:bastion_sheets"
+  },
+  "result": {
+    "id": "mio_icif:bastion/deck_light",
+    "count": 1
+  }
+}

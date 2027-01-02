@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "mio_icif:bastion",
+  "module": "walk",
+  "layer": "cutout",
+  "textures": {
+    "particle": "mio_icif:block/bastion/walk"
+  }
+}

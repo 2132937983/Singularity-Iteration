@@ -980,6 +980,114 @@
     {
       "id": "mio_icif:producer/block_armory_hangar_bay",
       "required": false
+    },
+    {
+      "id": "mio_icif:bastion/hull_light",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/hull_dark",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/deck_light",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/deck_dark",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/wall_a",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/wall_b",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/wall_c",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/wall_g",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/wall_r0",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/cells",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/window",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/parapet",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/beam",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/beam_lit",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/walk",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/walk_lit",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/walk_turn",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/corner_base",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/corner_mid",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/corner_lit",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/col_base",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/col_mid",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/col_lit",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/spot",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/wall_r1",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/wall_r2",
+      "required": false
+    },
+    {
+      "id": "mio_icif:bastion/wall_r3",
+      "required": false
     }
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "tag": "mio_icif:bastion_modules"
+  },
+  "result": {
+    "id": "mio_icif:bastion/spot",
+    "count": 1
+  }
+}

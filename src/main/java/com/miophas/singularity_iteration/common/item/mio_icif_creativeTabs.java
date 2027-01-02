@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.item;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.bastion.block.BastionRegistry;
 import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.builder.BuilderRegistry;
@@ -633,6 +634,7 @@ public class mio_icif_creativeTabs {
     /** Every building block in one run: machine hulls, the iron fence, then all the build/ blocks. */
     private static void building(CreativeModeTab.Output o) {
         add(o, mio_icif_blocks.MACHINE_HULL_BASIC, mio_icif_blocks.MACHINE_HULL_ADVANCED, mio_icif_blocks.BLOCK_FENCE_IRON);
+        BastionRegistry.ALL.forEach(item -> o.accept(item.get()));   // 0.1.11.470
         // scaffolds
         add(o, mio_icif_blocks.SCAFFOLD_WOOD, mio_icif_blocks.SCAFFOLD_IRON, mio_icif_blocks.SCAFFOLD_STEEL, mio_icif_blocks.SCAFFOLD_CARBON,
             mio_icif_blocks.TITANIUM_DRILL_FRAME);

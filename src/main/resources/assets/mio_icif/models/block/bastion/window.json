@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "mio_icif:bastion",
+  "module": "window",
+  "layer": "glass",
+  "textures": {
+    "particle": "mio_icif:block/bastion/window"
+  }
+}

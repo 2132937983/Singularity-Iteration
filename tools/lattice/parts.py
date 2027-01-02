@@ -557,6 +557,80 @@ for i in range(1, 9):
     M['no%d' % i] = plate
 
 
+# ------------------------------------------------------------------------------------------------ for the grid of the game (0.1.11.470): each fills whole cells
+@part
+def beam(m):                                                     # 4 x 1 x 1: it ties the walls together and carries the walk above
+    m.bar(-32, 3, -6, 32, 13, 5, field(G, 3, 2), top=None, under=None)
+    m.bar(-32, 0, -8, 32, 3.5, 8, clad(W, 5, (64, 99))); m.bar(-32, 12.5, -8, 32, 16, 8, clad(W, 5, (64, 99)))
+    for x in (-31, -11, 9, 29): m.bar(x, 3.5, -6, x + 2, 12.5, 7, clad(E, 4))
+
+
+@part
+def beam_lit(m):                                                 # the same, a line of light under it
+    beam(m); m.bar(-29, -.5, 1, 29, 0, 5, LAMP)
+
+
+def rifled(i):
+    """A wall of the shaft: four short lines of light, each a quarter higher than the one before; the next wall goes on where this one ends."""
+    def f(m):
+        m.bar(-32, 0, -8, 32, 64, 1, clad(G, 2, (64, 64), soft=0), left=None, right=None)
+        for x in (-32, 30): m.bar(x, 0, 1, x + 2, 64, 6, clad(G, 3, (99, 64)))
+        for x in (-16, 0, 16): m.bar(x - .5, 0, 1, x + .5, 64, 3, clad(G, 1, (99, 64)))
+        for k in range(4):
+            y = i * 16 + k * 4 + 2
+            m.bar(-31 + k * 16 + .5, y, 1, -17 + k * 16 + .5, y + 6, 5, GRA); m.bar(-30 + k * 16 + .5, y + 1.8, 5, -18 + k * 16 + .5, y + 4.2, 5.5, LAMP)
+    return f
+
+
+for _i in range(4): M['wall_r%d' % _i] = rifled(_i)
+
+
+def cornered(name):
+    """A column where a straight side meets a slanted one: behind it a dark sheet along each of the two walls closes what they leave open."""
+    def f(m):
+        M[name](m)
+        h = 32 if name == 'col_base' else 64
+        for s in (-1, 1):
+            a, b = sorted((s * 6, s * 40))
+            m.bar(a, 0, -8, b, h, 0, clad(G, 1, (64, 64), soft=0), spin=('y', -22.5 * s, (0, 0, 0)))
+    return f
+
+
+for _n in ('col_base', 'col_mid', 'col_lit'): M['corner_' + _n[4:]] = cornered(_n)
+
+
+@part
+def spot(m):                                                     # 1 x 1 x 1: a lamp of the hall, hung from above
+    m.bar(-3, 11, -3, 3, 16, 3, GRA); m.bar(-7, 4, -7, 7, 11, 7, grille(E, 4, 4)); m.bar(-8, 1, -8, 8, 5, 8, GRA); m.bar(-6.5, .4, -6.5, 6.5, 1, 6.5, LAMP)
+
+
+def walk(lit):
+    """4 long (x), 2 deep, its floor level with the top of a block, a rail in front (+z). Lit: a line of light under its outer edge, which looks back at the wall below."""
+    def f(m):
+        m.bar(-32, 12, -16, 32, 16, 16, mesh, sides=clad(W, 4, (64, 99))); m.bar(-32, 8, -12, 32, 12, -8, GRA); m.bar(-32, 7, 7, 32, 12, 13, GRA)
+        for x in (-31, -10.5, 9.5, 29): m.bar(x, 16, 13, x + 2, 30, 15, GRA)
+        m.bar(-32, 30, 12, 32, 32, 16, clad(W, 6, (64, 99))); m.bar(-32, 22, 13.5, 32, 23.5, 14.5, clad(E, 5))
+        if lit: m.bar(-29, 6.4, 8, 29, 7, 12, LAMP)
+    return f
+
+
+M['walk'], M['walk_lit'] = walk(False), walk(True)
+
+
+@part
+def walk_turn(m):                                                # what joins two of them in front of a column
+    m.bar(-19, 11.8, -17, 19, 15.8, 16, mesh, sides=clad(W, 4, (64, 99))); m.bar(-19, 7, 7, 19, 11.8, 13, GRA)
+    for x in (-17, 15): m.bar(x, 15.8, 13, x + 2, 30, 15, GRA)
+    m.bar(-19, 29.8, 12, 19, 31.8, 16, clad(W, 6, (64, 99))); m.bar(-19, 22, 13.5, 19, 23.5, 14.5, clad(E, 5))
+
+
+def tiles(out):
+    """The sheets of the plain blocks: 4 x 4 blocks, 32 texels each; a block shows the piece of the place it stands in."""
+    from PIL import Image
+    for n, f in dict(deck_light=clad(E, 5, (64, 64), off=False, soft=0), deck_dark=clad(G, 4, (32, 32), off=False, soft=0), hull_light=clad(W, 5, (64, 32)), hull_dark=clad(G, 2, (64, 64), soft=0)).items():
+        f(128, 128).image().save(os.path.join(out, n + '.png'))
+
+
 # ------------------------------------------------------------------------------------------------ baking: all models in one go
 STEP = .5                                                        # looks at how open a place lies, for each pixel of the model
 
@@ -624,5 +698,6 @@ def bake(names):
 
 
 if __name__ == '__main__':
+    tiles(OUT)
     r = bake(sys.argv[1:] or list(M))
     print(len(r), 'parts,', sum(x['quads'] for x in r), 'quads; largest sheet', max(r, key=lambda x: int(x['tex'].split('x')[0]) * int(x['tex'].split('x')[1]))['tex'])
